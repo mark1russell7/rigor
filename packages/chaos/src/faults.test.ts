@@ -22,7 +22,7 @@ import {
 const every: FaultSpec = {
   connections: 4,
   perConnection: 50,
-  kinds: { delay: 1, stall: 1, cut: 1, reset: 1, split: 1, reorder: 1, duplicate: 1 },
+  kinds: { delay: 1, stall: 1, cut: 1, reset: 1, split: 1, reorder: 1, duplicate: 1, drop: 1 },
   within: { byte: 10_000 },
 };
 
@@ -67,6 +67,23 @@ describe("a fault plan from a spec", () => {
     }
     const splits = plan.faults.filter((fault) => fault.kind === "split").length;
     expect(splits).toBeGreaterThan(plan.faults.length / 2);
+  });
+
+  it("draws the burst length of a drop inside its interval, and a drop with the weight 0 changes no plan", () => {
+    const plan = faultPlan({ connections: 2, perConnection: 30, kinds: { drop: 1 }, within: { frame: 100 }, ranges: { dropCount: [2, 4] } }, 5);
+    expect(checkFaultPlan(plan)).toEqual([]);
+    const counts = plan.faults.map((fault) => (fault.kind === "drop" ? fault.count : 0));
+    expect(new Set(counts)).toEqual(new Set([2, 3, 4]));
+    const spec: FaultSpec = { connections: 2, perConnection: 10, kinds: { split: 1, reset: 1 }, within: { byte: 500 } };
+    expect(faultPlan({ ...spec, kinds: { ...spec.kinds, drop: 0 } }, "same")).toEqual(faultPlan(spec, "same"));
+    expect(DEFAULT_FAULT_RANGES.dropCount).toEqual([1, 3]);
+  });
+
+  it("states the problems of a drop with no frame", () => {
+    expect(checkFault({ connection: 0, direction: "up", at: { frame: 0 }, kind: "drop", count: 0 })).toEqual(["The drop field count is a whole number of 1 or more, not 0."]);
+    expect(checkFaultSpec({ connections: 1, perConnection: 1, kinds: { drop: 1 }, within: { frame: 5 }, ranges: { dropCount: [0, 2] } })).toEqual([
+      "The range dropCount has two whole numbers of 1 or more, the low one first, not [0,2].",
+    ]);
   });
 
   it("states each problem of a spec, and throws a RangeError for it", () => {

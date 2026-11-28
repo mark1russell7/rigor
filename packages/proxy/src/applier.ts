@@ -28,7 +28,10 @@ export interface FaultRecord {
   readonly byte: number;
   /** The frames of the direction before the fault. */
   readonly frame: number;
-  /** The bytes of the frames that a `split`, a `duplicate` or a `reorder` changed, or the bytes of the response of an `answer`. It is 0 for the other kinds. */
+  /**
+   * The bytes of the frames that a `split`, a `duplicate` or a `reorder` changed, or the bytes that a `drop` removed. For an
+   * `answer`, it is the bytes of the response. It is 0 for the other kinds.
+   */
   readonly bytes: number;
 }
 
@@ -87,6 +90,16 @@ interface Unit {
   readonly base: number;
 }
 
+/** A `drop` that operates: the frames that it removes from the stream. The applier records it at its end. */
+interface Drop {
+  readonly entry: Entry;
+  left: number;
+  bytes: number;
+  readonly at: number;
+  readonly byte: number;
+  readonly frame: number;
+}
+
 interface Hold {
   readonly entry: Entry;
   readonly units: Unit[];
@@ -136,6 +149,7 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
   let delay: { readonly until: number; readonly ms: number } | undefined;
   let armed: Entry[] = [];
   let hold: Hold | undefined;
+  let drop: Drop | undefined;
 
   let sends: Send[] = [];
   let records: FaultRecord[] = [];
@@ -160,6 +174,7 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
 
   /** This function removes each fault of a window that ended at or before `now`, thus it does not split a frame or set a wake. */
   const expire = (now: number): void => {
+    if (drop !== undefined && drop.entry.until <= now) endDrop();
     for (const measure of ["ms", "byte", "frame"] as const) {
       if (lists[measure].some((entry) => entry.until <= now)) lists[measure] = lists[measure].filter((entry) => entry.until > now);
     }
@@ -181,6 +196,13 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
       list.splice(at === -1 ? list.length : at, 0, entry);
     }
     waiting = later;
+  };
+
+  /** This function records the drop that operates, at the end of its frames, of its window or of the stream. */
+  const endDrop = (): void => {
+    if (drop === undefined) return;
+    record(drop.entry, drop.at, drop.bytes, drop);
+    drop = undefined;
   };
 
   const schedule = (unit: Unit, now: number): void => {
@@ -207,6 +229,7 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
       case "cut":
       case "reset":
         release(now);
+        endDrop();
         record(entry, now, 0);
         closed = true;
         close = { kind: fault.kind, at: fault.kind === "cut" ? Math.max(now, last) : now };
@@ -220,6 +243,11 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
         record(entry, now, 0);
         delay = { until: now + fault.forMs, ms: Math.max(fault.ms, delay !== undefined && now < delay.until ? delay.ms : 0) };
         return;
+      case "drop":
+        // A second drop ends the first. The frames of the second count from its point.
+        endDrop();
+        drop = { entry, left: fault.count, bytes: 0, at: now, byte, frame };
+        return;
       case "reorder":
         release(now);
         hold = { entry, units: [], left: fault.count, until: now + fault.holdMs, at: now, byte, frame };
@@ -227,6 +255,7 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
       case "answer": {
         // The frames that a reorder holds came before the point, thus they go out before the answer.
         release(now);
+        endDrop();
         const bytes = answerBytes(fault);
         record(entry, now, bytes.length);
         const at = direction === "down" ? Math.max(now, last) : now;
@@ -305,16 +334,25 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
       activate(now);
       fireUntil(lists.frame, frame, now);
       let rest = bytes;
+      let dropped = false;
       while (!closed && rest.length > 0) {
         fireUntil(lists.byte, byte, now);
         if (closed) break;
         const next = lists.byte[0]?.value;
         const take = next !== undefined && next < byte + rest.length ? next - byte : rest.length;
-        emit(rest.subarray(0, take), now);
+        if (drop !== undefined) {
+          // The bytes of a dropped frame do not go out. The counts of the stream include them.
+          drop.bytes += take;
+          dropped = true;
+        } else emit(rest.subarray(0, take), now);
         byte += take;
         rest = rest.subarray(take);
       }
       frame += 1;
+      if (dropped && drop !== undefined) {
+        drop.left -= 1;
+        if (drop.left === 0) endDrop();
+      }
       return step();
     },
     tick(now) {
@@ -326,6 +364,7 @@ export function applierOf(plan: FaultPlan, connection: number, direction: Direct
     },
     end(now) {
       if (!closed) release(now);
+      endDrop();
       closed = true;
       return step();
     },
