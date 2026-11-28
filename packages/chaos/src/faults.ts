@@ -24,7 +24,7 @@ export type FaultPlanFormat = typeof FAULT_PLAN_FORMAT | typeof WINDOW_PLAN_FORM
  * These are the kinds of faults that a spec draws, in the order that a weight list of a spec uses. The kind `answer` is
  * not in this list, because its parameters are the decision of a person. Only a written plan has it.
  */
-export const FAULT_KINDS = ["delay", "stall", "cut", "reset", "split", "reorder", "duplicate"] as const;
+export const FAULT_KINDS = ["delay", "stall", "cut", "reset", "split", "reorder", "duplicate", "drop"] as const;
 
 /** A kind of fault that a spec draws. */
 export type FaultKind = (typeof FAULT_KINDS)[number];
@@ -59,6 +59,8 @@ export interface FaultPoint {
  * - `split`: the frame goes out in `pieces` writes, with `gapMs` between two writes.
  * - `reorder`: the next `count` frames go out in the reverse order. After `holdMs`, the proxy sends the frames that it holds.
  * - `duplicate`: the frame goes out `1 + copies` times.
+ * - `drop`: the next `count` frames do not go out, as the loss of `count` datagrams in a burst. With a point in bytes, the
+ *   rest of the frame at the point is the first of the frames. The stream stays open.
  * - `answer`: the proxy writes an HTTP/1.1 response to the client, and ends both directions with a FIN, as a `cut`.
  *   The bytes of both directions after the point do not go through. On `up` at frame 0, the server does not get the
  *   request. On `down` at frame 0, the answer replaces the response of the server. A spec does not draw an answer.
@@ -71,6 +73,7 @@ export type FaultAction =
   | { readonly kind: "split"; readonly pieces: number; readonly gapMs: number }
   | { readonly kind: "reorder"; readonly count: number; readonly holdMs: number }
   | { readonly kind: "duplicate"; readonly copies: number }
+  | { readonly kind: "drop"; readonly count: number }
   | AnswerFault;
 
 /** One fault of a plan, at a point of one connection. */
@@ -135,6 +138,8 @@ export interface FaultRanges {
   readonly reorderCount: Interval;
   readonly reorderHoldMs: Interval;
   readonly duplicateCopies: Interval;
+  /** The burst length of a `drop`: the count of the frames that do not go out. */
+  readonly dropCount: Interval;
 }
 
 /** These intervals are the default parameters of a spec. */
@@ -147,6 +152,7 @@ export const DEFAULT_FAULT_RANGES: FaultRanges = {
   reorderCount: [2, 4],
   reorderHoldMs: [100, 1000],
   duplicateCopies: [1, 2],
+  dropCount: [1, 3],
 };
 
 /** A spec tells `faultPlan` how many faults to draw, of which kinds, and in which part of each stream. */
@@ -197,6 +203,7 @@ const PARAMETERS: Readonly<Record<FaultKind, readonly (readonly [string, "time" 
     ["holdMs", "time", 1],
   ],
   duplicate: [["copies", "whole", 1]],
+  drop: [["count", "whole", 1]],
 };
 
 /** A token of HTTP: the characters of a field name. */
@@ -325,6 +332,7 @@ const RANGE_LEAST: Readonly<Record<keyof FaultRanges, number>> = {
   reorderCount: 2,
   reorderHoldMs: 1,
   duplicateCopies: 1,
+  dropCount: 1,
 };
 
 /** This function gives each problem of a spec. An empty list means that the spec is valid. */
@@ -395,7 +403,9 @@ export function faultPlan(spec: FaultSpec, seed: number | string): FaultPlan {
                 ? { ...base, kind, count: draw(ranges.reorderCount), holdMs: draw(ranges.reorderHoldMs) }
                 : kind === "duplicate"
                   ? { ...base, kind, copies: draw(ranges.duplicateCopies) }
-                  : { ...base, kind };
+                  : kind === "drop"
+                    ? { ...base, kind, count: draw(ranges.dropCount) }
+                    : { ...base, kind };
       drawn.push({ point, fault });
     }
     drawn.sort((a, b) => a.point - b.point);

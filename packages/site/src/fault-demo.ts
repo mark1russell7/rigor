@@ -31,6 +31,7 @@ export const DEMO_RANGES: FaultRanges = {
   reorderCount: [2, 4],
   reorderHoldMs: [100, 400],
   duplicateCopies: [1, 2],
+  dropCount: [1, 2],
 };
 
 export type DirectionChoice = "both" | Direction;
@@ -60,6 +61,7 @@ export const KIND_TEXT: Readonly<Record<FaultKind, string>> = {
   split: "The frame goes out in pieces, with a gap between two pieces.",
   reorder: "The next frames go out in the reverse order.",
   duplicate: "The frame goes out more than one time.",
+  drop: "The next frames do not go out, as lost datagrams.",
 };
 
 /** The heads of the columns of the table of faults. On a narrow screen, each cell shows its head. */
@@ -272,6 +274,8 @@ export function faultText(fault: Fault): string {
       return `${fault.count} frames, held up to ${fault.holdMs} ms`;
     case "duplicate":
       return plural(fault.copies, "copy", "copies");
+    case "drop":
+      return plural(fault.count, "frame", "frames");
     case "cut":
       return "a FIN";
     case "reset":

@@ -46,6 +46,7 @@ A fault plan tells a proxy which faults to put into which connections, and at wh
 | `split` | The frame goes out in `pieces` writes, with `gapMs` between two writes. |
 | `reorder` | The next `count` frames go out in the reverse order. After `holdMs`, it sends the frames that it holds. |
 | `duplicate` | The frame goes out `1 + copies` times. |
+| `drop` | The next `count` frames do not go out, as lost datagrams. The stream stays open. |
 | `answer` | It writes an HTTP/1.1 response with `status`, `fields` and `body` to the client, and ends both directions with a FIN. |
 
 Each fault names its connection (the number of the connection, from 0), its direction (`up` to the server, `down` to the client) and its point. A point is a time in ms from the start of the connection, a count of bytes, or a count of frames.
@@ -67,6 +68,26 @@ import { faultPlanOf } from "@mark1russell7/rigor-chaos";
 
 // The client gets a 429 in place of the response of the server.
 const plan = faultPlanOf([{ connection: 0, direction: "down", at: { frame: 0 }, kind: "answer", status: 429, fields: { "retry-after": "120" } }]);
+```
+
+### The law of a drop
+
+A drop is the loss of `count` datagrams in a burst. A spec draws each fault of a connection with the same law:
+
+- The kind is `drop` with the chance `w / W`. `w` is the weight of `drop`, and `W` is the sum of the weights.
+- The point is uniform on the whole numbers from 0 to `within - 1`.
+- The burst length `count` is uniform on the interval `dropCount`, `[a, b]`. The default is `[1, 3]`.
+- Thus the expected count of the drops of a connection is `perConnection * w / W`.
+- The expected count of the lost frames of a connection is `perConnection * (w / W) * (a + b) / 2`.
+- A second drop ends the first. Thus two drops that overlap lose fewer frames than the sum.
+- With a point in frames and `within` of `n` frames, the loss rate of a frame is approximately `perConnection * (w / W) * (a + b) / (2 * n)`.
+- Set the rate with `perConnection` and the weights. Set the burst length with `dropCount`.
+
+```ts
+import { faultPlan } from "@mark1russell7/rigor-chaos";
+
+// Each connection loses approximately 4 bursts of 1 to 3 frames in its first 200 frames.
+const plan = faultPlan({ connections: 10, perConnection: 4, kinds: { drop: 1 }, within: { frame: 200 }, ranges: { dropCount: [1, 3] } }, "lossy-link");
 ```
 
 ### A sweep of one fault

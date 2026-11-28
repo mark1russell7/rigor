@@ -275,3 +275,58 @@ describe("a fault of a window", () => {
     expect(applier.pending()).toEqual([{ index: 0, fault: plan.faults[0] }]);
   });
 });
+
+describe("a drop", () => {
+  it("sends no byte of the next count frames, keeps the stream open, and records the bytes that it removed", () => {
+    const applier = one(up({ at: { frame: 1 }, kind: "drop", count: 2 }));
+    expect(show(applier.push(text("a"), 0).sends)).toEqual([["a", 0]]);
+    expect(applier.push(text("bb"), 1)).toMatchObject({ sends: [], records: [] });
+    const third = applier.push(text("c"), 2);
+    expect(third.sends).toEqual([]);
+    expect(third.records).toMatchObject([{ index: 0, kind: "drop", at: 1, byte: 1, frame: 1, bytes: 3 }]);
+    expect(third.close).toBeUndefined();
+    expect(show(applier.push(text("d"), 3).sends)).toEqual([["d", 3]]);
+    expect(applier.pending()).toEqual([]);
+  });
+
+  it("drops the rest of the frame at a point in bytes, as the first of its frames", () => {
+    const applier = one(up({ at: { byte: 2 }, kind: "drop", count: 1 }));
+    const step = applier.push(text("abcd"), 5);
+    expect(show(step.sends)).toEqual([["ab", 5]]);
+    expect(step.records).toMatchObject([{ kind: "drop", byte: 2, frame: 0, bytes: 2 }]);
+    expect(show(applier.push(text("ef"), 6).sends)).toEqual([["ef", 6]]);
+  });
+
+  it("records a drop at the end of the stream and at a cut", () => {
+    const open = one(up({ at: { frame: 0 }, kind: "drop", count: 5 }));
+    expect(open.push(text("a"), 0).records).toEqual([]);
+    expect(open.pending()).toHaveLength(1);
+    expect(open.end(1).records).toMatchObject([{ kind: "drop", bytes: 1 }]);
+    expect(open.pending()).toEqual([]);
+    const cut = one(up({ at: { frame: 0 }, kind: "drop", count: 3 }), up({ at: { frame: 1 }, kind: "cut" }));
+    cut.push(text("a"), 0);
+    const step = cut.push(text("b"), 1);
+    expect(step.records.map((record) => record.kind)).toEqual(["drop", "cut"]);
+    expect(step.close).toMatchObject({ kind: "cut" });
+  });
+
+  it("drops only the frames of its window", () => {
+    const plan = faultPlanOf([], [{ window: { from: 0, to: 100 }, direction: "up", at: { ms: 0 }, kind: "drop", count: 10 }]);
+    const applier = applierOf(plan, 0, "up");
+    expect(applier.push(text("a"), 10).sends).toEqual([]);
+    const after = applier.push(text("b"), 150);
+    expect(show(after.sends)).toEqual([["b", 150]]);
+    expect(after.records).toMatchObject([{ index: 0, window: true, kind: "drop", at: 10, bytes: 1 }]);
+  });
+
+  it("ends a first drop at a second drop, and the frames of the second count from its point", () => {
+    const applier = one(up({ at: { frame: 0 }, kind: "drop", count: 3 }), up({ at: { frame: 1 }, kind: "drop", count: 1 }));
+    applier.push(text("a"), 0);
+    const step = applier.push(text("b"), 1);
+    expect(step.records).toMatchObject([
+      { index: 0, kind: "drop", frame: 0, bytes: 1 },
+      { index: 1, kind: "drop", frame: 1, bytes: 1 },
+    ]);
+    expect(show(applier.push(text("c"), 2).sends)).toEqual([["c", 2]]);
+  });
+});

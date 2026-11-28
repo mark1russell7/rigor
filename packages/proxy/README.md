@@ -37,6 +37,8 @@ The proxy applies each fault of a window to each connection that is open at a ti
 
 A fault with a `frame` point counts frames, and `split`, `reorder` and `duplicate` change one frame. The framers of `protocol` set what a frame is.
 
+A `drop` removes the next `count` frames, and the stream stays open. On `tcp`, a frame is a read, thus a drop removes bytes from the middle of the stream. The record of a drop has the bytes that it removed.
+
 | `protocol` | A frame |
 |---|---|
 | `tcp` | Each read of the socket. |
