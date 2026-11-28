@@ -96,6 +96,27 @@ const both = connection.read("up", new TextEncoder().encode("frame 0"), 0);
 
 `REASONS` has the reason of each HTTP status, equal to `STATUS_CODES` of `node:http` in Node.js 24. Thus `answerBytes` gives the same bytes in each runtime.
 
+## A link of frames
+
+`frameLinkOf` applies the faults of one connection of a plan to a link of frames with no socket. Examples are a radio link and a simulated network. It uses the rules of `connectionOf` and adds the timers of a clock.
+
+- `send(direction, frame)` gives one frame. The link gives each frame that goes out to `deliver` of that direction.
+- The clock has `now()` and `after(ms, run)`, and `after` gives a cancel function. The clocks of `@mark1russell7/algebra/clock` fit it. A test gives a test clock.
+- Each time of a record is in ms from the start of the link.
+- A `stall` holds the frames of its direction until its end. A `split` gives each part as a frame.
+- A `cut` or a `reset` ends the link. After the close, `send` gives `false`.
+- For the loss of datagrams, use the kind `drop` of `@mark1russell7/rigor-chaos`.
+- `stop()` stops each timer, and `records` has each fault that occurred.
+
+```ts
+import { faultPlan } from "@mark1russell7/rigor-chaos";
+import { frameLinkOf } from "@mark1russell7/rigor-proxy/applier";
+
+const plan = faultPlan({ connections: 1, perConnection: 6, kinds: { drop: 2, delay: 1, duplicate: 1 }, within: { frame: 40 } }, "radio");
+const link = frameLinkOf({ plan, clock, deliver: { up: (frame) => node.hear(frame), down: (frame) => home.hear(frame) } });
+link.send("up", new TextEncoder().encode("frame 0"));
+```
+
 ## Tests
 
 The tests with real sockets measure time, thus only CI starts them, in the workflow `proxy-net.yml`. `pnpm test` starts only the tests of the pure parts.
