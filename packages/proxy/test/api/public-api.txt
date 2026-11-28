@@ -15,9 +15,12 @@ type ConnectionSummary: build/proxy.d.ts#ConnectionSummary
 type FaultConnection: build/connection.d.ts#FaultConnection
 type FaultProxy: build/proxy.d.ts#FaultProxy
 type FaultRecord: build/applier.d.ts#FaultRecord
+type FrameLink: build/frame-link.d.ts#FrameLink
+type FrameLinkOptions: build/frame-link.d.ts#FrameLinkOptions
 type Framer: build/framers.d.ts#Framer
 type FramerPair: build/framers.d.ts#FramerPair
 type HttpHead: build/framers.d.ts#HttpHead
+type LinkClock: build/frame-link.d.ts#LinkClock
 type Protocol: build/proxy.d.ts#Protocol
 type ProxyOptions: build/proxy.d.ts#ProxyOptions
 REASONS: build/answer.d.ts#REASONS
@@ -32,6 +35,7 @@ applierOf: build/applier.d.ts#applierOf
 chunkFramer: build/framers.d.ts#chunkFramer
 connectionOf: build/connection.d.ts#connectionOf
 encodeWebSocketFrame: build/framers.d.ts#encodeWebSocketFrame
+frameLinkOf: build/frame-link.d.ts#frameLinkOf
 httpFramers: build/framers.d.ts#httpFramers
 readHttpHead: build/framers.d.ts#readHttpHead
 readWebSocketFrame: build/framers.d.ts#readWebSocketFrame
@@ -49,9 +53,12 @@ type ConnectionPause: build/connection.d.ts#ConnectionPause
 type ConnectionStep: build/connection.d.ts#ConnectionStep
 type FaultConnection: build/connection.d.ts#FaultConnection
 type FaultRecord: build/applier.d.ts#FaultRecord
+type FrameLink: build/frame-link.d.ts#FrameLink
+type FrameLinkOptions: build/frame-link.d.ts#FrameLinkOptions
 type Framer: build/framers.d.ts#Framer
 type FramerPair: build/framers.d.ts#FramerPair
 type HttpHead: build/framers.d.ts#HttpHead
+type LinkClock: build/frame-link.d.ts#LinkClock
 REASONS: build/answer.d.ts#REASONS
 type Send: build/applier.d.ts#Send
 type Step: build/applier.d.ts#Step
@@ -64,6 +71,7 @@ applierOf: build/applier.d.ts#applierOf
 chunkFramer: build/framers.d.ts#chunkFramer
 connectionOf: build/connection.d.ts#connectionOf
 encodeWebSocketFrame: build/framers.d.ts#encodeWebSocketFrame
+frameLinkOf: build/frame-link.d.ts#frameLinkOf
 httpFramers: build/framers.d.ts#httpFramers
 readHttpHead: build/framers.d.ts#readHttpHead
 readWebSocketFrame: build/framers.d.ts#readWebSocketFrame
@@ -171,6 +179,38 @@ export interface FaultConnection {
 
 ### build/connection.d.ts#connectionOf
 export declare function connectionOf(plan: FaultPlan, connection: number, opened?: number): FaultConnection;
+
+### build/frame-link.d.ts#FrameLink
+export interface FrameLink {
+  send(direction: Direction, frame: Uint8Array): boolean;
+  end(direction: Direction): void;
+  stop(): void;
+  readonly records: readonly FaultRecord[];
+  readonly lost: Readonly<Record<Direction, readonly Send[]>>;
+  readonly close: ConnectionClose | undefined;
+  pending(): readonly {
+    readonly index: number;
+    readonly fault: Fault;
+  }[];
+}
+
+### build/frame-link.d.ts#FrameLinkOptions
+export interface FrameLinkOptions {
+  readonly plan: FaultPlan;
+  readonly clock: LinkClock;
+  readonly deliver: Readonly<Record<Direction, (frame: Uint8Array) => void>>;
+  readonly connection?: number;
+  readonly opened?: number;
+}
+
+### build/frame-link.d.ts#LinkClock
+export interface LinkClock {
+  now(): number;
+  after(ms: number, run: () => void): () => void;
+}
+
+### build/frame-link.d.ts#frameLinkOf
+export declare function frameLinkOf(options: FrameLinkOptions): FrameLink;
 
 ### build/framers.d.ts#Framer
 export interface Framer {
