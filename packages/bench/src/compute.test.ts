@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { nodeLanes } from "./bandwidth-node.ts";
-import { COMPUTE_FORMAT, COMPUTE_LANE_SOURCE, computeLevel, measureCompute } from "./compute.ts";
+import { COMPUTE_FORMAT, COMPUTE_LANE_SOURCE, COMPUTE_SIMD_LANE_SOURCE, COMPUTE_SIMD_WASM, computeLevel, measureCompute } from "./compute.ts";
 import type { BandwidthLane } from "./bandwidth.ts";
 
 /** This function runs the kernel text in this thread, with a channel that gives each answer of the kernel. */
-function kernel(): { readonly send: (message: unknown) => void; readonly answers: unknown[]; readonly sum: () => number } {
+function kernel(source: string = COMPUTE_LANE_SOURCE): { readonly send: (message: unknown) => void; readonly answers: unknown[]; readonly sum: () => number } {
   const answers: unknown[] = [];
   let handler: (message: unknown) => void = () => {};
-  const run = new Function("post", "listen", `${COMPUTE_LANE_SOURCE}\nreturn () => sum;`) as (
+  const run = new Function("post", "listen", `${source}\nreturn () => sum;`) as (
     post: (message: unknown) => void,
     listen: (fn: (message: unknown) => void) => void,
   ) => () => number;
@@ -87,6 +87,33 @@ describe("COMPUTE_LANE_SOURCE", () => {
   });
 });
 
+describe("COMPUTE_SIMD_LANE_SOURCE", () => {
+  it("is a valid WebAssembly module", () => {
+    // The types of the tests have no DOM library, so the test reads the global of the engine.
+    const engine = (globalThis as unknown as { WebAssembly: { validate: (bytes: Uint8Array) => boolean } }).WebAssembly;
+    expect(engine.validate(new Uint8Array(COMPUTE_SIMD_WASM))).toBe(true);
+  });
+
+  it("gives the sum of the scalar lane after each message, at each length", () => {
+    for (const bytes of [16, 48, 4096, 65_536, 100_000]) {
+      const scalar = kernel();
+      const simd = kernel(COMPUTE_SIMD_LANE_SOURCE);
+      for (const message of [{ bytes, passes: 3 }, "go", "go"]) {
+        scalar.send(message);
+        simd.send(message);
+        expect(simd.sum()).toBe(scalar.sum());
+      }
+      expect(simd.answers[0]).toBe("ready");
+      expect(simd.answers.slice(1).map((time) => typeof time)).toEqual(["number", "number"]);
+    }
+  });
+
+  it("refuses a length that is not a multiple of 16", () => {
+    expect(() => kernel(COMPUTE_SIMD_LANE_SOURCE).send({ bytes: 4, passes: 1 })).toThrow(/multiple of 16/);
+    expect(() => kernel(COMPUTE_SIMD_LANE_SOURCE).send({ bytes: 40, passes: 1 })).toThrow(/multiple of 16/);
+  });
+});
+
 describe("the compute probe in Node", () => {
   it("measures a rate in a sane range, with an interval that holds the median", async () => {
     // Shared runners are noisy: this test checks only the range and the interval. It is not a speed gate.
@@ -96,6 +123,14 @@ describe("the compute probe in Node", () => {
       expect(level.opsPerSecond).toBeLessThan(1e12);
       expect(level.low).toBeLessThanOrEqual(level.opsPerSecond);
       expect(level.high).toBeGreaterThanOrEqual(level.opsPerSecond);
+    }
+  }, 30_000);
+
+  it("measures the SIMD lane in workers", async () => {
+    const record = await measureCompute(nodeLanes(COMPUTE_SIMD_LANE_SOURCE), { length: 4096, passes: 64, repeats: 5, warmup: 1, threads: [1, 2] });
+    for (const level of record.levels) {
+      expect(level.opsPerSecond).toBeGreaterThan(1e6);
+      expect(level.opsPerSecond).toBeLessThan(1e13);
     }
   }, 30_000);
 });

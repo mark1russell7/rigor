@@ -388,6 +388,8 @@ roundRates: build/bandwidth2.d.ts#roundRates
 
 COMPUTE_FORMAT: build/compute.d.ts#COMPUTE_FORMAT
 COMPUTE_LANE_SOURCE: build/compute.d.ts#COMPUTE_LANE_SOURCE
+COMPUTE_SIMD_LANE_SOURCE: build/compute.d.ts#COMPUTE_SIMD_LANE_SOURCE
+COMPUTE_SIMD_WASM: build/compute.d.ts#COMPUTE_SIMD_WASM
 ComputeLevel: build/compute.d.ts#ComputeLevel
 ComputeOptions: build/compute.d.ts#ComputeOptions
 ComputeRecord: build/compute.d.ts#ComputeRecord
@@ -697,6 +699,12 @@ export declare const COMPUTE_FORMAT = "compute/1";
 
 ### build/compute.d.ts#COMPUTE_LANE_SOURCE
 export declare const COMPUTE_LANE_SOURCE: string;
+
+### build/compute.d.ts#COMPUTE_SIMD_LANE_SOURCE
+export declare const COMPUTE_SIMD_LANE_SOURCE: string;
+
+### build/compute.d.ts#COMPUTE_SIMD_WASM
+export declare const COMPUTE_SIMD_WASM: readonly number[];
 
 ### build/compute.d.ts#ComputeLevel
 export interface ComputeLevel {
