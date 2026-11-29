@@ -1459,3 +1459,20 @@ record.best.bytesPerSecond; // the largest median, for example 2.1e10
 ```
 
 A shared runner is noisy. Its test checks only that the value is in a sane range, and that the interval holds the median. It is not a speed gate.
+
+## The compute rate of a computer
+
+`measureCompute` of the entry `./compute` gives the rate of int8 multiply-adds of a computer, in operations per second, at each count of threads. The decode of a quantized language model on a CPU has two limits: this rate and the memory bandwidth. The slower limit sets the speed.
+
+- Each lane is one worker with two int8 vectors of 16384 values. The vectors stay in the cache, so the probe measures the cores, not the memory.
+- The sum of each dot product goes into the next dot product, so an engine cannot skip the work.
+- The lanes are the lanes of `./bandwidth` with the kernel `COMPUTE_LANE_SOURCE`. Give it to `browserLanes(scope, COMPUTE_LANE_SOURCE)` or to `nodeLanes(COMPUTE_LANE_SOURCE)`.
+- The kernel is plain JavaScript, with no SIMD. Thus the rate compares the cores of two computers. It is not the rate of a native SIMD kernel.
+
+```ts
+import { nodeLanes } from "@mark1russell7/rigor-bench/bandwidth/node";
+import { COMPUTE_LANE_SOURCE, measureCompute } from "@mark1russell7/rigor-bench/compute";
+
+const record = await measureCompute(nodeLanes(COMPUTE_LANE_SOURCE), { threads: [1, 2, 4] });
+record.best.opsPerSecond; // the largest median, for example 4e9
+```

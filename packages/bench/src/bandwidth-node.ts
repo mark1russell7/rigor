@@ -7,9 +7,12 @@ import { LANE_SOURCE, type LaneFactory, laneOver, messageQueue } from "./bandwid
 
 export * from "./bandwidth.ts";
 
-/** The lanes of Node. Each lane is a thread with its own two buffers. */
-export function nodeLanes(): LaneFactory {
-  const code = `const { parentPort } = require("node:worker_threads"); const post = (m) => parentPort.postMessage(m); const listen = (f) => parentPort.on("message", f);\n${LANE_SOURCE}`;
+/**
+ * The lanes of Node. Each lane is a thread with its own two buffers.
+ * The kernel `source` is `LANE_SOURCE` by default. The compute probe gives `COMPUTE_LANE_SOURCE` of `./compute`.
+ */
+export function nodeLanes(source: string = LANE_SOURCE): LaneFactory {
+  const code = `const { parentPort } = require("node:worker_threads"); const post = (m) => parentPort.postMessage(m); const listen = (f) => parentPort.on("message", f);\n${source}`;
   return async (bytes, passes) => {
     const worker = new Worker(code, { eval: true });
     const queue = messageQueue();

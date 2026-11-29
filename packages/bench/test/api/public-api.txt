@@ -358,8 +358,10 @@ LaneFactory: build/bandwidth2.d.ts#LaneFactory
 bandwidthLevel: build/bandwidth2.d.ts#bandwidthLevel
 browserLanes: build/bandwidth2.d.ts#browserLanes
 laneOver: build/bandwidth2.d.ts#laneOver
+laneRounds: build/bandwidth2.d.ts#laneRounds
 measureBandwidth: build/bandwidth2.d.ts#measureBandwidth
 messageQueue: build/bandwidth2.d.ts#messageQueue
+roundRates: build/bandwidth2.d.ts#roundRates
 
 ## ./bandwidth/node (build/bandwidth-node.d.ts): names
 
@@ -376,9 +378,21 @@ LaneFactory: build/bandwidth2.d.ts#LaneFactory
 bandwidthLevel: build/bandwidth2.d.ts#bandwidthLevel
 browserLanes: build/bandwidth2.d.ts#browserLanes
 laneOver: build/bandwidth2.d.ts#laneOver
+laneRounds: build/bandwidth2.d.ts#laneRounds
 measureBandwidth: build/bandwidth2.d.ts#measureBandwidth
 messageQueue: build/bandwidth2.d.ts#messageQueue
 nodeLanes: build/bandwidth-node.d.ts#nodeLanes
+roundRates: build/bandwidth2.d.ts#roundRates
+
+## ./compute (build/compute.d.ts): names
+
+COMPUTE_FORMAT: build/compute.d.ts#COMPUTE_FORMAT
+COMPUTE_LANE_SOURCE: build/compute.d.ts#COMPUTE_LANE_SOURCE
+ComputeLevel: build/compute.d.ts#ComputeLevel
+ComputeOptions: build/compute.d.ts#ComputeOptions
+ComputeRecord: build/compute.d.ts#ComputeRecord
+computeLevel: build/compute.d.ts#computeLevel
+measureCompute: build/compute.d.ts#measureCompute
 
 ## ./code-stamp (build/code-stamp.d.ts): names
 
@@ -523,7 +537,7 @@ rigor-stamp: ./build/stamp-bin.js
 ## Declarations
 
 ### build/bandwidth-node.d.ts#nodeLanes
-export declare function nodeLanes(): LaneFactory;
+export declare function nodeLanes(source?: string): LaneFactory;
 
 ### build/bandwidth2.d.ts#BANDWIDTH_FORMAT
 declare const BANDWIDTH_FORMAT = "bandwidth/1";
@@ -606,10 +620,13 @@ type LaneFactory = (bytes: number, passes: number) => Promise<BandwidthLane>;
 declare function bandwidthLevel(threads: number, bytes: number, passes: number, times: readonly (readonly number[])[], options?: Pick<BandwidthOptions, "level" | "seed">): BandwidthLevel;
 
 ### build/bandwidth2.d.ts#browserLanes
-declare function browserLanes(scope?: BrowserScope): LaneFactory;
+declare function browserLanes(scope?: BrowserScope, source?: string): LaneFactory;
 
 ### build/bandwidth2.d.ts#laneOver
 declare function laneOver(channel: LaneChannel, bytes: number, passes: number): Promise<BandwidthLane>;
+
+### build/bandwidth2.d.ts#laneRounds
+declare function laneRounds(makeLane: LaneFactory, size: number, passes: number, threads: number, warmup: number, repeats: number): Promise<number[][]>;
 
 ### build/bandwidth2.d.ts#measureBandwidth
 declare function measureBandwidth(makeLane: LaneFactory, options?: BandwidthOptions): Promise<BandwidthRecord>;
@@ -620,6 +637,9 @@ declare function messageQueue(): {
   readonly fail: (error: unknown) => void;
   readonly next: () => Promise<unknown>;
 };
+
+### build/bandwidth2.d.ts#roundRates
+declare function roundRates(probe: string, work: number, threads: number, times: readonly (readonly number[])[]): number[];
 
 ### build/code-stamp2.d.ts#CODE_STAMP_READ_WORDS
 declare const CODE_STAMP_READ_WORDS: readonly string[];
@@ -671,6 +691,49 @@ declare function codeStamp(options: CodeStampOptions): Promise<CodeStamp>;
 
 ### build/code-stamp2.d.ts#lockClosure
 declare function lockClosure(lockText: string, importer: string, names: readonly string[]): readonly EngineClosure[];
+
+### build/compute.d.ts#COMPUTE_FORMAT
+export declare const COMPUTE_FORMAT = "compute/1";
+
+### build/compute.d.ts#COMPUTE_LANE_SOURCE
+export declare const COMPUTE_LANE_SOURCE: string;
+
+### build/compute.d.ts#ComputeLevel
+export interface ComputeLevel {
+  readonly threads: number;
+  readonly opsPerSecond: number;
+  readonly low: number;
+  readonly high: number;
+  readonly level: number;
+  readonly rounds: readonly number[];
+}
+
+### build/compute.d.ts#ComputeOptions
+export interface ComputeOptions {
+  readonly length?: number;
+  readonly threads?: readonly number[];
+  readonly repeats?: number;
+  readonly passes?: number;
+  readonly warmup?: number;
+  readonly level?: number;
+  readonly seed?: number | string;
+}
+
+### build/compute.d.ts#ComputeRecord
+export interface ComputeRecord {
+  readonly format: typeof COMPUTE_FORMAT;
+  readonly length: number;
+  readonly passes: number;
+  readonly repeats: number;
+  readonly best: ComputeLevel;
+  readonly levels: readonly ComputeLevel[];
+}
+
+### build/compute.d.ts#computeLevel
+export declare function computeLevel(threads: number, length: number, passes: number, times: readonly (readonly number[])[], options?: Pick<ComputeOptions, "level" | "seed">): ComputeLevel;
+
+### build/compute.d.ts#measureCompute
+export declare function measureCompute(makeLane: LaneFactory, options?: ComputeOptions): Promise<ComputeRecord>;
 
 ### build/fresh.d.ts#ArmProcess
 interface ArmProcess {
