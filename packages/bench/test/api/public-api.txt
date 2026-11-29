@@ -343,6 +343,43 @@ winClaim: build/index.d.ts#winClaim
 writeGateLine: build/index.d.ts#writeGateLine
 writeGateVerdict: build/index.d.ts#writeGateVerdict
 
+## ./bandwidth (build/bandwidth.d.ts): names
+
+BANDWIDTH_FORMAT: build/bandwidth2.d.ts#BANDWIDTH_FORMAT
+BandwidthLane: build/bandwidth2.d.ts#BandwidthLane
+BandwidthLevel: build/bandwidth2.d.ts#BandwidthLevel
+BandwidthOptions: build/bandwidth2.d.ts#BandwidthOptions
+BandwidthRecord: build/bandwidth2.d.ts#BandwidthRecord
+BrowserScope: build/bandwidth2.d.ts#BrowserScope
+BrowserWorker: build/bandwidth2.d.ts#BrowserWorker
+LANE_SOURCE: build/bandwidth2.d.ts#LANE_SOURCE
+LaneChannel: build/bandwidth2.d.ts#LaneChannel
+LaneFactory: build/bandwidth2.d.ts#LaneFactory
+bandwidthLevel: build/bandwidth2.d.ts#bandwidthLevel
+browserLanes: build/bandwidth2.d.ts#browserLanes
+laneOver: build/bandwidth2.d.ts#laneOver
+measureBandwidth: build/bandwidth2.d.ts#measureBandwidth
+messageQueue: build/bandwidth2.d.ts#messageQueue
+
+## ./bandwidth/node (build/bandwidth-node.d.ts): names
+
+BANDWIDTH_FORMAT: build/bandwidth2.d.ts#BANDWIDTH_FORMAT
+BandwidthLane: build/bandwidth2.d.ts#BandwidthLane
+BandwidthLevel: build/bandwidth2.d.ts#BandwidthLevel
+BandwidthOptions: build/bandwidth2.d.ts#BandwidthOptions
+BandwidthRecord: build/bandwidth2.d.ts#BandwidthRecord
+BrowserScope: build/bandwidth2.d.ts#BrowserScope
+BrowserWorker: build/bandwidth2.d.ts#BrowserWorker
+LANE_SOURCE: build/bandwidth2.d.ts#LANE_SOURCE
+LaneChannel: build/bandwidth2.d.ts#LaneChannel
+LaneFactory: build/bandwidth2.d.ts#LaneFactory
+bandwidthLevel: build/bandwidth2.d.ts#bandwidthLevel
+browserLanes: build/bandwidth2.d.ts#browserLanes
+laneOver: build/bandwidth2.d.ts#laneOver
+measureBandwidth: build/bandwidth2.d.ts#measureBandwidth
+messageQueue: build/bandwidth2.d.ts#messageQueue
+nodeLanes: build/bandwidth-node.d.ts#nodeLanes
+
 ## ./code-stamp (build/code-stamp.d.ts): names
 
 CODE_STAMP_READ_WORDS: build/code-stamp2.d.ts#CODE_STAMP_READ_WORDS
@@ -484,6 +521,105 @@ rigor-gate-line: ./build/cli.js
 rigor-stamp: ./build/stamp-bin.js
 
 ## Declarations
+
+### build/bandwidth-node.d.ts#nodeLanes
+export declare function nodeLanes(): LaneFactory;
+
+### build/bandwidth2.d.ts#BANDWIDTH_FORMAT
+declare const BANDWIDTH_FORMAT = "bandwidth/1";
+
+### build/bandwidth2.d.ts#BandwidthLane
+interface BandwidthLane {
+  readonly round: () => Promise<number>;
+  readonly close: () => Promise<void>;
+}
+
+### build/bandwidth2.d.ts#BandwidthLevel
+interface BandwidthLevel {
+  readonly threads: number;
+  readonly bytesPerSecond: number;
+  readonly low: number;
+  readonly high: number;
+  readonly level: number;
+  readonly rounds: readonly number[];
+}
+
+### build/bandwidth2.d.ts#BandwidthOptions
+interface BandwidthOptions {
+  readonly bytes?: number;
+  readonly threads?: readonly number[];
+  readonly repeats?: number;
+  readonly passes?: number;
+  readonly warmup?: number;
+  readonly level?: number;
+  readonly seed?: number | string;
+}
+
+### build/bandwidth2.d.ts#BandwidthRecord
+interface BandwidthRecord {
+  readonly format: typeof BANDWIDTH_FORMAT;
+  readonly bytes: number;
+  readonly passes: number;
+  readonly repeats: number;
+  readonly best: BandwidthLevel;
+  readonly levels: readonly BandwidthLevel[];
+}
+
+### build/bandwidth2.d.ts#BrowserScope
+interface BrowserScope {
+  readonly Worker: new (url: string) => BrowserWorker;
+  readonly Blob: new (parts: string[], options: {
+    readonly type: string;
+  }) => unknown;
+  readonly URL: {
+    createObjectURL(blob: unknown): string;
+    revokeObjectURL(url: string): void;
+  };
+}
+
+### build/bandwidth2.d.ts#BrowserWorker
+interface BrowserWorker {
+  postMessage(message: unknown): void;
+  terminate(): void;
+  onmessage: ((event: {
+    readonly data: unknown;
+  }) => void) | null;
+  onerror: ((event: {
+    readonly message: string;
+  }) => void) | null;
+}
+
+### build/bandwidth2.d.ts#LANE_SOURCE
+declare const LANE_SOURCE: string;
+
+### build/bandwidth2.d.ts#LaneChannel
+interface LaneChannel {
+  readonly send: (message: unknown) => void;
+  readonly next: () => Promise<unknown>;
+  readonly close: () => Promise<void>;
+}
+
+### build/bandwidth2.d.ts#LaneFactory
+type LaneFactory = (bytes: number, passes: number) => Promise<BandwidthLane>;
+
+### build/bandwidth2.d.ts#bandwidthLevel
+declare function bandwidthLevel(threads: number, bytes: number, passes: number, times: readonly (readonly number[])[], options?: Pick<BandwidthOptions, "level" | "seed">): BandwidthLevel;
+
+### build/bandwidth2.d.ts#browserLanes
+declare function browserLanes(scope?: BrowserScope): LaneFactory;
+
+### build/bandwidth2.d.ts#laneOver
+declare function laneOver(channel: LaneChannel, bytes: number, passes: number): Promise<BandwidthLane>;
+
+### build/bandwidth2.d.ts#measureBandwidth
+declare function measureBandwidth(makeLane: LaneFactory, options?: BandwidthOptions): Promise<BandwidthRecord>;
+
+### build/bandwidth2.d.ts#messageQueue
+declare function messageQueue(): {
+  readonly push: (message: unknown) => void;
+  readonly fail: (error: unknown) => void;
+  readonly next: () => Promise<unknown>;
+};
 
 ### build/code-stamp2.d.ts#CODE_STAMP_READ_WORDS
 declare const CODE_STAMP_READ_WORDS: readonly string[];

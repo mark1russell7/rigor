@@ -1440,3 +1440,22 @@ This model has no shift between the jobs, so the read of each job has its best c
 With this shift, the smallest slowdown read at 80 % is 2 % with no correction, 2.5 % with Holm, and 3 % with each job. A shift also adds false `slower` cases, because the candidate of a job is then not equal to its baseline.
 
 A slowdown below the smallest slowdown at 80 % often reads `same` or `cannot decide`. Give this number beside the margin of a bench, because together they set what the bench can find.
+
+## The memory bandwidth of a computer
+
+`measureBandwidth` of the entry `./bandwidth` gives the copy bandwidth of a computer, in bytes per second, at each count of threads. The speed of some jobs follows the memory bandwidth. An example is the answer of a language model on a CPU.
+
+- Each lane is one worker with its own two buffers. All lanes copy at the same signal, and the slowest lane gives the time of the round.
+- A copy reads the buffer and writes it, so it moves two times its size, as STREAM counts it.
+- The record gives the median of the rounds at each count of threads, with the bootstrap interval of rigor-statistics. The field `best` is the level with the largest median.
+- Give a buffer larger than the last cache level. The default is 64 MiB. One thread often does not fill the memory bus, so the default counts of threads are 1, 2 and 4.
+- The entry imports no Node module. `browserLanes()` makes each lane a `Worker` of a Blob URL. The entry `./bandwidth/node` adds `nodeLanes()`, with `worker_threads`.
+
+```ts
+import { measureBandwidth, nodeLanes } from "@mark1russell7/rigor-bench/bandwidth/node";
+
+const record = await measureBandwidth(nodeLanes(), { threads: [1, 2, 4] });
+record.best.bytesPerSecond; // the largest median, for example 2.1e10
+```
+
+A shared runner is noisy. Its test checks only that the value is in a sane range, and that the interval holds the median. It is not a speed gate.
