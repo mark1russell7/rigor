@@ -68,6 +68,37 @@ export function medianInterval(values: readonly number[], level = 0.95): MedianI
   return { low: s[rank - 1] as number, high: s[n - rank] as number, rank, coverage: Math.max(0, 1 - 2 * left) };
 }
 
+/** The distribution-free interval of one new value of the population of a sample. */
+export interface PredictionInterval {
+  readonly low: number;
+  readonly high: number;
+  /** The rank of `low`, from 1. The rank of `high` is n + 1 - rank. */
+  readonly rank: number;
+  /** The chance that the interval holds one new value: (n + 1 - 2 rank) / (n + 1). */
+  readonly coverage: number;
+}
+
+/**
+ * The distribution-free interval of one new value of the population of a sample. The values and the new value must be exchangeable.
+ * The interval is x_(k) to x_(n + 1 - k), for the largest k whose coverage (n + 1 - 2k) / (n + 1) is the level or more.
+ * For 39 values at the level 0.95, it is x_(1) to x_(39), with the coverage 0.95.
+ *
+ * The interval of the median becomes narrow as n grows, but this interval keeps the spread of the population.
+ * Use it to examine a new measure against the earlier measures.
+ * A sample of fewer than 2 / (1 - level) - 1 values has no rank with that coverage. Then the interval is the full range, and `coverage` is less than `level`.
+ */
+export function predictionInterval(values: readonly number[], level = 0.95): PredictionInterval {
+  if (values.length === 0) throw new RangeError("predictionInterval: the list is empty.");
+  for (const v of values) if (Number.isNaN(v)) throw new RangeError("predictionInterval: the list has a NaN.");
+  levelOf("predictionInterval", level);
+  const s = sorted(values);
+  const n = s.length;
+  const coverageOf = (rank: number) => Math.max(0, (n + 1 - 2 * rank) / (n + 1));
+  let rank = 1;
+  while (rank + 1 <= n / 2 && coverageOf(rank + 1) >= level) rank += 1;
+  return { low: s[rank - 1] as number, high: s[n - rank] as number, rank, coverage: coverageOf(rank) };
+}
+
 /** The distribution-free interval of a quantile, from two order statistics of the sample. */
 export interface QuantileInterval {
   /** The value x_(lowRank), or `-Infinity` when the sample has no rank for a lower bound. */

@@ -94,6 +94,7 @@ type ParsedResponseRecord: build/index.d.ts#ParsedResponseRecord
 type PermutationOptions: build/index.d.ts#PermutationOptions
 type PermutationResult: build/index.d.ts#PermutationResult
 type PolyaUnit: build/index.d.ts#PolyaUnit
+type PredictionInterval: build/index.d.ts#PredictionInterval
 type Proportion: build/index.d.ts#Proportion
 type ProportionPrior: build/index.d.ts#ProportionPrior
 type QuantileInterval: build/index.d.ts#QuantileInterval
@@ -310,6 +311,7 @@ polyaPredictive: build/index.d.ts#polyaPredictive
 pooledRate: build/index.d.ts#pooledRate
 pooledRateUpper: build/index.d.ts#pooledRateUpper
 predictResponse: build/index.d.ts#predictResponse
+predictionInterval: build/index.d.ts#predictionInterval
 proportionMean: build/index.d.ts#proportionMean
 quantile: build/index.d.ts#quantile
 quantileInterval: build/index.d.ts#quantileInterval
@@ -945,6 +947,14 @@ interface PermutationResult {
 interface PolyaUnit {
   readonly observations: readonly string[];
   readonly base: Readonly<Record<string, number>>;
+}
+
+### build/index.d.ts#PredictionInterval
+interface PredictionInterval {
+  readonly low: number;
+  readonly high: number;
+  readonly rank: number;
+  readonly coverage: number;
 }
 
 ### build/index.d.ts#Proportion
@@ -2010,6 +2020,9 @@ export declare function pooledRateUpper(unit: RateUnit, law: GammaRates, level?:
 
 ### build/index.d.ts#predictResponse
 export declare function predictResponse(model: ResponseModel, inputs: Readonly<Record<string, ResponseInputValue>>): number;
+
+### build/index.d.ts#predictionInterval
+export declare function predictionInterval(values: readonly number[], level?: number): PredictionInterval;
 
 ### build/index.d.ts#proportionMean
 export declare function proportionMean(k: number, n: number, prior?: ProportionPrior): number;

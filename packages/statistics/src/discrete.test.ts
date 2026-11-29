@@ -7,6 +7,7 @@ import {
   medianInterval,
   negativeBinomialInterval,
   poissonInterval,
+  predictionInterval,
   proportionMean,
   quantileInterval,
   quantileSamples,
@@ -75,6 +76,48 @@ const exactRank = (n: number): number => {
   }
   return Math.max(1, k);
 };
+
+describe("predictionInterval", () => {
+  it("gives x_(1) to x_(39) of 39 values at 95 %, and x_(2) to x_(78) of 79 values", () => {
+    const of = (n: number) => Array.from({ length: n }, (_, i) => n - i);
+    expect(predictionInterval(of(39))).toEqual({ low: 1, high: 39, rank: 1, coverage: 0.95 });
+    expect(predictionInterval(of(79))).toEqual({ low: 2, high: 78, rank: 2, coverage: 0.95 });
+  });
+
+  it("gives the full range of a small sample, with a coverage less than the level", () => {
+    expect(predictionInterval([3, 1, 2])).toEqual({ low: 1, high: 3, rank: 1, coverage: 0.5 });
+    expect(predictionInterval([7])).toEqual({ low: 7, high: 7, rank: 1, coverage: 0 });
+  });
+
+  it("keeps its width as the sample grows, where the interval of the median becomes narrow", () => {
+    const r = random("prediction-width");
+    const draw = () => r.next();
+    const sample = (n: number) => Array.from({ length: n }, () => draw());
+    const width = (i: { low: number; high: number }) => i.high - i.low;
+    const big = sample(4000);
+    expect(width(predictionInterval(big))).toBeGreaterThan(0.85);
+    expect(width(medianInterval(big))).toBeLessThan(0.05);
+  });
+
+  it("holds a new value at the stated coverage", () => {
+    const r = random("prediction-coverage");
+    const draw = () => r.next();
+    let inside = 0;
+    const trials = 4000;
+    for (let t = 0; t < trials; t++) {
+      const interval = predictionInterval(Array.from({ length: 19 }, () => draw()), 0.9);
+      const next = draw();
+      if (next >= interval.low && next <= interval.high) inside += 1;
+    }
+    expect(Math.abs(inside / trials - 0.9)).toBeLessThan(0.02);
+  });
+
+  it("refuses an empty list, a NaN and a bad level", () => {
+    expect(() => predictionInterval([])).toThrow(RangeError);
+    expect(() => predictionInterval([1, Number.NaN])).toThrow(RangeError);
+    expect(() => predictionInterval([1, 2], 1)).toThrow(RangeError);
+  });
+});
 
 describe("medianInterval", () => {
   it("gives x_(2) to x_(10) of 11 values, at 98.8 %", () => {
