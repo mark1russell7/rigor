@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-bench",
-  "version": "0.3.17",
+  "version": "0.3.18",
   "description": "The paired-time records of a bench: the order that turns each round, the ratio of each case, and the time verdict against the band of an A/A arm.",
   "keywords": [
     "benchmark",
@@ -34,6 +34,7 @@
     ".": "./src/index.ts",
     "./bandwidth": "./src/bandwidth.ts",
     "./bandwidth/node": "./src/bandwidth-node.ts",
+    "./compute": "./src/compute.ts",
     "./code-stamp": "./src/code-stamp.ts",
     "./fresh": "./src/fresh.ts",
     "./supervise": "./src/supervise.ts",
@@ -62,6 +63,11 @@
         "types": "./build/bandwidth-node.d.ts",
         "import": "./build/bandwidth-node.js",
         "default": "./build/bandwidth-node.js"
+      },
+      "./compute": {
+        "types": "./build/compute.d.ts",
+        "import": "./build/compute.js",
+        "default": "./build/compute.js"
       },
       "./code-stamp": {
         "types": "./build/code-stamp.d.ts",

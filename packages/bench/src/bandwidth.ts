@@ -86,16 +86,51 @@ export function bandwidthLevel(
   positiveInteger("bytes", bytes);
   positiveInteger("passes", passes);
   if (times.length === 0) throw new RangeError("bandwidth: a level needs one round or more");
-  const moved = 2 * bytes * passes * threads;
-  const rounds = times.map((lanes, index) => {
-    if (lanes.length !== threads) throw new RangeError(`bandwidth: round ${index} has ${lanes.length} times, not ${threads}`);
-    const slowest = Math.max(...lanes);
-    if (!(slowest > 0) || !Number.isFinite(slowest)) throw new RangeError(`bandwidth: round ${index} has a time that is not a positive number`);
-    return moved / (slowest / 1000);
-  });
+  const rounds = roundRates("bandwidth", 2 * bytes * passes * threads, threads, times);
   const level = options.level ?? 0.95;
   const interval = bootstrapMedian(rounds, { level, seed: options.seed ?? 1 });
   return { threads, bytesPerSecond: interval.estimate, low: interval.low, high: interval.high, level, rounds };
+}
+
+/**
+ * This function gives the rate of each round, in units per second. The rate is the work of all the lanes divided by the time of the slowest lane.
+ * The probes of this package use it. The work is the bytes of a round for `./bandwidth`, and the multiply-adds for `./compute`.
+ *
+ * @param probe - The name of the probe in the text of an error.
+ */
+export function roundRates(probe: string, work: number, threads: number, times: readonly (readonly number[])[]): number[] {
+  return times.map((lanes, index) => {
+    if (lanes.length !== threads) throw new RangeError(`${probe}: round ${index} has ${lanes.length} times, not ${threads}`);
+    const slowest = Math.max(...lanes);
+    if (!(slowest > 0) || !Number.isFinite(slowest)) throw new RangeError(`${probe}: round ${index} has a time that is not a positive number`);
+    return work / (slowest / 1000);
+  });
+}
+
+/**
+ * This function runs the rounds of one count of threads: `warmup` rounds, then `repeats` rounds, on `threads` lanes.
+ * It gives the time of each lane in each measured round, in milliseconds. It closes each lane, also after an error.
+ */
+export async function laneRounds(
+  makeLane: LaneFactory,
+  size: number,
+  passes: number,
+  threads: number,
+  warmup: number,
+  repeats: number,
+): Promise<number[][]> {
+  const lanes: BandwidthLane[] = [];
+  try {
+    for (let i = 0; i < threads; i++) lanes.push(await makeLane(size, passes));
+    const times: number[][] = [];
+    for (let r = 0; r < warmup + repeats; r++) {
+      const round = await Promise.all(lanes.map((lane) => lane.round()));
+      if (r >= warmup) times.push(round);
+    }
+    return times;
+  } finally {
+    await Promise.all(lanes.map((lane) => lane.close()));
+  }
 }
 
 /**
@@ -113,18 +148,7 @@ export async function measureBandwidth(makeLane: LaneFactory, options: Bandwidth
   const levels: BandwidthLevel[] = [];
   for (const threads of counts) {
     positiveInteger("threads", threads);
-    const lanes: BandwidthLane[] = [];
-    try {
-      for (let i = 0; i < threads; i++) lanes.push(await makeLane(bytes, passes));
-      const times: number[][] = [];
-      for (let r = 0; r < warmup + repeats; r++) {
-        const round = await Promise.all(lanes.map((lane) => lane.round()));
-        if (r >= warmup) times.push(round);
-      }
-      levels.push(bandwidthLevel(threads, bytes, passes, times, options));
-    } finally {
-      await Promise.all(lanes.map((lane) => lane.close()));
-    }
+    levels.push(bandwidthLevel(threads, bytes, passes, await laneRounds(makeLane, bytes, passes, threads, warmup, repeats), options));
   }
   const best = levels.reduce((a, b) => (b.bytesPerSecond > a.bytesPerSecond ? b : a));
   return { format: BANDWIDTH_FORMAT, bytes, passes, repeats, best, levels };
@@ -220,9 +244,10 @@ export interface BrowserScope {
 /**
  * The lanes of a browser: each lane is a `Worker` of a Blob URL that runs `LANE_SOURCE`.
  * The function takes the classes of the page, so a test can give other classes.
+ * The kernel `source` is `LANE_SOURCE` by default. The compute probe gives `COMPUTE_LANE_SOURCE` of `./compute`.
  */
-export function browserLanes(scope: BrowserScope = globalThis as unknown as BrowserScope): LaneFactory {
-  const code = `const post = (m) => self.postMessage(m); const listen = (f) => { self.onmessage = (e) => f(e.data); };\n${LANE_SOURCE}`;
+export function browserLanes(scope: BrowserScope = globalThis as unknown as BrowserScope, source: string = LANE_SOURCE): LaneFactory {
+  const code = `const post = (m) => self.postMessage(m); const listen = (f) => { self.onmessage = (e) => f(e.data); };\n${source}`;
   return async (bytes, passes) => {
     const url = scope.URL.createObjectURL(new scope.Blob([code], { type: "text/javascript" }));
     const worker = new scope.Worker(url);
