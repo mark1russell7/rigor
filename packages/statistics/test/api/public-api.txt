@@ -158,6 +158,8 @@ type RidgeOptions: build/index.d.ts#RidgeOptions
 type RidgeRankInput: build/index.d.ts#RidgeRankInput
 type RidgeResponseModel: build/index.d.ts#RidgeResponseModel
 type RidgeTerm: build/index.d.ts#RidgeTerm
+type RooflineFit: build/index.d.ts#RooflineFit
+type RooflineRow: build/index.d.ts#RooflineRow
 type RunningSummary: build/index.d.ts#RunningSummary
 SEPARABLE_BOOTSTRAP_RUNS: build/index.d.ts#SEPARABLE_BOOTSTRAP_RUNS
 SEPARABLE_MAX_COMBINATIONS: build/index.d.ts#SEPARABLE_MAX_COMBINATIONS
@@ -260,6 +262,7 @@ fitError: build/index.d.ts#fitError
 fitGammaRates: build/index.d.ts#fitGammaRates
 fitRatings: build/index.d.ts#fitRatings
 fitResponse: build/index.d.ts#fitResponse
+fitRoofline: build/index.d.ts#fitRoofline
 fitSeparable: build/index.d.ts#fitSeparable
 fitTwoLevelGammaRates: build/index.d.ts#fitTwoLevelGammaRates
 fixedAnswerValue: build/index.d.ts#fixedAnswerValue
@@ -326,6 +329,7 @@ reliability: build/index.d.ts#reliability
 reliabilityTest: build/index.d.ts#reliabilityTest
 responseCells: build/index.d.ts#responseCells
 ridgeSolve: build/index.d.ts#ridgeSolve
+rooflineAt: build/index.d.ts#rooflineAt
 runningMean: build/index.d.ts#runningMean
 runningOf: build/index.d.ts#runningOf
 runningSd: build/index.d.ts#runningSd
@@ -1375,6 +1379,22 @@ interface RidgeTerm {
   readonly weight: number;
 }
 
+### build/index.d.ts#RooflineFit
+interface RooflineFit {
+  readonly a: number;
+  readonly b: number;
+  readonly boundByX: number;
+  readonly logRms: number;
+  readonly n: number;
+}
+
+### build/index.d.ts#RooflineRow
+interface RooflineRow {
+  readonly y: number;
+  readonly x: number;
+  readonly u: number;
+}
+
 ### build/index.d.ts#RunningSummary
 interface RunningSummary {
   readonly n: number;
@@ -1872,6 +1892,9 @@ export declare function fitRatings(model: RatingModel, items: number, comparison
 ### build/index.d.ts#fitResponse
 export declare function fitResponse(data: ResponseData, options?: ResponseFitOptions): ResponseRecord;
 
+### build/index.d.ts#fitRoofline
+export declare function fitRoofline(rows: readonly RooflineRow[]): RooflineFit;
+
 ### build/index.d.ts#fitSeparable
 export declare function fitSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: SeparableOptions): SeparableFit | null;
 
@@ -2065,6 +2088,9 @@ export declare function responseCells(record: Pick<ResponseRecord, "dimensions">
 
 ### build/index.d.ts#ridgeSolve
 export declare function ridgeSolve(gram: ArrayLike<number>, moment: ArrayLike<number>, lambda: number, options?: RidgeOptions): number[];
+
+### build/index.d.ts#rooflineAt
+export declare function rooflineAt(fit: Pick<RooflineFit, "a" | "b">, x: number, u: number): number;
 
 ### build/index.d.ts#runningMean
 export declare function runningMean(s: RunningSummary): number;
