@@ -131,3 +131,101 @@ listen((message) => {
   post("ready");
 });
 `;
+
+/** This function gives the unsigned LEB128 bytes of a count, the form of each size in a WebAssembly module. */
+function leb(value: number): number[] {
+  const bytes: number[] = [];
+  do {
+    const low = value & 0x7f;
+    value >>>= 7;
+    bytes.push(value === 0 ? low : low | 0x80);
+  } while (value !== 0);
+  return bytes;
+}
+
+/** This function gives one section of a WebAssembly module: its id, its size and its bytes. */
+function section(id: number, body: readonly number[]): number[] {
+  return [id, ...leb(body.length), ...body];
+}
+
+/** The SIMD instructions of the kernel: the prefix 0xfd and the opcode as LEB128. */
+const SIMD = {
+  load: [0xfd, 0x00],
+  extractLane: [0xfd, 0x1b],
+  extendLow: [0xfd, 0x87, 0x01],
+  extendHigh: [0xfd, 0x88, 0x01],
+  add: [0xfd, 0xae, 0x01],
+  dot: [0xfd, 0xba, 0x01],
+} as const;
+
+/**
+ * This function gives the bytes of the module of the SIMD lane. The module imports the memory `m.mem` and exports `dot(n, seed)`.
+ * `dot` reads the int8 vectors at the offsets 0 and `n`. `n` is a multiple of 16 and 16 or more.
+ * Each step widens 16 int8 values of each vector to int16 and adds two `i32x4.dot_i16x8_s` products.
+ * The result is `seed` plus the dot product, modulo 2^32. The scalar kernel of `COMPUTE_LANE_SOURCE` gives the same value.
+ */
+function simdModule(): number[] {
+  const [n, seed, i, acc, va, vb] = [0, 1, 2, 3, 4, 5];
+  const get = (local: number) => [0x20, local];
+  const set = (local: number) => [0x21, local];
+  const load = [...SIMD.load, 0x04, 0x00];
+  const body = [
+    // The locals: one i32 (the index) and three v128 (the sum and the two vectors). WebAssembly sets each local to 0.
+    0x02, 0x01, 0x7f, 0x03, 0x7b,
+    0x03, 0x40, // loop
+    ...get(i), ...load, ...set(va),
+    ...get(i), ...get(n), 0x6a, ...load, ...set(vb),
+    ...get(acc),
+    ...get(va), ...SIMD.extendLow, ...get(vb), ...SIMD.extendLow, ...SIMD.dot, ...SIMD.add,
+    ...get(va), ...SIMD.extendHigh, ...get(vb), ...SIMD.extendHigh, ...SIMD.dot, ...SIMD.add,
+    ...set(acc),
+    ...get(i), 0x41, 0x10, 0x6a, 0x22, i, // i += 16, and keep i on the stack
+    ...get(n), 0x49, 0x0d, 0x00, // repeat while i < n
+    0x0b, // end of the loop
+    ...get(seed),
+    ...[0, 1, 2, 3].flatMap((lane) => [...get(acc), ...SIMD.extractLane, lane, 0x6a]),
+    0x0b, // end of the function
+  ];
+  return [
+    0x00, 0x61, 0x73, 0x6d, 0x01, 0x00, 0x00, 0x00,
+    ...section(1, [0x01, 0x60, 0x02, 0x7f, 0x7f, 0x01, 0x7f]), // the type (i32, i32) -> i32
+    ...section(2, [0x01, 0x01, 0x6d, 0x03, 0x6d, 0x65, 0x6d, 0x02, 0x00, 0x01]), // the import m.mem, a memory of 1 page or more
+    ...section(3, [0x01, 0x00]),
+    ...section(7, [0x01, 0x03, 0x64, 0x6f, 0x74, 0x00, 0x00]), // the export "dot"
+    ...section(10, [0x01, ...leb(body.length), ...body]),
+  ];
+}
+
+/**
+ * The bytes of the WebAssembly module of `COMPUTE_SIMD_LANE_SOURCE`.
+ * `WebAssembly.validate(new Uint8Array(COMPUTE_SIMD_WASM))` tells if an engine has WebAssembly SIMD.
+ */
+export const COMPUTE_SIMD_WASM: readonly number[] = Object.freeze(simdModule());
+
+/**
+ * The code of a compute lane that uses WebAssembly SIMD, with the messages of `COMPUTE_LANE_SOURCE`.
+ * The kernel widens int8 to int16 and uses `i32x4.dot_i16x8_s`, as the WebAssembly builds of `llama.cpp` do.
+ * Thus it measures the int8 rate of the code that runs a model in a browser. The length must be a multiple of 16.
+ * A page needs `'wasm-unsafe-eval'` in its `script-src`.
+ */
+export const COMPUTE_SIMD_LANE_SOURCE: string = `
+const wasm = new Uint8Array([${COMPUTE_SIMD_WASM.join(",")}]);
+let dot, a, passes = 1, sum = 0;
+listen((message) => {
+  if (message === "go") {
+    const start = performance.now();
+    for (let p = 0; p < passes; p++) sum = dot(a.length, sum) & 0xff;
+    post(performance.now() - start);
+    return;
+  }
+  if (message.bytes < 16 || message.bytes % 16 !== 0) throw new RangeError("compute: the SIMD lane needs a length that is a multiple of 16");
+  passes = message.passes;
+  const memory = new WebAssembly.Memory({ initial: Math.ceil((2 * message.bytes) / 65536) });
+  dot = new WebAssembly.Instance(new WebAssembly.Module(wasm), { m: { mem: memory } }).exports.dot;
+  a = new Int8Array(memory.buffer, 0, message.bytes);
+  const b = new Int8Array(memory.buffer, message.bytes, message.bytes);
+  for (let i = 0; i < a.length; i++) { a[i] = (i * 37) % 255 - 127; b[i] = (i * 91) % 255 - 127; }
+  sum = dot(a.length, sum) & 0xff;
+  post("ready");
+});
+`;

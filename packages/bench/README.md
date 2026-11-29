@@ -1468,6 +1468,9 @@ A shared runner is noisy. Its test checks only that the value is in a sane range
 - The sum of each dot product goes into the next dot product, so an engine cannot skip the work.
 - The lanes are the lanes of `./bandwidth` with the kernel `COMPUTE_LANE_SOURCE`. Give it to `browserLanes(scope, COMPUTE_LANE_SOURCE)` or to `nodeLanes(COMPUTE_LANE_SOURCE)`.
 - The kernel is plain JavaScript, with no SIMD. Thus the rate compares the cores of two computers. It is not the rate of a native SIMD kernel.
+- The kernel `COMPUTE_SIMD_LANE_SOURCE` uses WebAssembly SIMD. It widens int8 values to int16 and uses `i32x4.dot_i16x8_s`, as the WebAssembly builds of `llama.cpp` do.
+- The SIMD kernel gives the same sums as the plain kernel. Its length must be a multiple of 16.
+- `WebAssembly.validate(new Uint8Array(COMPUTE_SIMD_WASM))` tells if an engine has WebAssembly SIMD. A page needs `'wasm-unsafe-eval'` in its `script-src`.
 
 ```ts
 import { nodeLanes } from "@mark1russell7/rigor-bench/bandwidth/node";
