@@ -227,8 +227,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.27
-        version: 0.0.27
+        specifier: ^0.0.28
+        version: 0.0.28
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -310,8 +310,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.27
-        version: 0.0.27
+        specifier: ^0.0.28
+        version: 0.0.28
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -384,8 +384,8 @@ importers:
         specifier: workspace:*
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.27
-        version: 0.0.27
+        specifier: ^0.0.28
+        version: 0.0.28
       tsdown:
         specifier: ^0.23.1
         version: 0.23.7(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -1124,8 +1124,8 @@ packages:
     resolution: {integrity: sha512-Y0ZNBrHHeIo9LPJc0dWJrhjQUoK+PQHgotitEaJo3J6xppYPIBqJ0AXQBHjzpdoL7xUWYCqriFNe+WA/4S15KQ==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/text@0.0.27':
-    resolution: {integrity: sha512-eHG+8jEF0tIgmTtPSawLCLJJLwPOtaI+3g8FnTDTU0LITCfzl0fiDcqcmqDvvK4qVWZNkLrFosYc/w9TWTB6iA==}
+  '@mark1russell7/text@0.0.28':
+    resolution: {integrity: sha512-U8yHa7xHpvb//aLjTyowHF4hksms/VKGyDKsyj+2sQcmFZWEUfluUilbhVsj7TxruMb/yv8tp65TtU8ZFAWgbw==}
     engines: {node: '>=22.12'}
 
   '@napi-rs/wasm-runtime@1.2.6':
@@ -3250,7 +3250,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.21': {}
 
-  '@mark1russell7/text@0.0.27': {}
+  '@mark1russell7/text@0.0.28': {}
 
   '@napi-rs/wasm-runtime@1.2.6(@emnapi/core@2.0.0-beta.2)(@emnapi/runtime@2.0.0-beta.2)':
     dependencies:
