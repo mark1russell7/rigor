@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-bench",
-  "version": "0.3.20",
+  "version": "0.3.21",
   "description": "The paired-time records of a bench: the order that turns each round, the ratio of each case, and the time verdict against the band of an A/A arm.",
   "keywords": [
     "benchmark",
@@ -108,7 +108,7 @@
   "dependencies": {
     "@mark1russell7/rigor-generators": "workspace:^",
     "@mark1russell7/rigor-statistics": "workspace:^",
-    "@mark1russell7/text": "^0.0.26"
+    "@mark1russell7/text": "^0.0.27"
   },
   "peerDependencies": {
     "esbuild": "^0.28.2"
