@@ -127,7 +127,7 @@ createFakeEventTarget: build/fakes.d.ts#createFakeEventTarget
 
 ## ./child (build/child.d.ts): names
 
-ChildExit: build/child.d.ts#ChildExit
+type ChildExit: build/child-exit.d.ts#ChildExit
 ChildServer: build/child.d.ts#ChildServer
 ChildServerError: build/child.d.ts#ChildServerError
 ChildServerGroup: build/child.d.ts#ChildServerGroup
@@ -361,7 +361,7 @@ export declare function behaviorForm(value: unknown): string;
 ### build/behavior.d.ts#compareDigests
 export declare function compareDigests(x: BehaviorDigest, y: BehaviorDigest): DigestComparison;
 
-### build/child.d.ts#ChildExit
+### build/child-exit.d.ts#ChildExit
 export interface ChildExit {
   readonly code: number | null;
   readonly signal: NodeJS.Signals | null;
