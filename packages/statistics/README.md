@@ -264,6 +264,17 @@ d?.se, d?.low, d?.high;                     // 0.2257, 0.1410 and 1: a Wald inte
 survivalDifference(curve, 1.5, 6);          // undefined: after the last censored time, the chance has no read
 ```
 
+A caller can keep only some reads of a curve. `greenwoodRead` gives the chance and the Greenwood sum at one time. `survivalDifferenceOf` gives the result of `survivalDifference` from two reads. `survivalCombination` gives the error of a weighted sum of reads of one curve.
+
+```ts
+import { greenwoodRead, survivalCombination } from "@mark1russell7/rigor-statistics";
+
+const a = greenwoodRead(curve, 1.5); // { time: 1.5, chance: 5/6, sum: 1/30 }
+const b = greenwoodRead(curve, 4);   // { time: 4, chance: 1/4, sum: 2/3 }
+const mean = survivalCombination([{ read: a!, weight: 0.5 }, { read: b!, weight: 0.5 }]);
+mean.value, mean.se;                 // 13/24 and 0.1403. The interval 0.2667 to 0.8166 is not clamped
+```
+
 ## The functions
 
 | Function | What it gives |
@@ -340,6 +351,9 @@ survivalDifference(curve, 1.5, 6);          // undefined: after the last censore
 | `survivalAt(curve, time)`, `survivalQuantile(curve, p)` | The chance that the time is more than `time`, and the earliest time with a chance of `p` or less. After the data, each one gives `undefined`: no read. |
 | `survivalBand(curve, time, z)` | The pointwise interval of the chance at `time`, from the Greenwood standard error on the scale `log(-log(chance))`. Its ends are in the range 0 to 1. The default `z` is `Z95`. After the data, it gives `undefined`: no read. |
 | `survivalDifference(curve, from, to, z)` | The chance at `from` minus the chance at `to`, with its Greenwood standard error and the covariance of the two reads. The interval is a pointwise Wald interval on the plain scale, clamped to 0 to 1, or to -1 to 0 if `from` is after `to`. The default `z` is `Z95`. After the data, it gives `undefined`: no read. Since 0.2.37. |
+| `greenwoodRead(curve, time)` | The chance of a curve at `time` and the Greenwood sum `V(time)` to `time`. After the data, it gives `undefined`: no read. Since 0.2.38. |
+| `survivalDifferenceOf(from, to, z)` | The result of `survivalDifference` from two reads of one curve, with no curve. Since 0.2.38. |
+| `survivalCombination(terms, z)` | A weighted sum of the chances of reads of one curve, with its Greenwood standard error. The covariance of two reads is `S(a) * S(b) * V(min(a, b))`. The interval is a Wald interval, not clamped. The default `z` is `Z95`. Since 0.2.38. |
 | `brier`, `calibration` | The Brier score of predictions, and the hit rate of each stated level. |
 | `reliability(forecasts, { bins })`, `calibrationError(forecasts, { bins })` | The hit rate of each bin of equal width from 0 to 1, with its Wilson interval, and the expected calibration error. The default is 10 bins. A p of 1 is in the last bin. Use them for continuous probabilities. |
 | `totalCalibration(forecasts)` | The count of hits of independent predictions against the sum of their chances: `expected`, `hits`, `sd`, `z`, `within2`, and exact p values. |

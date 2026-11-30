@@ -1,7 +1,19 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { Z95 } from "./tests.ts";
-import { kaplanMeier, survivalAt, survivalBand, survivalDifference, survivalQuantile, type SurvivalCurve, type TimeToEvent } from "./survival.ts";
+import {
+  type GreenwoodRead,
+  greenwoodRead,
+  kaplanMeier,
+  survivalAt,
+  survivalBand,
+  survivalCombination,
+  survivalDifference,
+  survivalDifferenceOf,
+  survivalQuantile,
+  type SurvivalCurve,
+  type TimeToEvent,
+} from "./survival.ts";
 
 // The remission times in weeks of the 6-MP group of Freireich and others (1963). A `+` time is censored.
 const SIX_MP = "6 6 6 6+ 7 9+ 10 10+ 11+ 13 16 17+ 19+ 20+ 22 23 25+ 32+ 32+ 34+ 35+";
@@ -232,6 +244,169 @@ describe("survivalDifference", () => {
         expect(survivalDifference(sampled, from, from)).toEqual({ from, to: from, difference: 0, se: 0, low: 0, high: 0 });
         const fromZero = survivalDifference(sampled, 0, to);
         expect(fromZero?.se).toBeCloseTo(stepSe(sampled, to), 12);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+describe("greenwoodRead, survivalDifferenceOf and survivalCombination", () => {
+  // The made-up sample of the survivalDifference tests: 1, 2, 2, 3+, 4, 5+. A `+` time is censored.
+  //   S(1.5) = 5/6 and V(1.5) = 1/30. S(4) = 1/4 and V(4) = 2/3.
+  const curve = kaplanMeier([{ time: 1 }, { time: 2, count: 2 }, { time: 3, censored: true }, { time: 4 }, { time: 5, censored: true }]);
+  const sixMp = kaplanMeier(observations);
+  const pairs: [SurvivalCurve, number, number][] = [
+    [curve, 1.5, 4],
+    [curve, 4, 1.5],
+    [curve, 0.5, 2],
+    [curve, 0, 0.9],
+    [curve, 4, 4],
+    [curve, 2, 3.5],
+    [curve, 1, 5],
+    [sixMp, 0, 23],
+    [sixMp, 16, 7],
+    [sixMp, 10, 10],
+    [sixMp, 6.5, 34],
+  ];
+
+  function read(source: SurvivalCurve, time: number): GreenwoodRead {
+    const result = greenwoodRead(source, time);
+    if (result === undefined) throw new Error(`no read at ${time}`);
+    return result;
+  }
+
+  it("gives the hand-computed chance and Greenwood sum, and no read where survivalAt gives no read", () => {
+    const early = read(curve, 1.5);
+    expect(early.time).toBe(1.5);
+    expect(early.chance).toBeCloseTo(5 / 6, 12);
+    expect(early.sum).toBeCloseTo(1 / 30, 12);
+    const late = read(curve, 4);
+    expect(late.chance).toBeCloseTo(1 / 4, 12);
+    expect(late.sum).toBeCloseTo(2 / 3, 12);
+    expect(greenwoodRead(curve, 0.5)).toEqual({ time: 0.5, chance: 1, sum: 0 });
+    expect(greenwoodRead(curve, 6)).toBeUndefined();
+    expect(() => greenwoodRead(curve, -1)).toThrow(RangeError);
+  });
+
+  it("gives with survivalDifferenceOf the same result as survivalDifference", () => {
+    for (const [source, from, to] of pairs) {
+      expect(survivalDifferenceOf(read(source, from), read(source, to))).toEqual(survivalDifference(source, from, to));
+      expect(survivalDifferenceOf(read(source, from), read(source, to), 1)).toEqual(survivalDifference(source, from, to, 1));
+    }
+  });
+
+  it("gives with the weights 1 and -1 the value and the se of survivalDifference", () => {
+    for (const [source, from, to] of pairs) {
+      const difference = survivalDifference(source, from, to);
+      const combination = survivalCombination([
+        { read: read(source, from), weight: 1 },
+        { read: read(source, to), weight: -1 },
+      ]);
+      expect(combination.value).toBeCloseTo(difference?.difference ?? Number.NaN, 12);
+      expect(combination.se).toBeCloseTo(difference?.se ?? Number.NaN, 12);
+      expect(combination.low).toBeCloseTo(combination.value - Z95 * combination.se, 12);
+      expect(combination.high).toBeCloseTo(combination.value + Z95 * combination.se, 12);
+    }
+  });
+
+  it("gives the variance of the full covariance matrix for 4 reads with interpolation weights", () => {
+    // The value is S at 30% of the way from 6.5 to 10.5, minus S at 75% of the way from 15 to 25.
+    const times = [6.5, 10.5, 15, 25];
+    const weights = [0.7, 0.3, -0.25, -0.75];
+    const reads = times.map((time) => read(sixMp, time));
+    // The brute check: the 4x4 matrix C[i][j] = S_i * S_j * V(min(t_i, t_j)), and the variance w' C w.
+    let variance = 0;
+    let value = 0;
+    reads.forEach((left, i) => {
+      value += (weights[i] ?? 0) * left.chance;
+      reads.forEach((right, j) => {
+        const shared = left.time <= right.time ? left.sum : right.sum;
+        variance += (weights[i] ?? 0) * (weights[j] ?? 0) * left.chance * right.chance * shared;
+      });
+    });
+    const terms = reads.map((item, index) => ({ read: item, weight: weights[index] ?? 0 }));
+    const result = survivalCombination(terms);
+    expect(result.value).toBeCloseTo(value, 12);
+    expect(result.se).toBeCloseTo(Math.sqrt(variance), 12);
+    expect(result.se).toBeGreaterThan(0);
+    expect(survivalCombination([...terms].reverse())).toEqual(result);
+    expect(survivalCombination(terms, 0)).toEqual({ value: result.value, se: result.se, low: result.value, high: result.value });
+  });
+
+  it("scales the value by k and the se by |k| when all the weights scale by k", () => {
+    const weights = [0.7, 0.3, -0.25, -0.75];
+    const terms = [6.5, 10.5, 15, 25].map((time, index) => ({ read: read(sixMp, time), weight: weights[index] ?? 0 }));
+    const base = survivalCombination(terms);
+    for (const k of [2, -3, 0.5, 0]) {
+      const scaled = survivalCombination(terms.map((term) => ({ read: term.read, weight: k * term.weight })));
+      expect(scaled.value).toBeCloseTo(k * base.value, 12);
+      expect(scaled.se).toBeCloseTo(Math.abs(k) * base.se, 12);
+    }
+  });
+
+  it("gives 0 with an se of 0 for an empty list, and does not clamp the interval", () => {
+    expect(survivalCombination([])).toEqual({ value: 0, se: 0, low: 0, high: 0 });
+    // 3 * S(4) = 3/4. With z = 10, the interval goes below 0 and above 1.
+    const wide = survivalCombination([{ read: read(curve, 4), weight: 3 }], 10);
+    expect(wide.value).toBeCloseTo(3 / 4, 12);
+    expect(wide.low).toBeLessThan(0);
+    expect(wide.high).toBeGreaterThan(1);
+  });
+
+  it("refuses a bad z, a bad weight and a bad read", () => {
+    const good = read(curve, 1.5);
+    expect(() => survivalCombination([{ read: good, weight: 1 }], -1)).toThrow(RangeError);
+    expect(() => survivalCombination([], Number.NaN)).toThrow(RangeError);
+    expect(() => survivalCombination([{ read: good, weight: Number.NaN }])).toThrow(RangeError);
+    expect(() => survivalCombination([{ read: good, weight: Number.POSITIVE_INFINITY }])).toThrow(RangeError);
+    const bad: GreenwoodRead[] = [
+      { time: -1, chance: 0.5, sum: 0.1 },
+      { time: Number.NaN, chance: 0.5, sum: 0.1 },
+      { time: Number.POSITIVE_INFINITY, chance: 0.5, sum: 0.1 },
+      { time: 1, chance: 1.5, sum: 0.1 },
+      { time: 1, chance: -0.1, sum: 0.1 },
+      { time: 1, chance: Number.NaN, sum: 0.1 },
+      { time: 1, chance: 0.5, sum: -0.1 },
+      { time: 1, chance: 0.5, sum: Number.NaN },
+      { time: 1, chance: 0.5, sum: Number.POSITIVE_INFINITY },
+    ];
+    for (const item of bad) {
+      expect(() => survivalCombination([{ read: item, weight: 1 }])).toThrow(RangeError);
+      expect(() => survivalDifferenceOf(good, item)).toThrow(RangeError);
+      expect(() => survivalDifferenceOf(item, good)).toThrow(RangeError);
+    }
+    expect(() => survivalDifferenceOf(good, good, -1)).toThrow(RangeError);
+  });
+
+  it("gives the brute variance and the step se from the reads of random samples", () => {
+    const item = fc.record({ time: fc.integer({ min: 1, max: 8 }), censored: fc.boolean(), count: fc.integer({ min: 1, max: 3 }) });
+    const pick = fc.record({
+      time: fc.integer({ min: 0, max: 20 }).map((value) => value / 2),
+      weight: fc.integer({ min: -8, max: 8 }).map((value) => value / 4),
+    });
+    fc.assert(
+      fc.property(fc.array(item, { minLength: 1, maxLength: 10 }), fc.array(pick, { minLength: 1, maxLength: 6 }), (items, picks) => {
+        const sampled = kaplanMeier(items);
+        const terms: { read: GreenwoodRead; weight: number }[] = [];
+        for (const { time, weight } of picks) {
+          const found = greenwoodRead(sampled, time);
+          expect(found === undefined).toBe(survivalAt(sampled, time) === undefined);
+          if (found === undefined) continue;
+          expect(found.chance).toBe(survivalAt(sampled, time));
+          expect(found.chance * Math.sqrt(found.sum)).toBeCloseTo(stepSe(sampled, time), 12);
+          terms.push({ read: found, weight });
+        }
+        let variance = 0;
+        for (const left of terms) {
+          for (const right of terms) {
+            const shared = left.read.time <= right.read.time ? left.read.sum : right.read.sum;
+            variance += left.weight * right.weight * left.read.chance * right.read.chance * shared;
+          }
+        }
+        const result = survivalCombination(terms);
+        expect(result.value).toBeCloseTo(terms.reduce((total, next) => total + next.weight * next.read.chance, 0), 12);
+        expect(result.se).toBeGreaterThanOrEqual(0);
+        expect(result.se).toBeCloseTo(Math.sqrt(Math.max(0, variance)), 9);
       }),
       { numRuns: 100 },
     );

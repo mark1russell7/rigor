@@ -140,7 +140,7 @@ export interface SurvivalBand {
  * @returns The interval, or `undefined` for no read
  */
 export function survivalBand(curve: SurvivalCurve, time: number, z: number = Z95): SurvivalBand | undefined {
-  if (!(Number.isFinite(z) && z >= 0)) throw new RangeError("survivalBand: z is not a finite number of 0 or more.");
+  checkZ(z, "survivalBand");
   const chance = survivalAt(curve, time);
   if (chance === undefined) return undefined;
   if (chance === 0 || chance === 1) return { low: chance, chance, high: chance };
@@ -165,8 +165,26 @@ export interface SurvivalDifference {
   readonly high: number;
 }
 
-/** The chance of a curve at `time` and the Greenwood sum to `time`, or `undefined` for no read. */
-function greenwoodAt(curve: SurvivalCurve, time: number): { chance: number; sum: number } | undefined {
+/** The chance of a Kaplan-Meier curve at one time and the Greenwood sum to that time. Two reads of one curve give their covariance. */
+export interface GreenwoodRead {
+  /** The time of the read, a finite number of 0 or more. */
+  readonly time: number;
+  /** The chance `S(time)` of the curve, in the range 0 to 1. */
+  readonly chance: number;
+  /** The Greenwood sum `V(time) = sum(events / (atRisk * (atRisk - events)))` over the steps to `time`. A step with no survivor adds no term. */
+  readonly sum: number;
+}
+
+/**
+ * This function gives the chance of a curve at `time` and the Greenwood sum to `time`.
+ * A caller can keep these reads in place of the full curve. Then `survivalDifferenceOf` and `survivalCombination` give the errors.
+ * The function gives `undefined` when `survivalAt` gives `undefined`: no read.
+ *
+ * @param curve - The curve, for example of `kaplanMeier`
+ * @param time - The time, a finite number of 0 or more
+ * @returns The read, or `undefined` for no read
+ */
+export function greenwoodRead(curve: SurvivalCurve, time: number): GreenwoodRead | undefined {
   const chance = survivalAt(curve, time);
   if (chance === undefined) return undefined;
   let sum = 0;
@@ -174,7 +192,17 @@ function greenwoodAt(curve: SurvivalCurve, time: number): { chance: number; sum:
     if (step.time > time) break;
     if (step.atRisk > step.events) sum += step.events / (step.atRisk * (step.atRisk - step.events));
   }
-  return { chance, sum };
+  return { time, chance, sum };
+}
+
+function checkZ(z: number, name: string): void {
+  if (!(Number.isFinite(z) && z >= 0)) throw new RangeError(`${name}: z is not a finite number of 0 or more.`);
+}
+
+function checkRead(read: GreenwoodRead, name: string): void {
+  if (!(Number.isFinite(read.time) && read.time >= 0)) throw new RangeError(`${name}: a read time is not a finite number of 0 or more.`);
+  if (!(read.chance >= 0 && read.chance <= 1)) throw new RangeError(`${name}: a read chance is not in the range 0 to 1.`);
+  if (!(Number.isFinite(read.sum) && read.sum >= 0)) throw new RangeError(`${name}: a read sum is not a finite number of 0 or more.`);
 }
 
 /**
@@ -199,22 +227,100 @@ function greenwoodAt(curve: SurvivalCurve, time: number): { chance: number; sum:
  * @returns The difference, its standard error and its interval, or `undefined` for no read
  */
 export function survivalDifference(curve: SurvivalCurve, from: number, to: number, z: number = Z95): SurvivalDifference | undefined {
-  if (!(Number.isFinite(z) && z >= 0)) throw new RangeError("survivalDifference: z is not a finite number of 0 or more.");
-  const start = greenwoodAt(curve, from);
-  const end = greenwoodAt(curve, to);
+  checkZ(z, "survivalDifference");
+  const start = greenwoodRead(curve, from);
+  const end = greenwoodRead(curve, to);
   if (start === undefined || end === undefined) return undefined;
-  const [early, late] = from <= to ? [start, end] : [end, start];
+  return survivalDifferenceOf(start, end, z);
+}
+
+/**
+ * This function gives the result of `survivalDifference` from two reads of `greenwoodRead`, with no curve.
+ * The two reads must come from one curve. The rules of the difference, its error and its interval are the rules of `survivalDifference`.
+ *
+ * @param from - The read at the first time
+ * @param to - The read at the second time. Its time can be before the time of `from`
+ * @param z - The normal quantile of the level. The default `Z95` gives a 95% interval
+ * @returns The difference, its standard error and its interval
+ */
+export function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodRead, z: number = Z95): SurvivalDifference {
+  checkZ(z, "survivalDifferenceOf");
+  checkRead(from, "survivalDifferenceOf");
+  checkRead(to, "survivalDifferenceOf");
+  const forward = from.time <= to.time;
+  const [early, late] = forward ? [from, to] : [to, from];
   const gap = early.chance - late.chance;
   const variance = gap * gap * early.sum + late.chance * late.chance * Math.max(0, late.sum - early.sum);
   const se = Math.sqrt(variance);
-  const difference = start.chance - end.chance;
-  const [floor, ceiling] = from <= to ? [0, 1] : [-1, 0];
+  const difference = from.chance - to.chance;
+  const [floor, ceiling] = forward ? [0, 1] : [-1, 0];
   return {
-    from,
-    to,
+    from: from.time,
+    to: to.time,
     difference,
     se,
     low: Math.min(ceiling, Math.max(floor, difference - z * se)),
     high: Math.min(ceiling, Math.max(floor, difference + z * se)),
   };
+}
+
+/** One term of a weighted sum of the chances of one curve. */
+export interface SurvivalTerm {
+  readonly read: GreenwoodRead;
+  /** The weight of the chance of `read`. It can be negative. */
+  readonly weight: number;
+}
+
+/** A weighted sum of the chances of one curve, with its Greenwood standard error and its interval. */
+export interface SurvivalCombination {
+  /** The sum of `weight * chance` over the terms. */
+  readonly value: number;
+  /** The Greenwood standard error of `value`. It includes the covariance of each pair of reads. */
+  readonly se: number;
+  /** `value - z * se`. The function does not clamp it. */
+  readonly low: number;
+  /** `value + z * se`. The function does not clamp it. */
+  readonly high: number;
+}
+
+/**
+ * This function gives a weighted sum of the chances of one curve at some times, with its Greenwood standard error.
+ * The caller needs only the reads of `greenwoodRead`, not the full curve.
+ *
+ * - The value is `sum(weight_i * S(t_i))`.
+ * - The Greenwood covariance of two reads of one curve is `S(a) * S(b) * V(min(a, b))`.
+ * - Thus the variance is `sum_i sum_j w_i * w_j * S(t_i) * S(t_j) * V(min(t_i, t_j))`. A rounding result below 0 becomes 0.
+ * - The function calculates this sum in time order, as `sum_k (V(t_k) - V(t_k-1)) * (sum of w_j * S(t_j) over t_j >= t_k)^2`.
+ * - All the reads must come from one curve. Two reads can have equal times.
+ * - The interval is `value` plus or minus `z * se`. The function does not clamp it, because only the caller knows the range of the value.
+ * - This interval is a Wald interval on the plain scale. Near the ends of the range, its coverage can be less than its level.
+ * - An empty list gives a value of 0 and an `se` of 0.
+ *
+ * @param terms - The reads and their weights
+ * @param z - The normal quantile of the level. The default `Z95` gives a 95% interval
+ * @returns The value, its standard error and its interval
+ */
+export function survivalCombination(terms: readonly SurvivalTerm[], z: number = Z95): SurvivalCombination {
+  checkZ(z, "survivalCombination");
+  for (const term of terms) {
+    if (!Number.isFinite(term.weight)) throw new RangeError("survivalCombination: a weight is not a finite number.");
+    checkRead(term.read, "survivalCombination");
+  }
+  const ordered = [...terms].sort((a, b) => a.read.time - b.read.time);
+  // tails[k] is the sum of `weight * chance` over the terms from k to the end, in time order.
+  const tails = new Array<number>(ordered.length + 1).fill(0);
+  for (let k = ordered.length - 1; k >= 0; k -= 1) {
+    const term = ordered[k];
+    tails[k] = (tails[k + 1] ?? 0) + (term === undefined ? 0 : term.weight * term.read.chance);
+  }
+  let variance = 0;
+  let previous = 0;
+  ordered.forEach((term, k) => {
+    const tail = tails[k] ?? 0;
+    variance += (term.read.sum - previous) * tail * tail;
+    previous = term.read.sum;
+  });
+  const value = tails[0] ?? 0;
+  const se = Math.sqrt(Math.max(0, variance));
+  return { value, se, low: value - z * se, high: value + z * se };
 }
