@@ -191,7 +191,6 @@ type SobolOptions: build/index.d.ts#SobolOptions
 type SplitHoldout: build/index.d.ts#SplitHoldout
 type Summary: build/index.d.ts#Summary
 type SurvivalBand: build/index.d.ts#SurvivalBand
-type SurvivalBootstrapOptions: build/index.d.ts#SurvivalBootstrapOptions
 type SurvivalCombination: build/index.d.ts#SurvivalCombination
 type SurvivalCurve: build/index.d.ts#SurvivalCurve
 type SurvivalDifference: build/index.d.ts#SurvivalDifference
@@ -404,6 +403,7 @@ interface BootstrapOptions {
   readonly method?: QuantileMethod;
   readonly ends?: readonly [number, number];
   readonly against?: number;
+  readonly biasCorrected?: boolean;
 }
 
 ### build/index.d.ts#BradleyTerryFit
@@ -1595,11 +1595,6 @@ interface SurvivalBand {
   readonly high: number;
 }
 
-### build/index.d.ts#SurvivalBootstrapOptions
-interface SurvivalBootstrapOptions extends BootstrapOptions {
-  readonly rescale?: number;
-}
-
 ### build/index.d.ts#SurvivalCombination
 interface SurvivalCombination {
   readonly value: number;
@@ -2207,10 +2202,10 @@ export declare function survivalAt(curve: SurvivalCurve, time: number): number |
 export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
 
 ### build/index.d.ts#survivalBootstrap
-export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: SurvivalBootstrapOptions): Interval;
+export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
 
 ### build/index.d.ts#survivalBootstrapMany
-export declare function survivalBootstrapMany(curves: readonly (readonly GreenwoodRead[])[], statistics: (chances: readonly (readonly number[])[]) => readonly number[], options?: SurvivalBootstrapOptions): Interval[];
+export declare function survivalBootstrapMany(curves: readonly (readonly GreenwoodRead[])[], statistics: (chances: readonly (readonly number[])[]) => readonly number[], options?: BootstrapOptions): Interval[];
 
 ### build/index.d.ts#survivalCombination
 export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;

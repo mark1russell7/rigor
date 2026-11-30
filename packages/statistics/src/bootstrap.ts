@@ -10,6 +10,7 @@
  */
 import { type Random, random } from "@mark1russell7/rigor-generators";
 import { type QuantileMethod, median, quantileSorted, sorted } from "./describe.ts";
+import { normalCdf, normalQuantile } from "./normal.ts";
 import { type LeastSquaresOptions, checkedShape, fitRows } from "./regression.ts";
 
 export interface BootstrapOptions {
@@ -32,6 +33,18 @@ export interface BootstrapOptions {
    * and `pBelow` from the same draws, so the ends do not change. The default is no value and no p.
    */
   readonly against?: number;
+  /**
+   * The bias correction of Efron (1981). The default is false: the percentile interval. Since 0.2.41.
+   *
+   * - With true, the share `p` of the finite runs below the estimate gives `z0 = normalQuantile(p)`. A run equal to the estimate counts as one half.
+   * - Each end `a` of the interval becomes the quantile `normalCdf(2 * z0 + normalQuantile(a))` of the runs. When `p` is 0.5, the ends do not change.
+   * - The share is kept in the range `1 / (2n)` to `1 - 1 / (2n)` for `n` finite runs. Thus `z0` is finite.
+   * - Use it for a statistic whose runs are biased from the estimate. An example is the kink of the maximum of two equal chances.
+   *   In the tests of `survivalBootstrap`, the maximum of two equal chances is in 277 of 300 intervals with it, and in 266 without it.
+   * - The interval keeps `level`, the level that you ask for. The option `against` does not change.
+   * - If the estimate is not finite, the option does nothing.
+   */
+  readonly biasCorrected?: boolean;
 }
 
 /** The two bootstrap p of the option `against`. The smallest p is 1 / (finite + 1), so a family correction needs enough runs. */
@@ -195,6 +208,7 @@ export interface Settings {
   readonly level: number;
   readonly method: QuantileMethod;
   readonly against: number | undefined;
+  readonly biasCorrected: boolean;
 }
 
 /**
@@ -211,7 +225,7 @@ export function settings(name: string, options: BootstrapOptions): Settings {
   if (!(level > 0 && level < 1)) throw new RangeError(`${name}: level is more than 0 and less than 1, not ${level}.`);
   const against = options.against;
   if (against !== undefined && !Number.isFinite(against)) throw new RangeError(`${name}: against is a finite number, not ${against}.`);
-  return { runs, lowEnd, highEnd, level, method: options.method ?? "linear", against };
+  return { runs, lowEnd, highEnd, level, method: options.method ?? "linear", against, biasCorrected: options.biasCorrected ?? false };
 }
 
 /** This function gives the two p of the option `against`, or nothing without the option. With no finite run, each p is 1. */
@@ -228,6 +242,24 @@ function sides(values: readonly number[], against: number | undefined): SideP | 
 }
 
 /**
+ * The ends of the bias-corrected percentile interval (Efron, 1981) for the sorted finite runs `v` (refer to `biasCorrected`).
+ * A run equal to the estimate counts as one half below it. The share is kept from `1 / (2n)` to `1 - 1 / (2n)`.
+ */
+function correctedEnds(v: readonly number[], estimate: number, s: Settings): [number, number] {
+  let below = 0;
+  let ties = 0;
+  for (const x of v) {
+    if (x < estimate) below++;
+    else if (x === estimate) ties++;
+  }
+  const n = v.length;
+  const share = Math.min(1 - 1 / (2 * n), Math.max(1 / (2 * n), (below + ties / 2) / n));
+  const z0 = normalQuantile(share);
+  const move = (end: number): number => normalCdf(2 * z0 + normalQuantile(end));
+  return [move(s.lowEnd), move(s.highEnd)];
+}
+
+/**
  * The interval of the finite statistics of the runs. When no run is finite, low and high are equal to the estimate.
  * The index does not export it. `separable.ts` uses it.
  */
@@ -236,7 +268,8 @@ export function ends(values: number[], estimate: number, s: Settings, seed: numb
   const p = sides(values, s.against);
   if (values.length === 0) return { estimate, low: estimate, high: estimate, level, runs, finite: 0, seed, ...p };
   const v = sorted(values);
-  return { estimate, low: quantileSorted(v, s.lowEnd, s.method), high: quantileSorted(v, s.highEnd, s.method), level, runs, finite: v.length, seed, ...p };
+  const [lowEnd, highEnd] = s.biasCorrected && Number.isFinite(estimate) ? correctedEnds(v, estimate, s) : [s.lowEnd, s.highEnd];
+  return { estimate, low: quantileSorted(v, lowEnd, s.method), high: quantileSorted(v, highEnd, s.method), level, runs, finite: v.length, seed, ...p };
 }
 
 /**
