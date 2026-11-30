@@ -191,6 +191,7 @@ type SplitHoldout: build/index.d.ts#SplitHoldout
 type Summary: build/index.d.ts#Summary
 type SurvivalBand: build/index.d.ts#SurvivalBand
 type SurvivalCurve: build/index.d.ts#SurvivalCurve
+type SurvivalDifference: build/index.d.ts#SurvivalDifference
 type SurvivalStep: build/index.d.ts#SurvivalStep
 type TableResponseModel: build/index.d.ts#TableResponseModel
 type TestedBin: build/index.d.ts#TestedBin
@@ -351,6 +352,7 @@ summarize: build/index.d.ts#summarize
 surfaceResponse: build/index.d.ts#surfaceResponse
 survivalAt: build/index.d.ts#survivalAt
 survivalBand: build/index.d.ts#survivalBand
+survivalDifference: build/index.d.ts#survivalDifference
 survivalQuantile: build/index.d.ts#survivalQuantile
 tQuantile: build/index.d.ts#tQuantile
 thinUnits: build/index.d.ts#thinUnits
@@ -1585,6 +1587,16 @@ interface SurvivalCurve {
   readonly last: number;
 }
 
+### build/index.d.ts#SurvivalDifference
+interface SurvivalDifference {
+  readonly from: number;
+  readonly to: number;
+  readonly difference: number;
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+}
+
 ### build/index.d.ts#SurvivalStep
 interface SurvivalStep {
   readonly time: number;
@@ -2154,6 +2166,9 @@ export declare function survivalAt(curve: SurvivalCurve, time: number): number |
 
 ### build/index.d.ts#survivalBand
 export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
+
+### build/index.d.ts#survivalDifference
+export declare function survivalDifference(curve: SurvivalCurve, from: number, to: number, z?: number): SurvivalDifference | undefined;
 
 ### build/index.d.ts#survivalQuantile
 export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;

@@ -251,6 +251,19 @@ bootstrapMovingBlock(series, mean, { block: 12, circular: true }); // a block ca
 
 In the tests, the series are AR(1) with 200 readings and the slope 0.6. There, the 95% interval of the mean contains the true mean for 85% of the series. The row bootstrap contains it for 65%. The block length of a short series is too small, so the coverage is below 95%. At 800 readings, it is approximately 93%.
 
+## The change of a survival chance
+
+`survivalDifference` gives the change of the chance of a Kaplan-Meier curve between two times. The two reads share their data, so its Greenwood error includes their covariance.
+
+```ts
+import { kaplanMeier, survivalDifference } from "@mark1russell7/rigor-statistics";
+
+const curve = kaplanMeier([{ time: 1 }, { time: 2, count: 2 }, { time: 3, censored: true }, { time: 4 }, { time: 5, censored: true }]);
+const d = survivalDifference(curve, 1.5, 4); // S(1.5) - S(4) = 5/6 - 1/4 = 7/12
+d?.se, d?.low, d?.high;                     // 0.2257, 0.1410 and 1: a Wald interval, clamped to 0 to 1
+survivalDifference(curve, 1.5, 6);          // undefined: after the last censored time, the chance has no read
+```
+
 ## The functions
 
 | Function | What it gives |
@@ -326,6 +339,7 @@ In the tests, the series are AR(1) with 200 readings and the slope 0.6. There, t
 | `kaplanMeier(observations)` | The Kaplan-Meier survival curve of times to an event, with right censoring and grouped counts. Each step has its Greenwood standard error. |
 | `survivalAt(curve, time)`, `survivalQuantile(curve, p)` | The chance that the time is more than `time`, and the earliest time with a chance of `p` or less. After the data, each one gives `undefined`: no read. |
 | `survivalBand(curve, time, z)` | The pointwise interval of the chance at `time`, from the Greenwood standard error on the scale `log(-log(chance))`. Its ends are in the range 0 to 1. The default `z` is `Z95`. After the data, it gives `undefined`: no read. |
+| `survivalDifference(curve, from, to, z)` | The chance at `from` minus the chance at `to`, with its Greenwood standard error and the covariance of the two reads. The interval is a pointwise Wald interval on the plain scale, clamped to 0 to 1, or to -1 to 0 if `from` is after `to`. The default `z` is `Z95`. After the data, it gives `undefined`: no read. Since 0.2.37. |
 | `brier`, `calibration` | The Brier score of predictions, and the hit rate of each stated level. |
 | `reliability(forecasts, { bins })`, `calibrationError(forecasts, { bins })` | The hit rate of each bin of equal width from 0 to 1, with its Wilson interval, and the expected calibration error. The default is 10 bins. A p of 1 is in the last bin. Use them for continuous probabilities. |
 | `totalCalibration(forecasts)` | The count of hits of independent predictions against the sum of their chances: `expected`, `hits`, `sd`, `z`, `within2`, and exact p values. |

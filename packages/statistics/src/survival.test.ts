@@ -1,5 +1,7 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { kaplanMeier, survivalAt, survivalBand, survivalQuantile, type TimeToEvent } from "./survival.ts";
+import { Z95 } from "./tests.ts";
+import { kaplanMeier, survivalAt, survivalBand, survivalDifference, survivalQuantile, type SurvivalCurve, type TimeToEvent } from "./survival.ts";
 
 // The remission times in weeks of the 6-MP group of Freireich and others (1963). A `+` time is censored.
 const SIX_MP = "6 6 6 6+ 7 9+ 10 10+ 11+ 13 16 17+ 19+ 20+ 22 23 25+ 32+ 32+ 34+ 35+";
@@ -129,3 +131,119 @@ describe("survivalBand", () => {
     expect(() => survivalBand(curve, -1)).toThrow(RangeError);
   });
 });
+
+describe("survivalDifference", () => {
+  // A made-up sample of 6 times: 1, 2, 2, 3+, 4, 5+. A `+` time is censored.
+  //   time 1: atRisk 6, events 1. S = 5/6.             V = 1/(6*5)        = 1/30.
+  //   time 2: atRisk 5, events 2. S = 5/6 * 3/5 = 1/2. V = 1/30 + 2/(5*3) = 1/6.
+  //   time 3: one censored time. Then 2 times are at risk.
+  //   time 4: atRisk 2, events 1. S = 1/2 * 1/2 = 1/4. V = 1/6 + 1/(2*1)  = 2/3.
+  //   last = 5, and S(5) = 1/4 > 0, so a time after 5 has no read.
+  // From 1.5 to 4: S(a) = 5/6, V(a) = 1/30, S(b) = 1/4, V(b) = 2/3.
+  //   difference = 5/6 - 1/4 = 7/12.
+  //   variance = S(a)^2 V(a) + S(b)^2 V(b) - 2 S(a) S(b) V(a) = 25/1080 + 45/1080 - 15/1080 = 11/216.
+  //   se = sqrt(11/216) = 0.2256677. 7/12 + Z95 * se = 1.0256 > 1, so high is clamped to 1. low = 0.1410327.
+  // From 0.5 to 2: S(a) = 1, V(a) = 0, S(b) = 1/2, V(b) = 1/6.
+  //   difference = 1/2. variance = 1/4 * 1/6 = 1/24. se = 0.2041241. The interval is 0.0999240 to 0.9000760.
+  const sample: TimeToEvent[] = [{ time: 1 }, { time: 2, count: 2 }, { time: 3, censored: true }, { time: 4 }, { time: 5, censored: true }];
+  const curve = kaplanMeier(sample);
+
+  it("gives the hand-computed difference, its Greenwood error with the covariance, and the clamped Wald interval", () => {
+    const result = survivalDifference(curve, 1.5, 4);
+    expect(result?.from).toBe(1.5);
+    expect(result?.to).toBe(4);
+    expect(result?.difference).toBeCloseTo(7 / 12, 12);
+    expect(result?.se).toBeCloseTo(Math.sqrt(11 / 216), 12);
+    expect(result?.se).toBeCloseTo(0.2256677, 6);
+    expect(result?.low).toBeCloseTo(7 / 12 - Z95 * Math.sqrt(11 / 216), 12);
+    expect(result?.low).toBeCloseTo(0.1410327, 6);
+    expect(result?.high).toBe(1);
+  });
+
+  it("gives S = 1 and V = 0 before the first event", () => {
+    const result = survivalDifference(curve, 0.5, 2);
+    expect(result?.difference).toBeCloseTo(0.5, 12);
+    expect(result?.se).toBeCloseTo(Math.sqrt(1 / 24), 12);
+    expect(result?.low).toBeCloseTo(0.099924, 6);
+    expect(result?.high).toBeCloseTo(0.900076, 6);
+    expect(survivalDifference(curve, 0, 0.9)).toEqual({ from: 0, to: 0.9, difference: 0, se: 0, low: 0, high: 0 });
+  });
+
+  it("flips the sign for a swap of the times, with the same se and a range of -1 to 0", () => {
+    const forward = survivalDifference(curve, 1.5, 4);
+    const back = survivalDifference(curve, 4, 1.5);
+    expect(back?.difference).toBeCloseTo(-(7 / 12), 12);
+    expect(back?.se).toBe(forward?.se);
+    expect(back?.low).toBe(-1);
+    expect(back?.high).toBeCloseTo(-(forward?.low ?? Number.NaN), 12);
+  });
+
+  it("gives 0 with an se of 0 for equal times and for two times with no event between them", () => {
+    expect(survivalDifference(curve, 4, 4)).toEqual({ from: 4, to: 4, difference: 0, se: 0, low: 0, high: 0 });
+    expect(survivalDifference(curve, 2, 3.5)).toEqual({ from: 2, to: 3.5, difference: 0, se: 0, low: 0, high: 0 });
+  });
+
+  it("gives no read where survivalBand gives no read, and a difference to 0 on a closed curve", () => {
+    expect(survivalBand(curve, 6)).toBeUndefined();
+    expect(survivalDifference(curve, 1, 6)).toBeUndefined();
+    expect(survivalDifference(curve, 6, 1)).toBeUndefined();
+    expect(survivalDifference(curve, 1, 5)?.difference).toBeCloseTo(5 / 6 - 1 / 4, 12);
+    // Times 1 and 2 with no censored time: S(1) = 1/2 and V(1) = 1/2. The step at 2 has no survivor, so it adds no term.
+    const closed = kaplanMeier([{ time: 1 }, { time: 2 }]);
+    const result = survivalDifference(closed, 1, 3);
+    expect(result?.difference).toBe(0.5);
+    expect(result?.se).toBeCloseTo(Math.sqrt(0.25 * 0.5), 12);
+  });
+
+  it("gives the Greenwood error of the 6-MP group from time 0", () => {
+    const sixMp = kaplanMeier(observations);
+    const result = survivalDifference(sixMp, 0, 23);
+    expect(result?.difference).toBeCloseTo(1 - 0.4482, 4);
+    expect(result?.se).toBeCloseTo(0.1346, 4);
+  });
+
+  it("refuses a bad z and a bad time", () => {
+    expect(() => survivalDifference(curve, 1, 2, -1)).toThrow(RangeError);
+    expect(() => survivalDifference(curve, 1, 2, Number.NaN)).toThrow(RangeError);
+    expect(() => survivalDifference(curve, -1, 2)).toThrow(RangeError);
+    expect(() => survivalDifference(curve, 1, Number.NaN)).toThrow(RangeError);
+  });
+
+  it("gives a variance of 0 or more, 0 at equal times, and the step se from time 0, on random samples", () => {
+    // Each time is 1 or more, so S(0) = 1 and V(0) = 0. Then the se from time 0 is the se of the step.
+    const item = fc.record({ time: fc.integer({ min: 1, max: 8 }), censored: fc.boolean(), count: fc.integer({ min: 1, max: 3 }) });
+    const time = fc.integer({ min: 0, max: 20 }).map((value) => value / 2);
+    fc.assert(
+      fc.property(fc.array(item, { minLength: 1, maxLength: 10 }), time, time, (items, from, to) => {
+        const sampled = kaplanMeier(items);
+        const result = survivalDifference(sampled, from, to);
+        const startChance = survivalAt(sampled, from);
+        const endChance = survivalAt(sampled, to);
+        if (startChance === undefined || endChance === undefined) {
+          expect(result).toBeUndefined();
+          return;
+        }
+        if (result === undefined) throw new Error("no read inside the curve");
+        expect(Number.isFinite(result.se)).toBe(true);
+        expect(result.se).toBeGreaterThanOrEqual(0);
+        expect(result.difference).toBeCloseTo(startChance - endChance, 12);
+        expect(result.low).toBeLessThanOrEqual(result.difference);
+        expect(result.difference).toBeLessThanOrEqual(result.high);
+        expect(survivalDifference(sampled, from, from)).toEqual({ from, to: from, difference: 0, se: 0, low: 0, high: 0 });
+        const fromZero = survivalDifference(sampled, 0, to);
+        expect(fromZero?.se).toBeCloseTo(stepSe(sampled, to), 12);
+      }),
+      { numRuns: 100 },
+    );
+  });
+});
+
+/** The `se` of the last step of a curve at or before `time`, or 0 before the first step. */
+function stepSe(curve: SurvivalCurve, time: number): number {
+  let se = 0;
+  for (const step of curve.steps) {
+    if (step.time > time) break;
+    se = step.se;
+  }
+  return se;
+}
