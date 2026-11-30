@@ -356,9 +356,11 @@ summarize: build/index.d.ts#summarize
 surfaceResponse: build/index.d.ts#surfaceResponse
 survivalAt: build/index.d.ts#survivalAt
 survivalBand: build/index.d.ts#survivalBand
+survivalBootstrap: build/index.d.ts#survivalBootstrap
 survivalCombination: build/index.d.ts#survivalCombination
 survivalDifference: build/index.d.ts#survivalDifference
 survivalDifferenceOf: build/index.d.ts#survivalDifferenceOf
+survivalDraw: build/index.d.ts#survivalDraw
 survivalQuantile: build/index.d.ts#survivalQuantile
 tQuantile: build/index.d.ts#tQuantile
 thinUnits: build/index.d.ts#thinUnits
@@ -2197,6 +2199,9 @@ export declare function survivalAt(curve: SurvivalCurve, time: number): number |
 ### build/index.d.ts#survivalBand
 export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
 
+### build/index.d.ts#survivalBootstrap
+export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
+
 ### build/index.d.ts#survivalCombination
 export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;
 
@@ -2205,6 +2210,9 @@ export declare function survivalDifference(curve: SurvivalCurve, from: number, t
 
 ### build/index.d.ts#survivalDifferenceOf
 export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodRead, z?: number): SurvivalDifference;
+
+### build/index.d.ts#survivalDraw
+export declare function survivalDraw(reads: readonly GreenwoodRead[], r: Random): number[];
 
 ### build/index.d.ts#survivalQuantile
 export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
