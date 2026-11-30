@@ -103,6 +103,40 @@ describe("survivalBootstrap", () => {
     expect(() => survivalBootstrap([[{ time: 1, chance: 2, sum: 0 }]], () => 0)).toThrow(/survivalBootstrap/);
   });
 
+  it("gives the basic bootstrap interval with rescale 1, from the same draws (M2-interval-kink)", () => {
+    const reads: GreenwoodRead[] = [
+      { time: 1, chance: 0.9, sum: 0.002 },
+      { time: 2, chance: 0.6, sum: 0.01 },
+    ];
+    const statistic = (chances: readonly (readonly number[])[]): number => last(chances[0] ?? []);
+    const plain = survivalBootstrap([reads], statistic, { runs: 2000, seed: "basic" });
+    const basic = survivalBootstrap([reads], statistic, { runs: 2000, seed: "basic", rescale: 1 });
+    // The basic interval is the reflection of the percentile interval about the estimate.
+    expect(basic.estimate).toBe(0.6);
+    expect(basic.low).toBeCloseTo(2 * 0.6 - plain.high, 12);
+    expect(basic.high).toBeCloseTo(2 * 0.6 - plain.low, 12);
+    expect(basic.finite).toBe(2000);
+  });
+
+  it("gives the same interval for each rescale when the statistic is linear in the walk", () => {
+    const reads: GreenwoodRead[] = [{ time: 1, chance: 0.3, sum: 0.004 }];
+    const statistic = (chances: readonly (readonly number[])[]): number => Math.log(last(chances[0] ?? []));
+    const one = survivalBootstrap([reads], statistic, { runs: 4000, seed: "smooth", rescale: 1 });
+    const four = survivalBootstrap([reads], statistic, { runs: 4000, seed: "smooth", rescale: 4 });
+    // The log of the chance is linear in the walk. Thus the value of a run does not change with the factor.
+    // The clamp at 1 needs a walk below log(0.3), more than 4.7 standard deviations with the factor 4.
+    expect(four.low).toBeCloseTo(one.low, 9);
+    expect(four.high).toBeCloseTo(one.high, 9);
+  });
+
+  it("throws a RangeError for a rescale that is not a finite number of 1 or more", () => {
+    const reads: GreenwoodRead[] = [{ time: 1, chance: 0.6, sum: 0.004 }];
+    for (const rescale of [0.5, 0, -1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => survivalBootstrap([reads], () => 0, { rescale })).toThrow(/rescale is a finite number of 1 or more/);
+      expect(() => survivalBootstrapMany([reads], () => [0], { rescale })).toThrow(/survivalBootstrapMany: rescale/);
+    }
+  });
+
   // The coverage gate. Each sample has 2 cuts of 150 subjects with exponential times and exponential censoring at the rate 0.3.
   // Each Kaplan-Meier curve gives its reads at each step before t = 1, and at t = 1. Each interval has 1000 runs.
   // The gate fails if the Wilson interval of the count of hits is all below 0.93 or all above 0.97.
@@ -122,14 +156,14 @@ describe("survivalBootstrap", () => {
     reads.push(greenwoodRead(curve, t));
     return reads.filter((read): read is GreenwoodRead => read !== undefined);
   }
-  function coverage(rates: readonly [number, number], statistics: readonly ((s1: number, s2: number) => number)[]): number[] {
+  function coverage(rates: readonly [number, number], statistics: readonly ((s1: number, s2: number) => number)[], rescale?: number): number[] {
     const r = random(`survival coverage ${rates.join(" ")}`);
     const truth = statistics.map((f) => f(Math.exp(-rates[0] * t), Math.exp(-rates[1] * t)));
     const hits = statistics.map(() => 0);
     for (let sample = 0; sample < samples; sample++) {
       const curves = [readsOf(rates[0], r), readsOf(rates[1], r)];
       statistics.forEach((f, j) => {
-        const interval = survivalBootstrap(curves, (c) => f(last(c[0] ?? []), last(c[1] ?? [])), { runs: 1000, seed: sample + 1 });
+        const interval = survivalBootstrap(curves, (c) => f(last(c[0] ?? []), last(c[1] ?? [])), { runs: 1000, seed: sample + 1, ...(rescale === undefined ? {} : { rescale }) });
         if (interval.low <= (truth[j] ?? Number.NaN) && (truth[j] ?? Number.NaN) <= interval.high) hits[j] = (hits[j] ?? 0) + 1;
       });
     }
@@ -151,6 +185,27 @@ describe("survivalBootstrap", () => {
     const [k = 0] = coverage([0.4, 0.4], [Math.max]);
     expect(wilson(k, samples).high).toBeLessThan(0.95);
     expect(wilson(k, samples).low).toBeGreaterThan(0.8);
+  });
+
+  // The numerical delta method with the factor 150 ** 0.25 (near 3.5), for curves of 150 subjects (M2-interval-kink).
+  const rescale = subjects ** 0.25;
+
+  it("holds the maximum of two equal chances near 95% of the time with rescale", { timeout: 120_000 }, () => {
+    const [k = 0] = coverage([0.4, 0.4], [Math.max], rescale);
+    const band = wilson(k, samples);
+    console.info(`rescale ${rescale.toFixed(3)}: the maximum of two equal chances is in ${k} of ${samples} intervals, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
+    expect(band.high).toBeGreaterThanOrEqual(0.93);
+    expect(band.low).toBeLessThanOrEqual(0.97);
+  });
+
+  it("holds a maximum and a capped sum of two different curves near 95% of the time with rescale", { timeout: 120_000 }, () => {
+    const hits = coverage([0.5, 0.9], [Math.max, (s1, s2) => Math.min(1, 1 - s1 + (1 - s2))], rescale);
+    console.info(`rescale ${rescale.toFixed(3)}: the maximum is in ${hits[0]} and the capped sum in ${hits[1]} of ${samples} intervals`);
+    for (const k of hits) {
+      const band = wilson(k, samples);
+      expect(band.high).toBeGreaterThanOrEqual(0.93);
+      expect(band.low).toBeLessThanOrEqual(0.97);
+    }
   });
 });
 
@@ -175,6 +230,13 @@ describe("survivalBootstrapMany", () => {
     expect(many[1]).toEqual(survivalBootstrap(curves, product, options));
     expect(many[2]).toEqual(survivalBootstrap(curves, a, options));
     expect(many.map((interval) => interval.estimate)).toEqual([0.75, 0.7 * 0.75, 0.7]);
+  });
+
+  it("gives the interval of survivalBootstrap with the same rescale for each statistic", () => {
+    const options = { runs: 2000, seed: "many rescale", rescale: 3 };
+    const many = survivalBootstrapMany(curves, (c) => [max(c), product(c)], options);
+    expect(many[0]).toEqual(survivalBootstrap(curves, max, options));
+    expect(many[1]).toEqual(survivalBootstrap(curves, product, options));
   });
 
   it("counts a value that is not finite only for its own statistic", () => {

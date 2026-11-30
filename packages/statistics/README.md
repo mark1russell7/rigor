@@ -285,6 +285,12 @@ const at = (chances: readonly number[]) => chances[chances.length - 1]!;
 survivalBootstrap([readsA, readsB], ([a, b]) => Math.max(at(a!), at(b!)), { runs: 10_000, seed: 1 });
 ```
 
+At a kink of the statistic, for example the maximum of two equal chances, the percentile interval has less than its level. The option `rescale` gives the numerical delta method (Hong and Li, 2018). Each run multiplies the walk of its draws by the factor `s`, and the interval is `estimate - q_high(D)` to `estimate - q_low(D)`, with `D = (statistic(draw) - estimate) / s`. A good factor is near `n ** 0.25` for curves of `n` subjects. With `s = 1`, the interval is the basic bootstrap interval. The ends can be outside the range 0 to 1, so clamp them for a chance. Since 0.2.41.
+
+```ts
+survivalBootstrap([readsA, readsB], ([a, b]) => Math.max(at(a!), at(b!)), { runs: 10_000, seed: 1, rescale: 150 ** 0.25 });
+```
+
 ## The functions
 
 | Function | What it gives |
@@ -364,7 +370,7 @@ survivalBootstrap([readsA, readsB], ([a, b]) => Math.max(at(a!), at(b!)), { runs
 | `greenwoodRead(curve, time)` | The chance of a curve at `time` and the Greenwood sum `V(time)` to `time`. After the data, it gives `undefined`: no read. Since 0.2.38. |
 | `survivalDifferenceOf(from, to, z)` | The result of `survivalDifference` from two reads of one curve, with no curve. Since 0.2.38. |
 | `survivalCombination(terms, z)` | A weighted sum of the chances of reads of one curve, with its Greenwood standard error. The covariance of two reads is `S(a) * S(b) * V(min(a, b))`. The interval is a Wald interval, not clamped. The default `z` is `Z95`. Since 0.2.38. |
-| `survivalDraw(reads, r)`, `survivalBootstrap(curves, statistic, options)` | One parametric draw of a curve from its Greenwood reads, and the percentile interval of a statistic of independent curves from these draws. Use it for a statistic that is not smooth, for example a maximum. At a kink of the statistic, the coverage is less than the level. |
+| `survivalDraw(reads, r)`, `survivalBootstrap(curves, statistic, options)` | One parametric draw of a curve from its Greenwood reads, and the percentile interval of a statistic of independent curves from these draws. Use it for a statistic that is not smooth, for example a maximum. At a kink of the statistic, the percentile coverage is less than the level. The option `rescale` gives the numerical delta method, which holds the level there. |
 | `brier`, `calibration` | The Brier score of predictions, and the hit rate of each stated level. |
 | `reliability(forecasts, { bins })`, `calibrationError(forecasts, { bins })` | The hit rate of each bin of equal width from 0 to 1, with its Wilson interval, and the expected calibration error. The default is 10 bins. A p of 1 is in the last bin. Use them for continuous probabilities. |
 | `totalCalibration(forecasts)` | The count of hits of independent predictions against the sum of their chances: `expected`, `hits`, `sd`, `z`, `within2`, and exact p values. |
