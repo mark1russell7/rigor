@@ -275,6 +275,16 @@ const mean = survivalCombination([{ read: a!, weight: 0.5 }, { read: b!, weight:
 mean.value, mean.se;                 // 13/24 and 0.1403. The interval 0.2667 to 0.8166 is not clamped
 ```
 
+The delta method of `survivalCombination` does not hold for a statistic that is not smooth, for example the maximum of two chances. `survivalBootstrap` gives a percentile interval from the reads only. Each run draws each curve from the asymptotic law of the Kaplan-Meier estimate on the log scale (`survivalDraw`). The curves must be independent.
+
+```ts
+import { survivalBootstrap } from "@mark1russell7/rigor-statistics";
+
+// The reads of two curves of independent cuts, each in the order of time. The statistic reads the last chance of each curve.
+const at = (chances: readonly number[]) => chances[chances.length - 1]!;
+survivalBootstrap([readsA, readsB], ([a, b]) => Math.max(at(a!), at(b!)), { runs: 10_000, seed: 1 });
+```
+
 ## The functions
 
 | Function | What it gives |
@@ -354,6 +364,7 @@ mean.value, mean.se;                 // 13/24 and 0.1403. The interval 0.2667 to
 | `greenwoodRead(curve, time)` | The chance of a curve at `time` and the Greenwood sum `V(time)` to `time`. After the data, it gives `undefined`: no read. Since 0.2.38. |
 | `survivalDifferenceOf(from, to, z)` | The result of `survivalDifference` from two reads of one curve, with no curve. Since 0.2.38. |
 | `survivalCombination(terms, z)` | A weighted sum of the chances of reads of one curve, with its Greenwood standard error. The covariance of two reads is `S(a) * S(b) * V(min(a, b))`. The interval is a Wald interval, not clamped. The default `z` is `Z95`. Since 0.2.38. |
+| `survivalDraw(reads, r)`, `survivalBootstrap(curves, statistic, options)` | One parametric draw of a curve from its Greenwood reads, and the percentile interval of a statistic of independent curves from these draws. Use it for a statistic that is not smooth, for example a maximum. At a kink of the statistic, the coverage is less than the level. |
 | `brier`, `calibration` | The Brier score of predictions, and the hit rate of each stated level. |
 | `reliability(forecasts, { bins })`, `calibrationError(forecasts, { bins })` | The hit rate of each bin of equal width from 0 to 1, with its Wilson interval, and the expected calibration error. The default is 10 bins. A p of 1 is in the last bin. Use them for continuous probabilities. |
 | `totalCalibration(forecasts)` | The count of hits of independent predictions against the sum of their chances: `expected`, `hits`, `sd`, `z`, `within2`, and exact p values. |
