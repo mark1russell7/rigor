@@ -3,7 +3,7 @@
 Test helpers:
 
 - `markdownExamples` makes each code block of a Markdown file into a test case. Then the doc and the code cannot drift.
-- `runModel` runs model-based tests on `fast-check`, from the entry `@mark1russell7/rigor-testkit/model`.
+- `runModel` runs model-based tests on `fast-check`, from the entry `@mark1russell7/rigor-testkit/model`. `runModelAsync` runs steps that wait.
 - `checkRelations` examines the metamorphic relations of a function on random inputs, from the entry `@mark1russell7/rigor-testkit/metamorphic`.
 - `uniformDouble` draws numbers over a range, uniform by value, from the entry `@mark1russell7/rigor-testkit/arbitrary`.
 - `rejects` examines an asynchronous operation that must fail, and gives its error.
@@ -151,6 +151,38 @@ The options:
 A spy that keeps each call of each run uses memory for all the runs. Clear it with `clear`. For a property that does not use `runModel`, use the plugin of `fast-check` 4.10: `fc.assert(property, { plugins: [fc.beforeEach(() => spy.mockClear())] })`.
 
 A global plugin of `fast-check` also operates on `runModel`. Before each run, the `beforeEach` plugins run first, then `clear`, then `create`. Thus, with a global plugin that clears the spies, for example `fc.installGlobalPlugin(fc.beforeEach(() => vi.clearAllMocks()))`, `runModel` does not need `clear`.
+
+### Steps that wait
+
+`runModelAsync(options)` runs steps that wait, for example the calls of a network client. It takes the same options as `runModel`. `create`, each step, `check` and `dispose` can give a promise. The runner waits for each promise before the next action, so two steps do not overlap. A step of `step` is also an async step.
+
+```ts no-run
+import fc from "fast-check";
+import { expect, it } from "vitest";
+import { asyncStep, runModelAsync } from "@mark1russell7/rigor-testkit/model";
+
+it("agrees with the lifecycle model", async () => {
+  await runModelAsync({
+    create: async () => ({ sut: await openClient(), model: { state: "open" } }),
+    steps: fc.oneof(
+      fc.constant(asyncStep("close", async (sut, model) => {
+        await sut.close();
+        model.state = "closed";
+      })),
+      fc.constant(asyncStep("connect", async (sut, model) => {
+        await sut.connect();
+        model.state = "open";
+      })),
+    ),
+    check: (sut, model) => expect(sut.state).toBe(model.state),
+    dispose: (sut) => sut.close(),
+    numRuns: 50,
+    parameters: { timeout: 10_000 },
+  });
+});
+```
+
+A step that waits on a network is slow, so set a small `numRuns`. The parameter `timeout` of `fast-check` sets the time limit of one run in milliseconds.
 
 ## Metamorphic relations
 
