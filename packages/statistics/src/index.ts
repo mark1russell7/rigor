@@ -35,15 +35,21 @@ export {
 } from "./moving-block.ts";
 export { type ModeOptions, type SmoothLaw, type SmoothLawScore, bestSmoothLaw, modeCount, smoothLawScores } from "./distribution.ts";
 export {
+  type GreenwoodRead,
   type SurvivalBand,
+  type SurvivalCombination,
   type SurvivalCurve,
   type SurvivalDifference,
   type SurvivalStep,
+  type SurvivalTerm,
   type TimeToEvent,
+  greenwoodRead,
   kaplanMeier,
   survivalAt,
   survivalBand,
+  survivalCombination,
   survivalDifference,
+  survivalDifferenceOf,
   survivalQuantile,
 } from "./survival.ts";
 export { type LeastSquaresFit, type LeastSquaresOptions, leastSquares, leaveOneOutResiduals } from "./regression.ts";

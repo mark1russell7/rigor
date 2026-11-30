@@ -59,6 +59,7 @@ type Glicko2Game: build/index.d.ts#Glicko2Game
 type Glicko2Options: build/index.d.ts#Glicko2Options
 type Glicko2Rating: build/index.d.ts#Glicko2Rating
 type Glicko2ReplayOptions: build/index.d.ts#Glicko2ReplayOptions
+type GreenwoodRead: build/index.d.ts#GreenwoodRead
 type GroupLaw: build/index.d.ts#GroupLaw
 type GroupedRateUnit: build/index.d.ts#GroupedRateUnit
 HISTOGRAM_RELATIVE_ERROR: build/index.d.ts#HISTOGRAM_RELATIVE_ERROR
@@ -190,9 +191,11 @@ type SobolOptions: build/index.d.ts#SobolOptions
 type SplitHoldout: build/index.d.ts#SplitHoldout
 type Summary: build/index.d.ts#Summary
 type SurvivalBand: build/index.d.ts#SurvivalBand
+type SurvivalCombination: build/index.d.ts#SurvivalCombination
 type SurvivalCurve: build/index.d.ts#SurvivalCurve
 type SurvivalDifference: build/index.d.ts#SurvivalDifference
 type SurvivalStep: build/index.d.ts#SurvivalStep
+type SurvivalTerm: build/index.d.ts#SurvivalTerm
 type TableResponseModel: build/index.d.ts#TableResponseModel
 type TestedBin: build/index.d.ts#TestedBin
 type ThinningHoldout: build/index.d.ts#ThinningHoldout
@@ -275,6 +278,7 @@ gammaQuantile: build/index.d.ts#gammaQuantile
 glicko2Idle: build/index.d.ts#glicko2Idle
 glicko2Replay: build/index.d.ts#glicko2Replay
 glicko2Update: build/index.d.ts#glicko2Update
+greenwoodRead: build/index.d.ts#greenwoodRead
 heldOutError: build/index.d.ts#heldOutError
 heldOutErrorAt: build/index.d.ts#heldOutErrorAt
 heldOutSeparable: build/index.d.ts#heldOutSeparable
@@ -352,7 +356,9 @@ summarize: build/index.d.ts#summarize
 surfaceResponse: build/index.d.ts#surfaceResponse
 survivalAt: build/index.d.ts#survivalAt
 survivalBand: build/index.d.ts#survivalBand
+survivalCombination: build/index.d.ts#survivalCombination
 survivalDifference: build/index.d.ts#survivalDifference
+survivalDifferenceOf: build/index.d.ts#survivalDifferenceOf
 survivalQuantile: build/index.d.ts#survivalQuantile
 tQuantile: build/index.d.ts#tQuantile
 thinUnits: build/index.d.ts#thinUnits
@@ -722,6 +728,13 @@ interface Glicko2Rating {
 ### build/index.d.ts#Glicko2ReplayOptions
 interface Glicko2ReplayOptions extends Glicko2Options {
   readonly start?: Glicko2Rating;
+}
+
+### build/index.d.ts#GreenwoodRead
+interface GreenwoodRead {
+  readonly time: number;
+  readonly chance: number;
+  readonly sum: number;
 }
 
 ### build/index.d.ts#GroupLaw
@@ -1578,6 +1591,14 @@ interface SurvivalBand {
   readonly high: number;
 }
 
+### build/index.d.ts#SurvivalCombination
+interface SurvivalCombination {
+  readonly value: number;
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+}
+
 ### build/index.d.ts#SurvivalCurve
 interface SurvivalCurve {
   readonly steps: readonly SurvivalStep[];
@@ -1604,6 +1625,12 @@ interface SurvivalStep {
   readonly events: number;
   readonly chance: number;
   readonly se: number;
+}
+
+### build/index.d.ts#SurvivalTerm
+interface SurvivalTerm {
+  readonly read: GreenwoodRead;
+  readonly weight: number;
 }
 
 ### build/index.d.ts#TableResponseModel
@@ -1940,6 +1967,9 @@ export declare function glicko2Replay(items: number, comparisons: readonly PairC
 ### build/index.d.ts#glicko2Update
 export declare function glicko2Update(player: Glicko2Rating, games: readonly Glicko2Game[], options?: Glicko2Options): Glicko2Rating;
 
+### build/index.d.ts#greenwoodRead
+export declare function greenwoodRead(curve: SurvivalCurve, time: number): GreenwoodRead | undefined;
+
 ### build/index.d.ts#heldOutError
 export declare function heldOutError(record: Pick<ResponseRecord, "folds">, measure: string): ResponseHeldOutError;
 
@@ -2167,8 +2197,14 @@ export declare function survivalAt(curve: SurvivalCurve, time: number): number |
 ### build/index.d.ts#survivalBand
 export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
 
+### build/index.d.ts#survivalCombination
+export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;
+
 ### build/index.d.ts#survivalDifference
 export declare function survivalDifference(curve: SurvivalCurve, from: number, to: number, z?: number): SurvivalDifference | undefined;
+
+### build/index.d.ts#survivalDifferenceOf
+export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodRead, z?: number): SurvivalDifference;
 
 ### build/index.d.ts#survivalQuantile
 export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
