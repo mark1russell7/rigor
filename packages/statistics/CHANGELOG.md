@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-statistics
 
+## 0.2.39
+
+### Patch Changes
+
+- f4977e6: The functions `survivalDraw` and `survivalBootstrap` give a parametric bootstrap of Kaplan-Meier curves from their Greenwood reads. Use them for the interval of a statistic that is not smooth, for example the maximum of two chances.
+
 ## 0.2.38
 
 ### Patch Changes
