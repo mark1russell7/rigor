@@ -406,7 +406,9 @@ describe("greenwoodRead, survivalDifferenceOf and survivalCombination", () => {
         const result = survivalCombination(terms);
         expect(result.value).toBeCloseTo(terms.reduce((total, next) => total + next.weight * next.read.chance, 0), 12);
         expect(result.se).toBeGreaterThanOrEqual(0);
-        expect(result.se).toBeCloseTo(Math.sqrt(Math.max(0, variance)), 9);
+        // Compare the variances, not the errors. When the weights at one time sum to 0, the variance is 0, but the brute sum
+        // keeps a rounding rest near 1e-17, and its square root (near 4e-9) is larger than a tolerance of the errors.
+        expect(result.se ** 2).toBeCloseTo(Math.max(0, variance), 12);
       }),
       { numRuns: 100 },
     );
