@@ -2,7 +2,7 @@
  * The start of one child process for a bench, for Node only. A runner gives the argv, the time limit and the output limit.
  */
 import { spawn } from "node:child_process";
-import type { ChildExit, StartOptions } from "./fresh.ts";
+import type { ChildExit, StartOptions } from "./child-types.ts";
 import { stopTree } from "./tree.ts";
 
 /** The longest tail of `stderr` in an error. */
