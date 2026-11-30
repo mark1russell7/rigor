@@ -3,7 +3,7 @@
  * them, and `armTimes` gives the time and the spread of each arm over its children.
  */
 import { median, quantile } from "@mark1russell7/rigor-statistics";
-import type { ChildFields } from "./fresh.ts";
+import type { ChildFields } from "./child-types.ts";
 
 /** The record of one child of a run of arms. */
 export interface ArmProcess {

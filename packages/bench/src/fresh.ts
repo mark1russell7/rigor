@@ -8,13 +8,14 @@ import { join } from "node:path";
 import { PerformanceObserver } from "node:perf_hooks";
 import { GCProfiler, getHeapStatistics, setFlagsFromString } from "node:v8";
 import type { ArmProcess } from "./arm-times.ts";
-import type { SidecarEnd } from "./container.ts";
+import type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts";
 import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
 import { type Arm, type PairedTime, armOrder, balancedRounds, firstArm } from "./paired.ts";
 import { startProcess, stderrTail } from "./start.ts";
 
 export { type ArmProcess, type ArmTimes, armTimes } from "./arm-times.ts";
+export type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 export { type Ballast, type BallastOptions, startBallast } from "./ballast.ts";
 export { type CheckoutArm, type CheckoutArmOptions, type RepoCommitOptions, checkoutArm, repoCommit } from "./checkout.ts";
 export {
@@ -72,42 +73,6 @@ export function benchEnv(): BenchEnv {
 
 /** The JSON line of a child: its time in milliseconds, the hash of its output, and the reason of a skip. */
 export type ChildLine = ChildTime | ChildSkip;
-
-/** Two counts of events: in the first half and in the last half of the counted samples of a child. */
-export type HalfCounts = readonly [early: number, late: number];
-
-/** Two times in milliseconds: in the first half and in the last half of the counted samples of a child. */
-export type HalfTimes = readonly [early: number, late: number];
-
-/** The events of a child in its counted samples. `eventProbe` gives them. */
-export interface ChildEvents {
-  /** The GC events of each half. */
-  readonly gc: HalfCounts;
-  /** The GC time of each half: the sum of the durations of its GC events. A line of an older probe has no `gcMs`. */
-  readonly gcMs?: HalfTimes;
-  /**
-   * The longest GC event of each half: the duration of one event, in milliseconds. A half with no GC event has 0.
-   * A line of an older probe has no `gcMaxMs`.
-   */
-  readonly gcMaxMs?: HalfTimes;
-  /** The deopts of each half. Only a probe with `deopt: true` counts them. */
-  readonly deopt?: HalfCounts;
-}
-
-/** The fields of a child line in addition to its time. Each field is optional. */
-export interface ChildFields {
-  /** The memory peak of the child process in bytes. `peakRss()` gives it. */
-  readonly peakRss?: number;
-  /** The warm check of `timeArm`: the median of the last half of the samples over the median of the first half. */
-  readonly warm?: number;
-  /** The events of the counted samples. */
-  readonly events?: ChildEvents;
-  /**
-   * The other fields of the child line, with their JSON values, for example the samples of a child.
-   * The runner keeps them in the record, and it does not examine them. Only a line with another field has `extra`.
-   */
-  readonly extra?: Readonly<Record<string, unknown>>;
-}
 
 /** The fields of a child line that `childLine` reads. Each other field of a time line goes into `extra`. */
 const KNOWN_FIELDS: ReadonlySet<string> = new Set(["ms", "hash", "skipped", "peakRss", "warm", "events"]);
@@ -520,45 +485,6 @@ export function pairOrder(pairs: number, round: number, caseIndex: number): Pair
     return { pair, first: firstArm(round, caseIndex + pair) };
   });
 }
-
-/** One arm of a run: its id and the argv of its child. The first item of `command` is the program. */
-export interface FreshArm {
-  readonly id: string;
-  readonly command: readonly string[];
-  /** The folder where each child of the arm starts. The default is the folder of this process. */
-  readonly cwd?: string;
-  /** The commit of the build of the arm. Each record of a pair with this arm names it in `commits`. */
-  readonly commit?: string;
-}
-
-/** The limits of one child. */
-export interface StartOptions {
-  /** The longest time of the child in milliseconds. */
-  readonly timeoutMs: number;
-  /** The most bytes of `stdout` or `stderr`. */
-  readonly maxBuffer: number;
-  /** The folder where the child starts. The default is the folder of this process. */
-  readonly cwd?: string;
-}
-
-/** The end of one child. */
-export interface ChildExit {
-  readonly stdout: string;
-  readonly stderr: string;
-  /** The exit code, or `null` when a signal stopped the child. */
-  readonly code: number | null;
-  /** The value is `true` when the child took more time than the limit. */
-  readonly timedOut?: boolean;
-  /** The reason of a fault outside the child, for example a program that does not exist or too much output. */
-  readonly error?: string;
-  /** The value is `true` when the memory limit of the container of the child stopped the child. `containerStart` gives it. */
-  readonly oomKilled?: boolean;
-  /** The output of each sidecar of the child, in the order of the sidecars. `containerStart` gives it for a child with sidecars. */
-  readonly sidecars?: readonly SidecarEnd[];
-}
-
-/** The start of one child: it gives the end of the child. The default starts a process with `spawn`, without a shell. */
-export type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
 
 /** The child that the step `before` of a run prepares: the arm whose command starts, the case and the round. */
 export interface ChildTurn {

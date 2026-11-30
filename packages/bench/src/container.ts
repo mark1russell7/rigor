@@ -4,8 +4,10 @@
  */
 import { existsSync, readFileSync, realpathSync, statSync } from "node:fs";
 import { posix } from "node:path";
-import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
+import type { ChildExit, SidecarEnd, StartChild, StartOptions } from "./child-types.ts";
 import { startProcess, stderrTail } from "./start.ts";
+
+export type { SidecarEnd } from "./child-types.ts";
 
 /** The smallest memory limit of a container that Docker accepts: 6 MiB. */
 export const MIN_CONTAINER_MEMORY: number = 6 * 1024 * 1024;
@@ -62,12 +64,6 @@ export interface Sidecar {
   readonly ready?: readonly string[];
   /** The longest time of the command `ready` in milliseconds. The default is 60000. */
   readonly readyMs?: number;
-}
-
-/** The output of a sidecar at the end of its child, from `docker logs`. */
-export interface SidecarEnd {
-  readonly stdout: string;
-  readonly stderr: string;
 }
 
 /** The options of `containerStart`. The sizes are in bytes. */

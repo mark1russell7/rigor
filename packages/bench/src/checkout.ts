@@ -5,7 +5,7 @@
 import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { errorMessage } from "@mark1russell7/text";
-import type { ChildExit, FreshArm, StartChild, StartOptions } from "./fresh.ts";
+import type { ChildExit, FreshArm, StartChild, StartOptions } from "./child-types.ts";
 import { startProcess, stderrTail } from "./start.ts";
 
 /** The options of `repoCommit`. */
