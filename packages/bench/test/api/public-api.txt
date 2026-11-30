@@ -422,9 +422,9 @@ CaseOrder: build/fresh.d.ts#CaseOrder
 type CgroupSample: build/fresh.d.ts#CgroupSample
 type CheckoutArm: build/fresh.d.ts#CheckoutArm
 type CheckoutArmOptions: build/fresh.d.ts#CheckoutArmOptions
-ChildEvents: build/fresh.d.ts#ChildEvents
-ChildExit: build/fresh.d.ts#ChildExit
-ChildFields: build/fresh.d.ts#ChildFields
+type ChildEvents: build/fresh.d.ts#ChildEvents
+type ChildExit: build/fresh.d.ts#ChildExit
+type ChildFields: build/fresh.d.ts#ChildFields
 ChildLine: build/fresh.d.ts#ChildLine
 ChildSkip: build/fresh.d.ts#ChildSkip
 ChildTime: build/fresh.d.ts#ChildTime
@@ -436,7 +436,7 @@ EventProbe: build/fresh.d.ts#EventProbe
 type FixtureFile: build/fresh.d.ts#FixtureFile
 type FixtureHash: build/fresh.d.ts#FixtureHash
 type FixtureOptions: build/fresh.d.ts#FixtureOptions
-FreshArm: build/fresh.d.ts#FreshArm
+type FreshArm: build/fresh.d.ts#FreshArm
 FreshArms: build/fresh.d.ts#FreshArms
 FreshArmsOptions: build/fresh.d.ts#FreshArmsOptions
 FreshOptions: build/fresh.d.ts#FreshOptions
@@ -446,8 +446,8 @@ FreshSkip: build/fresh.d.ts#FreshSkip
 GcProfile: build/fresh.d.ts#GcProfile
 GcSide: build/fresh.d.ts#GcSide
 HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
-HalfCounts: build/fresh.d.ts#HalfCounts
-HalfTimes: build/fresh.d.ts#HalfTimes
+type HalfCounts: build/fresh.d.ts#HalfCounts
+type HalfTimes: build/fresh.d.ts#HalfTimes
 HeapPeaks: build/fresh.d.ts#HeapPeaks
 HeapWatch: build/fresh.d.ts#HeapWatch
 HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
@@ -465,8 +465,8 @@ type RepoCommitOptions: build/fresh.d.ts#RepoCommitOptions
 type Sidecar: build/fresh.d.ts#Sidecar
 type SidecarEnd: build/fresh.d.ts#SidecarEnd
 SkipKind: build/fresh.d.ts#SkipKind
-StartChild: build/fresh.d.ts#StartChild
-StartOptions: build/fresh.d.ts#StartOptions
+type StartChild: build/fresh.d.ts#StartChild
+type StartOptions: build/fresh.d.ts#StartOptions
 StatusMemory: build/fresh.d.ts#StatusMemory
 TimedChild: build/fresh.d.ts#TimedChild
 WarmUpChild: build/fresh.d.ts#WarmUpChild
@@ -845,7 +845,7 @@ interface CheckoutArmOptions {
 }
 
 ### build/fresh.d.ts#ChildEvents
-export interface ChildEvents {
+interface ChildEvents {
   readonly gc: HalfCounts;
   readonly gcMs?: HalfTimes;
   readonly gcMaxMs?: HalfTimes;
@@ -853,7 +853,7 @@ export interface ChildEvents {
 }
 
 ### build/fresh.d.ts#ChildExit
-export interface ChildExit {
+interface ChildExit {
   readonly stdout: string;
   readonly stderr: string;
   readonly code: number | null;
@@ -864,7 +864,7 @@ export interface ChildExit {
 }
 
 ### build/fresh.d.ts#ChildFields
-export interface ChildFields {
+interface ChildFields {
   readonly peakRss?: number;
   readonly warm?: number;
   readonly events?: ChildEvents;
@@ -954,7 +954,7 @@ interface FixtureOptions {
 }
 
 ### build/fresh.d.ts#FreshArm
-export interface FreshArm {
+interface FreshArm {
   readonly id: string;
   readonly command: readonly string[];
   readonly cwd?: string;
@@ -1070,10 +1070,10 @@ export interface GcSide {
 export declare const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"];
 
 ### build/fresh.d.ts#HalfCounts
-export type HalfCounts = readonly [early: number, late: number];
+type HalfCounts = readonly [early: number, late: number];
 
 ### build/fresh.d.ts#HalfTimes
-export type HalfTimes = readonly [early: number, late: number];
+type HalfTimes = readonly [early: number, late: number];
 
 ### build/fresh.d.ts#HeapPeaks
 export interface HeapPeaks {
@@ -1189,10 +1189,10 @@ interface SidecarEnd {
 export type SkipKind = "line" | "time" | "memory" | "heap";
 
 ### build/fresh.d.ts#StartChild
-export type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
+type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
 
 ### build/fresh.d.ts#StartOptions
-export interface StartOptions {
+interface StartOptions {
   readonly timeoutMs: number;
   readonly maxBuffer: number;
   readonly cwd?: string;
