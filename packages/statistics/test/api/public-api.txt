@@ -357,6 +357,7 @@ surfaceResponse: build/index.d.ts#surfaceResponse
 survivalAt: build/index.d.ts#survivalAt
 survivalBand: build/index.d.ts#survivalBand
 survivalBootstrap: build/index.d.ts#survivalBootstrap
+survivalBootstrapMany: build/index.d.ts#survivalBootstrapMany
 survivalCombination: build/index.d.ts#survivalCombination
 survivalDifference: build/index.d.ts#survivalDifference
 survivalDifferenceOf: build/index.d.ts#survivalDifferenceOf
@@ -2201,6 +2202,9 @@ export declare function survivalBand(curve: SurvivalCurve, time: number, z?: num
 
 ### build/index.d.ts#survivalBootstrap
 export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
+
+### build/index.d.ts#survivalBootstrapMany
+export declare function survivalBootstrapMany(curves: readonly (readonly GreenwoodRead[])[], statistics: (chances: readonly (readonly number[])[]) => readonly number[], options?: BootstrapOptions): Interval[];
 
 ### build/index.d.ts#survivalCombination
 export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;

@@ -1,7 +1,7 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type GreenwoodRead, greenwoodRead, kaplanMeier, survivalCombination } from "./survival.ts";
-import { survivalBootstrap, survivalDraw } from "./survival-draws.ts";
+import { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
 import { Z95, wilson } from "./tests.ts";
 
 const last = (chances: readonly number[]): number => chances[chances.length - 1] ?? Number.NaN;
@@ -151,5 +151,44 @@ describe("survivalBootstrap", () => {
     const [k = 0] = coverage([0.4, 0.4], [Math.max]);
     expect(wilson(k, samples).high).toBeLessThan(0.95);
     expect(wilson(k, samples).low).toBeGreaterThan(0.8);
+  });
+});
+
+describe("survivalBootstrapMany", () => {
+  const curves: GreenwoodRead[][] = [
+    [
+      { time: 1, chance: 0.9, sum: 0.002 },
+      { time: 2, chance: 0.7, sum: 0.008 },
+    ],
+    [{ time: 1.5, chance: 0.75, sum: 0.006 }],
+  ];
+  const a = (c: readonly (readonly number[])[]): number => last(c[0] ?? []);
+  const b = (c: readonly (readonly number[])[]): number => last(c[1] ?? []);
+  const max = (c: readonly (readonly number[])[]): number => Math.max(a(c), b(c));
+  const product = (c: readonly (readonly number[])[]): number => a(c) * b(c);
+
+  it("gives the interval of survivalBootstrap for each statistic, from the same runs", () => {
+    const options = { runs: 2000, seed: "many" };
+    const many = survivalBootstrapMany(curves, (c) => [max(c), product(c), a(c)], options);
+    expect(many).toHaveLength(3);
+    expect(many[0]).toEqual(survivalBootstrap(curves, max, options));
+    expect(many[1]).toEqual(survivalBootstrap(curves, product, options));
+    expect(many[2]).toEqual(survivalBootstrap(curves, a, options));
+    expect(many.map((interval) => interval.estimate)).toEqual([0.75, 0.7 * 0.75, 0.7]);
+  });
+
+  it("counts a value that is not finite only for its own statistic", () => {
+    const many = survivalBootstrapMany(curves, (c) => [a(c), a(c) > 0.7 ? Number.NaN : a(c)], { runs: 1000, seed: "finite" });
+    expect(many[0]?.finite).toBe(1000);
+    expect(many[1]?.finite).toBeGreaterThan(0);
+    expect(many[1]?.finite).toBeLessThan(1000);
+  });
+
+  it("throws a RangeError for no curve, a bad read, no statistic, and a run with an other count of statistics", () => {
+    expect(() => survivalBootstrapMany([], () => [0])).toThrow(RangeError);
+    expect(() => survivalBootstrapMany([[{ time: 1, chance: 2, sum: 0 }]], () => [0])).toThrow(/survivalBootstrapMany/);
+    expect(() => survivalBootstrapMany(curves, () => [])).toThrow(/empty list/);
+    let calls = 0;
+    expect(() => survivalBootstrapMany(curves, () => (calls++ === 0 ? [1, 2] : [1]), { runs: 10 })).toThrow(/gives 1 statistics, not 2/);
   });
 });
