@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import type { Readable } from "node:stream";
+import type { ChildExit } from "./child-exit.ts";
 import { OUTPUT_LIMIT, describeExit, outputTail, within } from "./process.ts";
 
 /**
@@ -59,11 +60,7 @@ export interface ChildServerOptions {
   readonly signal?: AbortSignal;
 }
 
-/** The end of a child: its exit code, or the signal that stopped it. */
-export interface ChildExit {
-  readonly code: number | null;
-  readonly signal: NodeJS.Signals | null;
-}
+export type { ChildExit } from "./child-exit.ts";
 
 /** A child server with the port that it reported. */
 export interface ChildServer {

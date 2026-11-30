@@ -3,7 +3,7 @@
  * and a wait with a time limit. This module is not an entry of the package.
  */
 
-import type { ChildExit } from "./child.ts";
+import type { ChildExit } from "./child-exit.ts";
 
 /** The fixtures keep this number of characters of the output of a child. */
 export const OUTPUT_LIMIT: number = 256 * 1024;
