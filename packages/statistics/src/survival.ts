@@ -1,6 +1,6 @@
 /**
  * The survival curves of the times to an event. This module gives the Kaplan-Meier estimate with right censoring and its
- * Greenwood standard error. It also gives the chance at a time and the quantiles of a curve.
+ * Greenwood standard error. It also gives the chance at a time, the quantiles of a curve and the change of the chance between two times.
  * Each function throws a RangeError for an empty list or for a time that is not a finite number of 0 or more.
  * It also throws a RangeError for a count that is not a whole number of 1 or more.
  */
@@ -151,4 +151,70 @@ export function survivalBand(curve: SurvivalCurve, time: number, z: number = Z95
   }
   const width = (z * (se / chance)) / Math.abs(Math.log(chance));
   return { low: chance ** Math.exp(width), chance, high: chance ** Math.exp(-width) };
+}
+
+/** The change of the chance of a survival curve between two times, with its Greenwood standard error and its interval. */
+export interface SurvivalDifference {
+  readonly from: number;
+  readonly to: number;
+  /** The chance at `from` minus the chance at `to`. If `from` is not after `to`, it is the chance of an event after `from` and not after `to`. */
+  readonly difference: number;
+  /** The Greenwood standard error of `difference`. It includes the covariance of the two chances. */
+  readonly se: number;
+  readonly low: number;
+  readonly high: number;
+}
+
+/** The chance of a curve at `time` and the Greenwood sum to `time`, or `undefined` for no read. */
+function greenwoodAt(curve: SurvivalCurve, time: number): { chance: number; sum: number } | undefined {
+  const chance = survivalAt(curve, time);
+  if (chance === undefined) return undefined;
+  let sum = 0;
+  for (const step of curve.steps) {
+    if (step.time > time) break;
+    if (step.atRisk > step.events) sum += step.events / (step.atRisk * (step.atRisk - step.events));
+  }
+  return { chance, sum };
+}
+
+/**
+ * This function gives the change of the chance of a curve from `from` to `to`, with its Greenwood standard error and interval.
+ *
+ * - The difference is `S(from) - S(to)`. If `from` is not after `to`, it is the chance of an event in the time from `from` to `to`.
+ * - The Greenwood sum to `t` is `V(t) = sum(events / (atRisk * (atRisk - events)))` over the steps to `t`. A step with no survivor adds no term.
+ * - For `a <= b`, the covariance of the two chances is `S(a) * S(b) * V(a)`. Thus the two reads are not independent.
+ * - With `a` the earlier time, the variance is `(S(a) - S(b))^2 * V(a) + S(b)^2 * (V(b) - V(a))`. Each of the two terms is 0 or more.
+ * - The function calculates `V` again from `atRisk` and `events`. It does not divide `se` by `chance`, because that fails at a chance of 0.
+ * - The interval is `difference` plus or minus `z * se`. Then the function clamps it to 0 to 1, or to -1 to 0 if `from` is after `to`.
+ * - This interval is a Wald interval on the plain scale. Near the ends of the range, its coverage can be less than its level.
+ * - If no event occurs between the two times, `se` is 0. Then the interval has no width.
+ * - The interval is for one pair of times. Intervals of many pairs with the same `z` hold each pair only pointwise.
+ * - Equal times give a difference of 0 and an `se` of 0.
+ * - If `survivalBand` gives `undefined` at one of the two times, this function also gives `undefined`: no read.
+ *
+ * @param curve - The curve, for example of `kaplanMeier`
+ * @param from - The first time, a finite number of 0 or more
+ * @param to - The second time, a finite number of 0 or more. It can be before `from`
+ * @param z - The normal quantile of the level. The default `Z95` gives a 95% interval
+ * @returns The difference, its standard error and its interval, or `undefined` for no read
+ */
+export function survivalDifference(curve: SurvivalCurve, from: number, to: number, z: number = Z95): SurvivalDifference | undefined {
+  if (!(Number.isFinite(z) && z >= 0)) throw new RangeError("survivalDifference: z is not a finite number of 0 or more.");
+  const start = greenwoodAt(curve, from);
+  const end = greenwoodAt(curve, to);
+  if (start === undefined || end === undefined) return undefined;
+  const [early, late] = from <= to ? [start, end] : [end, start];
+  const gap = early.chance - late.chance;
+  const variance = gap * gap * early.sum + late.chance * late.chance * Math.max(0, late.sum - early.sum);
+  const se = Math.sqrt(variance);
+  const difference = start.chance - end.chance;
+  const [floor, ceiling] = from <= to ? [0, 1] : [-1, 0];
+  return {
+    from,
+    to,
+    difference,
+    se,
+    low: Math.min(ceiling, Math.max(floor, difference - z * se)),
+    high: Math.min(ceiling, Math.max(floor, difference + z * se)),
+  };
 }
