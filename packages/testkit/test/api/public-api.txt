@@ -16,9 +16,13 @@ rejects: build/rejects.d.ts#rejects
 
 ## ./model (build/model.d.ts): names
 
+AsyncStep: build/model.d.ts#AsyncStep
+RunModelAsyncOptions: build/model.d.ts#RunModelAsyncOptions
 RunModelOptions: build/model.d.ts#RunModelOptions
 Step: build/model.d.ts#Step
+asyncStep: build/model.d.ts#asyncStep
 runModel: build/model.d.ts#runModel
+runModelAsync: build/model.d.ts#runModelAsync
 step: build/model.d.ts#step
 
 ## ./metamorphic (build/metamorphic.d.ts): names
@@ -685,6 +689,30 @@ export declare function relationPropertyAsync<I, O, P>(f: (input: I) => Promise<
 ### build/metamorphic.d.ts#withinTolerance
 export declare function withinTolerance(tolerance?: Tolerance): (a: unknown, b: unknown) => boolean;
 
+### build/model.d.ts#AsyncStep
+export interface AsyncStep<S, M> {
+  readonly label: string;
+  run(sut: S, model: M): Promise<void> | void;
+}
+
+### build/model.d.ts#RunModelAsyncOptions
+export interface RunModelAsyncOptions<S, M> {
+  create: () => Promise<{
+    sut: S;
+    model: M;
+  }> | {
+    sut: S;
+    model: M;
+  };
+  steps: fc.Arbitrary<AsyncStep<S, M>>;
+  check: (sut: S, model: M) => Promise<void> | void;
+  maxSteps?: number;
+  numRuns?: number;
+  dispose?: (sut: S) => Promise<void> | void;
+  clear?: () => void;
+  parameters?: fc.Parameters<[AsyncStep<S, M>[]]>;
+}
+
 ### build/model.d.ts#RunModelOptions
 export interface RunModelOptions<S, M> {
   create: () => {
@@ -706,8 +734,14 @@ export interface Step<S, M> {
   run(sut: S, model: M): void;
 }
 
+### build/model.d.ts#asyncStep
+export declare function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promise<void> | void): AsyncStep<S, M>;
+
 ### build/model.d.ts#runModel
 export declare function runModel<S, M>(options: RunModelOptions<S, M>): void;
+
+### build/model.d.ts#runModelAsync
+export declare function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>): Promise<void>;
 
 ### build/model.d.ts#step
 export declare function step<S, M>(label: string, run: (sut: S, model: M) => void): Step<S, M>;

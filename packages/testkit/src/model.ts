@@ -1,6 +1,7 @@
 /**
  * Model-based tests on `fast-check`. A test runs random sequences of steps against an implementation and a plain model.
- * It examines the two after each step.
+ * It examines the two after each step. `runModel` runs steps that do not wait. `runModelAsync` runs steps that wait, for
+ * example the calls of a network client.
  */
 
 import fc from "fast-check";
@@ -42,11 +43,8 @@ export interface RunModelOptions<S, M> {
  * It calls `check` before the first step and after each step. `fast-check` shrinks a failure to a short sequence.
  */
 export function runModel<S, M>(options: RunModelOptions<S, M>): void {
-  const maxSteps = options.maxSteps ?? 120;
   fc.assert(
-    // The default size of fast-check ("small") gives arrays of about 10 elements, whatever maxLength is.
-    // The size "medium" gives sequences up to maxSteps long, so a failure that needs many steps comes up.
-    fc.property(fc.array(options.steps, { maxLength: maxSteps, size: "medium" }), (steps) => {
+    fc.property(sequences(options.steps, options.maxSteps), (steps) => {
       options.clear?.();
       const { sut, model } = options.create();
       try {
@@ -59,8 +57,83 @@ export function runModel<S, M>(options: RunModelOptions<S, M>): void {
         options.dispose?.(sut);
       }
     }),
-    { numRuns: options.numRuns ?? fc.readConfigureGlobal().numRuns ?? 200, ...options.parameters },
+    { numRuns: runsOf(options.numRuns), ...options.parameters },
   );
+}
+
+/** One operation of a sequence that can wait. It changes the implementation and the model in the same way. */
+export interface AsyncStep<S, M> {
+  readonly label: string;
+  run(sut: S, model: M): Promise<void> | void;
+}
+
+/** The options of `runModelAsync`. Each function can give a promise, and the runner waits for it. */
+export interface RunModelAsyncOptions<S, M> {
+  /** This function makes a new implementation and a new model for each run. */
+  create: () => Promise<{ sut: S; model: M }> | { sut: S; model: M };
+  /** This arbitrary gives one step. A step of `step` is also an async step. */
+  steps: fc.Arbitrary<AsyncStep<S, M>>;
+  /** This function compares the implementation with the model. It throws or rejects when they do not agree. */
+  check: (sut: S, model: M) => Promise<void> | void;
+  /** The maximum number of steps in a sequence. The default is 120. */
+  maxSteps?: number;
+  /**
+   * The number of runs. The default is the `numRuns` of `fc.configureGlobal`, or 200 when it has none.
+   * A value in `parameters` replaces it.
+   */
+  numRuns?: number;
+  /** This function releases the implementation after each run, for example its sockets. The runner starts it also when a check throws. */
+  dispose?: (sut: S) => Promise<void> | void;
+  /**
+   * The runner starts this function before each run, the runs of a shrink included.
+   * Use it to clear a spy, so that the spy keeps only the calls of one run.
+   */
+  clear?: () => void;
+  /** More parameters of `fc.assert`, for example `seed`, or `timeout`: the time limit of one run in milliseconds. */
+  parameters?: fc.Parameters<[AsyncStep<S, M>[]]>;
+}
+
+/**
+ * This function tries random sequences of steps that can wait, against a new implementation and a new model. It does one
+ * step at a time, and it waits for each step and each check. It uses `check` before the first step and after each step.
+ * `fast-check` shrinks a failure to a short sequence.
+ */
+export async function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>): Promise<void> {
+  await fc.assert(
+    fc.asyncProperty(sequences(options.steps, options.maxSteps), async (steps) => {
+      options.clear?.();
+      const { sut, model } = await options.create();
+      try {
+        await options.check(sut, model);
+        for (const step of steps) {
+          await step.run(sut, model);
+          await options.check(sut, model);
+        }
+      } finally {
+        await options.dispose?.(sut);
+      }
+    }),
+    { numRuns: runsOf(options.numRuns), ...options.parameters },
+  );
+}
+
+/** This function makes a step that can wait. The label shows in the counterexample of a failure. */
+export function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promise<void> | void): AsyncStep<S, M> {
+  return { label, run, toString: () => label } as AsyncStep<S, M>;
+}
+
+/**
+ * This function gives the arbitrary of a sequence of steps. The default size of fast-check ("small") gives arrays of
+ * approximately 10 elements, whatever maxLength is. The size "medium" gives sequences up to maxSteps long, so a failure that
+ * needs many steps comes up.
+ */
+function sequences<T>(steps: fc.Arbitrary<T>, maxSteps: number | undefined): fc.Arbitrary<T[]> {
+  return fc.array(steps, { maxLength: maxSteps ?? 120, size: "medium" });
+}
+
+/** This function gives the number of runs: the option, else the global `numRuns` of fast-check, else 200. */
+function runsOf(numRuns: number | undefined): number {
+  return numRuns ?? fc.readConfigureGlobal().numRuns ?? 200;
 }
 
 /** This function makes a step. The label shows in the counterexample of a failure. */
