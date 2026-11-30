@@ -11,7 +11,7 @@
  * minimum of the chances. A chance of 0 stays 0.
  */
 import type { Random } from "@mark1russell7/rigor-generators";
-import { type BootstrapOptions, type Interval, percentile } from "./bootstrap.ts";
+import { type BootstrapOptions, type Interval, percentile, percentiles } from "./bootstrap.ts";
 import type { GreenwoodRead } from "./survival.ts";
 
 function checkReads(reads: readonly GreenwoodRead[], name: string): void {
@@ -105,5 +105,48 @@ export function survivalBootstrap(
       return statistic(draws);
     },
     () => statistic(curves.map((reads) => reads.map((read) => read.chance))),
+  );
+}
+
+/**
+ * This function gives the percentile bootstrap intervals of some statistics of some Kaplan-Meier curves, from the same runs.
+ *
+ * - Each run draws each curve as `survivalBootstrap` does, and gives the drawn chances to `statistics` one time.
+ *   Thus the statistics of a run use the same draws, and one call costs the draws of one `survivalBootstrap`.
+ * - The estimates are the statistics of the chances of the reads. Their count is the count of the intervals.
+ * - Each run must give the same count of statistics. A value that is not finite does not count for its statistic only.
+ * - With the same options, interval `j` is equal to the interval of `survivalBootstrap` with the statistic `j`.
+ *   The ends of different intervals are not independent, because they come from the same draws.
+ * - The rules of the method, of the options and of the arrays are the rules of `survivalBootstrap`.
+ * - The function throws a RangeError if the list has no curve or a curve has a bad read. It also throws for an empty list of estimates.
+ *
+ * @param curves - The reads of each curve, each list in the order of time
+ * @param statistics - The statistics of the chances of each curve, in the order of the curves and of their reads
+ * @param options - The runs, the level, the seed and the quantile method, as for `bootstrap`
+ * @returns The estimate and the percentile interval of each statistic, in the order of the statistics
+ */
+export function survivalBootstrapMany(
+  curves: readonly (readonly GreenwoodRead[])[],
+  statistics: (chances: readonly (readonly number[])[]) => readonly number[],
+  options: BootstrapOptions = {},
+): Interval[] {
+  const name = "survivalBootstrapMany";
+  if (curves.length === 0) throw new RangeError(`${name}: there is no curve.`);
+  for (const reads of curves) checkReads(reads, name);
+  // The estimates come first, because their count is the count of the intervals. They draw no random number.
+  const estimates = [...statistics(curves.map((reads) => reads.map((read) => read.chance)))];
+  if (estimates.length === 0) throw new RangeError(`${name}: the statistics are an empty list.`);
+  const draws = curves.map((reads) => new Array<number>(reads.length));
+  return percentiles(
+    name,
+    options,
+    estimates.length,
+    (r) => {
+      curves.forEach((reads, k) => drawInto(reads, r, draws[k] as number[]));
+      const values = statistics(draws);
+      if (values.length !== estimates.length) throw new RangeError(`${name}: a run gives ${values.length} statistics, not ${estimates.length}.`);
+      return values;
+    },
+    () => estimates,
   );
 }

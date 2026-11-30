@@ -52,7 +52,7 @@ export {
   survivalDifferenceOf,
   survivalQuantile,
 } from "./survival.ts";
-export { survivalBootstrap, survivalDraw } from "./survival-draws.ts";
+export { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
 export { type LeastSquaresFit, type LeastSquaresOptions, leastSquares, leaveOneOutResiduals } from "./regression.ts";
 export { type RooflineFit, type RooflineRow, fitRoofline, rooflineAt } from "./roofline.ts";
 export {
