@@ -2,6 +2,7 @@ import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type GreenwoodRead, greenwoodRead, kaplanMeier, survivalCombination } from "./survival.ts";
 import { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
+import { normalCdf, normalQuantile } from "./normal.ts";
 import { Z95, wilson } from "./tests.ts";
 
 const last = (chances: readonly number[]): number => chances[chances.length - 1] ?? Number.NaN;
@@ -103,6 +104,40 @@ describe("survivalBootstrap", () => {
     expect(() => survivalBootstrap([[{ time: 1, chance: 2, sum: 0 }]], () => 0)).toThrow(/survivalBootstrap/);
   });
 
+  it("gives the bias-corrected interval of Efron from the share of the runs below the estimate (M2-interval-kink)", () => {
+    const curves: GreenwoodRead[][] = [[{ time: 1, chance: 0.5, sum: 0.01 }], [{ time: 1, chance: 0.5, sum: 0.01 }]];
+    const max = (c: readonly (readonly number[])[]): number => Math.max(last(c[0] ?? []), last(c[1] ?? []));
+    const options = { runs: 4000, seed: "bias" };
+    const plain = survivalBootstrap(curves, max, { ...options, against: 0.5 });
+    const corrected = survivalBootstrap(curves, max, { ...options, biasCorrected: true });
+    // The counts of the runs from the two p of the option against: (1 + count) / (n + 1).
+    const n = plain.finite;
+    const atOrBelow = (plain.pAbove ?? 1) * (n + 1) - 1;
+    const atOrAbove = (plain.pBelow ?? 1) * (n + 1) - 1;
+    const share = (n - atOrAbove + (atOrBelow + atOrAbove - n) / 2) / n;
+    // The maximum of two equal chances is below the estimate in near 1/4 of the runs. Thus z0 is near -0.674.
+    expect(share).toBeGreaterThan(0.2);
+    expect(share).toBeLessThan(0.3);
+    const z0 = normalQuantile(share);
+    const ends: [number, number] = [normalCdf(2 * z0 + normalQuantile(0.025)), normalCdf(2 * z0 + normalQuantile(0.975))];
+    const explicit = survivalBootstrap(curves, max, { ...options, ends });
+    expect(corrected.low).toBeCloseTo(explicit.low, 12);
+    expect(corrected.high).toBeCloseTo(explicit.high, 12);
+    // The correction moves the interval down, against the upward bias of the maximum. It keeps the level that you ask for.
+    expect(corrected.low).toBeLessThan(plain.low);
+    expect(corrected.high).toBeLessThan(plain.high);
+    expect(corrected.level).toBe(0.95);
+    expect(corrected.estimate).toBe(0.5);
+  });
+
+  it("gives the percentile interval with biasCorrected false, and a point for a statistic with no spread", () => {
+    const reads: GreenwoodRead[] = [{ time: 1, chance: 0.6, sum: 0.004 }];
+    const statistic = (c: readonly (readonly number[])[]): number => last(c[0] ?? []);
+    expect(survivalBootstrap([reads], statistic, { runs: 500, seed: 3, biasCorrected: false })).toEqual(survivalBootstrap([reads], statistic, { runs: 500, seed: 3 }));
+    // Each run is equal to the estimate, so each counts as one half below it. Then z0 is 0 and the ends do not move.
+    expect(survivalBootstrap([reads], () => 0.25, { runs: 500, seed: 3, biasCorrected: true })).toMatchObject({ low: 0.25, high: 0.25 });
+  });
+
   // The coverage gate. Each sample has 2 cuts of 150 subjects with exponential times and exponential censoring at the rate 0.3.
   // Each Kaplan-Meier curve gives its reads at each step before t = 1, and at t = 1. Each interval has 1000 runs.
   // The gate fails if the Wilson interval of the count of hits is all below 0.93 or all above 0.97.
@@ -122,14 +157,14 @@ describe("survivalBootstrap", () => {
     reads.push(greenwoodRead(curve, t));
     return reads.filter((read): read is GreenwoodRead => read !== undefined);
   }
-  function coverage(rates: readonly [number, number], statistics: readonly ((s1: number, s2: number) => number)[]): number[] {
+  function coverage(rates: readonly [number, number], statistics: readonly ((s1: number, s2: number) => number)[], biasCorrected = false): number[] {
     const r = random(`survival coverage ${rates.join(" ")}`);
     const truth = statistics.map((f) => f(Math.exp(-rates[0] * t), Math.exp(-rates[1] * t)));
     const hits = statistics.map(() => 0);
     for (let sample = 0; sample < samples; sample++) {
       const curves = [readsOf(rates[0], r), readsOf(rates[1], r)];
       statistics.forEach((f, j) => {
-        const interval = survivalBootstrap(curves, (c) => f(last(c[0] ?? []), last(c[1] ?? [])), { runs: 1000, seed: sample + 1 });
+        const interval = survivalBootstrap(curves, (c) => f(last(c[0] ?? []), last(c[1] ?? [])), { runs: 1000, seed: sample + 1, biasCorrected });
         if (interval.low <= (truth[j] ?? Number.NaN) && (truth[j] ?? Number.NaN) <= interval.high) hits[j] = (hits[j] ?? 0) + 1;
       });
     }
@@ -151,6 +186,27 @@ describe("survivalBootstrap", () => {
     const [k = 0] = coverage([0.4, 0.4], [Math.max]);
     expect(wilson(k, samples).high).toBeLessThan(0.95);
     expect(wilson(k, samples).low).toBeGreaterThan(0.8);
+  });
+
+  // The bias-corrected interval on the same samples (M2-interval-kink). On 2026-11-30, a study in CI gave these counts of 300:
+  // the maximum of two equal chances 277 (percentile 266), of two different chances 285 (286), and the capped sum 287 (288).
+  // The same study found that the basic and the rescaled intervals (the numerical delta method) fail at the cap: 150 to 164 of 300.
+  it("holds the maximum of two equal chances near 95% of the time with biasCorrected", { timeout: 120_000 }, () => {
+    const [k = 0] = coverage([0.4, 0.4], [Math.max], true);
+    const band = wilson(k, samples);
+    console.info(`biasCorrected: the maximum of two equal chances is in ${k} of ${samples} intervals, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
+    expect(band.high).toBeGreaterThanOrEqual(0.93);
+    expect(band.low).toBeLessThanOrEqual(0.97);
+  });
+
+  it("holds a maximum and a capped sum of two different curves near 95% of the time with biasCorrected", { timeout: 120_000 }, () => {
+    const hits = coverage([0.5, 0.9], [Math.max, (s1, s2) => Math.min(1, 1 - s1 + (1 - s2))], true);
+    console.info(`biasCorrected: the maximum is in ${hits[0]} and the capped sum in ${hits[1]} of ${samples} intervals`);
+    for (const k of hits) {
+      const band = wilson(k, samples);
+      expect(band.high).toBeGreaterThanOrEqual(0.93);
+      expect(band.low).toBeLessThanOrEqual(0.97);
+    }
   });
 });
 

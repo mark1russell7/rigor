@@ -403,6 +403,7 @@ interface BootstrapOptions {
   readonly method?: QuantileMethod;
   readonly ends?: readonly [number, number];
   readonly against?: number;
+  readonly biasCorrected?: boolean;
 }
 
 ### build/index.d.ts#BradleyTerryFit
