@@ -250,19 +250,26 @@ CELL_STATES: build/rigs.d.ts#CELL_STATES
 CellCover: build/rigs.d.ts#CellCover
 CellSet: build/rigs.d.ts#CellSet
 CellState: build/rigs.d.ts#CellState
+JoinedRigs: build/rigs.d.ts#JoinedRigs
 MatrixSquare: build/rigs.d.ts#MatrixSquare
 PlanFrom: build/rigs.d.ts#PlanFrom
 PlanRun: build/rigs.d.ts#PlanRun
 RIG_MAP_FORMAT: build/rigs.d.ts#RIG_MAP_FORMAT
+RIG_RECORDS_FORMAT: build/rigs.d.ts#RIG_RECORDS_FORMAT
 Rig: build/rigs.d.ts#Rig
 RigCoverage: build/rigs.d.ts#RigCoverage
 RigCoverageOptions: build/rigs.d.ts#RigCoverageOptions
 RigMap: build/rigs.d.ts#RigMap
 RigPlan: build/rigs.d.ts#RigPlan
 RigPlanOptions: build/rigs.d.ts#RigPlanOptions
+RigRecords: build/rigs.d.ts#RigRecords
+RigSource: build/rigs.d.ts#RigSource
 RigState: build/rigs.d.ts#RigState
+SourceRead: build/rigs.d.ts#SourceRead
 ValueTraits: build/rigs.d.ts#ValueTraits
+joinRigs: build/rigs.d.ts#joinRigs
 mapRules: build/rigs.d.ts#mapRules
+readRigSources: build/rigs.d.ts#readRigSources
 rigCoverage: build/rigs.d.ts#rigCoverage
 rigMatrix: build/rigs.d.ts#rigMatrix
 rigPlan: build/rigs.d.ts#rigPlan
@@ -1013,6 +1020,12 @@ export type CellSet = Readonly<Record<string, readonly string[]>>;
 ### build/rigs.d.ts#CellState
 export type CellState = "gated" | "ungated" | "planned" | "gap";
 
+### build/rigs.d.ts#JoinedRigs
+export interface JoinedRigs {
+  readonly map: RigMap;
+  readonly problems: readonly string[];
+}
+
 ### build/rigs.d.ts#MatrixSquare
 export interface MatrixSquare {
   readonly row: string;
@@ -1033,6 +1046,9 @@ export interface PlanRun {
 
 ### build/rigs.d.ts#RIG_MAP_FORMAT
 export declare const RIG_MAP_FORMAT = "rigor-rigs/1";
+
+### build/rigs.d.ts#RIG_RECORDS_FORMAT
+export declare const RIG_RECORDS_FORMAT = "rigor-rig-records/1";
 
 ### build/rigs.d.ts#Rig
 export interface Rig {
@@ -1071,6 +1087,7 @@ export interface RigMap {
   readonly traits?: Readonly<Record<string, Readonly<Record<string, ValueTraits>>>>;
   readonly forbid?: readonly Forbid[];
   readonly rigs: readonly Rig[];
+  readonly sources?: readonly RigSource[];
 }
 
 ### build/rigs.d.ts#RigPlan
@@ -1090,8 +1107,27 @@ export interface RigPlanOptions {
   readonly cost?: (cell: Readonly<Record<string, string>>, rig: Rig) => number;
 }
 
+### build/rigs.d.ts#RigRecords
+export interface RigRecords {
+  readonly format: typeof RIG_RECORDS_FORMAT;
+  readonly rigs: readonly Rig[];
+}
+
+### build/rigs.d.ts#RigSource
+export interface RigSource {
+  readonly repo: string;
+  readonly path: string;
+}
+
 ### build/rigs.d.ts#RigState
 export type RigState = "built" | "planned";
+
+### build/rigs.d.ts#SourceRead
+export interface SourceRead {
+  readonly source: RigSource;
+  readonly text?: string;
+  readonly error?: string;
+}
 
 ### build/rigs.d.ts#ValueTraits
 export interface ValueTraits {
@@ -1099,8 +1135,14 @@ export interface ValueTraits {
   readonly needs?: readonly string[];
 }
 
+### build/rigs.d.ts#joinRigs
+export declare function joinRigs(map: RigMap, reads: readonly SourceRead[]): JoinedRigs;
+
 ### build/rigs.d.ts#mapRules
 export declare function mapRules(map: RigMap): Forbid[];
+
+### build/rigs.d.ts#readRigSources
+export declare function readRigSources(map: RigMap, read: (source: RigSource) => Promise<string>): Promise<SourceRead[]>;
 
 ### build/rigs.d.ts#rigCoverage
 export declare function rigCoverage(map: RigMap, options?: RigCoverageOptions): RigCoverage;

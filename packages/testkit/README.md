@@ -17,7 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
-- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold.
+- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit

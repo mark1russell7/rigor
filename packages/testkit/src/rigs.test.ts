@@ -1,7 +1,7 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RIG_MAP_FORMAT, rigCoverage, rigMatrix, rigPlan, rigProblems, traitRules, type RigMap } from "./rigs.ts";
+import { RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
 
 /** A small map: three environments, three faults, two loads. The fault loss needs a kernel, and crash needs a clock. */
 const map: RigMap = {
@@ -166,5 +166,43 @@ describe("rigPlan", () => {
     expect(rigPlan(broken).problems.length).toBeGreaterThan(0);
     expect(() => rigPlan(map, { strength: 0 })).toThrow(RangeError);
     expect(() => rigPlan(map, { cost: () => Number.NaN })).toThrow(/cost of the cell/);
+  });
+});
+
+describe("joinRigs", () => {
+  const lab: Rig = { id: "lab", state: "built", gated: false, cells: [{ env: ["container"], fault: ["loss"], load: ["idle"] }] };
+  const home: RigMap = { ...map, rigs: map.rigs.filter((rig) => rig.id !== "lab"), sources: [{ repo: "acme/lab", path: "rigs.json" }] };
+  const file = (rigs: unknown[]): string => JSON.stringify({ format: RIG_RECORDS_FORMAT, rigs });
+
+  it("adds the rigs of each source with the repository of the source, and gives the coverage of the full map", async () => {
+    const reads = await readRigSources(home, async (source) => (source.repo === "acme/lab" ? file([lab]) : ""));
+    const joined = joinRigs(home, reads);
+    expect(joined.problems).toEqual([]);
+    expect(joined.map.rigs.map((rig) => `${rig.id}:${rig.repo ?? ""}`)).toEqual(["proxy:", "vm-tier:", "lab:acme/lab"]);
+    expect(rigCoverage(joined.map).counts).toEqual(rigCoverage(map).counts);
+  });
+
+  it("tells each source that gives no good records, and leaves out its rigs", async () => {
+    const failed = await readRigSources(home, () => Promise.reject(new Error("404 Not Found")));
+    expect(joinRigs(home, failed).problems).toEqual(["The source acme/lab/rigs.json gave no records: 404 Not Found."]);
+    const cases: [string, RegExp][] = [
+      ["{", /is not JSON/],
+      [JSON.stringify({ format: "other", rigs: [] }), /is not a file of the format/],
+      [file([{ id: "x", state: "done", gated: true, cells: [] }]), /Rig 0 of the source acme\/lab\/rigs.json has the state "done"/],
+      [file([{ ...lab, repo: "acme/other" }]), /names the repository acme\/other/],
+    ];
+    for (const [text, problem] of cases) {
+      const joined = joinRigs(home, [{ source: home.sources![0]!, text }]);
+      expect(joined.problems).toEqual([expect.stringMatching(problem)]);
+      expect(joined.map.rigs.map((rig) => rig.id)).toEqual(["proxy", "vm-tier"]);
+    }
+  });
+
+  it("keeps one home for each rig, and one read for each source", () => {
+    const twice = { ...home, rigs: [...home.rigs, { ...lab, repo: "acme/lab" }] };
+    expect(joinRigs(twice, [{ source: home.sources![0]!, text: file([]) }]).problems).toEqual([expect.stringMatching(/The map has the rig "lab" of acme\/lab/)]);
+    expect(joinRigs(home, []).problems).toEqual(["The source acme/lab/rigs.json has no read."]);
+    const stray = { source: { repo: "acme/x", path: "rigs.json" }, text: file([]) };
+    expect(joinRigs(home, [{ source: home.sources![0]!, text: file([]) }, stray]).problems).toEqual(["The read of acme/x/rigs.json is not a source of the map."]);
   });
 });
