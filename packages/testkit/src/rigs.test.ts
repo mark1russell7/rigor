@@ -1,7 +1,7 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RIG_MAP_FORMAT, rigCoverage, rigMatrix, rigProblems, traitRules, type RigMap } from "./rigs.ts";
+import { RIG_MAP_FORMAT, rigCoverage, rigMatrix, rigPlan, rigProblems, traitRules, type RigMap } from "./rigs.ts";
 
 /** A small map: three environments, three faults, two loads. The fault loss needs a kernel, and crash needs a clock. */
 const map: RigMap = {
@@ -124,5 +124,47 @@ describe("rigMatrix", () => {
     ]);
     expect(matrix[2]![2]!.rigs).toEqual(["vm-tier"]);
     expect(() => rigMatrix(map, "env", "env")).toThrow(RangeError);
+  });
+});
+
+describe("rigPlan", () => {
+  const held = (plan: ReturnType<typeof rigPlan>): number => tupleCoverage(plan.runs.map((run) => run.cell), map.dimensions, plan.strength).covered;
+
+  it("gives few runs that hold each pair that the built rigs hold, each run on the first rig that holds its cell", () => {
+    const plan = rigPlan(map);
+    expect([plan.from, plan.strength, plan.cells, plan.tuples, plan.problems]).toEqual(["built", 2, 5, 10, []]);
+    expect(plan.runs.map((run) => `${run.rig}:${run.key}`)).toEqual([
+      "proxy:env=process&fault=delay&load=idle",
+      "proxy:env=container&fault=delay&load=peak",
+      "lab:env=container&fault=loss&load=idle",
+      "proxy:env=process&fault=delay&load=peak",
+    ]);
+    expect(held(plan)).toBe(plan.tuples);
+  });
+
+  it("holds the gated, built or all pairs of rigCoverage, by its rigs", () => {
+    const coverage = rigCoverage(map);
+    const { gated, ungated, planned } = coverage.counts;
+    const plans = { gated: rigPlan(map, { from: "gated" }), built: rigPlan(map, { from: "built" }), all: rigPlan(map, { from: "all" }) };
+    expect([plans.gated.tuples, plans.built.tuples, plans.all.tuples]).toEqual([gated, gated + ungated, gated + ungated + planned]);
+    for (const plan of Object.values(plans)) expect(held(plan)).toBe(plan.tuples);
+    expect(plans.gated.runs.every((run) => run.rig === "proxy")).toBe(true);
+    expect(plans.all.runs.map((run) => run.rig)).toContain("vm-tier");
+  });
+
+  it("takes the cheaper cells when a cost is given, and gives the same plan for the same map", () => {
+    const cost = (cell: Readonly<Record<string, string>>): number => (cell["load"] === "peak" ? 10 : 1);
+    const plan = rigPlan(map, { strength: 1, cost });
+    // Strength 1: each value once. peak costs 10, so only one run has peak.
+    expect(plan.runs.filter((run) => run.cell["load"] === "peak")).toHaveLength(1);
+    expect(rigPlan(map, { strength: 1, cost })).toEqual(plan);
+  });
+
+  it("gives no run for a map with a broken space, and throws for a bad strength or cost", () => {
+    const broken = { ...map, dimensions: { ...map.dimensions, load: [] } };
+    expect(rigPlan(broken).runs).toEqual([]);
+    expect(rigPlan(broken).problems.length).toBeGreaterThan(0);
+    expect(() => rigPlan(map, { strength: 0 })).toThrow(RangeError);
+    expect(() => rigPlan(map, { cost: () => Number.NaN })).toThrow(/cost of the cell/);
   });
 });

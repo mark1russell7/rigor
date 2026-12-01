@@ -39,6 +39,7 @@ type ShrinkOptions: build/shrink.d.ts#ShrinkOptions
 type ShrinkStep: build/shrink.d.ts#ShrinkStep
 type Shrunk: build/shrink.d.ts#Shrunk
 type Source: build/random.d.ts#Source
+type SubsetOptions: build/covering.d.ts#SubsetOptions
 betaCdf: build/quantiles.d.ts#betaCdf
 betaShares: build/quantiles.d.ts#betaShares
 breaksRule: build/covering.d.ts#breaksRule
@@ -46,6 +47,7 @@ canonicalHash: build/hash.d.ts#canonicalHash
 canonicalJson: build/hash.d.ts#canonicalJson
 coveringArray: build/covering.d.ts#coveringArray
 coveringRows: build/covering.d.ts#coveringRows
+coveringSubset: build/covering.d.ts#coveringSubset
 createSha256: build/hash.d.ts#createSha256
 dependsOnLibm: build/distributions.d.ts#dependsOnLibm
 deriveSeed: build/random.d.ts#deriveSeed
@@ -130,6 +132,11 @@ export interface MatrixOptions extends RowsOptions {
 ### build/covering.d.ts#RowsOptions
 export interface RowsOptions extends CoveringOptions, ForbidOptions {}
 
+### build/covering.d.ts#SubsetOptions
+export interface SubsetOptions extends ForbidOptions {
+  readonly cost?: readonly number[];
+}
+
 ### build/covering.d.ts#breaksRule
 export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[]): boolean;
 
@@ -138,6 +145,9 @@ export declare function coveringArray(levels: readonly number[], r: Random, opti
 
 ### build/covering.d.ts#coveringRows
 export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: RowsOptions): { [K in keyof D]: D[K][number]; }[];
+
+### build/covering.d.ts#coveringSubset
+export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: SubsetOptions): number[];
 
 ### build/covering.d.ts#matrixRows
 export declare function matrixRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: MatrixOptions): { [K in keyof D]: D[K][number]; }[];

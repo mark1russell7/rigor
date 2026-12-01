@@ -222,6 +222,23 @@ tupleCoverage(rows, space, 2, { forbid }); // share 1, infeasible 1
 - A rule with an unknown dimension or value, a rule with no dimension, and rules that permit no row are a `RangeError`.
 - The check of each combination searches the permitted rows. Many tight rules over many dimensions take more time.
 
+### A subset of given rows
+
+Sometimes only some rows can run: for example, only the cells that a rig can run. `coveringSubset` picks few of these rows.
+The picked rows hold each combination that the given rows hold.
+
+```ts
+const space = { env: ["process", "container"], fault: ["delay", "cut"], load: ["idle", "peak"] };
+const runnable = productRows(space).filter((row) => row.env === "container" || row.fault === "delay");
+const picked = coveringSubset(runnable, space); // the indices of the picked rows, in the order of the pick
+```
+
+- The pick is greedy. Each step takes the row with the most open combinations for each unit of its cost.
+- Of equal rows, the pick takes the first. The pick uses no draws, so the same input gives the same pick.
+- The option `cost` gives the cost of each row, for example its minutes in CI. The default cost of each row is 1.
+- With `forbid`, the pick does not take a row that breaks a rule.
+- A greedy pick costs at most `H(n)` times the best pick. `n` is the count of the combinations of one row.
+
 ### Moves from the copies
 
 | Copy | Move |

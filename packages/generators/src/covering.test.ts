@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, matrixRows, productRows, tupleCoverage } from "./covering.ts";
+import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
 import { random } from "./random.ts";
 
 /** The rows of named dimensions from the level indices of `coveringArray`. */
@@ -251,5 +251,76 @@ describe("constrained spaces", () => {
     expect(breaksRule({ env: "process" }, forbid)).toBe(false);
     expect(breaksRule({ env: "vm", fault: "cut" }, forbid)).toBe(false);
     expect(breaksRule({ env: "process", fault: "cut" }, [])).toBe(false);
+  });
+});
+
+describe("coveringSubset", () => {
+  /** Each combination of `t` values that the rows hold, as the keys of `tupleCoverage`. */
+  const held = (rows: readonly Record<string, unknown>[], dims: Record<string, readonly unknown[]>, t: number): Set<string> => {
+    const all = tupleCoverage([], dims, t).missing;
+    const left = new Set(tupleCoverage(rows, dims, t).missing);
+    return new Set(all.filter((key) => !left.has(key)));
+  };
+
+  it("picks rows that hold each combination that the permitted candidates hold, and never a forbidden candidate", () => {
+    const space = fc
+      .record({ levels: fc.array(fc.integer({ min: 1, max: 4 }), { minLength: 1, maxLength: 4 }), strength: fc.integer({ min: 1, max: 3 }) })
+      .chain(({ levels, strength }) => {
+        const dims = Object.fromEntries(levels.map((size, d) => [`d${d}`, [...Array(size).keys()].map((v) => `v${v}`)]));
+        const all = productRows(dims);
+        return fc.record({
+          dims: fc.constant(dims),
+          strength: fc.constant(strength),
+          candidates: fc.subarray(all, { minLength: 1 }),
+          forbid: fc.option(fc.constantFrom(...all).map((row) => ({ d0: [row["d0"]] })), { nil: undefined }),
+        });
+      });
+    fc.assert(
+      fc.property(space, ({ dims, strength, candidates, forbid }) => {
+        const options = forbid === undefined ? {} : { forbid: [forbid] };
+        const picked = coveringSubset(candidates, dims, strength, options);
+        expect(new Set(picked).size).toBe(picked.length);
+        const rows = picked.map((i) => candidates[i]!);
+        for (const row of rows) expect(breaksRule(row, options.forbid ?? [])).toBe(false);
+        const permitted = candidates.filter((row) => !breaksRule(row, options.forbid ?? []));
+        expect(held(rows, dims, strength)).toEqual(held(permitted, dims, strength));
+        expect(coveringSubset(candidates, dims, strength, options)).toEqual(picked);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("gives a small pairwise pick from a full product", () => {
+    const dims = { a: [0, 1, 2], b: [0, 1, 2], c: [0, 1, 2], d: [0, 1, 2] };
+    const picked = coveringSubset(productRows(dims), dims);
+    // The best pairwise array of 4 dimensions of 3 values has 9 rows. The greedy pick stays near it, far from the 81 rows.
+    expect(picked.length).toBeLessThanOrEqual(15);
+    expect(tupleCoverage(picked.map((i) => productRows(dims)[i]!), dims).share).toBe(1);
+  });
+
+  it("takes the cheaper rows when a cost is given", () => {
+    const dims = { env: ["process", "kind"], fault: ["delay", "cut"] };
+    const candidates = [
+      { env: "process", fault: "delay" },
+      { env: "kind", fault: "cut" },
+      { env: "process", fault: "cut" },
+      { env: "kind", fault: "delay" },
+    ];
+    // Strength 1: each value once. With no cost, the first two rows hold the four values.
+    expect(coveringSubset(candidates, dims, 1)).toEqual([0, 1]);
+    // The first two rows cost 10 each, the other two cost 1 each: the pick costs 2, not 20.
+    expect(coveringSubset(candidates, dims, 1, { cost: [10, 10, 1, 1] })).toEqual([2, 3]);
+  });
+
+  it("gives no row for no candidate, and throws for a bad candidate, cost or rule", () => {
+    const dims = { a: ["x", "y"], b: ["x"] };
+    expect(coveringSubset([], dims)).toEqual([]);
+    expect(coveringSubset([{ a: "x", b: "x" }], dims, 2, { forbid: [{ a: ["x"] }] })).toEqual([]);
+    expect(() => coveringSubset([{ a: "x" }], dims)).toThrow(/no value of "b"/);
+    expect(() => coveringSubset([{ a: "z", b: "x" }], dims)).toThrow(/the value "z" of "a"/);
+    expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 2, { cost: [0] })).toThrow(RangeError);
+    expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 2, { cost: [] })).toThrow(/1 candidates/);
+    expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 2, { forbid: [{ c: ["x"] }] })).toThrow(/dimension "c"/);
+    expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 0)).toThrow(RangeError);
   });
 });
