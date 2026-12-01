@@ -49,15 +49,22 @@ export {
 export {
   DISK_FAULT_KINDS,
   DISK_PLAN_FORMAT,
+  DISK_STOP_KINDS,
   checkDiskFault,
   checkDiskPlan,
   checkDiskSpec,
   diskPlan,
   diskPlanOf,
   type DiskFault,
+  type DiskFaultAt,
   type DiskFaultKind,
+  type DiskFullFault,
   type DiskPlan,
   type DiskSpec,
+  type FsyncErrorFault,
+  type LoseUnsyncedFault,
+  type SlowDiskFault,
+  type TornWriteFault,
 } from "./disk.ts";
 export {
   STOP_PLAN_FORMAT,

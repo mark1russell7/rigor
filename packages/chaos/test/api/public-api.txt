@@ -15,9 +15,12 @@ type Completion: build/measure.d.ts#Completion
 DEFAULT_FAULT_RANGES: build/faults.d.ts#DEFAULT_FAULT_RANGES
 DISK_FAULT_KINDS: build/disk.d.ts#DISK_FAULT_KINDS
 DISK_PLAN_FORMAT: build/disk.d.ts#DISK_PLAN_FORMAT
+DISK_STOP_KINDS: build/disk.d.ts#DISK_STOP_KINDS
 type Direction: build/faults.d.ts#Direction
 type DiskFault: build/disk.d.ts#DiskFault
+type DiskFaultAt: build/disk.d.ts#DiskFaultAt
 type DiskFaultKind: build/disk.d.ts#DiskFaultKind
+type DiskFullFault: build/disk.d.ts#DiskFullFault
 type DiskPlan: build/disk.d.ts#DiskPlan
 type DiskSpec: build/disk.d.ts#DiskSpec
 FAULT_KINDS: build/faults.d.ts#FAULT_KINDS
@@ -32,11 +35,13 @@ type FaultPoint: build/faults.d.ts#FaultPoint
 type FaultRanges: build/faults.d.ts#FaultRanges
 type FaultSpec: build/faults.d.ts#FaultSpec
 type FaultWindow: build/faults.d.ts#FaultWindow
+type FsyncErrorFault: build/disk.d.ts#FsyncErrorFault
 type HealthSample: build/window.d.ts#HealthSample
 type Interval: build/faults.d.ts#Interval
 type LatencyOptions: build/fault-schedule.d.ts#LatencyOptions
 type LoadMeasure: build/measure.d.ts#LoadMeasure
 type LoopRequest: build/closed.d.ts#LoopRequest
+type LoseUnsyncedFault: build/disk.d.ts#LoseUnsyncedFault
 type Phase: build/schedule.d.ts#Phase
 type Profile: build/schedule.d.ts#Profile
 SCHEDULE_FORMAT: build/schedule.d.ts#SCHEDULE_FORMAT
@@ -46,11 +51,13 @@ type Schedule: build/schedule.d.ts#Schedule
 type ScheduleCheck: build/measure.d.ts#ScheduleCheck
 type ScheduleOptions: build/schedule.d.ts#ScheduleOptions
 type SecondSample: build/measure.d.ts#SecondSample
+type SlowDiskFault: build/disk.d.ts#SlowDiskFault
 type Stop: build/stops.d.ts#Stop
 type StopPlan: build/stops.d.ts#StopPlan
 type StopSignal: build/stops.d.ts#StopSignal
 type StopSpec: build/stops.d.ts#StopSpec
 type StopTrigger: build/stops.d.ts#StopTrigger
+type TornWriteFault: build/disk.d.ts#TornWriteFault
 type Trigger: build/faults.d.ts#Trigger
 WINDOW_PLAN_FORMAT: build/faults.d.ts#WINDOW_PLAN_FORMAT
 type WindowFault: build/faults.d.ts#WindowFault
@@ -121,19 +128,29 @@ export interface LoopRequest {
 export declare function closedLoopPlan(requests: readonly LoopRequest[], options: ClosedLoopOptions): ClosedLoopRun;
 
 ### build/disk.d.ts#DISK_FAULT_KINDS
-export declare const DISK_FAULT_KINDS: readonly ["lose-unsynced"];
+export declare const DISK_FAULT_KINDS: readonly ["lose-unsynced", "torn-write", "fsync-error", "full", "slow"];
 
 ### build/disk.d.ts#DISK_PLAN_FORMAT
 export declare const DISK_PLAN_FORMAT = "rigor-disk/1";
 
+### build/disk.d.ts#DISK_STOP_KINDS
+export declare const DISK_STOP_KINDS: readonly DiskFaultKind[];
+
 ### build/disk.d.ts#DiskFault
-export interface DiskFault {
-  readonly kind: DiskFaultKind;
+export type DiskFault = LoseUnsyncedFault | TornWriteFault | FsyncErrorFault | DiskFullFault | SlowDiskFault;
+
+### build/disk.d.ts#DiskFaultAt
+export interface DiskFaultAt {
   readonly at: StopTrigger;
 }
 
 ### build/disk.d.ts#DiskFaultKind
 export type DiskFaultKind = (typeof DISK_FAULT_KINDS)[number];
+
+### build/disk.d.ts#DiskFullFault
+export interface DiskFullFault extends DiskFaultAt {
+  readonly kind: "full";
+}
 
 ### build/disk.d.ts#DiskPlan
 export interface DiskPlan {
@@ -147,6 +164,30 @@ export interface DiskSpec {
   readonly within: StopTrigger;
   readonly draws: number;
   readonly kinds?: readonly DiskFaultKind[];
+  readonly slowMs?: number;
+}
+
+### build/disk.d.ts#FsyncErrorFault
+export interface FsyncErrorFault extends DiskFaultAt {
+  readonly kind: "fsync-error";
+  readonly keepDirty?: boolean;
+}
+
+### build/disk.d.ts#LoseUnsyncedFault
+export interface LoseUnsyncedFault extends DiskFaultAt {
+  readonly kind: "lose-unsynced";
+}
+
+### build/disk.d.ts#SlowDiskFault
+export interface SlowDiskFault extends DiskFaultAt {
+  readonly kind: "slow";
+  readonly ms: number;
+}
+
+### build/disk.d.ts#TornWriteFault
+export interface TornWriteFault extends DiskFaultAt {
+  readonly kind: "torn-write";
+  readonly keep: number;
 }
 
 ### build/disk.d.ts#checkDiskFault
