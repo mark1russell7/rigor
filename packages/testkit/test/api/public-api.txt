@@ -244,6 +244,26 @@ startsReport: build/process-starts.d.ts#startsReport
 GitFixtures: build/git-fixture.d.ts#GitFixtures
 gitFixtures: build/git-fixture.d.ts#gitFixtures
 
+## ./rigs (build/rigs.d.ts): names
+
+CELL_STATES: build/rigs.d.ts#CELL_STATES
+CellCover: build/rigs.d.ts#CellCover
+CellSet: build/rigs.d.ts#CellSet
+CellState: build/rigs.d.ts#CellState
+MatrixSquare: build/rigs.d.ts#MatrixSquare
+RIG_MAP_FORMAT: build/rigs.d.ts#RIG_MAP_FORMAT
+Rig: build/rigs.d.ts#Rig
+RigCoverage: build/rigs.d.ts#RigCoverage
+RigCoverageOptions: build/rigs.d.ts#RigCoverageOptions
+RigMap: build/rigs.d.ts#RigMap
+RigState: build/rigs.d.ts#RigState
+ValueTraits: build/rigs.d.ts#ValueTraits
+mapRules: build/rigs.d.ts#mapRules
+rigCoverage: build/rigs.d.ts#rigCoverage
+rigMatrix: build/rigs.d.ts#rigMatrix
+rigProblems: build/rigs.d.ts#rigProblems
+traitRules: build/rigs.d.ts#traitRules
+
 ## Declarations
 
 ### build/arbitrary.d.ts#UniformDoubleOptions
@@ -970,6 +990,97 @@ export declare function propagationGate(options: PropagationGateOptions): Promis
 
 ### build/rejects.d.ts#rejects
 export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;
+
+### build/rigs.d.ts#CELL_STATES
+export declare const CELL_STATES: readonly CellState[];
+
+### build/rigs.d.ts#CellCover
+export interface CellCover {
+  readonly key: string;
+  readonly values: Readonly<Record<string, string>>;
+  readonly state: CellState;
+  readonly rigs: readonly string[];
+}
+
+### build/rigs.d.ts#CellSet
+export type CellSet = Readonly<Record<string, readonly string[]>>;
+
+### build/rigs.d.ts#CellState
+export type CellState = "gated" | "ungated" | "planned" | "gap";
+
+### build/rigs.d.ts#MatrixSquare
+export interface MatrixSquare {
+  readonly row: string;
+  readonly column: string;
+  readonly state: CellState | "infeasible";
+  readonly rigs: readonly string[];
+}
+
+### build/rigs.d.ts#RIG_MAP_FORMAT
+export declare const RIG_MAP_FORMAT = "rigor-rigs/1";
+
+### build/rigs.d.ts#Rig
+export interface Rig {
+  readonly id: string;
+  readonly title?: string;
+  readonly repo?: string;
+  readonly path?: string;
+  readonly runs?: readonly string[];
+  readonly state: RigState;
+  readonly gated: boolean;
+  readonly cells: readonly CellSet[];
+  readonly note?: string;
+}
+
+### build/rigs.d.ts#RigCoverage
+export interface RigCoverage {
+  readonly strength: number;
+  readonly tuples: number;
+  readonly infeasible: number;
+  readonly counts: Readonly<Record<CellState, number>>;
+  readonly cells: readonly CellCover[];
+  readonly gaps: readonly CellCover[];
+  readonly single: readonly string[];
+  readonly problems: readonly string[];
+}
+
+### build/rigs.d.ts#RigCoverageOptions
+export interface RigCoverageOptions {
+  readonly strength?: number;
+}
+
+### build/rigs.d.ts#RigMap
+export interface RigMap {
+  readonly format: typeof RIG_MAP_FORMAT;
+  readonly dimensions: Readonly<Record<string, readonly string[]>>;
+  readonly traits?: Readonly<Record<string, Readonly<Record<string, ValueTraits>>>>;
+  readonly forbid?: readonly Forbid[];
+  readonly rigs: readonly Rig[];
+}
+
+### build/rigs.d.ts#RigState
+export type RigState = "built" | "planned";
+
+### build/rigs.d.ts#ValueTraits
+export interface ValueTraits {
+  readonly gives?: readonly string[];
+  readonly needs?: readonly string[];
+}
+
+### build/rigs.d.ts#mapRules
+export declare function mapRules(map: RigMap): Forbid[];
+
+### build/rigs.d.ts#rigCoverage
+export declare function rigCoverage(map: RigMap, options?: RigCoverageOptions): RigCoverage;
+
+### build/rigs.d.ts#rigMatrix
+export declare function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSquare[][];
+
+### build/rigs.d.ts#rigProblems
+export declare function rigProblems(map: RigMap): string[];
+
+### build/rigs.d.ts#traitRules
+export declare function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[];
 
 ### build/stop-point.d.ts#ProgressLine
 export interface ProgressLine {

@@ -1,0 +1,317 @@
+/**
+ * The map of the rigs of a test program, as data, and its gap query. A rig map has a space of named dimensions, the traits of
+ * their values, and the rigs. Each rig holds some cells of the space. The query gives the state of each combination of `t`
+ * values: held by a gate, held with no gate, only planned, or a gap. The core names no topic: the dimensions, the values
+ * and the traits are input data. The entry imports `rigor-generators` (an optional peer dependency, 0.2.10 or later) and no
+ * module of Node.js.
+ */
+
+import { breaksRule, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators";
+
+/** The format of a rig map. */
+export const RIG_MAP_FORMAT = "rigor-rigs/1";
+
+/**
+ * The state of a rig.
+ *
+ * - `built`: the rig does checks in its cells.
+ * - `planned`: the rig does not run its cells yet. Write a rig that runs only a part of its cells as two rigs.
+ */
+export type RigState = "built" | "planned";
+
+/** A set of cells: for each dimension of the space, a list of values. The cells are the full product of the lists. */
+export type CellSet = Readonly<Record<string, readonly string[]>>;
+
+/** A rig: one tool or suite that runs checks in some cells of the space. */
+export interface Rig {
+  readonly id: string;
+  readonly title?: string;
+  /** The repository of the rig, for example `mark1russell7/rigor`. */
+  readonly repo?: string;
+  /** The path of the rig in its repository. */
+  readonly path?: string;
+  /** The places where the rig runs, for example `local` or `ci:cells.yml`. */
+  readonly runs?: readonly string[];
+  readonly state: RigState;
+  /** It is `true` when a gate holds the result of the rig: a break of a cell fails a check. */
+  readonly gated: boolean;
+  /** The cells of the rig. Each set names each dimension of the space. */
+  readonly cells: readonly CellSet[];
+  readonly note?: string;
+}
+
+/** The traits of a value: the traits that it gives to a cell, and the traits that it needs from the cell. */
+export interface ValueTraits {
+  readonly gives?: readonly string[];
+  readonly needs?: readonly string[];
+}
+
+/** A rig map: the space, the traits of its values, the other rules of the space, and the rigs. */
+export interface RigMap {
+  readonly format: typeof RIG_MAP_FORMAT;
+  /** The dimensions of the space, each with its values. The names and the values contain no `&` and no `=`. */
+  readonly dimensions: Readonly<Record<string, readonly string[]>>;
+  /**
+   * For each dimension, the traits of some of its values. A cell can exist only when its values give each trait that its
+   * values need. For example, a fault that needs `kernel` cannot exist in an environment that does not give `kernel`.
+   */
+  readonly traits?: Readonly<Record<string, Readonly<Record<string, ValueTraits>>>>;
+  /** More cells that cannot exist, as the rules of `rigor-generators`. */
+  readonly forbid?: readonly Forbid[];
+  readonly rigs: readonly Rig[];
+}
+
+/**
+ * The state of a combination of values.
+ *
+ * - `gated`: a built rig with a gate holds the combination.
+ * - `ungated`: a built rig holds the combination, but no built rig with a gate holds it.
+ * - `planned`: only planned rigs hold the combination.
+ * - `gap`: no rig holds the combination.
+ */
+export type CellState = "gated" | "ungated" | "planned" | "gap";
+
+/** The order of the states, from the best to the worst. */
+export const CELL_STATES: readonly CellState[] = ["gated", "ungated", "planned", "gap"];
+
+/** One combination of `t` values that a cell can hold, with its state and the rigs that hold it. */
+export interface CellCover {
+  /** The key of the combination, as `<dimension>=<value>&<dimension>=<value>`, in the order of the dimensions. */
+  readonly key: string;
+  readonly values: Readonly<Record<string, string>>;
+  readonly state: CellState;
+  /** The ids of the rigs that hold the combination, in the order of the rigs. */
+  readonly rigs: readonly string[];
+}
+
+/** The options of `rigCoverage`. */
+export interface RigCoverageOptions {
+  /** The strength `t`: the count of dimensions of each combination. The default is 2. */
+  readonly strength?: number;
+}
+
+/** The result of the gap query. */
+export interface RigCoverage {
+  readonly strength: number;
+  /** The count of the combinations that a cell can hold. */
+  readonly tuples: number;
+  /** The count of the combinations that no cell can hold. */
+  readonly infeasible: number;
+  /** The count of the combinations in each state. */
+  readonly counts: Readonly<Record<CellState, number>>;
+  /** Each combination that a cell can hold, in the order of `tupleCoverage` of `rigor-generators`. */
+  readonly cells: readonly CellCover[];
+  /** The combinations with the state `gap`. */
+  readonly gaps: readonly CellCover[];
+  /** The keys of the combinations that only one built rig with a gate holds. A change of that rig can lose them. */
+  readonly single: readonly string[];
+  /** The problems of the map, from `rigProblems`. A map with problems gives no trusted coverage. */
+  readonly problems: readonly string[];
+}
+
+/**
+ * This function changes the traits of a space into rules. A value that needs a trait cannot be in a cell with no value that
+ * gives the trait. The rules are exact: a row breaks a rule only when no value of the row gives a trait that a value needs.
+ */
+export function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[] {
+  const gives = (name: string, value: string, trait: string): boolean => traits[name]?.[value]?.gives?.includes(trait) ?? false;
+  const rules: Forbid[] = [];
+  const seen = new Set<string>();
+  for (const [name, values] of Object.entries(traits)) {
+    for (const [value, own] of Object.entries(values)) {
+      for (const trait of own.needs ?? []) {
+        if (gives(name, value, trait)) continue;
+        const rule: Record<string, string[]> = { [name]: [value] };
+        let always = false;
+        for (const [other, levels] of Object.entries(dimensions)) {
+          if (other === name) continue;
+          const givers = levels.filter((level) => gives(other, level, trait));
+          if (givers.length === 0) continue;
+          if (givers.length === levels.length) {
+            always = true;
+            break;
+          }
+          rule[other] = levels.filter((level) => !gives(other, level, trait));
+        }
+        if (always) continue;
+        const key = JSON.stringify(Object.entries(rule).sort(([a], [b]) => (a < b ? -1 : 1)));
+        if (seen.has(key)) continue;
+        seen.add(key);
+        rules.push(rule);
+      }
+    }
+  }
+  return rules;
+}
+
+/** This function gives each rule of a map: the rules of its traits, then its other rules. */
+export function mapRules(map: RigMap): Forbid[] {
+  return [...(map.traits === undefined ? [] : traitRules(map.dimensions, map.traits)), ...(map.forbid ?? [])];
+}
+
+/**
+ * This function gives the problems of a rig map, as sentences. It finds a wrong format, a name or a value with `&` or `=`,
+ * and a dimension with no value. It finds two rigs with one id, and a trait or a cell of an unknown dimension or value.
+ * It finds a cell set that does not name each dimension, and a cell that breaks a rule. A good map gives an empty list.
+ */
+export function rigProblems(map: RigMap): string[] {
+  const problems: string[] = [];
+  if (map.format !== RIG_MAP_FORMAT) problems.push(`The format is "${String(map.format)}", not "${RIG_MAP_FORMAT}".`);
+  const names = Object.keys(map.dimensions);
+  for (const name of names) {
+    const values = map.dimensions[name]!;
+    if (/[&=]/.test(name)) problems.push(`The dimension "${name}" has "&" or "=" in its name.`);
+    if (values.length === 0) problems.push(`The dimension "${name}" has no value.`);
+    for (const value of values) if (/[&=]/.test(value)) problems.push(`The value "${value}" of "${name}" has "&" or "=".`);
+    if (new Set(values).size !== values.length) problems.push(`The dimension "${name}" has a value two times.`);
+  }
+  const known = (name: string, value: string): boolean => map.dimensions[name]?.includes(value) ?? false;
+  for (const [name, values] of Object.entries(map.traits ?? {})) {
+    if (!(name in map.dimensions)) problems.push(`The traits name the dimension "${name}", which the space does not have.`);
+    else for (const value of Object.keys(values)) if (!known(name, value)) problems.push(`The traits name the value "${value}" of "${name}", which the space does not have.`);
+  }
+  let rules: Forbid[] = [];
+  try {
+    rules = mapRules(map);
+    // The check of the rules against the space: an unknown dimension or value is a RangeError.
+    if (names.length > 0 && problems.length === 0) tupleCoverage([], map.dimensions, 1, { forbid: rules });
+  } catch (error) {
+    problems.push(`The rules are wrong: ${error instanceof Error ? error.message : String(error)}`);
+  }
+  const ids = new Set<string>();
+  for (const rig of map.rigs) {
+    if (ids.has(rig.id)) problems.push(`Two rigs have the id "${rig.id}".`);
+    ids.add(rig.id);
+    for (const [i, cells] of rig.cells.entries()) {
+      const where = `Cell set ${i} of the rig "${rig.id}"`;
+      const missing = names.filter((name) => !(name in cells));
+      if (missing.length > 0) problems.push(`${where} does not name ${missing.map((name) => `"${name}"`).join(", ")}.`);
+      let good = missing.length === 0;
+      for (const [name, values] of Object.entries(cells)) {
+        if (!(name in map.dimensions)) {
+          problems.push(`${where} names the dimension "${name}", which the space does not have.`);
+          good = false;
+          continue;
+        }
+        if (values.length === 0) {
+          problems.push(`${where} has no value of "${name}".`);
+          good = false;
+        }
+        for (const value of values) {
+          if (!known(name, value)) {
+            problems.push(`${where} names the value "${value}" of "${name}", which the space does not have.`);
+            good = false;
+          }
+        }
+      }
+      if (!good || rules.length === 0) continue;
+      const broken = productRows(cells).filter((row) => breaksRule(row, rules));
+      if (broken.length > 0) problems.push(`${where} has ${broken.length} cells that cannot exist, for example ${keyOfRow(names, broken[0]!)}.`);
+    }
+  }
+  return problems;
+}
+
+/** This function gives the key of a full row, as `<dimension>=<value>&...`, in the order of the dimensions. */
+function keyOfRow(names: readonly string[], row: Readonly<Record<string, unknown>>): string {
+  return names.map((name) => `${name}=${String(row[name])}`).join("&");
+}
+
+/** This function gives each set of `t` indices from 0 to `k - 1`, each set in increasing order, the sets in lexical order. */
+function combinations(k: number, t: number): number[][] {
+  const out: number[][] = [];
+  const walk = (from: number, pick: number[]): void => {
+    if (pick.length === t) {
+      out.push(pick);
+      return;
+    }
+    for (let i = from; i <= k - (t - pick.length); i++) walk(i + 1, [...pick, i]);
+  };
+  walk(0, []);
+  return out;
+}
+
+/**
+ * This function gives the gap query of a rig map: the state of each combination of `t` values that a cell can hold.
+ * A cell of a rig that breaks a rule holds nothing, and `problems` tells it. The combinations come from `tupleCoverage`
+ * of `rigor-generators` with the rules of the map. This function throws an `Error` when that package is older than 0.2.10.
+ */
+export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigCoverage {
+  const asked = options.strength ?? 2;
+  if (!Number.isSafeInteger(asked) || asked < 1) throw new RangeError(`rigCoverage: the strength is a whole number of 1 or more, not ${String(asked)}.`);
+  const problems = rigProblems(map);
+  const names = Object.keys(map.dimensions);
+  const strength = Math.min(asked, names.length);
+  const empty: RigCoverage = { strength, tuples: 0, infeasible: 0, counts: { gated: 0, ungated: 0, planned: 0, gap: 0 }, cells: [], gaps: [], single: [], problems };
+  // A map whose format, space, traits or rules are wrong gives no combination. Its problems tell why. A problem of a rig
+  // removes only the bad cells of that rig.
+  if (problems.some((problem) => !problem.startsWith("Cell set") && !problem.startsWith("Two rigs"))) return empty;
+  const rules = mapRules(map);
+  const space = tupleCoverage([], map.dimensions, asked, { forbid: rules });
+  if (space.infeasible === undefined) throw new Error("rigCoverage: the rules need @mark1russell7/rigor-generators 0.2.10 or later.");
+
+  const combos = combinations(names.length, strength);
+  const holders = new Map<string, { gated: string[]; built: string[]; planned: string[]; all: string[] }>();
+  for (const rig of map.rigs) {
+    const keys = new Set<string>();
+    for (const cells of rig.cells) {
+      if (!names.every((name) => (cells[name] ?? []).length > 0 && cells[name]!.every((value) => map.dimensions[name]!.includes(value)))) continue;
+      for (const row of productRows(Object.fromEntries(names.map((name) => [name, cells[name]!])))) {
+        if (rules.length > 0 && breaksRule(row, rules)) continue;
+        for (const combo of combos) keys.add(combo.map((d) => `${names[d]}=${row[names[d]!]}`).join("&"));
+      }
+    }
+    for (const key of keys) {
+      let entry = holders.get(key);
+      if (entry === undefined) {
+        entry = { gated: [], built: [], planned: [], all: [] };
+        holders.set(key, entry);
+      }
+      entry.all.push(rig.id);
+      if (rig.state === "built") entry.built.push(rig.id);
+      else entry.planned.push(rig.id);
+      if (rig.state === "built" && rig.gated) entry.gated.push(rig.id);
+    }
+  }
+
+  const counts: Record<CellState, number> = { gated: 0, ungated: 0, planned: 0, gap: 0 };
+  const cells: CellCover[] = [];
+  const single: string[] = [];
+  for (const key of space.missing) {
+    const entry = holders.get(key);
+    const state: CellState = entry === undefined ? "gap" : entry.gated.length > 0 ? "gated" : entry.built.length > 0 ? "ungated" : "planned";
+    counts[state]++;
+    if (entry?.gated.length === 1) single.push(key);
+    const values = Object.fromEntries(key === "" ? [] : key.split("&").map((part) => part.split("=") as [string, string]));
+    cells.push({ key, values, state, rigs: entry?.all ?? [] });
+  }
+  return { strength, tuples: space.tuples, infeasible: space.infeasible, counts, cells, gaps: cells.filter((cell) => cell.state === "gap"), single, problems };
+}
+
+/** One square of a matrix of two dimensions: a state, or `infeasible` when no cell can hold the pair. */
+export interface MatrixSquare {
+  readonly row: string;
+  readonly column: string;
+  readonly state: CellState | "infeasible";
+  readonly rigs: readonly string[];
+}
+
+/**
+ * This function gives the matrix of two dimensions of a rig map. Each square is the state of a value of `rows` and a value
+ * of `columns`, in the order of their values. A pair that no cell can hold has the state `infeasible`.
+ */
+export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSquare[][] {
+  if (!(rows in map.dimensions) || !(columns in map.dimensions) || rows === columns) {
+    throw new RangeError(`rigMatrix: "${rows}" and "${columns}" must be two different dimensions of the map.`);
+  }
+  const names = Object.keys(map.dimensions);
+  const pair = names.filter((name) => name === rows || name === columns);
+  const cells = new Map(rigCoverage(map, { strength: 2 }).cells.map((cell) => [cell.key, cell]));
+  return map.dimensions[rows]!.map((row) =>
+    map.dimensions[columns]!.map((column) => {
+      const values: Record<string, string> = { [rows]: row, [columns]: column };
+      const cell = cells.get(pair.map((name) => `${name}=${values[name]}`).join("&"));
+      return { row, column, state: cell?.state ?? "infeasible", rigs: cell?.rigs ?? [] };
+    }),
+  );
+}
