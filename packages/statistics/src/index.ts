@@ -24,6 +24,8 @@ export {
   bootstrapMedianRatio,
   bootstrapStrata,
   bootstrapTwo,
+  minimumInterval,
+  type MinimumTerm,
   sampleTotalInterval,
 } from "./bootstrap.ts";
 export {
