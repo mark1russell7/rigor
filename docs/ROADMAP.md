@@ -6,6 +6,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| T1 | in progress | P0 | The map of the rigs as data, with a gap query. Constrained covering arrays of generators (`forbid`, #404). The core in testkit, entry `/rigs` (#405): traits as exact rules, the state of each feasible combination (gated, ungated, planned, gap), single-rig combinations, a matrix for a heat map. Next: the first catalog of the rigs |
 | R13 | in progress | P1 | bench: the five local harnesses (Vex, packing, highways, layout-contract, typeset) use rigor-bench. The survey found 8 gaps. Done: `timeArm`, the child-side timer of one arm (#218), the fields of each child (#219, #220, #222), gate limits from runs and A/A records (#225), two commits as paired arms in one job (#226), a decision for each case over k processes with a count of slow ones (#230), more than 2 arms in one process (`timeArmRounds`) and the limit of a gate of 1 case from its own A/A rounds (`aaFrom: "rounds"`, 0.2.47). A fresh child for each arm in each round with balanced rounds, a list of case modules, fixture files with a pinned SHA-256 and the A/A of each order (`freshArms`, 0.2.49) are done (#115). Four repositories use rigor-bench: layout-contract#333, packing#496, highways#458 and typeset#156. A noisy run cannot decide (`noiseCap`, 0.2.61). `processNoiseCap` gives each noise cap from 5 or more quiet jobs (0.2.62). Next: Vex removes its copies (vex#409 is merged, and three more PRs are open) |
 | R31 | in progress | P1 | bench: the four gaps of the fit check of Vex. `freshRun` takes `firstCase`, a turn of the order of the cases in each round. `timeArmRounds` takes `warmBatches`, untimed batches of each arm before its timed batch. It also gives `spans`, the start and the end of each timed batch. `/fresh` exports `startProcess`, the default start of a child (bench 0.2.59) |
 
@@ -13,6 +14,11 @@ This file lists the items of the roadmap of this repository. The status page of 
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| T2 | next | P1 | The live map: each repository exports the records of its rigs, and the map reads them |
+| T3 | next | P1 | The space of environments, faults and loads: covering arrays with rules choose the cells to run |
+| T4 | next | P1 | Redundancy is the first user: a lab cell for each layer |
+| T6 | next | P1 | A gate on the coverage of the labs: a new gap or a lost cell fails CI |
+| T8 | next | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs` |
 | R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) and the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48) |
 | R16 | next | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115) |
 
@@ -20,6 +26,9 @@ This file lists the items of the roadmap of this repository. The status page of 
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
+| T5 | later | P2 | The bug classes of wirelab as probes at each rung |
+| T7 | later | P2 | containerlab, VMs and k3s in public CI |
+| T9 | later | P2 | chaos: disk fault kinds (a full disk, slow writes, a lost fsync) as data next to the network kinds |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |
