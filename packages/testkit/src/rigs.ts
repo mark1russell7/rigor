@@ -6,6 +6,7 @@
  * module of Node.js.
  */
 
+import * as generators from "@mark1russell7/rigor-generators";
 import { breaksRule, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators";
 
 /** The format of a rig map. */
@@ -231,6 +232,23 @@ function combinations(k: number, t: number): number[][] {
   return out;
 }
 
+/** This function tells if a problem of the map stops each query: a problem of its format, space, traits or rules. */
+function spoilsSpace(problems: readonly string[]): boolean {
+  return problems.some((problem) => !problem.startsWith("Cell set") && !problem.startsWith("Two rigs"));
+}
+
+/** This function gives each full cell of a rig that can exist. It skips a bad cell set and each cell that breaks a rule. */
+function* cellsOf(map: RigMap, rig: Rig, rules: readonly Forbid[]): Generator<Record<string, string>> {
+  const names = Object.keys(map.dimensions);
+  for (const cells of rig.cells) {
+    if (!names.every((name) => (cells[name] ?? []).length > 0 && cells[name]!.every((value) => map.dimensions[name]!.includes(value)))) continue;
+    for (const row of productRows(Object.fromEntries(names.map((name) => [name, cells[name]!])))) {
+      if (rules.length > 0 && breaksRule(row, rules)) continue;
+      yield row;
+    }
+  }
+}
+
 /**
  * This function gives the gap query of a rig map: the state of each combination of `t` values that a cell can hold.
  * A cell of a rig that breaks a rule holds nothing, and `problems` tells it. The combinations come from `tupleCoverage`
@@ -245,7 +263,7 @@ export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigC
   const empty: RigCoverage = { strength, tuples: 0, infeasible: 0, counts: { gated: 0, ungated: 0, planned: 0, gap: 0 }, cells: [], gaps: [], single: [], problems };
   // A map whose format, space, traits or rules are wrong gives no combination. Its problems tell why. A problem of a rig
   // removes only the bad cells of that rig.
-  if (problems.some((problem) => !problem.startsWith("Cell set") && !problem.startsWith("Two rigs"))) return empty;
+  if (spoilsSpace(problems)) return empty;
   const rules = mapRules(map);
   const space = tupleCoverage([], map.dimensions, asked, { forbid: rules });
   if (space.infeasible === undefined) throw new Error("rigCoverage: the rules need @mark1russell7/rigor-generators 0.2.10 or later.");
@@ -254,12 +272,8 @@ export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigC
   const holders = new Map<string, { gated: string[]; built: string[]; planned: string[]; all: string[] }>();
   for (const rig of map.rigs) {
     const keys = new Set<string>();
-    for (const cells of rig.cells) {
-      if (!names.every((name) => (cells[name] ?? []).length > 0 && cells[name]!.every((value) => map.dimensions[name]!.includes(value)))) continue;
-      for (const row of productRows(Object.fromEntries(names.map((name) => [name, cells[name]!])))) {
-        if (rules.length > 0 && breaksRule(row, rules)) continue;
-        for (const combo of combos) keys.add(combo.map((d) => `${names[d]}=${row[names[d]!]}`).join("&"));
-      }
+    for (const row of cellsOf(map, rig, rules)) {
+      for (const combo of combos) keys.add(combo.map((d) => `${names[d]}=${row[names[d]!]}`).join("&"));
     }
     for (const key of keys) {
       let entry = holders.get(key);
@@ -314,4 +328,95 @@ export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSqu
       return { row, column, state: cell?.state ?? "infeasible", rigs: cell?.rigs ?? [] };
     }),
   );
+}
+
+/**
+ * The rigs that a run plan can use.
+ *
+ * - `gated`: only the built rigs with a gate.
+ * - `built`: each built rig.
+ * - `all`: each rig, also the planned rigs. Such a plan tells which cells a planned rig must run first.
+ */
+export type PlanFrom = "gated" | "built" | "all";
+
+/** The options of `rigPlan`. */
+export interface RigPlanOptions {
+  /** The strength `t`: the plan holds each combination of `t` values that its rigs hold. The default is 2. */
+  readonly strength?: number;
+  /** The rigs that the plan can use. The default is `built`. */
+  readonly from?: PlanFrom;
+  /**
+   * The cost of one run of a cell on a rig, for example its minutes in CI. Each cost is a finite number above 0. The default
+   * cost of each run is 1. Thus the default plan has few runs.
+   */
+  readonly cost?: (cell: Readonly<Record<string, string>>, rig: Rig) => number;
+}
+
+/** One run of a plan: one full cell of the space, on one rig. */
+export interface PlanRun {
+  /** The key of the cell, as `<dimension>=<value>&...`, with each dimension in the order of the map. */
+  readonly key: string;
+  readonly cell: Readonly<Record<string, string>>;
+  /** The id of the rig that runs the cell. */
+  readonly rig: string;
+}
+
+/** A run plan: few runs that hold each combination that the rigs of the plan hold. */
+export interface RigPlan {
+  readonly strength: number;
+  readonly from: PlanFrom;
+  /** The runs, in the order of the pick: each run holds the most combinations that the runs before it do not hold. */
+  readonly runs: readonly PlanRun[];
+  /** The count of the cells that the rigs of the plan can run. A plan that runs each of them has this count of runs. */
+  readonly cells: number;
+  /** The count of the combinations of `t` values that the rigs of the plan hold. The runs hold each of them. */
+  readonly tuples: number;
+  /** The problems of the map, from `rigProblems`. A map with a problem of its space gives no run. */
+  readonly problems: readonly string[];
+}
+
+/**
+ * This function gives a run plan of a rig map: few runs of full cells that hold each combination of `t` values that the rigs
+ * hold. The `rigCoverage` gaps stay gaps. A plan cannot hold a combination that no rig holds. Each cell runs on the first rig
+ * that holds it: a built rig with a gate, then a built rig, then a planned rig, each in the order of the map. The pick is
+ * `coveringSubset` of `rigor-generators`, with the rules of the map and the costs of `options.cost`. The same map gives the
+ * same plan. A cell that breaks a rule is never in a plan. This function throws a `RangeError` for a bad strength or cost.
+ * It throws an `Error` when `rigor-generators` is older than 0.2.10.
+ */
+export function rigPlan(map: RigMap, options: RigPlanOptions = {}): RigPlan {
+  const asked = options.strength ?? 2;
+  if (!Number.isSafeInteger(asked) || asked < 1) throw new RangeError(`rigPlan: the strength is a whole number of 1 or more, not ${String(asked)}.`);
+  const from = options.from ?? "built";
+  const names = Object.keys(map.dimensions);
+  const strength = Math.min(asked, names.length);
+  const problems = rigProblems(map);
+  const empty: RigPlan = { strength, from, runs: [], cells: 0, tuples: 0, problems };
+  if (spoilsSpace(problems)) return empty;
+  const rules = mapRules(map);
+  const rank = (rig: Rig): number => (rig.state === "built" ? (rig.gated ? 0 : 1) : 2);
+  const usable = (rig: Rig): boolean => (from === "all" ? true : from === "built" ? rig.state === "built" : rig.state === "built" && rig.gated);
+  const rigs = map.rigs.filter(usable).sort((a, b) => rank(a) - rank(b));
+  const owner = new Map<string, { cell: Record<string, string>; rig: Rig }>();
+  for (const rig of rigs) {
+    for (const cell of cellsOf(map, rig, rules)) {
+      const key = keyOfRow(names, cell);
+      if (!owner.has(key)) owner.set(key, { cell, rig });
+    }
+  }
+  const candidates = [...owner.entries()];
+  const cost = options.cost === undefined ? undefined : candidates.map(([, { cell, rig }]) => options.cost!(cell, rig));
+  if (cost !== undefined) {
+    for (const [i, value] of cost.entries()) {
+      if (!(Number.isFinite(value) && value > 0)) throw new RangeError(`rigPlan: the cost of the cell ${candidates[i]![0]} is ${String(value)}, not a finite number above 0.`);
+    }
+  }
+  const rows = candidates.map(([, { cell }]) => cell);
+  // The peer range of rigor-generators also permits versions with no coveringSubset. A named import of it stops the load of
+  // this entry with such a version, thus the check is here.
+  const coveringSubset = (generators as Partial<typeof generators>).coveringSubset;
+  if (coveringSubset === undefined) throw new Error("rigPlan: the plan needs @mark1russell7/rigor-generators 0.2.10 or later.");
+  const picked = coveringSubset(rows, map.dimensions, strength, cost === undefined ? {} : { cost });
+  const tuples = names.length === 0 ? 0 : tupleCoverage(rows, map.dimensions, strength).covered;
+  const runs = picked.map((i) => ({ key: candidates[i]![0], cell: candidates[i]![1].cell, rig: candidates[i]![1].rig.id }));
+  return { strength, from, runs, cells: candidates.length, tuples, problems };
 }

@@ -461,3 +461,77 @@ export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[]
   const share = tuples === 0 ? 1 : covered / tuples;
   return options.forbid === undefined ? { tuples, covered, share, missing } : { tuples, covered, share, missing, infeasible, forbidden };
 }
+
+/** The options of `coveringSubset`: the rules of the space, and the cost of each candidate row. */
+export interface SubsetOptions extends ForbidOptions {
+  /**
+   * The cost of each candidate, by its index, for example the minutes of its run. Each cost is a finite number above 0.
+   * The default cost of each candidate is 1. Thus the default pick has few rows.
+   */
+  readonly cost?: readonly number[];
+}
+
+/**
+ * This function picks few rows from some candidate rows, so that the picked rows hold each combination of `t` values that the
+ * candidates hold. The strength `t` has the default 2. Each candidate has one value of each dimension. The function gives the
+ * indices of the picked candidates, in the order of the pick. It uses no draws, so the same input gives the same pick.
+ *
+ * The pick is greedy. Each step takes the candidate with the most open combinations for each unit of its cost. Of equal
+ * candidates, it takes the first. The greedy pick of a set cover has at most `H(n)` times the cost of the best pick. Here `n`
+ * is the count of the combinations of one candidate, and `H(n)` is `1 + 1/2 + ... + 1/n`.
+ * Use it when a covering array of the full space is not possible: for example, when only some cells of a space have a rig.
+ *
+ * With `options.forbid`, a candidate that breaks a rule is never picked. The values compare as text with `String`.
+ * This function throws a `RangeError` for a candidate with no value of a dimension or with an unknown value, and for a bad cost.
+ * It also throws a `RangeError` for a bad rule, and when the candidates hold more than `COVERING_LIMIT` combinations.
+ */
+export function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength = 2, options: SubsetOptions = {}): number[] {
+  const names = Object.keys(dimensions);
+  const t = strengthOf(names.length, { strength });
+  const combos = combinations(names.length, t);
+  const forbid = options.forbid ?? [];
+  levelRules(dimensions, forbid, "coveringSubset");
+  const cost = options.cost ?? [];
+  if (options.cost !== undefined && cost.length !== candidates.length) {
+    throw new RangeError(`coveringSubset: ${cost.length} costs for ${candidates.length} candidates. Give one cost for each candidate.`);
+  }
+  const known = names.map((name) => new Set(dimensions[name]!.map(String)));
+  const holds: (readonly string[] | undefined)[] = [];
+  let total = 0;
+  for (const [i, row] of candidates.entries()) {
+    const own = cost[i] ?? 1;
+    if (!(Number.isFinite(own) && own > 0)) throw new RangeError(`coveringSubset: the cost of candidate ${i} is ${String(own)}, not a finite number above 0.`);
+    for (const [d, name] of names.entries()) {
+      if (!(name in row)) throw new RangeError(`coveringSubset: candidate ${i} has no value of "${name}".`);
+      if (!known[d]!.has(String(row[name]))) throw new RangeError(`coveringSubset: candidate ${i} has the value "${String(row[name])}" of "${name}", which the space does not have.`);
+    }
+    if (forbid.length > 0 && breaksRule(row, forbid)) {
+      holds.push(undefined);
+      continue;
+    }
+    holds.push(combos.map((combo) => combo.map((d) => `${names[d]}=${String(row[names[d]!])}`).join("&")));
+    total += combos.length;
+    if (total > COVERING_LIMIT) throw new RangeError(`coveringSubset: the candidates hold more than ${COVERING_LIMIT} combinations.`);
+  }
+  const open = new Set<string>();
+  for (const keys of holds) for (const key of keys ?? []) open.add(key);
+  const picked: number[] = [];
+  while (open.size > 0) {
+    let best = -1;
+    let bestScore = 0;
+    for (const [i, keys] of holds.entries()) {
+      if (keys === undefined) continue;
+      let gain = 0;
+      for (const key of keys) if (open.has(key)) gain++;
+      const score = gain / (cost[i] ?? 1);
+      if (gain > 0 && score > bestScore) {
+        best = i;
+        bestScore = score;
+      }
+    }
+    picked.push(best);
+    for (const key of holds[best]!) open.delete(key);
+    holds[best] = undefined;
+  }
+  return picked;
+}

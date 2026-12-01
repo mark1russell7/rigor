@@ -251,16 +251,21 @@ CellCover: build/rigs.d.ts#CellCover
 CellSet: build/rigs.d.ts#CellSet
 CellState: build/rigs.d.ts#CellState
 MatrixSquare: build/rigs.d.ts#MatrixSquare
+PlanFrom: build/rigs.d.ts#PlanFrom
+PlanRun: build/rigs.d.ts#PlanRun
 RIG_MAP_FORMAT: build/rigs.d.ts#RIG_MAP_FORMAT
 Rig: build/rigs.d.ts#Rig
 RigCoverage: build/rigs.d.ts#RigCoverage
 RigCoverageOptions: build/rigs.d.ts#RigCoverageOptions
 RigMap: build/rigs.d.ts#RigMap
+RigPlan: build/rigs.d.ts#RigPlan
+RigPlanOptions: build/rigs.d.ts#RigPlanOptions
 RigState: build/rigs.d.ts#RigState
 ValueTraits: build/rigs.d.ts#ValueTraits
 mapRules: build/rigs.d.ts#mapRules
 rigCoverage: build/rigs.d.ts#rigCoverage
 rigMatrix: build/rigs.d.ts#rigMatrix
+rigPlan: build/rigs.d.ts#rigPlan
 rigProblems: build/rigs.d.ts#rigProblems
 traitRules: build/rigs.d.ts#traitRules
 
@@ -1016,6 +1021,16 @@ export interface MatrixSquare {
   readonly rigs: readonly string[];
 }
 
+### build/rigs.d.ts#PlanFrom
+export type PlanFrom = "gated" | "built" | "all";
+
+### build/rigs.d.ts#PlanRun
+export interface PlanRun {
+  readonly key: string;
+  readonly cell: Readonly<Record<string, string>>;
+  readonly rig: string;
+}
+
 ### build/rigs.d.ts#RIG_MAP_FORMAT
 export declare const RIG_MAP_FORMAT = "rigor-rigs/1";
 
@@ -1058,6 +1073,23 @@ export interface RigMap {
   readonly rigs: readonly Rig[];
 }
 
+### build/rigs.d.ts#RigPlan
+export interface RigPlan {
+  readonly strength: number;
+  readonly from: PlanFrom;
+  readonly runs: readonly PlanRun[];
+  readonly cells: number;
+  readonly tuples: number;
+  readonly problems: readonly string[];
+}
+
+### build/rigs.d.ts#RigPlanOptions
+export interface RigPlanOptions {
+  readonly strength?: number;
+  readonly from?: PlanFrom;
+  readonly cost?: (cell: Readonly<Record<string, string>>, rig: Rig) => number;
+}
+
 ### build/rigs.d.ts#RigState
 export type RigState = "built" | "planned";
 
@@ -1075,6 +1107,9 @@ export declare function rigCoverage(map: RigMap, options?: RigCoverageOptions): 
 
 ### build/rigs.d.ts#rigMatrix
 export declare function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSquare[][];
+
+### build/rigs.d.ts#rigPlan
+export declare function rigPlan(map: RigMap, options?: RigPlanOptions): RigPlan;
 
 ### build/rigs.d.ts#rigProblems
 export declare function rigProblems(map: RigMap): string[];
