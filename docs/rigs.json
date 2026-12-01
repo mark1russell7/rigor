@@ -58,6 +58,13 @@
       "disk-fsync-error": { "needs": ["fs", "fs-intercept"] }
     }
   },
+  "sources": [
+    { "repo": "metrograph-labs/systems", "path": "docs/rigs.json" },
+    { "repo": "metrograph-labs/capacity", "path": "docs/rigs.json" },
+    { "repo": "mark1russell7/wirelab", "path": "docs/rigs.json" },
+    { "repo": "metrograph-labs/alerts", "path": "docs/rigs.json" },
+    { "repo": "metrograph-labs/netdiag", "path": "docs/rigs.json" }
+  ],
   "rigs": [
     {
       "id": "rigor.proxy", "title": "rigor-chaos fault plans through rigor-proxy", "repo": "mark1russell7/rigor", "path": "packages/proxy, packages/chaos",
@@ -77,132 +84,6 @@
       "id": "rigor.disk-kinds", "title": "More disk kinds of rigor-chaos (R21)", "repo": "mark1russell7/rigor", "path": "packages/chaos/src/disk.ts",
       "state": "planned", "gated": true, "note": "Torn writes and fsync errors, applied by the disk tier of harness.",
       "cells": [{ "env": ["container"], "fault": ["disk-torn-write", "disk-fsync-error"], "layer": ["disk"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.harness", "title": "The labs of harness on one kernel (E1)", "repo": "mark1russell7/systems", "path": "packages/harness",
-      "runs": ["ci:cells.yml"], "state": "built", "gated": true,
-      "cells": [
-        { "env": ["container"], "fault": ["blackhole", "partition", "mtu", "loss", "duplicate", "reorder", "corrupt", "delay"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["reset", "stall", "cut", "delay"], "layer": ["L4"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["stall", "cut"], "layer": ["L7"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["freeze"], "layer": ["process"], "load": ["idle", "constant"] }
-      ]
-    },
-    {
-      "id": "systems.disk", "title": "The disk tier of harness (LazyFS)", "repo": "mark1russell7/systems", "path": "packages/harness/src/disk.ts",
-      "runs": ["ci:disk.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["container"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.kind", "title": "kind clusters with faults in pods (E2)", "repo": "mark1russell7/systems", "path": "packages/kind",
-      "runs": ["ci:kind.yml"], "state": "built", "gated": true,
-      "cells": [
-        { "env": ["kind"], "fault": ["node-loss", "kill", "freeze", "cpu"], "layer": ["process"], "load": ["idle"] },
-        { "env": ["kind"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] },
-        { "env": ["kind"], "fault": ["blackhole", "delay"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["kind"], "fault": ["stall", "dns"], "layer": ["L7"], "load": ["idle"] },
-        { "env": ["kind"], "fault": ["cert-bad"], "layer": ["TLS"], "load": ["idle"] }
-      ]
-    },
-    {
-      "id": "systems.fabric", "title": "A routed fabric in containerlab (E3)", "repo": "mark1russell7/systems", "path": "packages/harness/src/fabric.ts",
-      "runs": ["ci:cells.yml"], "state": "built", "gated": false, "note": "SYS-77 is in progress. A gate on these cells is not confirmed.",
-      "cells": [{ "env": ["fabric"], "fault": ["blackhole", "stall"], "layer": ["L3"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.fabric-next", "title": "A failed ECMP path and three sites (SYS-78, SYS-80)", "repo": "mark1russell7/systems",
-      "state": "planned", "gated": true,
-      "cells": [{ "env": ["fabric"], "fault": ["route-flap", "partition"], "layer": ["L3"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.vm-next", "title": "Faults in the VM tier (SYS-146, SYS-83, SYS-84)", "repo": "mark1russell7/systems", "path": "packages/harness/vm",
-      "state": "planned", "gated": true, "note": "The VM tier boots (vm.yml), but it has no fault yet.",
-      "cells": [
-        { "env": ["vm"], "fault": ["delay", "loss", "blackhole", "partition"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
-        { "env": ["vm"], "fault": ["disk-lose-unsynced"], "layer": ["disk"], "load": ["idle"] }
-      ]
-    },
-    {
-      "id": "systems.k3s", "title": "k3s on VMs, the loss of a node (SYS-85)", "repo": "mark1russell7/systems",
-      "state": "planned", "gated": true,
-      "cells": [{ "env": ["vm"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.vendor", "title": "Vendor routers in vrnetlab (SYS-90)", "repo": "mark1russell7/systems",
-      "state": "planned", "gated": true,
-      "cells": [{ "env": ["vendor"], "fault": ["route-flap"], "layer": ["L3"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.hardware", "title": "Real hardware and cloud zones (S4, HW-1)", "repo": "mark1russell7/systems",
-      "state": "planned", "gated": true, "note": "It waits on a decision about hardware.",
-      "cells": [
-        { "env": ["hardware"], "fault": ["node-loss"], "layer": ["process"], "load": ["idle"] },
-        { "env": ["hardware"], "fault": ["partition"], "layer": ["L3"], "load": ["idle"] }
-      ]
-    },
-    {
-      "id": "systems.process", "title": "Real child processes on Linux and Windows", "repo": "mark1russell7/systems", "path": ".github/workflows/process.yml",
-      "runs": ["ci:process.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["process"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }]
-    },
-    {
-      "id": "systems.clock", "title": "The test clock of algebra", "repo": "mark1russell7/systems", "path": "packages/algebra",
-      "runs": ["local", "ci"], "state": "built", "gated": true,
-      "cells": [{ "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] }]
-    },
-    {
-      "id": "capacity.lab", "title": "The capacity lab: load against resource limits", "repo": "mark1russell7/capacity", "path": "packages/lab",
-      "runs": ["ci:lab.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["container"], "fault": ["cpu", "memory"], "layer": ["process"], "load": ["idle", "constant"] }]
-    },
-    {
-      "id": "alerts.faults", "title": "The fault suite of the alerts pipeline (AL-13)", "repo": "mark1russell7/alerts", "path": "packages/testkit",
-      "runs": ["ci:faults.yml"], "state": "built", "gated": true,
-      "cells": [
-        { "env": ["process"], "fault": ["cut", "delay", "stall", "reorder", "duplicate"], "layer": ["L4", "L7"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["clock-step"], "layer": ["clock"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["cut"], "layer": ["L7"], "load": ["spike"] }
-      ]
-    },
-    {
-      "id": "netdiag.loopback", "title": "Real servers on the loopback, with netem", "repo": "mark1russell7/netdiag", "path": "packages/lab",
-      "runs": ["ci:lab.yml"], "state": "built", "gated": true,
-      "cells": [
-        { "env": ["process"], "fault": ["dns"], "layer": ["L7"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["delay", "loss"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["cert-bad"], "layer": ["TLS"], "load": ["idle"] },
-        { "env": ["process"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] }
-      ]
-    },
-    {
-      "id": "netdiag.kernel", "title": "The kernel lab of netdiag, on harness", "repo": "mark1russell7/netdiag", "path": "packages/lab/src/kernel",
-      "runs": ["ci:lab-kernel.yml"], "state": "built", "gated": true,
-      "cells": [
-        { "env": ["container"], "fault": ["blackhole", "loss", "mtu"], "layer": ["L3"], "load": ["idle"] },
-        { "env": ["container"], "fault": ["reset"], "layer": ["L4"], "load": ["idle"] }
-      ]
-    },
-    {
-      "id": "netdiag.fabric", "title": "Path loops and asymmetric paths in a fabric", "repo": "mark1russell7/netdiag",
-      "state": "planned", "gated": true,
-      "cells": [{ "env": ["fabric"], "fault": ["blackhole", "route-flap"], "layer": ["L3"], "load": ["idle"] }]
-    },
-    {
-      "id": "wirelab.rig", "title": "The bug-class probes of wirelab over pinned clients", "repo": "mark1russell7/wirelab", "path": "packages/rig",
-      "runs": ["ci:rig.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["process"], "fault": ["split-frame", "cut", "malformed"], "layer": ["L7"], "load": ["idle"] }]
-    },
-    {
-      "id": "wirelab.suites", "title": "The conformance suites of wirelab (Autobahn, Paho)", "repo": "mark1russell7/wirelab", "path": "packages/suite-autobahn, packages/suite-mqtt",
-      "runs": ["ci:suite-autobahn.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["container"], "fault": ["malformed"], "layer": ["L7"], "load": ["idle"] }]
-    },
-    {
-      "id": "wirelab.kind", "title": "Chaos and kind clusters under the suites of wirelab (W15)", "repo": "mark1russell7/wirelab",
-      "state": "planned", "gated": true,
-      "cells": [{ "env": ["kind"], "fault": ["cut", "delay"], "layer": ["L7"], "load": ["idle"] }]
     }
   ]
 }
