@@ -272,7 +272,7 @@ describe("coveringSubset", () => {
           dims: fc.constant(dims),
           strength: fc.constant(strength),
           candidates: fc.subarray(all, { minLength: 1 }),
-          forbid: fc.option(fc.constantFrom(...all).map((row) => ({ d0: [row.d0] })), { nil: undefined }),
+          forbid: fc.option(fc.constantFrom(...all).map((row) => ({ d0: [row["d0"]] })), { nil: undefined }),
         });
       });
     fc.assert(
