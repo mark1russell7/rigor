@@ -6,6 +6,7 @@
 
 ## . (build/index.d.ts): names
 
+type ArrayOptions: build/covering.d.ts#ArrayOptions
 type BetaShares: build/quantiles.d.ts#BetaShares
 COVERING_CANDIDATES: build/covering.d.ts#COVERING_CANDIDATES
 COVERING_LIMIT: build/covering.d.ts#COVERING_LIMIT
@@ -16,8 +17,11 @@ DIAGRAM_BOX_AREA: build/recorded.d.ts#DIAGRAM_BOX_AREA
 type Dimension: build/designs.d.ts#Dimension
 type Distribution: build/quantiles.d.ts#Distribution
 type DistributionSpec: build/distributions.d.ts#DistributionSpec
+type Forbid: build/covering.d.ts#Forbid
+type ForbidOptions: build/covering.d.ts#ForbidOptions
 GIT_BLOB_BYTES: build/recorded.d.ts#GIT_BLOB_BYTES
 type InputFamily: build/designs.d.ts#InputFamily
+type LevelRule: build/covering.d.ts#LevelRule
 MATRIX_FULL_LIMIT: build/covering.d.ts#MATRIX_FULL_LIMIT
 type MatrixOptions: build/covering.d.ts#MatrixOptions
 type Param: build/distributions.d.ts#Param
@@ -25,6 +29,7 @@ type Point: build/designs.d.ts#Point
 RECORDED_TABLES: build/recorded.d.ts#RECORDED_TABLES
 type Random: build/random.d.ts#Random
 type RecordedTable: build/recorded.d.ts#RecordedTable
+type RowsOptions: build/covering.d.ts#RowsOptions
 SHRINK_CHECKS: build/shrink.d.ts#SHRINK_CHECKS
 SHRINK_TOLERANCE: build/shrink.d.ts#SHRINK_TOLERANCE
 type SaltelliDesign: build/designs.d.ts#SaltelliDesign
@@ -36,6 +41,7 @@ type Shrunk: build/shrink.d.ts#Shrunk
 type Source: build/random.d.ts#Source
 betaCdf: build/quantiles.d.ts#betaCdf
 betaShares: build/quantiles.d.ts#betaShares
+breaksRule: build/covering.d.ts#breaksRule
 canonicalHash: build/hash.d.ts#canonicalHash
 canonicalJson: build/hash.d.ts#canonicalJson
 coveringArray: build/covering.d.ts#coveringArray
@@ -75,6 +81,11 @@ tupleCoverage: build/covering.d.ts#tupleCoverage
 
 ## Declarations
 
+### build/covering.d.ts#ArrayOptions
+export interface ArrayOptions extends CoveringOptions {
+  readonly forbid?: readonly LevelRule[];
+}
+
 ### build/covering.d.ts#COVERING_CANDIDATES
 export declare const COVERING_CANDIDATES = 50;
 
@@ -87,6 +98,8 @@ export interface Coverage {
   readonly covered: number;
   readonly share: number;
   readonly missing: readonly string[];
+  readonly infeasible?: number;
+  readonly forbidden?: number;
 }
 
 ### build/covering.d.ts#CoveringOptions
@@ -95,19 +108,36 @@ export interface CoveringOptions {
   readonly candidates?: number;
 }
 
+### build/covering.d.ts#Forbid
+export type Forbid = Readonly<Record<string, readonly unknown[]>>;
+
+### build/covering.d.ts#ForbidOptions
+export interface ForbidOptions {
+  readonly forbid?: readonly Forbid[];
+}
+
+### build/covering.d.ts#LevelRule
+export type LevelRule = readonly (readonly number[] | undefined)[];
+
 ### build/covering.d.ts#MATRIX_FULL_LIMIT
 export declare const MATRIX_FULL_LIMIT = 256;
 
 ### build/covering.d.ts#MatrixOptions
-export interface MatrixOptions extends CoveringOptions {
+export interface MatrixOptions extends RowsOptions {
   readonly limit?: number;
 }
 
+### build/covering.d.ts#RowsOptions
+export interface RowsOptions extends CoveringOptions, ForbidOptions {}
+
+### build/covering.d.ts#breaksRule
+export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[]): boolean;
+
 ### build/covering.d.ts#coveringArray
-export declare function coveringArray(levels: readonly number[], r: Random, options?: CoveringOptions): number[][];
+export declare function coveringArray(levels: readonly number[], r: Random, options?: ArrayOptions): number[][];
 
 ### build/covering.d.ts#coveringRows
-export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: CoveringOptions): { [K in keyof D]: D[K][number]; }[];
+export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: RowsOptions): { [K in keyof D]: D[K][number]; }[];
 
 ### build/covering.d.ts#matrixRows
 export declare function matrixRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: MatrixOptions): { [K in keyof D]: D[K][number]; }[];
@@ -116,7 +146,7 @@ export declare function matrixRows<D extends Readonly<Record<string, readonly un
 export declare function productRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D): { [K in keyof D]: D[K][number]; }[];
 
 ### build/covering.d.ts#tupleCoverage
-export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number): Coverage;
+export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: ForbidOptions): Coverage;
 
 ### build/designs.d.ts#Dimension
 export interface Dimension {

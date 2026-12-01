@@ -1,6 +1,6 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { COVERING_LIMIT, MATRIX_FULL_LIMIT, coveringArray, coveringRows, matrixRows, productRows, tupleCoverage } from "./covering.ts";
+import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, matrixRows, productRows, tupleCoverage } from "./covering.ts";
 import { random } from "./random.ts";
 
 /** The rows of named dimensions from the level indices of `coveringArray`. */
@@ -151,5 +151,105 @@ describe("tupleCoverage", () => {
     expect(() => tupleCoverage([], dims, 0)).toThrow(RangeError);
     const wide = { a: [...Array(4000).keys()], b: [...Array(4000).keys()] };
     expect(() => tupleCoverage([], wide)).toThrow(/more than/);
+  });
+});
+
+describe("constrained spaces", () => {
+  // Rules over the dimensions d0, d1, ...: each rule names one or two dimensions, with one or two levels each.
+  const constrained = fc
+    .record({
+      levels: fc.array(fc.integer({ min: 1, max: 4 }), { minLength: 1, maxLength: 5 }),
+      strength: fc.integer({ min: 1, max: 3 }),
+      candidates: fc.integer({ min: 1, max: 6 }),
+      seed: fc.integer({ min: 0, max: 2 ** 32 - 1 }),
+      picks: fc.array(fc.array(fc.tuple(fc.nat(), fc.array(fc.nat(), { minLength: 1, maxLength: 2 })), { minLength: 1, maxLength: 2 }), { maxLength: 4 }),
+    })
+    .map(({ levels, picks, ...rest }) => ({
+      ...rest,
+      levels,
+      forbid: picks.map((rule) => Object.fromEntries(rule.map(([d, vs]) => [`d${d % levels.length}`, vs.map((v) => v % levels[d % levels.length]!)]))),
+    }));
+
+  it("keeps each row permitted, covers each combination that an permitted row holds, and the same seed gives the same rows", () => {
+    fc.assert(
+      fc.property(constrained, ({ levels, strength, candidates, seed, forbid }) => {
+        const { dims } = named(levels, []);
+        const all = productRows(dims).filter((row) => !breaksRule(row, forbid));
+        if (all.length === 0) {
+          expect(() => coveringRows(dims, random(seed), { strength, candidates, forbid })).toThrow(/permit no row/);
+          return;
+        }
+        const rows = coveringRows(dims, random(seed), { strength, candidates, forbid });
+        expect(rows).toEqual(coveringRows(dims, random(seed), { strength, candidates, forbid }));
+        expect(rows.some((row) => breaksRule(row, forbid))).toBe(false);
+        const coverage = tupleCoverage(rows, dims, strength, { forbid });
+        expect(coverage.missing).toEqual([]);
+        // The feasible combinations are those of the permitted rows of the full product.
+        const full = tupleCoverage(all, dims, strength, { forbid });
+        expect([full.missing, full.tuples, full.infeasible]).toEqual([[], coverage.tuples, coverage.infeasible]);
+        expect(rows.length).toBeLessThanOrEqual(all.length);
+      }),
+      { numRuns: 150 },
+    );
+  });
+
+  it("counts only the feasible pairs, and a row that breaks a rule covers nothing", () => {
+    const dims = { env: ["process", "container"], fault: ["loss", "crash"] };
+    const forbid = [{ env: ["process"], fault: ["loss"] }];
+    const coverage = tupleCoverage(
+      [
+        { env: "process", fault: "crash" },
+        { env: "container", fault: "loss" },
+        { env: "process", fault: "loss" },
+      ],
+      dims,
+      2,
+      { forbid },
+    );
+    expect(coverage).toEqual({ tuples: 3, covered: 2, share: 2 / 3, missing: ["env=container&fault=crash"], infeasible: 1, forbidden: 1 });
+    expect(tupleCoverage([], dims).infeasible).toBeUndefined();
+  });
+
+  it("finds a combination that no rule names but that no permitted row holds", () => {
+    // a=0 with c=0 is forbidden, and b=0 with c=1 is forbidden. Thus no permitted row has a=0 and b=0.
+    const dims = { a: [0, 1], b: [0, 1], c: [0, 1] };
+    const forbid = [
+      { a: [0], c: [0] },
+      { b: [0], c: [1] },
+    ];
+    const coverage = tupleCoverage([], dims, 2, { forbid });
+    expect(coverage.infeasible).toBe(3);
+    expect(coverage.missing).not.toContain("a=0&b=0");
+    for (let seed = 0; seed < 20; seed++) {
+      const rows = coveringRows(dims, random(seed), { forbid, candidates: 1 });
+      expect(rows.some((row) => breaksRule(row, forbid))).toBe(false);
+      expect(tupleCoverage(rows, dims, 2, { forbid }).missing).toEqual([]);
+    }
+  });
+
+  it("keeps the permitted rows of a small full product in matrixRows", () => {
+    const dims = { a: ["x", "y"], b: [1, 2, 3] };
+    expect(matrixRows(dims, random(1), { forbid: [{ a: ["x"], b: [2, 3] }] })).toEqual([{ a: "x", b: 1 }, { a: "y", b: 1 }, { a: "y", b: 2 }, { a: "y", b: 3 }]);
+    expect(() => matrixRows(dims, random(1), { forbid: [{ a: ["x", "y"] }] })).toThrow(/permit no row/);
+  });
+
+  it("refuses a rule with an unknown dimension or value, a rule that names nothing, and rules that permit no row", () => {
+    const dims = { a: ["x", "y"], b: [1, 2] };
+    const r = random(1);
+    expect(() => tupleCoverage([], dims, 2, { forbid: [{ z: ["x"] }] })).toThrow(/does not have/);
+    expect(() => coveringRows(dims, r, { forbid: [{ a: ["w"] }] })).toThrow(/not one of its levels/);
+    expect(() => coveringRows(dims, r, { forbid: [{}] })).toThrow(/names no dimension/);
+    expect(() => coveringRows(dims, r, { forbid: [{ a: [] }] })).toThrow(/with no level/);
+    expect(() => coveringArray([2, 2], r, { forbid: [[[0, 1]]] })).toThrow(/permit no row/);
+    expect(() => coveringArray([2, 2], r, { forbid: [[[2]]] })).toThrow(/has 2 levels/);
+    expect(() => coveringArray([2], r, { forbid: [[undefined, [0]]] })).toThrow(/names dimension 1/);
+  });
+
+  it("tells if a row breaks a rule, only with a value for each dimension of the rule", () => {
+    const forbid = [{ env: ["process"], fault: ["loss", "cut"] }];
+    expect(breaksRule({ env: "process", fault: "cut" }, forbid)).toBe(true);
+    expect(breaksRule({ env: "process" }, forbid)).toBe(false);
+    expect(breaksRule({ env: "vm", fault: "cut" }, forbid)).toBe(false);
+    expect(breaksRule({ env: "process", fault: "cut" }, [])).toBe(false);
   });
 });
