@@ -236,7 +236,7 @@ const picked = coveringSubset(runnable, space); // the indices of the picked row
 - The pick is greedy. Each step takes the row with the most open combinations for each unit of its cost.
 - Of equal rows, the pick takes the first. The pick uses no draws, so the same input gives the same pick.
 - The option `cost` gives the cost of each row, for example its minutes in CI. The default cost of each row is 1.
-- With `forbid`, a row that breaks a rule is never picked.
+- With `forbid`, the pick does not take a row that breaks a rule.
 - A greedy pick costs at most `H(n)` times the best pick. `n` is the count of the combinations of one row.
 
 ### Moves from the copies

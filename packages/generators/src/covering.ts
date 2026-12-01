@@ -479,9 +479,9 @@ export interface SubsetOptions extends ForbidOptions {
  * The pick is greedy. Each step takes the candidate with the most open combinations for each unit of its cost. Of equal
  * candidates, it takes the first. The greedy pick of a set cover has at most `H(n)` times the cost of the best pick. Here `n`
  * is the count of the combinations of one candidate, and `H(n)` is `1 + 1/2 + ... + 1/n`.
- * Use it when a covering array of the full space is not possible: for example, when only some cells of a space have a rig.
+ * Use it when only some rows of a space can run. For example, only some cells of a space have a rig.
  *
- * With `options.forbid`, a candidate that breaks a rule is never picked. The values compare as text with `String`.
+ * With `options.forbid`, the pick does not take a candidate that breaks a rule. The values compare as text with `String`.
  * This function throws a `RangeError` for a candidate with no value of a dimension or with an unknown value, and for a bad cost.
  * It also throws a `RangeError` for a bad rule, and when the candidates hold more than `COVERING_LIMIT` combinations.
  */

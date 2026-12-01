@@ -376,11 +376,11 @@ export interface RigPlan {
 }
 
 /**
- * This function gives a run plan of a rig map: few runs of full cells that hold each combination of `t` values that the rigs
- * hold. The `rigCoverage` gaps stay gaps. A plan cannot hold a combination that no rig holds. Each cell runs on the first rig
- * that holds it: a built rig with a gate, then a built rig, then a planned rig, each in the order of the map. The pick is
- * `coveringSubset` of `rigor-generators`, with the rules of the map and the costs of `options.cost`. The same map gives the
- * same plan. A cell that breaks a rule is never in a plan. This function throws a `RangeError` for a bad strength or cost.
+ * This function gives a run plan of a rig map. The plan has few runs of full cells. The runs hold each combination of `t`
+ * values that the rigs hold. The `rigCoverage` gaps stay gaps: a plan cannot hold a combination that no rig holds. Each cell
+ * runs on the first rig that holds it. A built rig with a gate comes first, then a built rig, then a planned rig. Rigs of
+ * one kind come in the order of the map. The pick is `coveringSubset` of `rigor-generators`. It uses the rules of the map
+ * and the costs of `options.cost`. The same map gives the same plan. A plan has no cell that breaks a rule. This function throws a `RangeError` for a bad strength or cost.
  * It throws an `Error` when `rigor-generators` is older than 0.2.10.
  */
 export function rigPlan(map: RigMap, options: RigPlanOptions = {}): RigPlan {

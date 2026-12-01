@@ -153,10 +153,10 @@ describe("rigPlan", () => {
   });
 
   it("takes the cheaper cells when a cost is given, and gives the same plan for the same map", () => {
-    const cost = (cell: Readonly<Record<string, string>>): number => (cell.load === "peak" ? 10 : 1);
+    const cost = (cell: Readonly<Record<string, string>>): number => (cell["load"] === "peak" ? 10 : 1);
     const plan = rigPlan(map, { strength: 1, cost });
     // Strength 1: each value once. peak costs 10, so only one run has peak.
-    expect(plan.runs.filter((run) => run.cell.load === "peak")).toHaveLength(1);
+    expect(plan.runs.filter((run) => run.cell["load"] === "peak")).toHaveLength(1);
     expect(rigPlan(map, { strength: 1, cost })).toEqual(plan);
   });
 
