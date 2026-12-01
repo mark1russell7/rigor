@@ -17,6 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
+- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -878,6 +879,35 @@ it("reads the files in the index", () => {
 
 - The git of the fixtures has a test identity, no signature and no hooks.
 - It removes `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables of a git hook. Thus a test in a hook writes to the fixture.
+
+## The map of the rigs and its gap query
+
+The entry `@mark1russell7/rigor-testkit/rigs` holds the map of the rigs of a test program as data. A rig is one tool or suite that runs checks in some cells of a space. The space has named dimensions, for example the environment, the fault and the load.
+
+The values of a dimension can give traits and need traits. A cell can exist only when its values give each trait that its values need. `traitRules` changes the traits into the `forbid` rules of `rigor-generators`, exactly.
+
+`rigCoverage` gives the state of each combination of `t` values that a cell can hold:
+
+- `gated`: a built rig with a gate holds the combination.
+- `ungated`: only built rigs with no gate hold the combination.
+- `planned`: only planned rigs hold the combination.
+- `gap`: no rig holds the combination.
+
+The result also gives the combinations that only one gated rig holds (`single`) and the problems of the map (`rigProblems`). `rigMatrix` gives the states of two dimensions as a grid for a heat map. The entry needs `rigor-generators` 0.2.10 or later.
+
+```ts
+import { RIG_MAP_FORMAT, rigCoverage, type RigMap } from "@mark1russell7/rigor-testkit/rigs";
+
+const map: RigMap = {
+  format: RIG_MAP_FORMAT,
+  dimensions: { env: ["process", "container", "vm"], fault: ["delay", "loss"] },
+  traits: { env: { container: { gives: ["kernel"] }, vm: { gives: ["kernel"] } }, fault: { loss: { needs: ["kernel"] } } },
+  rigs: [{ id: "proxy", state: "built", gated: true, cells: [{ env: ["process", "container"], fault: ["delay"] }] }],
+};
+const coverage = rigCoverage(map);
+// coverage.infeasible is 1: no cell holds env=process&fault=loss.
+// coverage.gaps holds env=vm&fault=delay, env=container&fault=loss and env=vm&fault=loss.
+```
 
 ## License
 

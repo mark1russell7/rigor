@@ -132,6 +132,11 @@
         "import": "./build/git-fixture.js",
         "default": "./build/git-fixture.js"
       },
+      "./rigs": {
+        "types": "./build/rigs.d.ts",
+        "import": "./build/rigs.js",
+        "default": "./build/rigs.js"
+      },
       "./package.json": "./package.json"
     }
   },
@@ -182,6 +187,7 @@
     "./tls": "./src/tls.ts",
     "./process-starts": "./src/process-starts.ts",
     "./git-fixture": "./src/git-fixture.ts",
+    "./rigs": "./src/rigs.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
