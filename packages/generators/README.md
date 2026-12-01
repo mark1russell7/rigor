@@ -200,6 +200,28 @@ tupleCoverage(rows, dimensions).share; // 1
 - `productRows(dimensions)` gives each combination: the full product. The last dimension changes first.
 - `matrixRows(dimensions, r, options)` gives the full product up to `limit` combinations (the default is 256). Above the limit, it gives the covering array of `coveringRows`.
 
+### Constrained spaces
+
+Some combinations cannot exist. For example, a fault of the kernel network does not exist in a test with one process.
+The option `forbid` gives these combinations as rules.
+
+```ts
+const space = { env: ["process", "container", "vm"], fault: ["delay", "loss", "crash"], load: ["idle", "peak"] };
+const forbid = [{ env: ["process"], fault: ["loss"] }];
+const rows = coveringRows(space, random(1), { forbid });
+// No row has the environment process with the fault loss.
+tupleCoverage(rows, space, 2, { forbid }); // share 1, infeasible 1
+```
+
+- A rule names one or more dimensions, with a list of values for each. A row breaks the rule when each named dimension has one of its values.
+- `coveringRows`, `coveringArray` (with rules by index, `LevelRule`) and `matrixRows` give no row that breaks a rule.
+- With rules, `tupleCoverage` counts only the combinations that an permitted row can hold. It gives `infeasible`, the count of the others.
+- A combination can be infeasible also when no rule names it. For example, `{ a: [0], c: [0] }` and `{ b: [0], c: [1] }` together forbid `a=0` with `b=0`.
+- With rules, a row that breaks a rule covers nothing. `tupleCoverage` gives `forbidden`, the count of these rows.
+- `breaksRule(row, forbid)` tells if a row breaks a rule.
+- A rule with an unknown dimension or value, a rule with no dimension, and rules that permit no row are a `RangeError`.
+- The check of each combination searches the permitted rows. Many tight rules over many dimensions take more time.
+
 ### Moves from the copies
 
 | Copy | Move |
