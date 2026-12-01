@@ -183,7 +183,11 @@ A disk plan tells a harness which disk fault to apply to the files of a test pro
 
 | Kind | What the disk does |
 |---|---|
-| `lose-unsynced` | A power cut: the process stops at once, and the disk loses each write of data after the last fsync of its file. The kind keeps each directory entry: a new file, a rename or an unlink is durable at once. A later kind loses the entries after the last fsync of their directory. |
+| `lose-unsynced` | A power cut: the process stops at once, and the disk loses each write of data after the last fsync of its file. The kind keeps each directory entry: a new file, a rename or an unlink is durable at once. |
+| `torn-write` | A power cut in a write: the process stops at once. The disk keeps the part `keep` of the write at the point, from 0 to less than 1, and loses the later unsynced writes. A harness rounds the part down to whole sectors. |
+| `fsync-error` | The fsync at the point fails with `EIO`, and the process runs on. The disk drops the writes of the file after its last good fsync, as Linux does. With `keepDirty: true`, the disk keeps them. |
+| `full` | Each write from the point fails with `ENOSPC`, until the end of the run. The process runs on. |
+| `slow` | Each write and each fsync from the point takes `ms` more, until the end of the run. The process runs on. |
 
 ```ts
 import { diskPlan, diskPlanOf } from "@mark1russell7/rigor-chaos";
@@ -193,9 +197,14 @@ const plan = diskPlan({ within: { step: 240 }, draws: 16 }, "power-cut-in-commit
 
 // A fault that a person wrote: 1.5 s after the start.
 const late = diskPlanOf([{ kind: "lose-unsynced", at: { ms: 1500 } }]);
+
+// Each kind at each point: 19 points, 95 faults. The slow faults add 50 ms.
+const each = diskPlan({ within: { step: 240 }, draws: 16, kinds: ["lose-unsynced", "torn-write", "fsync-error", "full", "slow"], slowMs: 50 }, "disk-kinds");
 ```
 
-- The faults are one family with one shape: a kind and a point. A torn write and an fsync error are the next kinds.
+- The faults are one family with one shape: a kind, a point and the fields of the kind. `DISK_STOP_KINDS` names the kinds that stop the process.
+- The part of a drawn `torn-write` is a seeded eighth from 0 to 7/8. Its draws do not change the points. A drawn `slow` fault adds `slowMs`, 100 ms by default.
+- A later kind loses the directory entries after the last fsync of their directory.
 - A point has the form of the point of a stop. The same spec and seed give the points of `stopPlan`.
 - Each point has one fault for each kind of the spec. The faults are in the order of their points, then of their kinds.
 - `checkDiskPlan` gives each problem of a plan from a record. `diskPlanOf` makes a plan from faults that a person wrote.

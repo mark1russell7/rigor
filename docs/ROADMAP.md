@@ -28,8 +28,9 @@ This file lists the items of the roadmap of this repository. The status page of 
 | --- | --- | --- | --- |
 | T5 | later | P2 | The bug classes of wirelab as probes at each rung |
 | T7 | later | P2 | containerlab, VMs and k3s in public CI |
-| T9 | later | P2 | chaos: disk fault kinds (a full disk, slow writes, a lost fsync) as data next to the network kinds |
+| T9 | in progress | P2 | chaos: disk fault kinds as data next to `lose-unsynced`: `torn-write` (a power cut in a write, with the part that the disk keeps), `fsync-error` (`EIO`, and the disk drops the dirty writes as Linux does), `full` (`ENOSPC` from the point) and `slow` (added ms on each write and fsync). The disk tier of the harness applies them in T11 |
 | T10 | later | P2 | Each repository checks its own `docs/rigs.json` with `joinRigs`. Today only the daily gate of rigor reads the files. It needs the release of testkit with `joinRigs` |
+| T11 | later | P2 | The disk tier of `@mark1russell7/harness` applies the kinds of T9: a LazyFS torn write, an fsync that fails, a full disk and slow writes. Until then it refuses each kind that it cannot apply. It needs the release of chaos with the kinds |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |
