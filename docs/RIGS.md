@@ -32,16 +32,36 @@ The gap query gives one state to each pair of values that a cell can hold:
 
 A plan cannot hold a gap. The pick is `coveringSubset` of `rigor-generators`.
 
+## The sources
+
+Each repository is the one home of its rigs. A repository keeps the records of its rigs in a file next to their code, for example `docs/rigs.json`:
+
+```json
+{ "format": "rigor-rig-records/1", "rigs": [{ "id": "capacity.lab", "state": "built", "gated": true, "cells": [] }] }
+```
+
+The field `sources` of the map names each file as a repository and a path. `joinRigs` adds the rigs of each file to the map, with the repository of the file. These are problems of the join:
+
+- A source gives no file, or a file with a wrong format.
+- A rig of a file names a different repository.
+- The map has a rig of a repository that is a source.
+
+The workflow `rig-map.yml` joins the map and its sources each day and on a change of the map. A problem fails the run.
+
 ## The report
 
 ```sh
 node scripts/rig-map.ts --out rig-map.json
+node scripts/rig-map.ts --local .. --out rig-map.json
 ```
+
+The script reads the sources from GitHub with `gh api`. With `--local`, it reads them from the checkouts next to this repository.
 
 The report has the counts, the gaps, the pairs that only one gated rig holds, five matrices for a heat map, and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
 
 ## A change of the map
 
-- Add a rig when a repository gets a new rig. Give each cell set a value list for each dimension.
+- Add a rig to the file of its repository when the repository gets a new rig. Give each cell set a value list for each dimension.
+- Add the file of a new repository to `sources`.
 - Set `gated` to `true` only when a pull request of the repository starts the rig and a break fails a check.
 - Write a rig that runs only a part of its cells as two rigs: one `built`, one `planned`.

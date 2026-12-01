@@ -14,8 +14,8 @@ This file lists the items of the roadmap of this repository. The status page of 
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
-| T2 | next | P1 | The live map: each repository exports the records of its rigs, and the map reads them |
-| T3 | in progress | P1 | The space of environments, faults and loads: covering arrays with rules choose the cells to run. In work: `coveringSubset` of generators and `rigPlan` of testkit `/rigs` give few runs that hold each pair that the rigs hold. The map has the dimension `load` |
+| T2 | in progress | P1 | The live map: each repository keeps the records of its rigs in `docs/rigs.json`, and the map joins them. In work: `joinRigs` and `readRigSources` of testkit `/rigs`, and the gate `rig-map.yml`. Next: the map reads five repositories as sources |
+| T3 | done | P1 | The space of environments, faults and loads: covering arrays with rules choose the cells to run. Done (#409): `coveringSubset` of generators and `rigPlan` of testkit `/rigs` give few runs that hold each pair that the rigs hold. The map has the dimension `load`. The built rigs hold 131 pairs in 46 runs |
 | T4 | next | P1 | Redundancy is the first user: a lab cell for each layer |
 | T6 | next | P1 | A gate on the coverage of the labs: a new gap or a lost cell fails CI |
 | T8 | next | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs` |
@@ -29,6 +29,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T5 | later | P2 | The bug classes of wirelab as probes at each rung |
 | T7 | later | P2 | containerlab, VMs and k3s in public CI |
 | T9 | later | P2 | chaos: disk fault kinds (a full disk, slow writes, a lost fsync) as data next to the network kinds |
+| T10 | later | P2 | Each repository checks its own `docs/rigs.json` with `joinRigs`. Today only the daily gate of rigor reads the files. It needs the release of testkit with `joinRigs` |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |

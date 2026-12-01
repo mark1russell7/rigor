@@ -60,6 +60,39 @@ export interface RigMap {
   /** More cells that cannot exist, as the rules of `rigor-generators`. */
   readonly forbid?: readonly Forbid[];
   readonly rigs: readonly Rig[];
+  /** The files of rig records in other repositories. `joinRigs` adds their rigs to the map. */
+  readonly sources?: readonly RigSource[];
+}
+
+/** The format of a file of rig records. */
+export const RIG_RECORDS_FORMAT = "rigor-rig-records/1";
+
+/**
+ * The rig records of one repository: a file in that repository, next to the code of its rigs. A rig of the file can leave
+ * out `repo`: the join sets it to the repository of the source.
+ */
+export interface RigRecords {
+  readonly format: typeof RIG_RECORDS_FORMAT;
+  readonly rigs: readonly Rig[];
+}
+
+/** A file of rig records: a repository, for example `mark1russell7/systems`, and the path of the file in it. */
+export interface RigSource {
+  readonly repo: string;
+  readonly path: string;
+}
+
+/** The read of one source: the text of its file, or the error of the read. */
+export interface SourceRead {
+  readonly source: RigSource;
+  readonly text?: string;
+  readonly error?: string;
+}
+
+/** A joined map: the map with the rigs of each source, and the problems of the join. */
+export interface JoinedRigs {
+  readonly map: RigMap;
+  readonly problems: readonly string[];
 }
 
 /**
@@ -419,4 +452,94 @@ export function rigPlan(map: RigMap, options: RigPlanOptions = {}): RigPlan {
   const tuples = names.length === 0 ? 0 : tupleCoverage(rows, map.dimensions, strength).covered;
   const runs = picked.map((i) => ({ key: candidates[i]![0], cell: candidates[i]![1].cell, rig: candidates[i]![1].rig.id }));
   return { strength, from, runs, cells: candidates.length, tuples, problems };
+}
+
+/**
+ * This function reads each source of a map with `read`, one source at a time, in the order of the map. A read that throws
+ * gives a `SourceRead` with the error. Give the result to `joinRigs`.
+ */
+export async function readRigSources(map: RigMap, read: (source: RigSource) => Promise<string>): Promise<SourceRead[]> {
+  const out: SourceRead[] = [];
+  for (const source of map.sources ?? []) {
+    try {
+      out.push({ source, text: await read(source) });
+    } catch (error) {
+      out.push({ source, error: error instanceof Error ? error.message : String(error) });
+    }
+  }
+  return out;
+}
+
+const RIG_STATES: readonly string[] = ["built", "planned"];
+
+/** This function gives the problem of a rig record that has a wrong shape, or `undefined` for a good shape. */
+function shapeProblem(value: unknown): string | undefined {
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return "is not an object";
+  const rig = value as Record<string, unknown>;
+  if (typeof rig["id"] !== "string" || rig["id"] === "") return "has no id";
+  if (!RIG_STATES.includes(rig["state"] as string)) return `has the state "${String(rig["state"])}", not built or planned`;
+  if (typeof rig["gated"] !== "boolean") return "has no gated value";
+  if (!Array.isArray(rig["cells"])) return "has no list of cells";
+  return undefined;
+}
+
+/**
+ * This function joins the rigs of the sources of a map to the rigs of the map. Each repository is the one home of its
+ * rigs. Thus the map cannot have a rig of a repository that is a source. Each source of the map must have one read. A source
+ * that gives no good records is a problem, and the joined map does not have its rigs. A rig of a source with a different
+ * `repo` is a problem. Give the joined map to `rigProblems`, `rigCoverage` and `rigPlan`. They find the other problems.
+ */
+export function joinRigs(map: RigMap, reads: readonly SourceRead[]): JoinedRigs {
+  const problems: string[] = [];
+  const sources = map.sources ?? [];
+  const name = (source: RigSource): string => `${source.repo}/${source.path}`;
+  const homes = new Set(sources.map((source) => source.repo));
+  for (const rig of map.rigs) {
+    if (rig.repo !== undefined && homes.has(rig.repo)) problems.push(`The map has the rig "${rig.id}" of ${rig.repo}, which is a source. Move the rig to the file of the source.`);
+  }
+  const rigs: Rig[] = [...map.rigs.filter((rig) => rig.repo === undefined || !homes.has(rig.repo))];
+  const seen = new Set<string>();
+  for (const read of reads) {
+    const where = name(read.source);
+    if (!sources.some((source) => name(source) === where)) {
+      problems.push(`The read of ${where} is not a source of the map.`);
+      continue;
+    }
+    if (seen.has(where)) {
+      problems.push(`The source ${where} has two reads.`);
+      continue;
+    }
+    seen.add(where);
+    if (read.text === undefined) {
+      problems.push(`The source ${where} gave no records: ${read.error ?? "no text"}.`);
+      continue;
+    }
+    let value: unknown;
+    try {
+      value = JSON.parse(read.text);
+    } catch (error) {
+      problems.push(`The source ${where} is not JSON: ${error instanceof Error ? error.message : String(error)}.`);
+      continue;
+    }
+    const records = value as Partial<RigRecords> | null;
+    if (records === null || typeof records !== "object" || records.format !== RIG_RECORDS_FORMAT || !Array.isArray(records.rigs)) {
+      problems.push(`The source ${where} is not a file of the format "${RIG_RECORDS_FORMAT}" with a list of rigs.`);
+      continue;
+    }
+    for (const [i, record] of (records.rigs as unknown[]).entries()) {
+      const bad = shapeProblem(record);
+      if (bad !== undefined) {
+        problems.push(`Rig ${i} of the source ${where} ${bad}.`);
+        continue;
+      }
+      const rig = record as Rig;
+      if (rig.repo !== undefined && rig.repo !== read.source.repo) {
+        problems.push(`The rig "${rig.id}" of the source ${where} names the repository ${rig.repo}.`);
+        continue;
+      }
+      rigs.push({ ...rig, repo: read.source.repo });
+    }
+  }
+  for (const source of sources) if (!seen.has(name(source))) problems.push(`The source ${name(source)} has no read.`);
+  return { map: { ...map, rigs }, problems };
 }
