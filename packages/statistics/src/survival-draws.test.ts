@@ -191,7 +191,7 @@ describe("survivalBootstrap", () => {
   // The bias-corrected interval on the same samples (M2-interval-kink). On 2026-11-30, a study in CI gave these counts of 300:
   // the maximum of two equal chances 277 (percentile 266), of two different chances 285 (286), and the capped sum 287 (288).
   // The same study found that the basic and the rescaled intervals (the numerical delta method) fail at the cap: 150 to 164 of 300.
-  it("holds the maximum of two equal chances near 95% of the time with biasCorrected", { timeout: 120_000 }, () => {
+  it("holds the maximum of two equal chances closer to 95%, but less than 95%, with biasCorrected", { timeout: 120_000 }, () => {
     const [k = 0] = coverage([0.4, 0.4], [Math.max], true);
     const band = wilson(k, samples);
     console.info(`biasCorrected: the maximum of two equal chances is in ${k} of ${samples} intervals, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);

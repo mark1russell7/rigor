@@ -76,6 +76,7 @@ type Loss: build/index.d.ts#Loss
 MODIFIED_Z_CUT: build/index.d.ts#MODIFIED_Z_CUT
 type MeanInterval: build/index.d.ts#MeanInterval
 type MedianInterval: build/index.d.ts#MedianInterval
+type MinimumTerm: build/index.d.ts#MinimumTerm
 type ModeOptions: build/index.d.ts#ModeOptions
 type ModifiedZ: build/index.d.ts#ModifiedZ
 type ModifiedZOptions: build/index.d.ts#ModifiedZOptions
@@ -297,6 +298,7 @@ median: build/index.d.ts#median
 medianInterval: build/index.d.ts#medianInterval
 mergeHistograms: build/index.d.ts#mergeHistograms
 mergeRunning: build/index.d.ts#mergeRunning
+minimumInterval: build/index.d.ts#minimumInterval
 modeCount: build/index.d.ts#modeCount
 modifiedZ: build/index.d.ts#modifiedZ
 negativeBinomialInterval: build/index.d.ts#negativeBinomialInterval
@@ -845,6 +847,13 @@ interface MedianInterval {
   readonly high: number;
   readonly rank: number;
   readonly coverage: number;
+}
+
+### build/index.d.ts#MinimumTerm
+interface MinimumTerm {
+  readonly low: number;
+  readonly high: number;
+  readonly wideHigh: number;
 }
 
 ### build/index.d.ts#ModeOptions
@@ -2027,6 +2036,12 @@ export declare function mergeHistograms(a: Histogram, b: Histogram): Histogram;
 
 ### build/index.d.ts#mergeRunning
 export declare function mergeRunning(a: RunningSummary, b: RunningSummary): RunningSummary;
+
+### build/index.d.ts#minimumInterval
+export declare function minimumInterval(terms: readonly MinimumTerm[]): {
+  readonly low: number;
+  readonly high: number;
+};
 
 ### build/index.d.ts#modeCount
 export declare function modeCount(values: readonly number[], options?: ModeOptions): number;
