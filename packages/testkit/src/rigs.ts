@@ -567,13 +567,13 @@ export interface CellChange {
 
 /** The result of the comparison of a coverage with a baseline. */
 export interface CoverageChange {
-  /** The combinations of the two sides whose state is worse now. */
+  /** The combinations of the two sides whose state is worse than in the baseline. */
   readonly worse: readonly CellChange[];
-  /** The combinations of the two sides whose state is better now. */
+  /** The combinations of the two sides whose state is better than in the baseline. */
   readonly better: readonly CellChange[];
   /** The new combinations, from a new value or a new dimension. A new combination with the state `gap` is a new gap. */
   readonly added: readonly CellChange[];
-  /** The combinations of the baseline that the space or its rules do not have now: lost cells. */
+  /** The combinations of the baseline that the space or its rules do not have: lost cells. */
   readonly removed: readonly CellChange[];
   /** The problems that stop a comparison: a bad baseline, a strength that is not the same, or the problems of the map. */
   readonly problems: readonly string[];

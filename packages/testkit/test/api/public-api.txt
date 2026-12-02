@@ -247,16 +247,20 @@ gitFixtures: build/git-fixture.d.ts#gitFixtures
 ## ./rigs (build/rigs.d.ts): names
 
 CELL_STATES: build/rigs.d.ts#CELL_STATES
+CellChange: build/rigs.d.ts#CellChange
 CellCover: build/rigs.d.ts#CellCover
 CellSet: build/rigs.d.ts#CellSet
 CellState: build/rigs.d.ts#CellState
+CoverageChange: build/rigs.d.ts#CoverageChange
 JoinedRigs: build/rigs.d.ts#JoinedRigs
 MatrixSquare: build/rigs.d.ts#MatrixSquare
 PlanFrom: build/rigs.d.ts#PlanFrom
 PlanRun: build/rigs.d.ts#PlanRun
+RIG_BASELINE_FORMAT: build/rigs.d.ts#RIG_BASELINE_FORMAT
 RIG_MAP_FORMAT: build/rigs.d.ts#RIG_MAP_FORMAT
 RIG_RECORDS_FORMAT: build/rigs.d.ts#RIG_RECORDS_FORMAT
 Rig: build/rigs.d.ts#Rig
+RigBaseline: build/rigs.d.ts#RigBaseline
 RigCoverage: build/rigs.d.ts#RigCoverage
 RigCoverageOptions: build/rigs.d.ts#RigCoverageOptions
 RigMap: build/rigs.d.ts#RigMap
@@ -267,9 +271,12 @@ RigSource: build/rigs.d.ts#RigSource
 RigState: build/rigs.d.ts#RigState
 SourceRead: build/rigs.d.ts#SourceRead
 ValueTraits: build/rigs.d.ts#ValueTraits
+checkRigBaseline: build/rigs.d.ts#checkRigBaseline
+compareCoverage: build/rigs.d.ts#compareCoverage
 joinRigs: build/rigs.d.ts#joinRigs
 mapRules: build/rigs.d.ts#mapRules
 readRigSources: build/rigs.d.ts#readRigSources
+rigBaseline: build/rigs.d.ts#rigBaseline
 rigCoverage: build/rigs.d.ts#rigCoverage
 rigMatrix: build/rigs.d.ts#rigMatrix
 rigPlan: build/rigs.d.ts#rigPlan
@@ -1006,6 +1013,13 @@ export declare function rejects(start: () => PromiseLike<unknown>, what: string)
 ### build/rigs.d.ts#CELL_STATES
 export declare const CELL_STATES: readonly CellState[];
 
+### build/rigs.d.ts#CellChange
+export interface CellChange {
+  readonly key: string;
+  readonly from: CellState | undefined;
+  readonly to: CellState | undefined;
+}
+
 ### build/rigs.d.ts#CellCover
 export interface CellCover {
   readonly key: string;
@@ -1019,6 +1033,16 @@ export type CellSet = Readonly<Record<string, readonly string[]>>;
 
 ### build/rigs.d.ts#CellState
 export type CellState = "gated" | "ungated" | "planned" | "gap";
+
+### build/rigs.d.ts#CoverageChange
+export interface CoverageChange {
+  readonly worse: readonly CellChange[];
+  readonly better: readonly CellChange[];
+  readonly added: readonly CellChange[];
+  readonly removed: readonly CellChange[];
+  readonly problems: readonly string[];
+  readonly holds: boolean;
+}
 
 ### build/rigs.d.ts#JoinedRigs
 export interface JoinedRigs {
@@ -1044,6 +1068,9 @@ export interface PlanRun {
   readonly rig: string;
 }
 
+### build/rigs.d.ts#RIG_BASELINE_FORMAT
+export declare const RIG_BASELINE_FORMAT = "rigor-rig-baseline/1";
+
 ### build/rigs.d.ts#RIG_MAP_FORMAT
 export declare const RIG_MAP_FORMAT = "rigor-rigs/1";
 
@@ -1061,6 +1088,13 @@ export interface Rig {
   readonly gated: boolean;
   readonly cells: readonly CellSet[];
   readonly note?: string;
+}
+
+### build/rigs.d.ts#RigBaseline
+export interface RigBaseline {
+  readonly format: typeof RIG_BASELINE_FORMAT;
+  readonly strength: number;
+  readonly cells: Readonly<Record<string, CellState>>;
 }
 
 ### build/rigs.d.ts#RigCoverage
@@ -1135,6 +1169,12 @@ export interface ValueTraits {
   readonly needs?: readonly string[];
 }
 
+### build/rigs.d.ts#checkRigBaseline
+export declare function checkRigBaseline(baseline: unknown): string[];
+
+### build/rigs.d.ts#compareCoverage
+export declare function compareCoverage(baseline: RigBaseline, coverage: RigCoverage): CoverageChange;
+
 ### build/rigs.d.ts#joinRigs
 export declare function joinRigs(map: RigMap, reads: readonly SourceRead[]): JoinedRigs;
 
@@ -1143,6 +1183,9 @@ export declare function mapRules(map: RigMap): Forbid[];
 
 ### build/rigs.d.ts#readRigSources
 export declare function readRigSources(map: RigMap, read: (source: RigSource) => Promise<string>): Promise<SourceRead[]>;
+
+### build/rigs.d.ts#rigBaseline
+export declare function rigBaseline(coverage: RigCoverage): RigBaseline;
 
 ### build/rigs.d.ts#rigCoverage
 export declare function rigCoverage(map: RigMap, options?: RigCoverageOptions): RigCoverage;
