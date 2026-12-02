@@ -245,6 +245,31 @@ const indexOfHeadEnd = (bytes: Uint8Array): number => {
   return -1;
 };
 
+/** The start of each response line. */
+const RESPONSE_START = [...new TextEncoder().encode("HTTP/1.")];
+
+/** This function gives `true` when `byte` is a character of a token of HTTP (RFC 9110, section 5.6.2). */
+const isTokenByte = (byte: number): boolean =>
+  (byte >= 0x30 && byte <= 0x39) || (byte >= 0x41 && byte <= 0x5a) || (byte >= 0x61 && byte <= 0x7a) || "!#$%&'*+-.^_`|~".includes(String.fromCharCode(byte));
+
+/**
+ * This function gives `false` when the bytes of `head` cannot be the start of a head of `direction`, before the head is
+ * whole. A response starts with `HTTP/1.`, and a request starts with a token and a space. Thus a framer does not hold the
+ * bytes of a different protocol until the end of the stream or `MAX_HEAD` bytes.
+ */
+function canStartHead(head: Uint8Array, direction: "up" | "down"): boolean {
+  if (direction === "down") {
+    for (let i = 0; i < Math.min(head.length, RESPONSE_START.length); i += 1) if (head[i] !== RESPONSE_START[i]) return false;
+    return true;
+  }
+  for (let i = 0; i < head.length; i += 1) {
+    const byte = head[i] as number;
+    if (byte === 0x20) return i > 0;
+    if (!isTokenByte(byte)) return false;
+  }
+  return true;
+}
+
 const indexOfLineEnd = (bytes: Uint8Array, from: number): number => {
   for (let i = from; i + 1 < bytes.length; i += 1) if (bytes[i] === 13 && bytes[i + 1] === 10) return i + 2;
   return -1;
@@ -396,7 +421,7 @@ function httpFramer(direction: "up" | "down", shared: Shared): Framer {
         }
         const window = queue.peek(MAX_HEAD + 4);
         const end = indexOfHeadEnd(window);
-        if (end < 0) return queue.length > MAX_HEAD ? giveUp(out) : out;
+        if (end < 0) return queue.length > MAX_HEAD || !canStartHead(window, direction) ? giveUp(out) : out;
         const head = readHttpHead(window.subarray(0, end));
         if (head === undefined || (direction === "up" ? head.method === null : head.status === null)) return giveUp(out);
         out.push(queue.take(end));
