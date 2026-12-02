@@ -1,5 +1,19 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.6
+
+### Patch Changes
+
+- fc10969: Add the entry `/rigs`: the map of the rigs of a test program as data, and its gap query. `traitRules` changes the traits of the values of a space into exact `forbid` rules. `rigCoverage` gives the state of each feasible combination of `t` values: `gated`, `ungated`, `planned` or `gap`. It also gives the combinations that only one gated rig holds, and the problems of the map (`rigProblems`). `rigMatrix` gives the states of two dimensions as a grid. The entry needs `rigor-generators` 0.2.10 or later.
+- 8b8cad7: Add `rigPlan` to the entry `/rigs`: few runs of full cells that hold each combination that the rigs of a map hold. Each run names its rig. The option `from` limits the rigs to the gated rigs, the built rigs or all rigs. The option `cost` gives the cost of each run. `rigPlan` needs `rigor-generators` 0.2.10 or later.
+- 7d1d06e: Add the rig records of other repositories to the entry `/rigs`. A file of the format `rigor-rig-records/1` holds the rigs of one repository. The field `sources` of a map names these files. `readRigSources` reads them with a given read function, and `joinRigs` adds their rigs to the map and tells the problems of the join.
+- Updated dependencies [5bac6ac]
+- Updated dependencies [8b8cad7]
+- Updated dependencies [b9758a0]
+  - @mark1russell7/rigor-generators@0.2.10
+  - @mark1russell7/rigor-chaos@0.5.0
+  - @mark1russell7/rigor-proxy@0.5.2
+
 ## 0.2.5
 
 ### Patch Changes
