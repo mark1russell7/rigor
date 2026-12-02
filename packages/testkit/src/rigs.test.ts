@@ -1,7 +1,7 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, checkRigSource, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
+import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, checkRigSource, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, sharedWordProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
 
 /** A small map: three environments, three faults, two loads. The fault loss needs a kernel, and crash needs a clock. */
 const map: RigMap = {
@@ -124,6 +124,25 @@ describe("rigMatrix", () => {
     ]);
     expect(matrix[2]![2]!.rigs).toEqual(["vm-tier"]);
     expect(() => rigMatrix(map, "env", "env")).toThrow(RangeError);
+  });
+});
+
+describe("sharedWordProblems", () => {
+  /** A second map with its own dimension `class`, and the words of `env` of the main map. */
+  const second: RigMap = { format: RIG_MAP_FORMAT, dimensions: { class: ["C001", "C002"], env: ["process", "vm"] }, rigs: [] };
+
+  it("gives no problem when each word of the dimension is a word of the other map", () => {
+    expect(sharedWordProblems(second, map, "env")).toEqual([]);
+    expect(sharedWordProblems(second, map, "load")).toEqual([]);
+  });
+
+  it("gives a problem for each word that the other map does not have, in the order of the map", () => {
+    const odd: RigMap = { ...second, dimensions: { ...second.dimensions, env: ["cloud", "process", "phone"] } };
+    expect(sharedWordProblems(odd, map, "env")).toEqual([
+      'The value "cloud" of "env" is not a value of "env" in the other map.',
+      'The value "phone" of "env" is not a value of "env" in the other map.',
+    ]);
+    expect(sharedWordProblems(second, map, "class")).toHaveLength(2);
   });
 });
 

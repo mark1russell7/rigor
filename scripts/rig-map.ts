@@ -5,6 +5,7 @@
 //   node scripts/rig-map.ts --local ..           reads the sources from the checkouts next to this repository
 //   node scripts/rig-map.ts --baseline docs/rig-baseline.json            compares the coverage with the baseline
 //   node scripts/rig-map.ts --baseline docs/rig-baseline.json --update   writes the coverage as the new baseline
+//   node scripts/rig-map.ts --map mark1russell7/wirelab:docs/probe-map.json   gives the report of a second map
 //
 // The map names its sources: the files of rig records in other repositories. The script reads each source from the main
 // branch on GitHub with the GitHub CLI (gh api), or from a local checkout with --local. A source that gives no good records
@@ -16,13 +17,17 @@
 //
 // With --baseline, the script compares the coverage with a baseline of the state of each combination. A combination that is
 // worse, a combination that the space lost and a new gap fail the run. A gain passes, and the script asks for an update.
+//
+// With --map <owner/name:path>, the script reads a second map from another repository, by gh api or from --local. A second
+// map has its own dimensions. The report has a matrix only for the pairs of dimensions that the map has. The values of env
+// in the second map must be values of env in docs/rigs.json. A different value is a problem of the report.
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs, promisify } from "node:util";
-import { CELL_STATES, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
+import { CELL_STATES, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, sharedWordProblems, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
 
-const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" }, baseline: { type: "string" }, update: { type: "boolean" } }, strict: true });
+const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" }, map: { type: "string" }, baseline: { type: "string" }, update: { type: "boolean" } }, strict: true });
 
 const run = promisify(execFile);
 /** This function reads one source: from the checkout of its repository with --local, or from GitHub. */
@@ -32,22 +37,42 @@ const read = async (source: RigSource): Promise<string> => {
   return stdout;
 };
 
-const own = JSON.parse(await readFile(new URL("../docs/rigs.json", import.meta.url), "utf8")) as RigMap;
+/** This function reads the map that --map names, as `<owner>/<name>:<path>`. */
+const second = (spec: string): RigSource => {
+  const at = spec.indexOf(":");
+  const repo = spec.slice(0, at);
+  if (at < 0 || !/^[\w.-]+\/[\w.-]+$/.test(repo) || at === spec.length - 1) throw new Error(`rig-map: --map is <owner>/<name>:<path>, not "${spec}".`);
+  return { repo, path: spec.slice(at + 1) };
+};
+
+const main = JSON.parse(await readFile(new URL("../docs/rigs.json", import.meta.url), "utf8")) as RigMap;
+const own = flags.map === undefined ? main : (JSON.parse(await read(second(flags.map))) as RigMap);
 const joined = joinRigs(own, await readRigSources(own, read));
 const map = joined.map;
 const coverage = rigCoverage(map);
-const problems = [...joined.problems, ...coverage.problems];
+// A second map keeps the env words of the main map, thus the two maps name each environment with one word.
+const shared = flags.map === undefined ? [] : sharedWordProblems(own, main, "env").map((problem) => `${problem} The other map is docs/rigs.json.`);
+const problems = [...joined.problems, ...coverage.problems, ...shared];
 const matrix = (rows: string, columns: string) => ({
   rows: map.dimensions[rows],
   columns: map.dimensions[columns],
   squares: rigMatrix(map, rows, columns).map((row) => row.map((square) => ({ state: square.state, rigs: square.rigs }))),
 });
+// The pairs of the main map, then each other pair of the map with a dimension that the main pairs do not name.
+const MAIN_PAIRS: readonly (readonly [string, string])[] = [["fault", "env"], ["fault", "layer"], ["env", "layer"], ["fault", "load"], ["env", "load"]];
+const names = Object.keys(map.dimensions);
+const named = new Set(MAIN_PAIRS.flat());
+const pairs = [
+  ...MAIN_PAIRS.filter(([rows, columns]) => names.includes(rows) && names.includes(columns)),
+  ...names.flatMap((rows, i) => names.slice(i + 1).filter((columns) => !named.has(rows) || !named.has(columns)).map((columns) => [rows, columns] as const)),
+];
 const plan = (from: PlanFrom) => {
   const { strength, cells, tuples, runs } = rigPlan(map, { from });
   return { strength, cells, tuples, runs: runs.map((run) => ({ rig: run.rig, key: run.key })) };
 };
 const report = {
   format: "rigor-rig-report/1",
+  ...(flags.map === undefined ? {} : { map: flags.map }),
   states: CELL_STATES,
   dimensions: map.dimensions,
   sources: own.sources ?? [],
@@ -59,13 +84,7 @@ const report = {
   gaps: coverage.gaps.map((cell) => cell.key),
   single: coverage.single,
   problems,
-  matrices: {
-    "fault-env": matrix("fault", "env"),
-    "fault-layer": matrix("fault", "layer"),
-    "env-layer": matrix("env", "layer"),
-    "fault-load": matrix("fault", "load"),
-    "env-load": matrix("env", "load"),
-  },
+  matrices: Object.fromEntries(pairs.map(([rows, columns]) => [`${rows}-${columns}`, matrix(rows, columns)])),
   plans: { gated: plan("gated"), built: plan("built"), all: plan("all") },
 };
 if (flags.update === true && flags.baseline === undefined) throw new Error("rig-map: --update needs --baseline <file>.");

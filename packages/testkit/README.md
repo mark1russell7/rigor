@@ -930,6 +930,19 @@ The bin `rigor-rigs` does the same check in CI. It reads the map and the sources
 npx -p @mark1russell7/rigor-testkit rigor-rigs check --file docs/rigs.json
 ```
 
+### A second map
+
+A repository can keep a second map with its own dimensions, its own baseline and its own test. For example, wirelab keeps a map of the bug class by the environment. A second map shares the words of `env` with the main map. `sharedWordProblems` gives a problem for each value of a dimension that the other map does not have:
+
+```ts
+import { sharedWordProblems } from "@mark1russell7/rigor-testkit/rigs";
+
+const problems = sharedWordProblems(probeMap, mainMap, "env");
+// problems is empty when each env value of probeMap is an env value of mainMap.
+```
+
+In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` gives the report of a second map, and it does this check.
+
 ## License
 
 MIT

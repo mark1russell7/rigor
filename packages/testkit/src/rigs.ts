@@ -364,6 +364,16 @@ export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSqu
 }
 
 /**
+ * This function compares the words of one dimension in two maps. It gives a problem for each value of `dimension` in `map`
+ * that `other` does not have, in the order of `map`. An `other` with no such dimension has none of the values. A second
+ * map with its own dimensions uses this check to keep the words of the main map, for example the words of `env`.
+ */
+export function sharedWordProblems(map: RigMap, other: RigMap, dimension: string): string[] {
+  const words = other.dimensions[dimension] ?? [];
+  return (map.dimensions[dimension] ?? []).filter((word) => !words.includes(word)).map((word) => `The value "${word}" of "${dimension}" is not a value of "${dimension}" in the other map.`);
+}
+
+/**
  * The rigs that a run plan can use.
  *
  * - `gated`: only the built rigs with a gate.

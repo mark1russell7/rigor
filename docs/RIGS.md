@@ -77,6 +77,18 @@ node scripts/rig-map.ts --baseline docs/rig-baseline.json --update
 
 The daily run reads the sources from their main branches. Thus a change in another repository can fail the daily run of this repository.
 
+## A second map
+
+A repository can keep a second map with its own dimensions. For example, `mark1russell7/wirelab` keeps `docs/probe-map.json`: the bug class by the environment. The repository keeps the baseline and the test of its map.
+
+A second map shares the words of `env` with the main map. Each value of `env` in the second map must be a value of `env` in `docs/rigs.json`. `sharedWordProblems` of testkit gives a problem for each other value.
+
+```sh
+node scripts/rig-map.ts --map mark1russell7/wirelab:docs/probe-map.json
+```
+
+With `--map`, the script reads the second map from GitHub, or from the checkouts of `--local`. The report has a matrix only for the pairs of dimensions that the map has. A value of `env` that the main map does not have is a problem, and it fails the run. The workflow `rig-map.yml` reports the probe map of wirelab in the summary of each run. It has no baseline of that map.
+
 ## A change of the map
 
 - Add a rig to the file of its repository when the repository gets a new rig. Give each cell set a value list for each dimension.
