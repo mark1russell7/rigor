@@ -26,12 +26,12 @@ This file lists the items of the roadmap of this repository. The status page of 
 
 | ID | Status | Priority | Title |
 | --- | --- | --- | --- |
-| T5 | later | P2 | The bug classes of wirelab as probes at each rung |
+| T5 | in progress | P2 | The bug classes of wirelab as probes at each rung. The probe map of wirelab (wirelab#258) records each of the 56 classes at each rung, with a baseline. Next: the report of this repository reads a second map |
 | T7 | later | P2 | containerlab, VMs and k3s in public CI |
 | T9 | done | P2 | chaos: disk fault kinds as data next to `lose-unsynced`: `torn-write` (a power cut in a write, with the part that the disk keeps), `fsync-error` (`EIO`, and the disk drops the dirty writes as Linux does), `full` (`ENOSPC` from the point) and `slow` (added ms on each write and fsync). Done on 2026-12-01 (#411). The disk tier of the harness applies them in T11 |
 | T10 | done | P2 | Each repository checks its own `docs/rigs.json` on each change of it: `checkRigSource` of testkit `/rigs` and the bin `rigor-rigs`. A problem of the file, a worse or lost pair or a new gap fails the check. The shared workflow `reusable-rigs.yml` of the template calls the bin, and systems, capacity and wirelab call it. Done on 2026-12-01 (#416, template#586) |
 | T11 | done | P2 | The disk tier of `@mark1russell7/harness` applies `torn-write` of T9 with the LazyFS command `lazyfs::torn-op`. It refuses `fsync-error`, `full` and `slow` until T12 (systems SYS-151). Done on 2026-12-01 (systems#727) |
-| T12 | in progress | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-152) |
+| T12 | done | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-152). The baseline keeps the gain of 9 gated pairs |
 | T13 | later | P3 | The rig map gets words for the faults that it does not name: a stop with its grace, a failover, a drain and an ICMP unreachable. Then the terms of harness are not empty |
 | T14 | in progress | P3 | The bin `rigor-rigs` starts alone. The testkit marked `rigor-generators` as an optional peer, so `npx` did not install it, and the bin stopped. It is a dependency of testkit at this time. After the release, `reusable-rigs.yml` of template stops its workaround install |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
