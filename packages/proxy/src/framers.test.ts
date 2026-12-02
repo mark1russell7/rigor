@@ -178,4 +178,40 @@ describe("the HTTP framers", () => {
     const bytes = text("\x16\x03\x01 not http\r\n\r\nmore");
     expect(join(feed(framer, bytes, 4))).toBe("\x16\x03\x01 not http\r\n\r\nmore");
   });
+
+  it("hold no byte of a stream that cannot be HTTP: each push gives its bytes at once, in each direction", () => {
+    // An MQTT CONNECT and its CONNACK: the proxy held the CONNACK until the close, and the client timed out.
+    const mqtt = { up: new Uint8Array([0x10, 0x1b, 0x00, 0x04, 0x4d, 0x51, 0x54, 0x54, 0x05]), down: new Uint8Array([0x20, 0x03, 0x00, 0x00, 0x00]) };
+    for (const direction of ["up", "down"] as const) {
+      const pair = httpFramers();
+      expect(pair[direction].push(mqtt[direction]).map((frame) => [...frame])).toEqual([[...mqtt[direction]]]);
+    }
+    const responseStart = "HTTP/1.";
+    for (let first = 0; first < 256; first += 1) {
+      const bytes = new Uint8Array([first, 0x51, 0x00, 0x20, 0x0d, 0x0a, 0x7f]);
+      for (const direction of ["up", "down"] as const) {
+        const http = direction === "down" ? first === responseStart.charCodeAt(0) : /[!#$%&'*+.^_`|~0-9A-Za-z-]/.test(String.fromCharCode(first));
+        if (http) continue;
+        for (const size of [1, 2, 7]) {
+          const framer = httpFramers()[direction];
+          for (let at = 0; at < bytes.length; at += size) {
+            const part = bytes.subarray(at, at + size);
+            expect(framer.push(part).reduce((sum, frame) => sum + frame.length, 0), `${direction} ${first} ${size} ${at}`).toBe(part.length);
+          }
+          expect(framer.end()).toEqual([]);
+        }
+      }
+    }
+  });
+
+  it("wait for the rest of a head that can still be HTTP", () => {
+    const pair = httpFramers();
+    expect(pair.up.push(text("GE"))).toEqual([]);
+    expect(pair.up.push(text("T /a HTTP/1.1\r\n"))).toEqual([]);
+    expect(show(pair.up.push(text("\r\n")))).toEqual(["GET /a HTTP/1.1\r\n\r\n"]);
+    expect(pair.down.push(text("HTTP/"))).toEqual([]);
+    expect(show(pair.down.push(text("1.1 204 No Content\r\n\r\n")))).toEqual(["HTTP/1.1 204 No Content\r\n\r\n"]);
+    expect(show(httpFramers().down.push(text("HTTP/2 ")))).toEqual(["HTTP/2 "]);
+    expect(show(httpFramers().up.push(text(" GET")))).toEqual([" GET"]);
+  });
 });
