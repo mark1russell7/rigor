@@ -710,13 +710,7 @@ stopPoint("before the fsync");
 
 The entry `@mark1russell7/rigor-testkit/behavior` gives two functions the same seeded inputs, and compares their outputs. The result is evidence on the draws only. It is not a proof that the two functions are equal. The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list.
 
-The entry `/behavior` imports `@mark1russell7/rigor-generators`. Install it next to this package. The other entries do not load it:
-
-```sh
-npm install --save-dev @mark1russell7/rigor-generators
-```
-
-Without `@mark1russell7/rigor-generators`, the import of `/behavior` throws an `Error` that gives this command. The entry loads the package with a top-level `await`, so `require()` cannot load the entry. Use `import`.
+The entries `/behavior` and `/rigs` import `@mark1russell7/rigor-generators`. It is a dependency of this package, thus an install of this package also installs it.
 
 ```ts no-run
 import assert from "node:assert/strict";
@@ -933,7 +927,7 @@ const check = checkRigSource(map, reads, { source: { repo: "acme/lab", path: "do
 The bin `rigor-rigs` does the same check in CI. It reads the map and the sources from GitHub with `gh`, thus the job gives a token in `GH_TOKEN`:
 
 ```sh
-npx -p @mark1russell7/rigor-testkit -p @mark1russell7/rigor-generators rigor-rigs check --file docs/rigs.json
+npx -p @mark1russell7/rigor-testkit rigor-rigs check --file docs/rigs.json
 ```
 
 ## License
