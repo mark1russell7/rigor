@@ -6,7 +6,7 @@
       "delay", "loss", "reorder", "duplicate", "corrupt", "stall", "cut", "reset", "split-frame", "malformed",
       "blackhole", "partition", "mtu", "route-flap", "dns", "cert-bad",
       "kill", "freeze", "node-loss", "cpu", "memory", "clock-step",
-      "disk-lose-unsynced", "disk-torn-write", "disk-fsync-error"
+      "disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"
     ],
     "layer": ["L3", "L4", "TLS", "L7", "process", "disk", "clock"],
     "load": ["idle", "constant", "ramp", "spike"]
@@ -55,7 +55,9 @@
       "clock-step": { "needs": ["time", "own-clock"] },
       "disk-lose-unsynced": { "needs": ["fs", "fs-intercept"] },
       "disk-torn-write": { "needs": ["fs", "fs-intercept"] },
-      "disk-fsync-error": { "needs": ["fs", "fs-intercept"] }
+      "disk-fsync-error": { "needs": ["fs", "fs-intercept"] },
+      "disk-full": { "needs": ["fs", "fs-intercept"] },
+      "disk-slow": { "needs": ["fs", "fs-intercept"] }
     }
   },
   "sources": [
