@@ -439,6 +439,9 @@ importers:
 
   packages/testkit:
     dependencies:
+      '@mark1russell7/files':
+        specifier: ^0.0.10
+        version: 0.0.10
       '@mark1russell7/rigor-generators':
         specifier: workspace:^
         version: link:../generators
@@ -1152,6 +1155,10 @@ packages:
     resolution: {integrity: sha512-mmlHp9mw0YL7NCwF0bZclVclRkycDL7+hPTPyOqvKDjLz5U1ebSKlxb5VMKm5RMZyjGxwzEQdyJ+I15XaP63kQ==}
     engines: {node: '>=22'}
     hasBin: true
+
+  '@mark1russell7/files@0.0.10':
+    resolution: {integrity: sha512-E0QFAslI3kJmoZ8yUeeCssVmms101qgTBResu5TwSnmpjpv901K360iyYHCWwQhz6GEzFZaMv3gGONF0LYOW/Q==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/files@0.0.9':
     resolution: {integrity: sha512-oW5FtKnNhK9DrpraHSkeFr2XQkGFOihc2smAkoyrFbee8gJUgObmv6DxYSvq1fn8HRjFrbBQl710PrUWLdyojQ==}
@@ -3309,6 +3316,8 @@ snapshots:
       yaml: 2.9.1
 
   '@mark1russell7/cue@2.1.5': {}
+
+  '@mark1russell7/files@0.0.10': {}
 
   '@mark1russell7/files@0.0.9': {}
 

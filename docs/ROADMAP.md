@@ -33,7 +33,9 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T11 | done | P2 | The disk tier of `@mark1russell7/harness` applies `torn-write` of T9 with the LazyFS command `lazyfs::torn-op`. It refuses `fsync-error`, `full` and `slow` until T12 (systems SYS-151). Done on 2026-12-01 (systems#727) |
 | T12 | done | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-152). The baseline keeps the gain of 9 gated pairs |
 | T13 | later | P3 | The rig map gets words for the faults that it does not name: a stop with its grace, a failover, a drain and an ICMP unreachable. Then the terms of harness are not empty |
-| T14 | in progress | P3 | The bin `rigor-rigs` starts alone. The testkit marked `rigor-generators` as an optional peer, so `npx` did not install it, and the bin stopped. It is a dependency of testkit at this time. After the release, `reusable-rigs.yml` of template stops its workaround install |
+| T14 | done | P3 | The bin `rigor-rigs` starts alone. `rigor-generators` is a dependency of testkit, and `reusable-rigs.yml` of template stops its workaround install. Done on 2026-12-02 (template#611) |
+| T16 | in progress | P1 | A gated rig needs a gate that starts on a change of its code. The gate probe `gateProblems` of testkit `/rigs` reads the workflows of the repository of each gated rig, and `rig-map.ts` fails on a problem. It found three records of systems with no gate (systems#751) |
+| T18 | later | P2 | The gate of a pull request in `kind.yml` of systems starts one cell of each fault. Until then, the kind rig has no gate. It waits for T16 |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |

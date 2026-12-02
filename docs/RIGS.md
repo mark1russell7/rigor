@@ -61,6 +61,26 @@ The script reads the sources from GitHub with `gh api`. With `--local`, it reads
 
 The report has the counts, the gaps, the pairs that only one gated rig holds, five matrices for a heat map, and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
 
+## The gate probe
+
+A rig with `gated: true` claims that a break of its cells fails a check. The function `gateProblems` of testkit examines the claim. It reads the workflows of the repository of the rig, and gives a problem for each of these:
+
+- The rig names no workflow of its gate. Write each workflow as `ci:<file>` in `runs`.
+- A named workflow is not in `.github/workflows` of the repository.
+- The rig has no `path`.
+- A pull request that changes a path of the rig starts no job of a named workflow.
+
+The probe follows the rules of GitHub and of the template:
+
+- The filter `paths` and `paths-ignore` of the pull request event.
+- The inputs `paths` and `paths-ignore` of the action `changes`.
+- A call of a local workflow, for example a file `pull-request.yml` that calls `lab.yml`.
+- The condition of each job, with `mayRun` of `@mark1russell7/conventions`.
+
+The probe tries the path of the rig and a file `index.ts` in it. The script `rig-map.ts` starts the probe on each gated rig, so a problem fails the workflow `rig-map.yml`.
+
+The probe cannot see which cells a gate job starts. Write a gate that starts only a part of the cells of a rig as two rigs. One rig is gated and has the cells of the gate. The other rig has no gate and has the other cells.
+
 ## The baseline
 
 The file `docs/rig-baseline.json` holds the state of each pair at one time. The workflow `rig-map.yml` compares the coverage with it. These changes fail the run:
