@@ -17,7 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
-- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate.
+- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -918,6 +918,22 @@ const baseline = rigBaseline(rigCoverage(map)); // Keep it as a JSON file.
 const change = compareCoverage(baseline, rigCoverage(nextMap));
 // change.holds is false for a pair that is worse, a pair that the space lost, or a new gap.
 // change.better lists the gains. Write the baseline again to keep them.
+```
+
+A repository checks its own file of rig records before a change lands. `checkRigSource` joins the map with the local file in place of the file on main. It gives the problems of the local file only, and the change of the coverage:
+
+```ts
+import { checkRigSource, readRigSources } from "@mark1russell7/rigor-testkit/rigs";
+
+const reads = await readRigSources(map, readFromMain);
+const check = checkRigSource(map, reads, { source: { repo: "acme/lab", path: "docs/rigs.json" }, text: localText });
+// check.holds is false for a problem of the local file, a worse or lost pair, or a new gap.
+```
+
+The bin `rigor-rigs` does the same check in CI. It reads the map and the sources from GitHub with `gh`, thus the job gives a token in `GH_TOKEN`:
+
+```sh
+npx -p @mark1russell7/rigor-testkit -p @mark1russell7/rigor-generators rigor-rigs check --file docs/rigs.json
 ```
 
 ## License

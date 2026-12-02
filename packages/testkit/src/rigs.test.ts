@@ -1,7 +1,7 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
+import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, checkRigSource, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
 
 /** A small map: three environments, three faults, two loads. The fault loss needs a kernel, and crash needs a clock. */
 const map: RigMap = {
@@ -267,5 +267,61 @@ describe("compareCoverage", () => {
     const bad = compareCoverage({ ...base, cells: { ...base.cells, "env=vm&fault=crash": "held" as never } }, rigCoverage(map));
     expect(bad).toMatchObject({ holds: false, worse: [], problems: [expect.stringMatching(/env=vm&fault=crash/)] });
     expect(compareCoverage(base, rigCoverage(map, { strength: 3 })).problems).toEqual([expect.stringMatching(/^The strength of the baseline is 2/)]);
+  });
+});
+
+describe("checkRigSource", () => {
+  const lab: Rig = { id: "lab", state: "built", gated: false, cells: [{ env: ["container"], fault: ["loss"], load: ["idle"] }] };
+  const labSource = { repo: "acme/lab", path: "docs/rigs.json" };
+  const otherSource = { repo: "acme/other", path: "docs/rigs.json" };
+  const home: RigMap = { ...map, rigs: map.rigs.filter((rig) => rig.id !== "lab"), sources: [labSource, otherSource] };
+  const file = (rigs: unknown[]): string => JSON.stringify({ format: RIG_RECORDS_FORMAT, rigs });
+  // The other source is broken on its main branch. Its problem is not a problem of the check of acme/lab.
+  const reads = [
+    { source: labSource, text: file([lab]) },
+    { source: otherSource, text: file([{ id: "bad", state: "built", gated: true, cells: [{ env: ["mars"], fault: ["delay"], load: ["idle"] }] }]) },
+  ];
+
+  it("holds a file with no change, and a file that gains a gate", () => {
+    const same = checkRigSource(home, reads, { source: labSource, text: file([lab]) });
+    expect(same.problems).toEqual([]);
+    expect(same.holds).toBe(true);
+    expect(same.change?.better).toEqual([]);
+    const gated = checkRigSource(home, reads, { source: labSource, text: file([{ ...lab, gated: true }]) });
+    expect(gated.holds).toBe(true);
+    expect(gated.change?.better.map((change) => `${change.key}:${change.from}>${change.to}`)).toContain("env=container&fault=loss:ungated>gated");
+  });
+
+  it("fails a file that loses a combination", () => {
+    const lost = checkRigSource(home, reads, { source: labSource, text: file([]) });
+    expect(lost.problems).toEqual([]);
+    expect(lost.holds).toBe(false);
+    expect(lost.change?.worse.map((change) => `${change.key}:${change.from}>${change.to}`)).toContain("env=container&fault=loss:ungated>gap");
+  });
+
+  it("takes a new file, and gives the problems of the local file only", () => {
+    const fresh = checkRigSource(home, [reads[1]!, { source: labSource, error: "404 Not Found" }], { source: labSource, text: file([lab]) });
+    expect(fresh.holds).toBe(true);
+    const cases: [string, RegExp][] = [
+      ["{", /The source acme\/lab\/docs\/rigs.json is not JSON/],
+      [file([{ ...lab, cells: [{ env: ["container"], fault: ["loss"] }] }]), /^Cell set 0 of the rig "lab" does not name "load"\.$/],
+      [file([{ ...lab, cells: [{ env: ["process"], fault: ["loss"], load: ["idle"] }] }]), /^Cell set 0 of the rig "lab" has 1 cells that cannot exist/],
+      [file([lab, { ...lab, title: "again" }]), /^Two rigs have the id "lab"\.$/],
+      [file([{ ...lab, id: "proxy" }]), /^Two rigs have the id "proxy"\.$/],
+    ];
+    for (const [text, problem] of cases) {
+      const check = checkRigSource(home, reads, { source: labSource, text });
+      expect(check.problems).toEqual([expect.stringMatching(problem)]);
+      expect(check.holds).toBe(false);
+      expect(check.change).toBeUndefined();
+    }
+  });
+
+  it("refuses a file that is not a source, and a map with problems", () => {
+    expect(checkRigSource(home, reads, { source: { repo: "acme/x", path: "docs/rigs.json" }, text: file([]) }).problems).toEqual([
+      'The file acme/x/docs/rigs.json is not a source of the map. Add it to the field "sources" of the map.',
+    ]);
+    const broken = { ...home, dimensions: { ...home.dimensions, load: [] } };
+    expect(checkRigSource(broken, reads, { source: labSource, text: file([lab]) }).problems).toEqual([expect.stringMatching(/^The map has problems, thus the check cannot run: The dimension "load" has no value\./)]);
   });
 });
