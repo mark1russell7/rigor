@@ -268,10 +268,12 @@ RigPlan: build/rigs.d.ts#RigPlan
 RigPlanOptions: build/rigs.d.ts#RigPlanOptions
 RigRecords: build/rigs.d.ts#RigRecords
 RigSource: build/rigs.d.ts#RigSource
+RigSourceCheck: build/rigs.d.ts#RigSourceCheck
 RigState: build/rigs.d.ts#RigState
 SourceRead: build/rigs.d.ts#SourceRead
 ValueTraits: build/rigs.d.ts#ValueTraits
 checkRigBaseline: build/rigs.d.ts#checkRigBaseline
+checkRigSource: build/rigs.d.ts#checkRigSource
 compareCoverage: build/rigs.d.ts#compareCoverage
 joinRigs: build/rigs.d.ts#joinRigs
 mapRules: build/rigs.d.ts#mapRules
@@ -282,6 +284,10 @@ rigMatrix: build/rigs.d.ts#rigMatrix
 rigPlan: build/rigs.d.ts#rigPlan
 rigProblems: build/rigs.d.ts#rigProblems
 traitRules: build/rigs.d.ts#traitRules
+
+## bin: 1 commands
+
+rigor-rigs: ./build/rigs-cli.js
 
 ## Declarations
 
@@ -1153,6 +1159,14 @@ export interface RigSource {
   readonly path: string;
 }
 
+### build/rigs.d.ts#RigSourceCheck
+export interface RigSourceCheck {
+  readonly source: RigSource;
+  readonly problems: readonly string[];
+  readonly change?: CoverageChange;
+  readonly holds: boolean;
+}
+
 ### build/rigs.d.ts#RigState
 export type RigState = "built" | "planned";
 
@@ -1171,6 +1185,9 @@ export interface ValueTraits {
 
 ### build/rigs.d.ts#checkRigBaseline
 export declare function checkRigBaseline(baseline: unknown): string[];
+
+### build/rigs.d.ts#checkRigSource
+export declare function checkRigSource(map: RigMap, reads: readonly SourceRead[], local: SourceRead, options?: RigCoverageOptions): RigSourceCheck;
 
 ### build/rigs.d.ts#compareCoverage
 export declare function compareCoverage(baseline: RigBaseline, coverage: RigCoverage): CoverageChange;
