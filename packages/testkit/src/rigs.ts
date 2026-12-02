@@ -2,7 +2,7 @@
  * The map of the rigs of a test program, as data, and its gap query. A rig map has a space of named dimensions, the traits of
  * their values, and the rigs. Each rig holds some cells of the space. The query gives the state of each combination of `t`
  * values: held by a gate, held with no gate, only planned, or a gap. The core names no topic: the dimensions, the values
- * and the traits are input data. The entry imports `rigor-generators` (an optional peer dependency, 0.2.10 or later) and no
+ * and the traits are input data. The entry imports `rigor-generators` (a dependency, 0.2.10 or later) and no
  * module of Node.js.
  */
 
