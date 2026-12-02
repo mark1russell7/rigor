@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.7
+
+### Patch Changes
+
+- 05da88f: The entry `/rigs` has a coverage baseline for a gate. `rigBaseline` makes it from a coverage, `checkRigBaseline` gives the problems of a record, and `compareCoverage` gives the pairs that are worse, better, new or lost. `holds` is false for a worse or lost pair, or a new gap.
+- 0937a11: `checkRigSource` of the entry `/rigs` checks the rig records of one repository before a change lands. The new bin `rigor-rigs check` does the check in CI.
+
 ## 0.2.6
 
 ### Patch Changes
