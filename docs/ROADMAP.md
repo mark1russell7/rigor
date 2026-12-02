@@ -30,8 +30,8 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T7 | later | P2 | containerlab, VMs and k3s in public CI |
 | T9 | done | P2 | chaos: disk fault kinds as data next to `lose-unsynced`: `torn-write` (a power cut in a write, with the part that the disk keeps), `fsync-error` (`EIO`, and the disk drops the dirty writes as Linux does), `full` (`ENOSPC` from the point) and `slow` (added ms on each write and fsync). Done on 2026-12-01 (#411). The disk tier of the harness applies them in T11 |
 | T10 | in progress | P2 | Each repository checks its own `docs/rigs.json` on each change of it: `checkRigSource` of testkit `/rigs` and the bin `rigor-rigs`. A problem of the file, a worse or lost pair or a new gap fails the check. Then the source repositories call it in CI |
-| T11 | in progress | P2 | The disk tier of `@mark1russell7/harness` applies `torn-write` of T9 with the LazyFS command `lazyfs::torn-op`. It refuses `fsync-error`, `full` and `slow` until T12 (systems SYS-150) |
-| T12 | later | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-151) |
+| T11 | in progress | P2 | The disk tier of `@mark1russell7/harness` applies `torn-write` of T9 with the LazyFS command `lazyfs::torn-op`. It refuses `fsync-error`, `full` and `slow` until T12 (systems SYS-151) |
+| T12 | later | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-152) |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |
