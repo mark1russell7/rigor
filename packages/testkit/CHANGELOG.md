@@ -1,5 +1,14 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.8
+
+### Patch Changes
+
+- fb94139: `sharedWordProblems` of the entry `/rigs` compares the words of one dimension in two maps. It gives a problem for each value that the other map does not have. A second map uses it to keep the `env` words of the main map. PATCH: a new feature before 1.0.0.
+- 0fdbf00: `@mark1russell7/rigor-generators` is a dependency, not an optional peer. Thus `npx -p @mark1russell7/rigor-testkit rigor-rigs check` starts with no other package. The entry `/behavior` imports it directly.
+- Updated dependencies [9077f9d]
+  - @mark1russell7/rigor-proxy@0.5.3
+
 ## 0.2.7
 
 ### Patch Changes
