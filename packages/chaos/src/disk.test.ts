@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { DISK_FAULT_KINDS, DISK_PLAN_FORMAT, type DiskFault, type DiskPlan, type DiskSpec, checkDiskFault, checkDiskPlan, checkDiskSpec, diskPlan, diskPlanOf } from "./disk.ts";
+import { random } from "@mark1russell7/rigor-generators";
+import { DISK_FAULT_KINDS, DISK_PLAN_FORMAT, DISK_STOP_KINDS, type DiskFault, type DiskPlan, type DiskSpec, checkDiskFault, checkDiskPlan, checkDiskSpec, diskPlan, diskPlanOf } from "./disk.ts";
 import { stopPlan } from "./stops.ts";
 
 describe("a disk plan from a spec", () => {
@@ -42,7 +43,7 @@ describe("the checks of a disk plan", () => {
     expect(checkDiskSpec({ within: { frame: 10 } as never, draws: 2 })).toHaveLength(1);
     expect(checkDiskSpec({ within: { step: 10 }, draws: 2.5 })).toHaveLength(1);
     expect(checkDiskSpec({ within: { step: 10 }, draws: 2, kinds: [] })).toEqual([expect.stringMatching(/^The kinds are a list/)]);
-    expect(checkDiskSpec({ within: { step: 10 }, draws: 2, kinds: ["fsync-error" as never] })).toHaveLength(1);
+    expect(checkDiskSpec({ within: { step: 10 }, draws: 2, kinds: ["power-loss" as never] })).toHaveLength(1);
     expect(checkDiskSpec({ within: { step: 10 }, draws: 2, kinds: ["lose-unsynced", "lose-unsynced"] })).toEqual([expect.stringContaining("Each kind occurs one time")]);
   });
 
@@ -89,7 +90,62 @@ describe("a disk plan that a person wrote", () => {
     expect(() => diskPlanOf([{ kind: "lose-unsynced", at: { step: 0 } }, { kind: "lose-unsynced", at: { step: 0.5 } }])).toThrow(/diskPlanOf: The fault 1: /);
   });
 
-  it("has the kinds of the family", () => {
-    expect(DISK_FAULT_KINDS).toEqual(["lose-unsynced"]);
+  it("has the kinds of the family, and two of them stop the process", () => {
+    expect(DISK_FAULT_KINDS).toEqual(["lose-unsynced", "torn-write", "fsync-error", "full", "slow"]);
+    expect(DISK_STOP_KINDS).toEqual(["lose-unsynced", "torn-write"]);
+    expect(DISK_STOP_KINDS.every((kind) => DISK_FAULT_KINDS.includes(kind))).toBe(true);
+  });
+});
+
+describe("the kinds after a power cut", () => {
+  const all = ["lose-unsynced", "torn-write", "fsync-error", "full", "slow"] as const;
+
+  it("gives each point one fault of each kind, with the fields of the kind", () => {
+    const plan = diskPlan({ within: { step: 400 }, draws: 6, kinds: all, slowMs: 25 }, "disk");
+    expect(checkDiskPlan(plan)).toEqual([]);
+    expect(plan.faults).toHaveLength(9 * all.length);
+    for (const fault of plan.faults) {
+      if (fault.kind === "torn-write") expect(fault.keep * 8).toBe(Math.floor(fault.keep * 8));
+      if (fault.kind === "slow") expect(fault.ms).toBe(25);
+      if (fault.kind === "fsync-error" || fault.kind === "full" || fault.kind === "lose-unsynced") expect(Object.keys(fault).sort()).toEqual(["at", "kind"]);
+    }
+    expect(diskPlan({ within: { step: 400 }, draws: 6, kinds: ["slow"] }, 1).faults[0]).toMatchObject({ kind: "slow", ms: 100 });
+  });
+
+  it("keeps the points of the default plan when a spec adds kinds, and draws the same parts for the same seed", () => {
+    const rng = random("disk-kinds");
+    for (let run = 0; run < 200; run += 1) {
+      const limit = rng.int(4, 5000);
+      const draws = rng.int(0, 20);
+      const seed = run % 2 === 0 ? rng.int(-1e9, 1e9) : `seed-${String(rng.int(0, 1e6))}`;
+      const within = { step: limit };
+      const plain = diskPlan({ within, draws }, seed).faults.map((fault) => fault.at);
+      const plan = diskPlan({ within, draws, kinds: all }, seed);
+      expect([...new Set(plan.faults.map((fault) => JSON.stringify(fault.at)))]).toEqual(plain.map((at) => JSON.stringify(at)));
+      expect(diskPlan({ within, draws, kinds: all }, seed)).toEqual(plan);
+      expect(checkDiskPlan(plan)).toEqual([]);
+      expect(JSON.parse(JSON.stringify(plan))).toEqual(plan);
+    }
+  });
+
+  it("draws the parts of torn writes over the eighths", () => {
+    const keeps = diskPlan({ within: { step: 100_000 }, draws: 400, kinds: ["torn-write"] }, 9).faults.map((fault) => (fault.kind === "torn-write" ? fault.keep : -1));
+    expect(new Set(keeps)).toEqual(new Set([0, 1, 2, 3, 4, 5, 6, 7].map((n) => n / 8)));
+  });
+
+  it("finds each problem of the fields of a kind", () => {
+    expect(checkDiskFault({ kind: "torn-write", at: { step: 1 }, keep: 0 })).toEqual([]);
+    expect(checkDiskFault({ kind: "torn-write", at: { step: 1 }, keep: 0.999 })).toEqual([]);
+    for (const keep of [1, -0.1, Number.NaN, "0.5" as never, undefined as never]) {
+      expect(checkDiskFault({ kind: "torn-write", at: { step: 1 }, keep })).toEqual([expect.stringMatching(/^The part keep of a torn-write/)]);
+    }
+    expect(checkDiskFault({ kind: "fsync-error", at: { step: 1 } })).toEqual([]);
+    expect(checkDiskFault({ kind: "fsync-error", at: { step: 1 }, keepDirty: true })).toEqual([]);
+    expect(checkDiskFault({ kind: "fsync-error", at: { step: 1 }, keepDirty: "yes" as never })).toEqual([expect.stringMatching(/keepDirty/)]);
+    expect(checkDiskFault({ kind: "full", at: { ms: 10 } })).toEqual([]);
+    expect(checkDiskFault({ kind: "slow", at: { step: 1 }, ms: 1 })).toEqual([]);
+    for (const ms of [0, 1.5, -3, undefined as never]) expect(checkDiskFault({ kind: "slow", at: { step: 1 }, ms })).toEqual([expect.stringMatching(/^The time ms of a slow/)]);
+    expect(checkDiskSpec({ within: { step: 10 }, draws: 2, kinds: ["slow"], slowMs: 0 })).toEqual([expect.stringMatching(/^The time slowMs/)]);
+    expect(() => diskPlanOf([{ kind: "slow", at: { step: 0 }, ms: 0 }])).toThrow(/diskPlanOf: The fault 0: The time ms/);
   });
 });

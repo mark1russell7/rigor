@@ -9,15 +9,17 @@
  * The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list. The default equality
  * compares the stable form of each output, from `behaviorForm`.
  */
-import type { InputFamily, Point } from "@mark1russell7/rigor-generators";
-import { importPeer } from "./peer.ts";
-
-// rigor-generators is an optional peer dependency. Without it, the import of this entry throws an error with the install.
-const { canonicalJson, familyMap, latinHypercube, random, randomDesign, seedOf, sha256Hex } = await importPeer(
-  () => import("@mark1russell7/rigor-generators"),
-  "@mark1russell7/rigor-generators",
-  "@mark1russell7/rigor-testkit/behavior",
-);
+import {
+  canonicalJson,
+  familyMap,
+  latinHypercube,
+  random,
+  randomDesign,
+  seedOf,
+  sha256Hex,
+  type InputFamily,
+  type Point,
+} from "@mark1russell7/rigor-generators";
 
 /** The design of the draws of a family: a Latin hypercube, or independent uniform points. */
 export type BehaviorDesign = "latin" | "random";

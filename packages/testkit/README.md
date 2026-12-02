@@ -17,7 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
-- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map.
+- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -710,13 +710,7 @@ stopPoint("before the fsync");
 
 The entry `@mark1russell7/rigor-testkit/behavior` gives two functions the same seeded inputs, and compares their outputs. The result is evidence on the draws only. It is not a proof that the two functions are equal. The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list.
 
-The entry `/behavior` imports `@mark1russell7/rigor-generators`. Install it next to this package. The other entries do not load it:
-
-```sh
-npm install --save-dev @mark1russell7/rigor-generators
-```
-
-Without `@mark1russell7/rigor-generators`, the import of `/behavior` throws an `Error` that gives this command. The entry loads the package with a top-level `await`, so `require()` cannot load the entry. Use `import`.
+The entries `/behavior` and `/rigs` import `@mark1russell7/rigor-generators`. It is a dependency of this package, thus an install of this package also installs it.
 
 ```ts no-run
 import assert from "node:assert/strict";
@@ -908,6 +902,46 @@ const coverage = rigCoverage(map);
 // coverage.infeasible is 1: no cell holds env=process&fault=loss.
 // coverage.gaps holds env=vm&fault=delay, env=container&fault=loss and env=vm&fault=loss.
 ```
+
+A gate keeps a baseline of the coverage in its repository. `compareCoverage` compares a new coverage with it:
+
+```ts
+import { compareCoverage, rigBaseline, rigCoverage } from "@mark1russell7/rigor-testkit/rigs";
+
+const baseline = rigBaseline(rigCoverage(map)); // Keep it as a JSON file.
+const change = compareCoverage(baseline, rigCoverage(nextMap));
+// change.holds is false for a pair that is worse, a pair that the space lost, or a new gap.
+// change.better lists the gains. Write the baseline again to keep them.
+```
+
+A repository checks its own file of rig records before a change lands. `checkRigSource` joins the map with the local file in place of the file on main. It gives the problems of the local file only, and the change of the coverage:
+
+```ts
+import { checkRigSource, readRigSources } from "@mark1russell7/rigor-testkit/rigs";
+
+const reads = await readRigSources(map, readFromMain);
+const check = checkRigSource(map, reads, { source: { repo: "acme/lab", path: "docs/rigs.json" }, text: localText });
+// check.holds is false for a problem of the local file, a worse or lost pair, or a new gap.
+```
+
+The bin `rigor-rigs` does the same check in CI. It reads the map and the sources from GitHub with `gh`, thus the job gives a token in `GH_TOKEN`:
+
+```sh
+npx -p @mark1russell7/rigor-testkit rigor-rigs check --file docs/rigs.json
+```
+
+### A second map
+
+A repository can keep a second map with its own dimensions, its own baseline and its own test. For example, wirelab keeps a map of the bug class by the environment. A second map shares the words of `env` with the main map. `sharedWordProblems` gives a problem for each value of a dimension that the other map does not have:
+
+```ts
+import { sharedWordProblems } from "@mark1russell7/rigor-testkit/rigs";
+
+const problems = sharedWordProblems(probeMap, mainMap, "env");
+// problems is empty when each env value of probeMap is an env value of mainMap.
+```
+
+In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` gives the report of a second map, and it does this check.
 
 ## License
 

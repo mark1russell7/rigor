@@ -1,6 +1,8 @@
 # The gate of the live map of the rigs. The script scripts/rig-map.ts joins docs/rigs.json and the files of rig records
 # of its sources, the other repositories. A source that gives no good records, or a bad map, fails the run.
+# The run compares the coverage with docs/rig-baseline.json. A worse or lost combination, or a new gap, fails it.
 # The run starts each day, on a change of the map or its code, and from a person: gh workflow run rig-map.yml
+# The run also reports the second map of wirelab, docs/probe-map.json, with a check of its env values.
 # The artifact holds the report of the gap query and the run plans, as JSON.
 name: Rig map
 
@@ -32,10 +34,11 @@ jobs:
       match: ${{ steps.changes.outputs.match }}
     steps:
       - id: changes
-        uses: mark1russell7/template/.github/actions/changes@a9f18e4c332e19635d21f1fa3c0e4fd38ea6bd94 # main
+        uses: mark1russell7/template/.github/actions/changes@edc6eea6f13c3453d052849166b4b4398a168853 # main
         with:
           paths: |
             docs/rigs.json
+            docs/rig-baseline.json
             scripts/rig-map.ts
             packages/testkit/src/rigs.ts
             .github/workflows/rig-map.yml
@@ -63,15 +66,29 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           status=0
-          node scripts/rig-map.ts --out rig-map.json 2> problems.txt || status=$?
-          node -e 'const r=JSON.parse(require("fs").readFileSync("rig-map.json","utf8"));const c=r.counts;console.log(`## Rig map\n\n${r.rigs.length} rigs, ${r.sources.length} sources. Of ${r.tuples} pairs: ${c.gated} gated, ${c.ungated} with no gate, ${c.planned} planned, ${c.gap} gaps. The built plan has ${r.plans.built.runs.length} runs.`)' >> "$GITHUB_STEP_SUMMARY" || true
+          node scripts/rig-map.ts --baseline docs/rig-baseline.json --out rig-map.json 2> problems.txt || status=$?
+          node -e 'const r=JSON.parse(require("fs").readFileSync("rig-map.json","utf8"));const c=r.counts;console.log(`## Rig map\n\n${r.rigs.length} rigs, ${r.sources.length} sources. Of ${r.tuples} pairs: ${c.gated} gated, ${c.ungated} with no gate, ${c.planned} planned, ${c.gap} gaps. The built plan has ${r.plans.built.runs.length} runs.${r.baseline ? ` The coverage ${r.baseline.holds ? "holds" : "does not hold"} the baseline: ${r.baseline.worse.length} worse, ${r.baseline.removed.length} lost, ${r.baseline.added.filter((c)=>c.to==="gap").length} new gaps, ${r.baseline.better.length} better.` : ""}`)' >> "$GITHUB_STEP_SUMMARY" || true
           if [ -s problems.txt ]; then { echo; echo '```'; cat problems.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; cat problems.txt; fi
+          exit "$status"
+      # The second map of wirelab: bug class by env. wirelab holds its baseline, thus this step has no baseline.
+      # A value of env that docs/rigs.json does not have fails the step.
+      - name: Report the probe map of wirelab
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          status=0
+          node scripts/rig-map.ts --map mark1russell7/wirelab:docs/probe-map.json --out probe-map.json 2> probe-problems.txt || status=$?
+          node -e 'const r=JSON.parse(require("fs").readFileSync("probe-map.json","utf8"));const c=r.counts;console.log(`\n## Probe map\n\n${r.map}: ${r.rigs.length} rigs. Of ${r.tuples} pairs: ${c.gated} gated, ${c.ungated} with no gate, ${c.planned} planned, ${c.gap} gaps. ${r.problems.length === 0 ? "Each value of env is a value of env in docs/rigs.json." : `The map has ${r.problems.length} problems.`}`)' >> "$GITHUB_STEP_SUMMARY" || true
+          if [ -s probe-problems.txt ]; then { echo; echo '```'; cat probe-problems.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"; cat probe-problems.txt; fi
           exit "$status"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         with:
           name: rig-map-${{ github.run_id }}
-          path: rig-map.json
+          path: |
+            rig-map.json
+            probe-map.json
           if-no-files-found: ignore
 
   rig-map-ok:
@@ -82,6 +99,6 @@ jobs:
     timeout-minutes: 2
     permissions: {}
     steps:
-      - uses: mark1russell7/template/.github/actions/gate-summary@a9f18e4c332e19635d21f1fa3c0e4fd38ea6bd94 # main
+      - uses: mark1russell7/template/.github/actions/gate-summary@edc6eea6f13c3453d052849166b4b4398a168853 # main
         with:
           needs: ${{ toJSON(needs) }}

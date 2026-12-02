@@ -2,7 +2,7 @@
  * The map of the rigs of a test program, as data, and its gap query. A rig map has a space of named dimensions, the traits of
  * their values, and the rigs. Each rig holds some cells of the space. The query gives the state of each combination of `t`
  * values: held by a gate, held with no gate, only planned, or a gap. The core names no topic: the dimensions, the values
- * and the traits are input data. The entry imports `rigor-generators` (an optional peer dependency, 0.2.10 or later) and no
+ * and the traits are input data. The entry imports `rigor-generators` (a dependency, 0.2.10 or later) and no
  * module of Node.js.
  */
 
@@ -364,6 +364,16 @@ export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSqu
 }
 
 /**
+ * This function compares the words of one dimension in two maps. It gives a problem for each value of `dimension` in `map`
+ * that `other` does not have, in the order of `map`. An `other` with no such dimension has none of the values. A second
+ * map with its own dimensions uses this check to keep the words of the main map, for example the words of `env`.
+ */
+export function sharedWordProblems(map: RigMap, other: RigMap, dimension: string): string[] {
+  const words = other.dimensions[dimension] ?? [];
+  return (map.dimensions[dimension] ?? []).filter((word) => !words.includes(word)).map((word) => `The value "${word}" of "${dimension}" is not a value of "${dimension}" in the other map.`);
+}
+
+/**
  * The rigs that a run plan can use.
  *
  * - `gated`: only the built rigs with a gate.
@@ -542,4 +552,138 @@ export function joinRigs(map: RigMap, reads: readonly SourceRead[]): JoinedRigs 
   }
   for (const source of sources) if (!seen.has(name(source))) problems.push(`The source ${name(source)} has no read.`);
   return { map: { ...map, rigs }, problems };
+}
+
+/** The format of a coverage baseline. */
+export const RIG_BASELINE_FORMAT = "rigor-rig-baseline/1";
+
+/**
+ * A coverage baseline: the state of each combination of a rig map at one time. A gate keeps it in the repository and
+ * compares each new coverage with it. A person updates it to accept a change.
+ */
+export interface RigBaseline {
+  readonly format: typeof RIG_BASELINE_FORMAT;
+  readonly strength: number;
+  /** The state of each combination that a cell can hold, by its key, in the order of the keys. */
+  readonly cells: Readonly<Record<string, CellState>>;
+}
+
+/** One combination whose state changed from a baseline. `undefined` means that the combination is not in that side. */
+export interface CellChange {
+  readonly key: string;
+  readonly from: CellState | undefined;
+  readonly to: CellState | undefined;
+}
+
+/** The result of the comparison of a coverage with a baseline. */
+export interface CoverageChange {
+  /** The combinations of the two sides whose state is worse than in the baseline. */
+  readonly worse: readonly CellChange[];
+  /** The combinations of the two sides whose state is better than in the baseline. */
+  readonly better: readonly CellChange[];
+  /** The new combinations, from a new value or a new dimension. A new combination with the state `gap` is a new gap. */
+  readonly added: readonly CellChange[];
+  /** The combinations of the baseline that the space or its rules do not have: lost cells. */
+  readonly removed: readonly CellChange[];
+  /** The problems that stop a comparison: a bad baseline, a strength that is not the same, or the problems of the map. */
+  readonly problems: readonly string[];
+  /**
+   * True when the coverage holds the baseline: no problem, no worse or removed combination and no new gap. A coverage
+   * that is better holds the baseline. Update the baseline to keep the gain.
+   */
+  readonly holds: boolean;
+}
+
+/** This function makes the baseline of a coverage. The keys are in code point order, so a file of it changes little. */
+export function rigBaseline(coverage: RigCoverage): RigBaseline {
+  const cells = Object.fromEntries([...coverage.cells].sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0)).map((cell) => [cell.key, cell.state]));
+  return { format: RIG_BASELINE_FORMAT, strength: coverage.strength, cells };
+}
+
+/** This function gives each problem of a baseline from a record. An empty list means that the baseline is valid. */
+export function checkRigBaseline(baseline: unknown): string[] {
+  if (typeof baseline !== "object" || baseline === null || Array.isArray(baseline)) return ["The baseline is an object."];
+  const record = baseline as Record<string, unknown>;
+  const out: string[] = [];
+  if (record["format"] !== RIG_BASELINE_FORMAT) out.push(`The format of the baseline is ${RIG_BASELINE_FORMAT}, not ${String(record["format"])}.`);
+  const strength = record["strength"];
+  if (!(Number.isSafeInteger(strength) && (strength as number) >= 1)) out.push(`The strength of the baseline is a whole number of 1 or more, not ${String(strength)}.`);
+  const cells = record["cells"];
+  if (typeof cells !== "object" || cells === null || Array.isArray(cells)) out.push("The cells of the baseline are an object.");
+  else {
+    for (const [key, state] of Object.entries(cells)) {
+      if (!(CELL_STATES as readonly unknown[]).includes(state)) out.push(`The state of the cell ${key} is one of ${CELL_STATES.join(", ")}, not ${String(state)}.`);
+    }
+  }
+  return out;
+}
+
+/**
+ * This function compares a coverage with a baseline. The rank of a state is its place in `CELL_STATES`: `gated` is the
+ * best and `gap` is the worst. A gate fails when `holds` is false. The lists are in the order of the keys.
+ */
+export function compareCoverage(baseline: RigBaseline, coverage: RigCoverage): CoverageChange {
+  const problems = [...checkRigBaseline(baseline), ...coverage.problems];
+  if (problems.length === 0 && baseline.strength !== coverage.strength) {
+    problems.push(`The strength of the baseline is ${String(baseline.strength)}, and the strength of the coverage is ${String(coverage.strength)}.`);
+  }
+  if (problems.length > 0) return { worse: [], better: [], added: [], removed: [], problems, holds: false };
+  const rank = (state: CellState): number => CELL_STATES.indexOf(state);
+  const now = rigBaseline(coverage).cells;
+  const before = baseline.cells;
+  const worse: CellChange[] = [];
+  const better: CellChange[] = [];
+  const added: CellChange[] = [];
+  const removed: CellChange[] = [];
+  for (const key of [...new Set([...Object.keys(before), ...Object.keys(now)])].sort((a, b) => (a < b ? -1 : a > b ? 1 : 0))) {
+    const from = before[key];
+    const to = now[key];
+    if (from === undefined && to !== undefined) added.push({ key, from, to });
+    else if (from !== undefined && to === undefined) removed.push({ key, from, to });
+    else if (from !== undefined && to !== undefined && rank(to) > rank(from)) worse.push({ key, from, to });
+    else if (from !== undefined && to !== undefined && rank(to) < rank(from)) better.push({ key, from, to });
+  }
+  const holds = worse.length === 0 && removed.length === 0 && !added.some((change) => change.to === "gap");
+  return { worse, better, added, removed, problems, holds };
+}
+
+/** The result of `checkRigSource`: the check of the file of one source before its change lands. */
+export interface RigSourceCheck {
+  readonly source: RigSource;
+  /** The problems of the local file: its format, its records, its cells, and the problems that stop the check. */
+  readonly problems: readonly string[];
+  /** The change of the coverage from the read of the source to the local file. It is absent when the check has problems. */
+  readonly change?: CoverageChange;
+  /** True when the local file has no problem and its change holds the coverage: no worse or lost combination and no new gap. */
+  readonly holds: boolean;
+}
+
+/**
+ * This function checks the local file of one source of a map, as the repository of the source changes it. The `reads` are
+ * the reads of the sources as they are, for example from their main branches. The function joins the map twice: with the
+ * reads, and with `local` in place of the read of its source. It gives the problems of the local file only, thus a problem
+ * of another source does not fail the check. Then it compares the two coverages: the change of the local file must not
+ * make a combination worse, lose a combination or add a gap. A source with no read, or a read that failed, is a new file.
+ */
+export function checkRigSource(map: RigMap, reads: readonly SourceRead[], local: SourceRead, options: RigCoverageOptions = {}): RigSourceCheck {
+  const source = local.source;
+  const where = `${source.repo}/${source.path}`;
+  const fail = (problems: string[]): RigSourceCheck => ({ source, problems, holds: false });
+  if (!(map.sources ?? []).some((known) => known.repo === source.repo && known.path === source.path)) {
+    return fail([`The file ${where} is not a source of the map. Add it to the field "sources" of the map.`]);
+  }
+  const space = rigProblems({ ...map, rigs: [] });
+  if (space.length > 0) return fail([`The map has problems, thus the check cannot run: ${space.join(" ")}`]);
+  const others = reads.filter((read) => `${read.source.repo}/${read.source.path}` !== where);
+  const before = joinRigs(map, reads);
+  const after = joinRigs(map, [...others, local]);
+  const own = new Set(after.map.rigs.filter((rig) => rig.repo === source.repo).map((rig) => rig.id));
+  const mine = (problem: string): boolean =>
+    [...own].some((id) => problem === `Two rigs have the id "${id}".` || (problem.startsWith("Cell set ") && problem.includes(` of the rig "${id}" `)));
+  const problems = [...after.problems.filter((problem) => problem.includes(where)), ...rigProblems(after.map).filter(mine)];
+  if (problems.length > 0) return fail(problems);
+  // A problem of another source stays in the two sides, so the comparison leaves the problems of the map out
+  const was = rigBaseline(rigCoverage(before.map, options));
+  const change = compareCoverage(was, { ...rigCoverage(after.map, options), problems: [] });
+  return { source, problems: [], change, holds: change.holds };
 }
