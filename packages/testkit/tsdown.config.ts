@@ -20,8 +20,9 @@ import { defineConfig } from "tsdown";
 // the entry git-fixture makes the git repositories of a test with few git starts. They have no dependency.
 // The entry rigs is the map of the rigs of a test program and its gap query. It uses the constrained coverage of
 // rigor-generators (an optional peer dependency, 0.2.10 or later), so the other entries do not load it.
+// The bin rigor-rigs (src/rigs-cli.ts) checks the rig records of a repository. It reads GitHub with the GitHub CLI gh.
 export default defineConfig({
-  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/rigs.ts"],
+  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/rigs.ts", "src/rigs-cli.ts"],
   outDir: "build",
   format: "esm",
   platform: "node",

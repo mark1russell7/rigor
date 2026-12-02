@@ -636,3 +636,44 @@ export function compareCoverage(baseline: RigBaseline, coverage: RigCoverage): C
   const holds = worse.length === 0 && removed.length === 0 && !added.some((change) => change.to === "gap");
   return { worse, better, added, removed, problems, holds };
 }
+
+/** The result of `checkRigSource`: the check of the file of one source before its change lands. */
+export interface RigSourceCheck {
+  readonly source: RigSource;
+  /** The problems of the local file: its format, its records, its cells, and the problems that stop the check. */
+  readonly problems: readonly string[];
+  /** The change of the coverage from the read of the source to the local file. It is absent when the check has problems. */
+  readonly change?: CoverageChange;
+  /** True when the local file has no problem and its change holds the coverage: no worse or lost combination and no new gap. */
+  readonly holds: boolean;
+}
+
+/**
+ * This function checks the local file of one source of a map, as the repository of the source changes it. The `reads` are
+ * the reads of the sources as they are, for example from their main branches. The function joins the map twice: with the
+ * reads, and with `local` in place of the read of its source. It gives the problems of the local file only, thus a problem
+ * of another source does not fail the check. Then it compares the two coverages: the change of the local file must not
+ * make a combination worse, lose a combination or add a gap. A source with no read, or a read that failed, is a new file.
+ */
+export function checkRigSource(map: RigMap, reads: readonly SourceRead[], local: SourceRead, options: RigCoverageOptions = {}): RigSourceCheck {
+  const source = local.source;
+  const where = `${source.repo}/${source.path}`;
+  const fail = (problems: string[]): RigSourceCheck => ({ source, problems, holds: false });
+  if (!(map.sources ?? []).some((known) => known.repo === source.repo && known.path === source.path)) {
+    return fail([`The file ${where} is not a source of the map. Add it to the field "sources" of the map.`]);
+  }
+  const space = rigProblems({ ...map, rigs: [] });
+  if (space.length > 0) return fail([`The map has problems, thus the check cannot run: ${space.join(" ")}`]);
+  const others = reads.filter((read) => `${read.source.repo}/${read.source.path}` !== where);
+  const before = joinRigs(map, reads);
+  const after = joinRigs(map, [...others, local]);
+  const own = new Set(after.map.rigs.filter((rig) => rig.repo === source.repo).map((rig) => rig.id));
+  const mine = (problem: string): boolean =>
+    [...own].some((id) => problem === `Two rigs have the id "${id}".` || (problem.startsWith("Cell set ") && problem.includes(` of the rig "${id}" `)));
+  const problems = [...after.problems.filter((problem) => problem.includes(where)), ...rigProblems(after.map).filter(mine)];
+  if (problems.length > 0) return fail(problems);
+  // A problem of another source stays in the two sides, so the comparison leaves the problems of the map out
+  const was = rigBaseline(rigCoverage(before.map, options));
+  const change = compareCoverage(was, { ...rigCoverage(after.map, options), problems: [] });
+  return { source, problems: [], change, holds: change.holds };
+}

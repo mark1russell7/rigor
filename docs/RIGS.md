@@ -48,6 +48,8 @@ The field `sources` of the map names each file as a repository and a path. `join
 
 The workflow `rig-map.yml` joins the map and its sources each day and on a change of the map. A problem fails the run.
 
+Each source repository also checks its own file on each change of it, with the bin `rigor-rigs` of testkit. The check uses the map and the other sources from their main branches, and the local file in place of the file on main. A problem of the local file fails the check. A change that makes a pair worse, loses a pair or adds a gap also fails it. A problem of another source does not fail it.
+
 ## The report
 
 ```sh

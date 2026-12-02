@@ -17,7 +17,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T2 | done | P1 | The live map: each repository keeps the records of its rigs in `docs/rigs.json`, and the daily gate `rig-map.yml` joins them with `joinRigs` of testkit `/rigs`. The map reads five repositories as sources: systems, capacity, wirelab, alerts and netdiag. The join gives 22 rigs, each with one home. Done on 2026-12-01 (#410, #412) |
 | T3 | done | P1 | The space of environments, faults and loads: covering arrays with rules choose the cells to run. Done (#409): `coveringSubset` of generators and `rigPlan` of testkit `/rigs` give few runs that hold each pair that the rigs hold. The map has the dimension `load`. The built rigs hold 131 pairs in 46 runs |
 | T4 | next | P1 | Redundancy is the first user: a lab cell for each layer |
-| T6 | in progress | P1 | A gate on the coverage of the labs: the gate `rig-map.yml` compares the coverage with `docs/rig-baseline.json`. A worse pair, a lost pair or a new gap fails CI (`compareCoverage` of testkit `/rigs`) |
+| T6 | done | P1 | A gate on the coverage of the labs: the gate `rig-map.yml` compares the coverage with `docs/rig-baseline.json`. A worse pair, a lost pair or a new gap fails CI (`compareCoverage` of testkit `/rigs`). Done on 2026-12-01 (#414) |
 | T8 | next | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs` |
 | R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) and the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48) |
 | R16 | next | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115) |
@@ -29,7 +29,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T5 | later | P2 | The bug classes of wirelab as probes at each rung |
 | T7 | later | P2 | containerlab, VMs and k3s in public CI |
 | T9 | done | P2 | chaos: disk fault kinds as data next to `lose-unsynced`: `torn-write` (a power cut in a write, with the part that the disk keeps), `fsync-error` (`EIO`, and the disk drops the dirty writes as Linux does), `full` (`ENOSPC` from the point) and `slow` (added ms on each write and fsync). Done on 2026-12-01 (#411). The disk tier of the harness applies them in T11 |
-| T10 | later | P2 | Each repository checks its own `docs/rigs.json` with `joinRigs`. Today only the daily gate of rigor reads the files. It needs the release of testkit with `joinRigs` |
+| T10 | in progress | P2 | Each repository checks its own `docs/rigs.json` on each change of it: `checkRigSource` of testkit `/rigs` and the bin `rigor-rigs`. A problem of the file, a worse or lost pair or a new gap fails the check. Then the source repositories call it in CI |
 | T11 | in progress | P2 | The disk tier of `@mark1russell7/harness` applies `torn-write` of T9 with the LazyFS command `lazyfs::torn-op`. It refuses `fsync-error`, `full` and `slow` until T12 (systems SYS-150) |
 | T12 | later | P2 | The disk tier applies `fsync-error`, `full` and `slow`. LazyFS cannot apply them, thus the tier gets a second FUSE layer that injects errors and delays (systems SYS-151) |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |

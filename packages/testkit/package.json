@@ -39,6 +39,9 @@
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
+  "bin": {
+    "rigor-rigs": "./src/rigs-cli.ts"
+  },
   "files": [
     "build"
   ],
@@ -138,6 +141,9 @@
         "default": "./build/rigs.js"
       },
       "./package.json": "./package.json"
+    },
+    "bin": {
+      "rigor-rigs": "./build/rigs-cli.js"
     }
   },
   "engines": {
