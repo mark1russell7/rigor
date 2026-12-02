@@ -17,7 +17,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T2 | done | P1 | The live map: each repository keeps the records of its rigs in `docs/rigs.json`, and the daily gate `rig-map.yml` joins them with `joinRigs` of testkit `/rigs`. The map reads five repositories as sources: systems, capacity, wirelab, alerts and netdiag. The join gives 22 rigs, each with one home. Done on 2026-12-01 (#410, #412) |
 | T3 | done | P1 | The space of environments, faults and loads: covering arrays with rules choose the cells to run. Done (#409): `coveringSubset` of generators and `rigPlan` of testkit `/rigs` give few runs that hold each pair that the rigs hold. The map has the dimension `load`. The built rigs hold 131 pairs in 46 runs |
 | T4 | next | P1 | Redundancy is the first user: a lab cell for each layer |
-| T6 | next | P1 | A gate on the coverage of the labs: a new gap or a lost cell fails CI |
+| T6 | in progress | P1 | A gate on the coverage of the labs: the gate `rig-map.yml` compares the coverage with `docs/rig-baseline.json`. A worse pair, a lost pair or a new gap fails CI (`compareCoverage` of testkit `/rigs`) |
 | T8 | next | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs` |
 | R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) and the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48) |
 | R16 | next | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115) |

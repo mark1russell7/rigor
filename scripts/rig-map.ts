@@ -3,6 +3,8 @@
 //   node scripts/rig-map.ts                      writes the report to the standard output
 //   node scripts/rig-map.ts --out rig-map.json   writes the report to a file
 //   node scripts/rig-map.ts --local ..           reads the sources from the checkouts next to this repository
+//   node scripts/rig-map.ts --baseline docs/rig-baseline.json            compares the coverage with the baseline
+//   node scripts/rig-map.ts --baseline docs/rig-baseline.json --update   writes the coverage as the new baseline
 //
 // The map names its sources: the files of rig records in other repositories. The script reads each source from the main
 // branch on GitHub with the GitHub CLI (gh api), or from a local checkout with --local. A source that gives no good records
@@ -11,13 +13,16 @@
 // The report has the counts of each state, the gaps, the combinations that only one gated rig holds, the problems of the
 // map, five matrices for a heat map, and three run plans: few runs that hold each pair that the gated rigs, the built rigs
 // or all rigs hold.
+//
+// With --baseline, the script compares the coverage with a baseline of the state of each combination. A combination that is
+// worse, a combination that the space lost and a new gap fail the run. A gain passes, and the script asks for an update.
 import { execFile } from "node:child_process";
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { parseArgs, promisify } from "node:util";
-import { CELL_STATES, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, type PlanFrom, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
+import { CELL_STATES, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
 
-const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" } }, strict: true });
+const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" }, baseline: { type: "string" }, update: { type: "boolean" } }, strict: true });
 
 const run = promisify(execFile);
 /** This function reads one source: from the checkout of its repository with --local, or from GitHub. */
@@ -63,10 +68,38 @@ const report = {
   },
   plans: { gated: plan("gated"), built: plan("built"), all: plan("all") },
 };
-const text = `${JSON.stringify(report, null, 2)}\n`;
+if (flags.update === true && flags.baseline === undefined) throw new Error("rig-map: --update needs --baseline <file>.");
+let change: CoverageChange | undefined;
+if (flags.baseline !== undefined && flags.update === true) {
+  if (problems.length === 0) await writeFile(flags.baseline, `${JSON.stringify(rigBaseline(coverage), null, 2)}\n`);
+} else if (flags.baseline !== undefined) {
+  const baseline = JSON.parse(await readFile(flags.baseline, "utf8")) as unknown;
+  const bad = checkRigBaseline(baseline);
+  change = bad.length > 0 ? { worse: [], better: [], added: [], removed: [], problems: bad, holds: false } : compareCoverage(baseline as RigBaseline, coverage);
+}
+const text = `${JSON.stringify(change === undefined ? report : { ...report, baseline: change }, null, 2)}\n`;
 if (flags.out !== undefined) await writeFile(flags.out, text);
 else process.stdout.write(text);
 if (problems.length > 0) {
   process.stderr.write(`The map has ${problems.length} problems:\n${problems.map((problem) => `- ${problem}`).join("\n")}\n`);
   process.exitCode = 1;
+}
+if (change !== undefined) {
+  const lines = (title: string, changes: readonly CellChange[]): string[] =>
+    changes.length === 0 ? [] : [`${title} (${String(changes.length)}):`, ...changes.map((c) => `- ${c.key}: ${c.from ?? "none"} -> ${c.to ?? "none"}`)];
+  const update = `node scripts/rig-map.ts --baseline ${flags.baseline!} --update`;
+  const out = [
+    ...change.problems.map((problem) => `- ${problem}`),
+    ...lines("Worse than the baseline", change.worse),
+    ...lines("Lost from the space", change.removed),
+    ...lines("New gaps", change.added.filter((c) => c.to === "gap")),
+    ...lines("Better than the baseline", change.better),
+    ...lines("New and held", change.added.filter((c) => c.to !== "gap")),
+  ];
+  if (!change.holds) {
+    process.stderr.write(`The coverage does not hold the baseline ${flags.baseline!}:\n${out.join("\n")}\nTo accept the change, start: ${update}\n`);
+    process.exitCode = 1;
+  } else if (out.length > 0) {
+    process.stderr.write(`The coverage holds the baseline ${flags.baseline!}, and it changed:\n${out.join("\n")}\nTo keep the gain, start: ${update}\n`);
+  }
 }
