@@ -17,7 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
-- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map.
+- `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -907,6 +907,17 @@ const map: RigMap = {
 const coverage = rigCoverage(map);
 // coverage.infeasible is 1: no cell holds env=process&fault=loss.
 // coverage.gaps holds env=vm&fault=delay, env=container&fault=loss and env=vm&fault=loss.
+```
+
+A gate keeps a baseline of the coverage in its repository. `compareCoverage` compares a new coverage with it:
+
+```ts
+import { compareCoverage, rigBaseline, rigCoverage } from "@mark1russell7/rigor-testkit/rigs";
+
+const baseline = rigBaseline(rigCoverage(map)); // Keep it as a JSON file.
+const change = compareCoverage(baseline, rigCoverage(nextMap));
+// change.holds is false for a pair that is worse, a pair that the space lost, or a new gap.
+// change.better lists the gains. Write the baseline again to keep them.
 ```
 
 ## License

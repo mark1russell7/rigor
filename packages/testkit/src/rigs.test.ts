@@ -1,7 +1,7 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
+import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
 
 /** A small map: three environments, three faults, two loads. The fault loss needs a kernel, and crash needs a clock. */
 const map: RigMap = {
@@ -204,5 +204,68 @@ describe("joinRigs", () => {
     expect(joinRigs(home, []).problems).toEqual(["The source acme/lab/rigs.json has no read."]);
     const stray = { source: { repo: "acme/x", path: "rigs.json" }, text: file([]) };
     expect(joinRigs(home, [{ source: home.sources![0]!, text: file([]) }, stray]).problems).toEqual(["The read of acme/x/rigs.json is not a source of the map."]);
+  });
+});
+
+describe("compareCoverage", () => {
+  const base = rigBaseline(rigCoverage(map));
+  const withRigs = (rigs: readonly Rig[], dimensions: RigMap["dimensions"] = map.dimensions): RigMap => ({ ...map, dimensions, rigs: [...rigs] });
+
+  it("makes a baseline with each combination in code point order, and the same coverage holds it with no change", () => {
+    const coverage = rigCoverage(map);
+    expect(base).toMatchObject({ format: RIG_BASELINE_FORMAT, strength: 2 });
+    expect(Object.keys(base.cells)).toEqual(coverage.cells.map((cell) => cell.key).sort());
+    expect(Object.keys(base.cells)).toHaveLength(coverage.tuples);
+    expect(checkRigBaseline(JSON.parse(JSON.stringify(base)))).toEqual([]);
+    expect(compareCoverage(base, coverage)).toEqual({ worse: [], better: [], added: [], removed: [], problems: [], holds: true });
+  });
+
+  it("fails on a lost gate, and passes on a gain", () => {
+    const lost = compareCoverage(base, rigCoverage(withRigs(map.rigs.filter((rig) => rig.id !== "proxy"))));
+    expect(lost.holds).toBe(false);
+    expect(lost.worse).toContainEqual({ key: "env=process&fault=delay", from: "gated", to: "gap" });
+    expect(lost.worse.every((change) => change.from === "gated")).toBe(true);
+    const gain = compareCoverage(base, rigCoverage(withRigs([...map.rigs, { id: "gate-lab", state: "built", gated: true, cells: [{ env: ["container"], fault: ["loss"], load: ["idle"] }] }])));
+    expect(gain.holds).toBe(true);
+    expect(gain.better).toContainEqual({ key: "env=container&fault=loss", from: "ungated", to: "gated" });
+    expect(gain.worse).toEqual([]);
+  });
+
+  it("fails on a new gap from a new value, and on a lost cell from a removed value", () => {
+    const wider = compareCoverage(base, rigCoverage(withRigs(map.rigs, { ...map.dimensions, load: ["idle", "peak", "burst"] })));
+    expect(wider.holds).toBe(false);
+    expect(wider.added.length).toBeGreaterThan(0);
+    expect(wider.added.every((change) => change.key.includes("load=burst") && change.to === "gap")).toBe(true);
+    const idle = map.rigs.filter((rig) => rig.id !== "vm-tier").map((rig) => ({ ...rig, cells: rig.cells.map((cell) => ({ ...cell, load: ["idle"] })) }));
+    const narrow = compareCoverage(base, rigCoverage(withRigs(idle, { ...map.dimensions, load: ["idle"] })));
+    expect(narrow.problems).toEqual([]);
+    expect(narrow.holds).toBe(false);
+    expect(narrow.removed.length).toBeGreaterThan(0);
+    expect(narrow.removed.every((change) => change.key.includes("load=peak") && change.to === undefined)).toBe(true);
+  });
+
+  it("never finds a gain when rigs leave, and never finds a loss when rigs come back", () => {
+    fc.assert(
+      fc.property(fc.subarray(map.rigs as Rig[]), (kept) => {
+        const fewer = rigCoverage(withRigs(kept));
+        const down = compareCoverage(base, fewer);
+        expect(down.better).toEqual([]);
+        expect(down.added).toEqual([]);
+        expect(down.removed).toEqual([]);
+        expect(down.holds).toBe(down.worse.length === 0);
+        const up = compareCoverage(rigBaseline(fewer), rigCoverage(map));
+        expect(up.worse).toEqual([]);
+        expect(up.holds).toBe(true);
+        expect(up.better.map((change) => change.key)).toEqual(down.worse.map((change) => change.key));
+      }),
+    );
+  });
+
+  it("gives the problems of a bad baseline or of a strength that is not the same, and does not hold", () => {
+    expect(checkRigBaseline(null)).toEqual(["The baseline is an object."]);
+    expect(checkRigBaseline({ format: "x", strength: 0, cells: { a: "lost" } })).toHaveLength(3);
+    const bad = compareCoverage({ ...base, cells: { ...base.cells, "env=vm&fault=crash": "held" as never } }, rigCoverage(map));
+    expect(bad).toMatchObject({ holds: false, worse: [], problems: [expect.stringMatching(/env=vm&fault=crash/)] });
+    expect(compareCoverage(base, rigCoverage(map, { strength: 3 })).problems).toEqual([expect.stringMatching(/^The strength of the baseline is 2/)]);
   });
 });
