@@ -108,7 +108,7 @@
   "dependencies": {
     "@mark1russell7/rigor-generators": "workspace:^",
     "@mark1russell7/rigor-statistics": "workspace:^",
-    "@mark1russell7/text": "^0.0.28"
+    "@mark1russell7/text": "^0.0.29"
   },
   "peerDependencies": {
     "esbuild": "^0.28.2"

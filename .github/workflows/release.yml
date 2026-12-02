@@ -71,7 +71,7 @@ jobs:
   version:
     name: Version pull request
     needs: build
-    if: ${{ !cancelled() && needs.build.result == 'success' && needs.build.outputs.mode == 'version' }}
+    if: ${{ !cancelled() && needs.build.result == 'success' && (needs.build.outputs.mode == 'version' || needs.build.outputs.drift != '') }}
     uses: mark1russell7/template/.github/workflows/reusable-release-version.yml@b9a3306274be6ddb52a682c7ddad376e0c813d4b # main
     permissions:
       # The branch changeset-release/main and the pull request
