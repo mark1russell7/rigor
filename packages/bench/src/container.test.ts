@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
+import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
 import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
 
 /** A target of 1011425280 bytes of memory, 2 GiB of swap and 2 CPUs, with a fixed user. */
@@ -69,6 +69,14 @@ describe("containerArgv", () => {
     expect(argv.slice(argv.indexOf("--network"), argv.indexOf("--network") + 2)).toEqual(["--network", "bridge"]);
     expect(argv.slice(argv.indexOf("--env"), argv.indexOf("--env") + 2)).toEqual(["--env", "TZ=UTC"]);
     expect(argv.slice(-2)).toEqual(["node:24", "node"]);
+  });
+
+  it("gives a cgroup namespace of the container and the shell of PEAK_SCRIPT with the name before the argv, with the option peak", () => {
+    const plain = containerArgv(TARGET, "c1", ["node", "child.ts"], "/work");
+    const peak = containerArgv({ ...TARGET, peak: true }, "c1", ["node", "child.ts"], "/work");
+    expect(peak).toEqual([...plain.slice(0, 5), "--cgroupns", "private", ...plain.slice(5, -2), "/bin/sh", "-c", PEAK_SCRIPT, "c1", "node", "child.ts"]);
+    expect(containerArgv({ ...TARGET, peak: false }, "c1", ["node"])).toEqual(containerArgv(TARGET, "c1", ["node"]));
+    expect(() => containerArgv({ ...TARGET, peak: "yes" as unknown as boolean }, "c1", ["node"])).toThrow("the option peak is true or false, not \"yes\".");
   });
 
   it("refuses each bad option with a RangeError", () => {
@@ -261,6 +269,46 @@ describe("containerStart", () => {
     };
     await expect(containerStart({ ...TARGET, start: throws })(["node"], { timeoutMs: 1, maxBuffer: 1 })).rejects.toThrow("no run");
     expect(calls).toEqual(["run", "inspect", "rm"]);
+  });
+});
+
+describe("containerStart with the option peak", () => {
+  /** A fake start whose child writes `text` to stderr, and then the text `line` of PEAK_SCRIPT with the name of its container. */
+  const peakStart = (text: string, line: (name: string) => string, code = 3, oom = "false") =>
+    fake((argv) => (argv[1] === "run" ? { stderr: text + line(argv[3]!), code } : argv[1] === "inspect" ? { stdout: `${oom}\n` } : {}));
+
+  it("gives the bytes of the line of the shell, and the stderr of the child with no line, for each text of the child", async () => {
+    const texts = ["", "warn", "warn\n", "\n", "a\n\nb\n", "rigor-bench-1-1 5\n", "\nrigor-bench-0-0 7\n"];
+    for (const text of texts) {
+      const { start, calls } = peakStart(text, (name) => `\n${name} 73400320\n`);
+      expect(await containerStart({ ...TARGET, peak: true, start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: text, code: 3, cgroupPeak: 73_400_320 });
+      expect(calls[0]!.argv).toContain(PEAK_SCRIPT);
+      const none = peakStart(text, (name) => `\n${name} \n`);
+      expect(await containerStart({ ...TARGET, peak: true, start: none.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: text, code: 3 });
+    }
+  });
+
+  it("takes the last line with the name, so the output of a process after the child stays, and keeps oomKilled", async () => {
+    const late = peakStart("warn\n", (name) => `\n${name} 5\n\n${name} 1024\nlate\n`);
+    const exit = await containerStart({ ...TARGET, peak: true, start: late.start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
+    expect(exit).toEqual({ stdout: "", stderr: `warn\n\n${late.calls[0]!.argv[3]!} 5\nlate\n`, code: 3, cgroupPeak: 1024 });
+    const oom = peakStart("", (name) => `\n${name} 268435456\n`, 137, "true");
+    expect(await containerStart({ ...TARGET, peak: true, start: oom.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 137, cgroupPeak: 268_435_456, oomKilled: true });
+  });
+
+  it("keeps the stderr of a child with no whole line of the shell, with bytes that are not a safe integer, or with no option peak", async () => {
+    const lines: ReadonlyArray<(name: string) => string> = [() => "", (name) => `\n${name} 1024`, (name) => `\n${name} 12x\n`, (name) => `${name} 1024\n`, (name) => `\n${name}1 1024\n`];
+    for (const line of lines) {
+      const { start, calls } = peakStart("warn", line);
+      const exit = await containerStart({ ...TARGET, peak: true, start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
+      expect(exit).toEqual({ stdout: "", stderr: `warn${line(calls[0]!.argv[3]!)}`, code: 3 });
+    }
+    const huge = peakStart("warn", (name) => `\n${name} 9007199254740993\n`);
+    expect(await containerStart({ ...TARGET, peak: true, start: huge.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "warn", code: 3 });
+    const off = peakStart("warn", (name) => `\n${name} 1024\n`);
+    const plain = await containerStart({ ...TARGET, start: off.start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
+    expect(plain).toEqual({ stdout: "", stderr: `warn\n${off.calls[0]!.argv[3]!} 1024\n`, code: 3 });
+    expect(off.calls[0]!.argv).not.toContain(PEAK_SCRIPT);
   });
 });
 

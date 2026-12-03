@@ -102,6 +102,7 @@
   "scripts": {
     "build": "tsdown",
     "test": "vitest run",
+    "test:docker": "vitest run --config vitest.docker.config.ts",
     "test:watch": "vitest",
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },

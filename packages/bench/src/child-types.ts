@@ -71,6 +71,11 @@ export interface ChildExit {
   readonly error?: string;
   /** The value is `true` when the memory limit of the container of the child stopped the child. `containerStart` gives it. */
   readonly oomKilled?: boolean;
+  /**
+   * The memory peak of the cgroup of the container of the child, in bytes: its file `memory.peak`. `containerStart` gives
+   * it with the option `peak`. The peak counts the page cache of the container too.
+   */
+  readonly cgroupPeak?: number;
   /** The output of each sidecar of the child, in the order of the sidecars. `containerStart` gives it for a child with sidecars. */
   readonly sidecars?: readonly SidecarEnd[];
 }

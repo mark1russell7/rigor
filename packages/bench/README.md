@@ -130,6 +130,7 @@ v.comparison;                                     // the cases that gain and dro
 | `watchHeap(options)` | From `/fresh`: the peaks of the used heap and of the live heap, and the GC time, over the GC events of a watch. |
 | `containerStart(options)` | From `/fresh`: a start of each child in a Docker container with the image, the memory, the swap and the CPUs of a target machine, and its sidecars. |
 | `containerArgv(options, name, argv, cwd)` | From `/fresh`: the argv of `docker run` for one child of `containerStart`. |
+| `PEAK_SCRIPT` | From `/fresh`: the script of `/bin/sh` that starts a child of `containerStart` with the option `peak`, and then reads the memory peak of its container. |
 | `diskOf(path, read)` | From `/fresh`: the whole disk of the host that holds a path, as `/dev/<name>`, for the disk limits of a container. |
 | `dropPageCache(start)` | From `/fresh`: a drop of the page cache of the host with `PAGE_CACHE_DROP`. A failure is an error. |
 | `startBallast(bytes, options)` | From `/fresh`: a second Node process that holds a resident set of a given size, and stops with its parent. |
@@ -946,6 +947,10 @@ run.skipped;                                     // [{ arm: "base", case: "log-1
 - The first item of the command of an arm is the program in the image, for example `node`.
 - The container has no network by default, and the user of this process. `--pull never` refuses an image that is not on the host. Pull the image before the run.
 - After each child, the start reads `OOMKilled` and removes the container. A removal also stops a container after the time limit.
+- With `peak: true`, the end of each child has `cgroupPeak`: the memory peak of the cgroup of its container, in bytes. The image needs `/bin/sh`.
+- The shell of `PEAK_SCRIPT` starts the child. Then it reads `memory.peak`, and it writes the peak to `stderr`. The start takes this line out of `stderr`.
+- The peak counts the page cache of the container too. The kernel can free the page cache, so a child can pass with a smaller limit.
+- A child that passes the memory limit has a peak at the limit. A child that passes its time limit has no peak.
 - `watchHeap` gives the peaks of the heap of a child from the GC profiler of V8. A reading at an interval needs a free event loop. The profiler sees each GC event.
 
 ### Cold starts on a slow disk

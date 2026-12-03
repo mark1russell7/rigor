@@ -1,0 +1,85 @@
+# The tests of containerStart of rigor-bench with a real Docker. They start containers, so they run only in CI, not on a
+# shared computer. ci.yml uses this workflow, so the check CI OK of the ruleset needs it. The job changes examines the
+# changed files of a pull request. The tests run only when the container start, its types, the lock file or this file changed.
+name: Bench docker
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-docker-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      run: ${{ steps.paths.outputs.run }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Examine the changed files
+        id: paths
+        env:
+          EVENT: ${{ github.event_name }}
+          WORKFLOW: ${{ github.workflow }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          # A manual run of this file always runs the tests
+          if [ "$EVENT" = workflow_dispatch ] && [ "$WORKFLOW" = "Bench docker" ]; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          if [ "$EVENT" != pull_request ]; then
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "A push or a release does not repeat the Docker tests. The pull request of the change ran them." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          files="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
+          if echo "$files" | grep -qE '^(packages/bench/src/(container|child-types|start)\.|packages/bench/src/container\.docker\.test\.ts$|packages/bench/vitest\.docker\.config\.ts$|pnpm-lock\.yaml$|\.github/workflows/bench-docker\.yml$)'; then
+            echo "run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "run=false" >> "$GITHUB_OUTPUT"
+            echo "No file of the container start, the lock file or this workflow changed, so the Docker tests did not run." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  docker:
+    name: Bench docker
+    needs: changes
+    if: ${{ needs.changes.outputs.run == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      # The image of the tests. containerStart does not pull, so the job pulls it first.
+      RIGOR_BENCH_IMAGE: node:26-bookworm-slim
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Pull the image
+        run: |
+          docker pull --quiet "$RIGOR_BENCH_IMAGE"
+          echo "Image: $(docker image inspect --format '{{index .RepoDigests 0}}' "$RIGOR_BENCH_IMAGE"). cgroup: $(stat -fc %T /sys/fs/cgroup)." >> "$GITHUB_STEP_SUMMARY"
+      - name: Run the Docker tests
+        run: pnpm --filter @mark1russell7/rigor-bench test:docker
