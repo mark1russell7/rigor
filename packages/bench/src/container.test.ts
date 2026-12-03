@@ -278,36 +278,55 @@ describe("containerStart with the option peak", () => {
     fake((argv) => (argv[1] === "run" ? { stderr: text + line(argv[3]!), code } : argv[1] === "inspect" ? { stdout: `${oom}\n` } : {}));
 
   it("gives the bytes of the line of the shell, and the stderr of the child with no line, for each text of the child", async () => {
-    const texts = ["", "warn", "warn\n", "\n", "a\n\nb\n", "rigor-bench-1-1 5\n", "\nrigor-bench-0-0 7\n"];
+    const texts = ["", "warn", "warn\n", "\n", "a\n\nb\n", "rigor-bench-1-1 5 0\n", "\nrigor-bench-0-0 7 1\n"];
     for (const text of texts) {
-      const { start, calls } = peakStart(text, (name) => `\n${name} 73400320\n`);
+      const { start, calls } = peakStart(text, (name) => `\n${name} 73400320 0\n`);
       expect(await containerStart({ ...TARGET, peak: true, start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: text, code: 3, cgroupPeak: 73_400_320 });
       expect(calls[0]!.argv).toContain(PEAK_SCRIPT);
-      const none = peakStart(text, (name) => `\n${name} \n`);
+      const none = peakStart(text, (name) => `\n${name}  \n`);
       expect(await containerStart({ ...TARGET, peak: true, start: none.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: text, code: 3 });
     }
   });
 
   it("takes the last line with the name, so the output of a process after the child stays, and keeps oomKilled", async () => {
-    const late = peakStart("warn\n", (name) => `\n${name} 5\n\n${name} 1024\nlate\n`);
+    const late = peakStart("warn\n", (name) => `\n${name} 5 0\n\n${name} 1024 0\nlate\n`);
     const exit = await containerStart({ ...TARGET, peak: true, start: late.start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
-    expect(exit).toEqual({ stdout: "", stderr: `warn\n\n${late.calls[0]!.argv[3]!} 5\nlate\n`, code: 3, cgroupPeak: 1024 });
-    const oom = peakStart("", (name) => `\n${name} 268435456\n`, 137, "true");
+    expect(exit).toEqual({ stdout: "", stderr: `warn\n\n${late.calls[0]!.argv[3]!} 5 0\nlate\n`, code: 3, cgroupPeak: 1024 });
+    const oom = peakStart("", (name) => `\n${name} 268435456 \n`, 137, "true");
     expect(await containerStart({ ...TARGET, peak: true, start: oom.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 137, cgroupPeak: 268_435_456, oomKilled: true });
   });
 
+  it("gives oomKilled for a count of kills above 0, also when the field of Docker misses the kill", async () => {
+    const missed = peakStart("", (name) => `\n${name} 134217728 1\n`, 137, "false");
+    expect(await containerStart({ ...TARGET, peak: true, start: missed.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 137, cgroupPeak: 134_217_728, oomKilled: true });
+    // A process of the child can get the kill, and the child can end with its own code.
+    const worker = peakStart("", (name) => `\n${name}  2\n`, 1, "false");
+    expect(await containerStart({ ...TARGET, peak: true, start: worker.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 1, oomKilled: true });
+    const none = peakStart("", (name) => `\n${name} 1024 0\n`, 0, "false");
+    expect(await containerStart({ ...TARGET, peak: true, start: none.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 0, cgroupPeak: 1024 });
+  });
+
   it("keeps the stderr of a child with no whole line of the shell, with bytes that are not a safe integer, or with no option peak", async () => {
-    const lines: ReadonlyArray<(name: string) => string> = [() => "", (name) => `\n${name} 1024`, (name) => `\n${name} 12x\n`, (name) => `${name} 1024\n`, (name) => `\n${name}1 1024\n`];
+    const lines: ReadonlyArray<(name: string) => string> = [
+      () => "",
+      (name) => `\n${name} 1024 0`,
+      (name) => `\n${name} 12x 0\n`,
+      (name) => `\n${name} 1024 1x\n`,
+      (name) => `\n${name} 1024\n`,
+      (name) => `\n${name} 1024 0 0\n`,
+      (name) => `${name} 1024 0\n`,
+      (name) => `\n${name}1 1024 0\n`,
+    ];
     for (const line of lines) {
       const { start, calls } = peakStart("warn", line);
       const exit = await containerStart({ ...TARGET, peak: true, start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
       expect(exit).toEqual({ stdout: "", stderr: `warn${line(calls[0]!.argv[3]!)}`, code: 3 });
     }
-    const huge = peakStart("warn", (name) => `\n${name} 9007199254740993\n`);
+    const huge = peakStart("warn", (name) => `\n${name} 9007199254740993 9007199254740993\n`);
     expect(await containerStart({ ...TARGET, peak: true, start: huge.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "warn", code: 3 });
-    const off = peakStart("warn", (name) => `\n${name} 1024\n`);
+    const off = peakStart("warn", (name) => `\n${name} 1024 1\n`);
     const plain = await containerStart({ ...TARGET, start: off.start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
-    expect(plain).toEqual({ stdout: "", stderr: `warn\n${off.calls[0]!.argv[3]!} 1024\n`, code: 3 });
+    expect(plain).toEqual({ stdout: "", stderr: `warn\n${off.calls[0]!.argv[3]!} 1024 1\n`, code: 3 });
     expect(off.calls[0]!.argv).not.toContain(PEAK_SCRIPT);
   });
 });

@@ -24,11 +24,16 @@ describe("containerStart in Docker", () => {
     expect(exit.cgroupPeak).toBeLessThanOrEqual(512 * MIB);
   });
 
-  it("gives oomKilled and a peak at the memory limit for a child that passes the limit", async () => {
-    const exit = await containerStart({ image: IMAGE, memory: 128 * MIB, peak: true })(filler(256), LIMITS);
-    expect(exit).toMatchObject({ code: 137, oomKilled: true });
-    expect(exit.cgroupPeak).toBeGreaterThanOrEqual(120 * MIB);
-    expect(exit.cgroupPeak).toBeLessThanOrEqual(128 * MIB);
+  // The field OOMKilled of Docker comes from an event that can come after the end of the child. A run in CI gave the code
+  // 137 with no OOMKilled. The count `oom_kill` of the cgroup has no such race, so each of 10 runs gives oomKilled.
+  it("gives oomKilled and a peak at the memory limit in each of 10 runs of a child that passes the limit", async () => {
+    const start = containerStart({ image: IMAGE, memory: 128 * MIB, peak: true });
+    for (let run = 0; run < 10; run += 1) {
+      const exit = await start(filler(256), LIMITS);
+      expect(exit, `run ${run}`).toMatchObject({ code: 137, oomKilled: true });
+      expect(exit.cgroupPeak, `run ${run}`).toBeGreaterThanOrEqual(120 * MIB);
+      expect(exit.cgroupPeak, `run ${run}`).toBeLessThanOrEqual(128 * MIB);
+    }
   });
 
   it("gives the same output and code with no option peak, and no peak", async () => {
