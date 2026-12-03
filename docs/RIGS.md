@@ -59,7 +59,27 @@ node scripts/rig-map.ts --local .. --out rig-map.json
 
 The script reads the sources from GitHub with `gh api`. With `--local`, it reads them from the checkouts next to this repository.
 
-The report has the counts, the gaps, the pairs that only one gated rig holds, five matrices for a heat map, and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
+The report has the counts, the gaps and the pairs that only one gated rig holds. It also has five matrices for a heat map and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
+
+## The gate probe
+
+A rig with `gated: true` claims that a break of its cells fails a check. The function `gateProblems` of testkit examines the claim. It reads the workflows of the repository of the rig, and gives a problem for each of these:
+
+- The rig names no workflow of its gate. Write each workflow as `ci:<file>` in `runs`.
+- A named workflow is not in `.github/workflows` of the repository.
+- The rig has no `path`.
+- A pull request that changes a path of the rig starts no job of a named workflow.
+
+The probe follows the rules of GitHub and of the template:
+
+- The filter `paths` and `paths-ignore` of the pull request event.
+- The inputs `paths` and `paths-ignore` of the action `changes`.
+- A call of a local workflow, for example a file `pull-request.yml` that calls `lab.yml`.
+- The condition of each job, with `mayRun` of `@mark1russell7/conventions`.
+
+The probe tries the path of the rig and a file `index.ts` in it. The script `rig-map.ts` starts the probe on each gated rig, so a problem fails the workflow `rig-map.yml`.
+
+The probe cannot see which cells a gate job starts. Write a gate that starts only a part of the cells of a rig as two rigs. One rig is gated and has the cells of the gate. The other rig has no gate and has the other cells.
 
 ## The baseline
 
@@ -93,6 +113,6 @@ With `--map`, the script reads the second map from GitHub, or from the checkouts
 
 - Add a rig to the file of its repository when the repository gets a new rig. Give each cell set a value list for each dimension.
 - Add the file of a new repository to `sources`.
-- Set `gated` to `true` only when a pull request of the repository starts the rig and a break fails a check.
+- Set `gated` to `true` only when a pull request starts the rig and a break fails a check.
 - Write a rig that runs only a part of its cells as two rigs: one `built`, one `planned`.
 - Update the baseline in the same pull request as a change that adds a value or removes a rig.

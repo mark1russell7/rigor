@@ -21,11 +21,16 @@
 // With --map <owner/name:path>, the script reads a second map from another repository, by gh api or from --local. A second
 // map has its own dimensions. The report has a matrix only for the pairs of dimensions that the map has. The values of env
 // in the second map must be values of env in docs/rigs.json. A different value is a problem of the report.
+//
+// The gate probe reads the workflows of the repository of each gated rig, with one GraphQL read of each repository, or from
+// --local. A gated rig whose code a pull request can change with no start of its gate is a problem of the report.
 import { execFile } from "node:child_process";
-import { readFile, writeFile } from "node:fs/promises";
+import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
-import { CELL_STATES, checkRigBaseline, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, sharedWordProblems, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
+import { mayRun, parseWorkflow } from "@mark1russell7/conventions";
+import { CELL_STATES, checkRigBaseline, gateProblems, type GateWorkflow, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, sharedWordProblems, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
 
 const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" }, map: { type: "string" }, baseline: { type: "string" }, update: { type: "boolean" } }, strict: true });
 
@@ -52,7 +57,33 @@ const map = joined.map;
 const coverage = rigCoverage(map);
 // A second map keeps the env words of the main map, thus the two maps name each environment with one word.
 const shared = flags.map === undefined ? [] : sharedWordProblems(own, main, "env").map((problem) => `${problem} The other map is docs/rigs.json.`);
-const problems = [...joined.problems, ...coverage.problems, ...shared];
+/**
+ * This function reads the workflows of a repository: of this repository from its checkout, of another from its checkout with
+ * --local, or else from its default branch on GitHub.
+ */
+const workflowsOf = async (repo: string): Promise<GateWorkflow[]> => {
+  const texts: [string, string][] = [];
+  const here = repo === "mark1russell7/rigor";
+  if (here || flags.local !== undefined) {
+    const folder = here ? fileURLToPath(new URL("../.github/workflows", import.meta.url)) : join(flags.local!, repo.split("/")[1]!, ".github", "workflows");
+    for (const file of (await readdir(folder)).filter((name) => /\.ya?ml$/.test(name))) texts.push([file, await readFile(join(folder, file), "utf8")]);
+  } else {
+    const [owner, name] = repo.split("/");
+    const query = "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { object(expression: \"HEAD:.github/workflows\") { ... on Tree { entries { name object { ... on Blob { text } } } } } } }";
+    const { stdout } = await run("gh", ["api", "graphql", "-f", `query=${query}`, "-F", `owner=${owner!}`, "-F", `name=${name!}`], { maxBuffer: 1 << 24 });
+    const entries = (JSON.parse(stdout) as { data: { repository: { object: { entries?: { name: string; object: { text?: string } }[] } | null } } }).data.repository.object?.entries ?? [];
+    for (const entry of entries) if (/\.ya?ml$/.test(entry.name) && entry.object.text !== undefined) texts.push([entry.name, entry.object.text]);
+  }
+  return texts.map(([file, text]) => parseWorkflow(file, text));
+};
+// The gate probe: a rig with a gate names the workflow of its gate, and a change of its code starts a job of it.
+const gated = flags.map === undefined ? map.rigs.filter((rig) => rig.state === "built" && rig.gated) : [];
+const gates: string[] = [];
+for (const repo of [...new Set(gated.map((rig) => rig.repo ?? "mark1russell7/rigor"))]) {
+  const workflows = await workflowsOf(repo);
+  for (const rig of gated.filter((one) => (one.repo ?? "mark1russell7/rigor") === repo)) gates.push(...gateProblems(rig, workflows, { mayRun }));
+}
+const problems = [...joined.problems, ...coverage.problems, ...shared, ...gates];
 const matrix = (rows: string, columns: string) => ({
   rows: map.dimensions[rows],
   columns: map.dimensions[columns],

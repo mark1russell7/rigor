@@ -2,8 +2,10 @@
  * The map of the rigs of a test program, as data, and its gap query. A rig map has a space of named dimensions, the traits of
  * their values, and the rigs. Each rig holds some cells of the space. The query gives the state of each combination of `t`
  * values: held by a gate, held with no gate, only planned, or a gap. The core names no topic: the dimensions, the values
- * and the traits are input data. The entry imports `rigor-generators` (a dependency, 0.2.10 or later) and no
- * module of Node.js.
+ * and the traits are input data. The entry imports `rigor-generators` (a dependency, 0.2.10 or later), the glob
+ * matcher of `@mark1russell7/files` and no module of Node.js.
+ *
+ * The gate probe `gateProblems` tells if a change of the code of a gated rig starts its gate.
  */
 
 import * as generators from "@mark1russell7/rigor-generators";
@@ -687,3 +689,18 @@ export function checkRigSource(map: RigMap, reads: readonly SourceRead[], local:
   const change = compareCoverage(was, { ...rigCoverage(after.map, options), problems: [] });
   return { source, problems: [], change, holds: change.holds };
 }
+
+export {
+  GATE_EVENTS,
+  gateFiles,
+  gateProblems,
+  passesPathFilter,
+  rigPaths,
+  workflowsStartedBy,
+  type GateFilters,
+  type GateJob,
+  type GateOptions,
+  type GateRig,
+  type GateStep,
+  type GateWorkflow,
+} from "./rigs-gate.ts";

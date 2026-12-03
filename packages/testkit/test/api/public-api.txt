@@ -252,6 +252,13 @@ CellCover: build/rigs.d.ts#CellCover
 CellSet: build/rigs.d.ts#CellSet
 CellState: build/rigs.d.ts#CellState
 CoverageChange: build/rigs.d.ts#CoverageChange
+GATE_EVENTS: build/rigs-gate.d.ts#GATE_EVENTS
+type GateFilters: build/rigs-gate.d.ts#GateFilters
+type GateJob: build/rigs-gate.d.ts#GateJob
+type GateOptions: build/rigs-gate.d.ts#GateOptions
+type GateRig: build/rigs-gate.d.ts#GateRig
+type GateStep: build/rigs-gate.d.ts#GateStep
+type GateWorkflow: build/rigs-gate.d.ts#GateWorkflow
 JoinedRigs: build/rigs.d.ts#JoinedRigs
 MatrixSquare: build/rigs.d.ts#MatrixSquare
 PlanFrom: build/rigs.d.ts#PlanFrom
@@ -275,16 +282,21 @@ ValueTraits: build/rigs.d.ts#ValueTraits
 checkRigBaseline: build/rigs.d.ts#checkRigBaseline
 checkRigSource: build/rigs.d.ts#checkRigSource
 compareCoverage: build/rigs.d.ts#compareCoverage
+gateFiles: build/rigs-gate.d.ts#gateFiles
+gateProblems: build/rigs-gate.d.ts#gateProblems
 joinRigs: build/rigs.d.ts#joinRigs
 mapRules: build/rigs.d.ts#mapRules
+passesPathFilter: build/rigs-gate.d.ts#passesPathFilter
 readRigSources: build/rigs.d.ts#readRigSources
 rigBaseline: build/rigs.d.ts#rigBaseline
 rigCoverage: build/rigs.d.ts#rigCoverage
 rigMatrix: build/rigs.d.ts#rigMatrix
+rigPaths: build/rigs-gate.d.ts#rigPaths
 rigPlan: build/rigs.d.ts#rigPlan
 rigProblems: build/rigs.d.ts#rigProblems
 sharedWordProblems: build/rigs.d.ts#sharedWordProblems
 traitRules: build/rigs.d.ts#traitRules
+workflowsStartedBy: build/rigs-gate.d.ts#workflowsStartedBy
 
 ## bin: 1 commands
 
@@ -1016,6 +1028,66 @@ export declare function propagationGate(options: PropagationGateOptions): Promis
 
 ### build/rejects.d.ts#rejects
 export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;
+
+### build/rigs-gate.d.ts#GATE_EVENTS
+export declare const GATE_EVENTS: readonly string[];
+
+### build/rigs-gate.d.ts#GateFilters
+export interface GateFilters {
+  readonly paths?: readonly string[];
+  readonly "paths-ignore"?: readonly string[];
+}
+
+### build/rigs-gate.d.ts#GateJob
+export interface GateJob {
+  readonly id: string;
+  readonly if: string;
+  readonly uses: string;
+  readonly steps: readonly GateStep[];
+}
+
+### build/rigs-gate.d.ts#GateOptions
+export interface GateOptions {
+  readonly mayRun?: (condition: string, event: string) => boolean;
+}
+
+### build/rigs-gate.d.ts#GateRig
+export interface GateRig {
+  readonly id: string;
+  readonly state: string;
+  readonly gated: boolean;
+  readonly runs?: readonly string[];
+  readonly path?: string;
+}
+
+### build/rigs-gate.d.ts#GateStep
+export interface GateStep {
+  readonly uses: string;
+  readonly with: Readonly<Record<string, string>>;
+}
+
+### build/rigs-gate.d.ts#GateWorkflow
+export interface GateWorkflow {
+  readonly file: string;
+  readonly triggers: readonly string[];
+  readonly filters: Readonly<Record<string, GateFilters>>;
+  readonly jobs: readonly GateJob[];
+}
+
+### build/rigs-gate.d.ts#gateFiles
+export declare function gateFiles(rig: GateRig): string[];
+
+### build/rigs-gate.d.ts#gateProblems
+export declare function gateProblems(rig: GateRig, workflows: readonly GateWorkflow[], options?: GateOptions): string[];
+
+### build/rigs-gate.d.ts#passesPathFilter
+export declare function passesPathFilter(file: string, paths: readonly string[] | undefined, ignore: readonly string[] | undefined): boolean;
+
+### build/rigs-gate.d.ts#rigPaths
+export declare function rigPaths(rig: GateRig): string[];
+
+### build/rigs-gate.d.ts#workflowsStartedBy
+export declare function workflowsStartedBy(file: string, workflows: readonly GateWorkflow[], options?: GateOptions): Set<string>;
 
 ### build/rigs.d.ts#CELL_STATES
 export declare const CELL_STATES: readonly CellState[];

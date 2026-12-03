@@ -188,8 +188,8 @@ importers:
         specifier: ^0.12.0
         version: 0.12.4(zod@4.6.7)
       '@mark1russell7/conventions':
-        specifier: ^0.61.0
-        version: 0.61.0
+        specifier: ^0.62.0
+        version: 0.62.0
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.5
@@ -439,6 +439,9 @@ importers:
 
   packages/testkit:
     dependencies:
+      '@mark1russell7/files':
+        specifier: ^0.0.10
+        version: 0.0.10
       '@mark1russell7/rigor-generators':
         specifier: workspace:^
         version: link:../generators
@@ -1148,10 +1151,19 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
+  '@mark1russell7/conventions@0.62.0':
+    resolution: {integrity: sha512-CFJG5oj8HHoqX/o256WlGEl864m3n6Imi5gbv4m2Zhq0UjtN/SQj7J65IW/PQumJQ6g6/fpWOU6uH/weiKo/Ug==}
+    engines: {node: '>=22'}
+    hasBin: true
+
   '@mark1russell7/cue@2.1.5':
     resolution: {integrity: sha512-mmlHp9mw0YL7NCwF0bZclVclRkycDL7+hPTPyOqvKDjLz5U1ebSKlxb5VMKm5RMZyjGxwzEQdyJ+I15XaP63kQ==}
     engines: {node: '>=22'}
     hasBin: true
+
+  '@mark1russell7/files@0.0.10':
+    resolution: {integrity: sha512-E0QFAslI3kJmoZ8yUeeCssVmms101qgTBResu5TwSnmpjpv901K360iyYHCWwQhz6GEzFZaMv3gGONF0LYOW/Q==}
+    engines: {node: '>=22'}
 
   '@mark1russell7/files@0.0.9':
     resolution: {integrity: sha512-oW5FtKnNhK9DrpraHSkeFr2XQkGFOihc2smAkoyrFbee8gJUgObmv6DxYSvq1fn8HRjFrbBQl710PrUWLdyojQ==}
@@ -3308,7 +3320,15 @@ snapshots:
       '@mark1russell7/text': 0.0.29
       yaml: 2.9.1
 
+  '@mark1russell7/conventions@0.62.0':
+    dependencies:
+      '@mark1russell7/code-shape': 0.0.2
+      '@mark1russell7/text': 0.0.30
+      yaml: 2.9.1
+
   '@mark1russell7/cue@2.1.5': {}
+
+  '@mark1russell7/files@0.0.10': {}
 
   '@mark1russell7/files@0.0.9': {}
 
