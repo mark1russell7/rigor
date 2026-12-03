@@ -230,8 +230,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.30
-        version: 0.0.30
+        specifier: ^0.0.31
+        version: 0.0.31
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -313,8 +313,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.30
-        version: 0.0.30
+        specifier: ^0.0.31
+        version: 0.0.31
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -345,7 +345,7 @@ importers:
     dependencies:
       '@mark1russell7/algebra':
         specifier: ^0.9.5
-        version: 0.9.15(zod@4.6.7)
+        version: 0.9.16(zod@4.6.7)
       '@mark1russell7/rigor-chaos':
         specifier: workspace:^
         version: link:../chaos
@@ -387,8 +387,8 @@ importers:
         specifier: workspace:*
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.30
-        version: 0.0.30
+        specifier: ^0.0.31
+        version: 0.0.31
       tsdown:
         specifier: ^0.23.1
         version: 0.23.7(publint@0.3.25)(tsx@4.23.15)(typescript@7.0.2)
@@ -1103,8 +1103,8 @@ packages:
     resolution: {integrity: sha512-6QEf6yqFbETdwGITKq57aYoPfX/3K8XFNwsAlx0C1M7o8cb79sv1M3w+tWuWvIcSbNqrLF7OD7YpZMVVz335hQ==}
     engines: {node: '>=20.0.0'}
 
-  '@mark1russell7/algebra@0.9.15':
-    resolution: {integrity: sha512-ORayAP+LF0Vz482cwAfy+C+qS/RiX8bXRSis6Sx+MgV3DHAD5cnq6KbFavsaSGhPk3NaUUfNu+fet+WAl6AYsg==}
+  '@mark1russell7/algebra@0.9.16':
+    resolution: {integrity: sha512-gOokQvsoGarapRXK0OMrbn+silM1JlttXgxSXSg8Q3gc/xZffIJF5V2Xg8LOI9WDSa2j02ZehxM5yggacfrxaQ==}
     engines: {node: '>=22.19'}
     peerDependencies:
       zod: ^4.1.0
@@ -1197,6 +1197,10 @@ packages:
 
   '@mark1russell7/text@0.0.30':
     resolution: {integrity: sha512-QGryxFTutzBexpnOS/rZFs0fDpTH3XB+Vv+DbN6p87ftvnfNU4NZ/SPY0FXKUYRnoXtvq1mxgYiaCZ7faQaJgA==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.0.31':
+    resolution: {integrity: sha512-XjtlGeW7MNzNQ+440PMxcy5G6LQnTDPs8sVTZO3V8HZ4IsSJvTnSQuDfOMapS3CbJDIl6UtwawZRRcbLfhrzcA==}
     engines: {node: '>=22.12'}
 
   '@opentelemetry/api-logs@0.223.0':
@@ -3263,7 +3267,7 @@ snapshots:
       tinyglobby: 0.2.17
       yaml: 2.9.1
 
-  '@mark1russell7/algebra@0.9.15(zod@4.6.7)':
+  '@mark1russell7/algebra@0.9.16(zod@4.6.7)':
     dependencies:
       '@mark1russell7/quantity': 0.5.3(zod@4.6.7)
       '@mark1russell7/rigor-statistics': 0.2.36
@@ -3283,7 +3287,7 @@ snapshots:
 
   '@mark1russell7/collections@0.12.5(zod@4.6.7)':
     dependencies:
-      '@mark1russell7/algebra': 0.9.15(zod@4.6.7)
+      '@mark1russell7/algebra': 0.9.16(zod@4.6.7)
       '@mark1russell7/optional': 1.5.1
       '@mark1russell7/rigor-statistics': 0.2.36
     transitivePeerDependencies:
@@ -3331,6 +3335,8 @@ snapshots:
       '@clack/prompts': 1.9.0
 
   '@mark1russell7/text@0.0.30': {}
+
+  '@mark1russell7/text@0.0.31': {}
 
   '@opentelemetry/api-logs@0.223.0':
     dependencies:
