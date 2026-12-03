@@ -33,6 +33,8 @@ describe("containerStart in Docker", () => {
 
   it("gives the same output and code with no option peak, and no peak", async () => {
     const exit = await containerStart({ image: IMAGE, memory: 512 * MIB })(filler(64), LIMITS);
-    expect(exit).toEqual({ stdout: `${64 * MIB}\n`, stderr: "done\n", code: 3 });
+    expect(exit).toMatchObject({ stdout: `${64 * MIB}\n`, stderr: "done\n", code: 3 });
+    expect(exit.cgroupPeak).toBeUndefined();
+    expect(exit.oomKilled).toBeUndefined();
   });
 });
