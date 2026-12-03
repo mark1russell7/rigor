@@ -7,7 +7,21 @@
  */
 
 import { matchesGlob } from "@mark1russell7/files/glob";
-import type { Rig } from "./rigs.ts";
+
+/**
+ * The fields of a rig that the gate probe reads. A `Rig` of the module `rigs.ts` has them. The module does not import
+ * `rigs.ts`, because `rigs.ts` exports this module, and the two modules must not make an import cycle.
+ */
+export interface GateRig {
+  readonly id: string;
+  /** The state of the rig. Only a rig with the state `built` has a gate to examine. */
+  readonly state: string;
+  readonly gated: boolean;
+  /** The places where the rig runs. An entry `ci:<file>` names a workflow of its gate. */
+  readonly runs?: readonly string[];
+  /** The code paths of the rig, separated by commas. */
+  readonly path?: string;
+}
 
 /** One step of a job, as the gate probe reads it. */
 export interface GateStep {
@@ -82,12 +96,12 @@ export function passesPathFilter(file: string, paths: readonly string[] | undefi
 }
 
 /** This function gives the workflow files of the gate of a rig: each entry `ci:<file>` of `runs`, with the text after a space removed. */
-export function gateFiles(rig: Rig): string[] {
+export function gateFiles(rig: GateRig): string[] {
   return (rig.runs ?? []).filter((place) => place.startsWith("ci:")).map((place) => place.slice(3).split(/\s/)[0] ?? "").filter((file) => file !== "");
 }
 
 /** This function gives the code paths of a rig: the parts of `path`, separated by commas. */
-export function rigPaths(rig: Rig): string[] {
+export function rigPaths(rig: GateRig): string[] {
   return (rig.path ?? "").split(",").map((path) => path.trim()).filter((path) => path !== "");
 }
 
@@ -136,7 +150,7 @@ export function workflowsStartedBy(file: string, workflows: readonly GateWorkflo
  * file must exist. A pull request that changes a path of the rig must start a job of a named workflow. The probe tries
  * the path itself and a file `index.ts` in it, thus a pattern for a folder or for its files matches.
  */
-export function gateProblems(rig: Rig, workflows: readonly GateWorkflow[], options: GateOptions = {}): string[] {
+export function gateProblems(rig: GateRig, workflows: readonly GateWorkflow[], options: GateOptions = {}): string[] {
   if (rig.state !== "built" || !rig.gated) return [];
   const problems: string[] = [];
   const files = gateFiles(rig);

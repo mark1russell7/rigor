@@ -700,6 +700,7 @@ export {
   type GateFilters,
   type GateJob,
   type GateOptions,
+  type GateRig,
   type GateStep,
   type GateWorkflow,
 } from "./rigs-gate.ts";

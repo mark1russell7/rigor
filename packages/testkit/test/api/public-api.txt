@@ -256,6 +256,7 @@ GATE_EVENTS: build/rigs-gate.d.ts#GATE_EVENTS
 type GateFilters: build/rigs-gate.d.ts#GateFilters
 type GateJob: build/rigs-gate.d.ts#GateJob
 type GateOptions: build/rigs-gate.d.ts#GateOptions
+type GateRig: build/rigs-gate.d.ts#GateRig
 type GateStep: build/rigs-gate.d.ts#GateStep
 type GateWorkflow: build/rigs-gate.d.ts#GateWorkflow
 JoinedRigs: build/rigs.d.ts#JoinedRigs
@@ -1050,6 +1051,15 @@ export interface GateOptions {
   readonly mayRun?: (condition: string, event: string) => boolean;
 }
 
+### build/rigs-gate.d.ts#GateRig
+export interface GateRig {
+  readonly id: string;
+  readonly state: string;
+  readonly gated: boolean;
+  readonly runs?: readonly string[];
+  readonly path?: string;
+}
+
 ### build/rigs-gate.d.ts#GateStep
 export interface GateStep {
   readonly uses: string;
@@ -1065,16 +1075,16 @@ export interface GateWorkflow {
 }
 
 ### build/rigs-gate.d.ts#gateFiles
-export declare function gateFiles(rig: Rig): string[];
+export declare function gateFiles(rig: GateRig): string[];
 
 ### build/rigs-gate.d.ts#gateProblems
-export declare function gateProblems(rig: Rig, workflows: readonly GateWorkflow[], options?: GateOptions): string[];
+export declare function gateProblems(rig: GateRig, workflows: readonly GateWorkflow[], options?: GateOptions): string[];
 
 ### build/rigs-gate.d.ts#passesPathFilter
 export declare function passesPathFilter(file: string, paths: readonly string[] | undefined, ignore: readonly string[] | undefined): boolean;
 
 ### build/rigs-gate.d.ts#rigPaths
-export declare function rigPaths(rig: Rig): string[];
+export declare function rigPaths(rig: GateRig): string[];
 
 ### build/rigs-gate.d.ts#workflowsStartedBy
 export declare function workflowsStartedBy(file: string, workflows: readonly GateWorkflow[], options?: GateOptions): Set<string>;
