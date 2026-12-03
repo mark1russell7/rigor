@@ -26,6 +26,7 @@ export {
   type SidecarEnd,
   MIN_CONTAINER_MEMORY,
   PAGE_CACHE_DROP,
+  PEAK_SCRIPT,
   containerArgv,
   containerStart,
   diskOf,

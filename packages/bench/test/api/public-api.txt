@@ -458,6 +458,7 @@ MIN_CONTAINER_MEMORY: build/fresh.d.ts#MIN_CONTAINER_MEMORY
 MemoryOptions: build/fresh.d.ts#MemoryOptions
 MemoryWatch: build/fresh.d.ts#MemoryWatch
 PAGE_CACHE_DROP: build/fresh.d.ts#PAGE_CACHE_DROP
+PEAK_SCRIPT: build/fresh.d.ts#PEAK_SCRIPT
 PairSlot: build/fresh.d.ts#PairSlot
 ProbeOptions: build/fresh.d.ts#ProbeOptions
 ProcessMemory: build/fresh.d.ts#ProcessMemory
@@ -860,6 +861,7 @@ interface ChildExit {
   readonly timedOut?: boolean;
   readonly error?: string;
   readonly oomKilled?: boolean;
+  readonly cgroupPeak?: number;
   readonly sidecars?: readonly SidecarEnd[];
 }
 
@@ -908,6 +910,7 @@ interface ContainerOptions {
   readonly network?: string;
   readonly sidecars?: readonly Sidecar[];
   readonly user?: string;
+  readonly peak?: boolean;
   readonly docker?: string;
   readonly start?: StartChild;
 }
@@ -1136,6 +1139,9 @@ export interface MemoryWatch {
 
 ### build/fresh.d.ts#PAGE_CACHE_DROP
 export declare const PAGE_CACHE_DROP: readonly string[];
+
+### build/fresh.d.ts#PEAK_SCRIPT
+export declare const PEAK_SCRIPT: string;
 
 ### build/fresh.d.ts#PairSlot
 export interface PairSlot {

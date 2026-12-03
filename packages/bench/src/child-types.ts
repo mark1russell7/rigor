@@ -69,8 +69,16 @@ export interface ChildExit {
   readonly timedOut?: boolean;
   /** The reason of a fault outside the child, for example a program that does not exist or too much output. */
   readonly error?: string;
-  /** The value is `true` when the memory limit of the container of the child stopped the child. `containerStart` gives it. */
+  /**
+   * The value is `true` when the memory limit of the container of the child stopped the child. `containerStart` gives it.
+   * Without the option `peak`, it comes only from the field `OOMKilled` of Docker, which can miss a stop.
+   */
   readonly oomKilled?: boolean;
+  /**
+   * The memory peak of the cgroup of the container of the child, in bytes: its file `memory.peak`. `containerStart` gives
+   * it with the option `peak`. The peak counts the page cache of the container too.
+   */
+  readonly cgroupPeak?: number;
   /** The output of each sidecar of the child, in the order of the sidecars. `containerStart` gives it for a child with sidecars. */
   readonly sidecars?: readonly SidecarEnd[];
 }

@@ -74,6 +74,13 @@ jobs:
     permissions:
       contents: read
 
+  # The tests of the container start of rigor-bench start real Docker containers, so they run only in CI. They run when
+  # the container start, its types, the lock file or their workflow changes.
+  bench-docker:
+    uses: ./.github/workflows/bench-docker.yml
+    permissions:
+      contents: read
+
   # The site of .github/site.json: the build, the site check and the probe, with no deploy (CI.md of the
   # template, "The site config"). The Pages workflow deploys the same site from main.
   site:
@@ -88,7 +95,7 @@ jobs:
   ci-ok:
     name: CI OK
     if: ${{ !cancelled() }}
-    needs: [ci, presets, stamp-check, proxy-net, site]
+    needs: [ci, presets, stamp-check, proxy-net, bench-docker, site]
     runs-on: ubuntu-latest
     timeout-minutes: 2
     permissions: {}

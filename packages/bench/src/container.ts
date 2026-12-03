@@ -88,11 +88,33 @@ export interface ContainerOptions {
   readonly sidecars?: readonly Sidecar[];
   /** The user of the child as `uid:gid`. The default is the user of this process on POSIX, and the user of the image on Windows. */
   readonly user?: string;
+  /**
+   * With the value `true`, the end of each child has the memory peak of its container in `cgroupPeak`. The default is `false`.
+   * The option also makes `oomKilled` sure: the count `oom_kill` of the cgroup gives it, not only the field of Docker.
+   * The image needs `/bin/sh`. `PEAK_SCRIPT` tells how the shell starts the child and reads the cgroup.
+   */
+  readonly peak?: boolean;
   /** The program of Docker. The default is `docker`. */
   readonly docker?: string;
   /** This function starts each command of Docker. The default is `startProcess`. A test gives its own. */
   readonly start?: StartChild;
 }
+
+/**
+ * The script of `/bin/sh -c` for a child with the option `peak`. The shell gets the name of the container as `$0`, and the
+ * argv of the child as its arguments.
+ *
+ * - The shell starts the argv. Then it reads the file `memory.peak` of the cgroup of the container, or `memory.max_usage_in_bytes` on cgroup v1.
+ * - It reads the count `oom_kill` of the file `memory.events`, or of `memory.oom_control` on cgroup v1.
+ * - It writes a new line and the line `<name> <bytes> <kills>` to stderr. It exits with the code of the child.
+ * - `containerStart` takes the two out of stderr. A file that the shell cannot read gives an empty field.
+ * - The memory limit stops the largest process: the child, not the shell. Thus a child that passes the limit has a peak.
+ * - A child that passes its time limit has no peak. The time limit stops `docker run`, and the shell with it.
+ *
+ * The kernel adds 1 to the count `oom_kill` for each stop by the memory limit, before the child ends. The field `OOMKilled`
+ * of Docker comes from a separate event. That event can come after the end of the child, so a read of the field can miss a stop.
+ */
+export const PEAK_SCRIPT: string = String.raw`"$@"; code=$?; peak=; kills=; { read -r peak < /sys/fs/cgroup/memory.peak || read -r peak < /sys/fs/cgroup/memory/memory.max_usage_in_bytes; } 2>/dev/null; for file in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory/memory.oom_control; do if [ -r "$file" ]; then while read -r key value; do if [ "$key" = oom_kill ]; then kills=$value; fi; done < "$file"; break; fi; done; printf '\n%s %s %s\n' "$0" "$peak" "$kills" >&2; exit "$code"`;
 
 /** The limits of the commands that examine and remove a container after its child. */
 const AFTER: StartOptions = { timeoutMs: 60_000, maxBuffer: 1 << 16 };
@@ -132,6 +154,7 @@ function check(options: ContainerOptions): void {
   }
   if (options.network !== undefined && !/^\S+$/.test(options.network)) fail(`the network is a name with no space, not ${JSON.stringify(options.network)}.`);
   if (options.user !== undefined && !/^\d+(?::\d+)?$/.test(options.user)) fail(`the user is uid or uid:gid, not ${JSON.stringify(options.user)}.`);
+  if (options.peak !== undefined && typeof options.peak !== "boolean") fail(`the option peak is true or false, not ${JSON.stringify(options.peak)}.`);
   const argvOf = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((each) => typeof each === "string");
   for (const [index, sidecar] of (options.sidecars ?? []).entries()) {
     if (!argvOf(sidecar.argv)) fail(`the argv of the sidecar ${index} is a list of one text or more.`);
@@ -224,16 +247,20 @@ async function sidecarEnds(start: StartChild, docker: string, names: readonly st
  * limits of the options, and no network by default. `--pull never` makes an image that is not on the host an error.
  * A pull in the time of a child is not a part of the child. The folder of the child is `cwd`.
  * The limits of the disks follow `--cpuset-cpus`, in the order of `options.disks`.
+ *
+ * With the option `peak`, the container gets its own cgroup namespace. Then `/bin/sh -c PEAK_SCRIPT` with the name starts the argv.
  */
 export function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string): string[] {
   check(options);
   const user = options.user ?? processUser();
+  const peak = options.peak === true;
   return [
     options.docker ?? "docker",
     "run",
     "--name",
     name,
     "--init",
+    ...(peak ? ["--cgroupns", "private"] : []),
     "--pull",
     "never",
     "--network",
@@ -249,8 +276,35 @@ export function containerArgv(options: ContainerOptions, name: string, argv: rea
     ...Object.entries(options.env ?? {}).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
     ...(cwd === undefined ? [] : ["--workdir", cwd]),
     options.image,
+    ...(peak ? ["/bin/sh", "-c", PEAK_SCRIPT, name] : []),
     ...argv,
   ];
+}
+
+/** This function gives the number of a field of the line of `PEAK_SCRIPT`. An empty field or a number that is not safe gives `undefined`. */
+function fieldNumber(text: string): number | undefined {
+  const value = Number(text);
+  return text !== "" && Number.isSafeInteger(value) ? value : undefined;
+}
+
+/**
+ * This function takes the line of `PEAK_SCRIPT` and the new line before it out of the stderr of a child. It gives the
+ * bytes of the line as `cgroupPeak`, and `oomKilled: true` for a count `oom_kill` above 0. A field `oomKilled` of Docker stays.
+ * It takes the last line with the name. Thus a process that writes after the child does not hide it.
+ * An end with no such line does not change.
+ */
+function takeCgroupLine(exit: ChildExit, name: string): ChildExit {
+  const mark = `\n${name} `;
+  const at = exit.stderr.lastIndexOf(mark);
+  if (at < 0) return exit;
+  const end = exit.stderr.indexOf("\n", at + mark.length);
+  if (end < 0) return exit;
+  const fields = /^(\d*) (\d*)$/.exec(exit.stderr.slice(at + mark.length, end));
+  if (fields === null) return exit;
+  const stderr = exit.stderr.slice(0, at) + exit.stderr.slice(end + 1);
+  const bytes = fieldNumber(fields[1]!);
+  const kills = fieldNumber(fields[2]!);
+  return { ...exit, stderr, ...(bytes === undefined ? {} : { cgroupPeak: bytes }), ...(kills !== undefined && kills > 0 ? { oomKilled: true } : {}) };
 }
 
 /**
@@ -263,6 +317,8 @@ export function containerArgv(options: ContainerOptions, name: string, argv: rea
  * - Each sidecar of the options starts before each child, and its command `ready` ends before the child starts. The
  *   child joins the network of the first sidecar. The end has the output of each sidecar.
  * - A sidecar can fail to start, fail its command `ready`, or stop before the end of the child. Then the field `error` of the end tells it.
+ * - With the option `peak`, the end has the memory peak of the container of the child in `cgroupPeak`. Its line is not in `stderr`.
+ *   A count `oom_kill` above 0 gives `oomKilled: true`, also when the field of Docker misses the stop.
  * - The options are examined at once. A bad option is a `RangeError`.
  */
 export function containerStart(options: ContainerOptions): StartChild {
@@ -287,6 +343,7 @@ export function containerStart(options: ContainerOptions): StartChild {
     const state = await start([docker, "inspect", "--format", "{{.State.OOMKilled}}", name], AFTER).catch(() => undefined);
     for (const each of [name, ...names]) await start([docker, "rm", "--force", each], AFTER).catch(() => undefined);
     if (exit === undefined) throw fault;
+    if (options.peak === true) exit = takeCgroupLine(exit, name);
     return state !== undefined && state.code === 0 && state.stdout.trim() === "true" ? { ...exit, oomKilled: true } : exit;
   };
 }
