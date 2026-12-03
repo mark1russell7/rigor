@@ -59,7 +59,7 @@ node scripts/rig-map.ts --local .. --out rig-map.json
 
 The script reads the sources from GitHub with `gh api`. With `--local`, it reads them from the checkouts next to this repository.
 
-The report has the counts, the gaps, the pairs that only one gated rig holds, five matrices for a heat map, and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
+The report has the counts, the gaps and the pairs that only one gated rig holds. It also has five matrices for a heat map and the three run plans. The test `packages/testkit/src/rig-catalog.test.ts` keeps the map free of problems.
 
 ## The gate probe
 
@@ -113,6 +113,6 @@ With `--map`, the script reads the second map from GitHub, or from the checkouts
 
 - Add a rig to the file of its repository when the repository gets a new rig. Give each cell set a value list for each dimension.
 - Add the file of a new repository to `sources`.
-- Set `gated` to `true` only when a pull request of the repository starts the rig and a break fails a check.
+- Set `gated` to `true` only when a pull request starts the rig and a break fails a check.
 - Write a rig that runs only a part of its cells as two rigs: one `built`, one `planned`.
 - Update the baseline in the same pull request as a change that adds a value or removes a rig.
