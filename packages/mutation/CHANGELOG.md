@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-mutation
 
+## 0.2.27
+
+### Patch Changes
+
+- f07c56f: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+
 ## 0.2.26
 
 ### Patch Changes
