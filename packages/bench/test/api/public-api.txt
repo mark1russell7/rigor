@@ -445,6 +445,7 @@ FreshRun: build/fresh.d.ts#FreshRun
 FreshSkip: build/fresh.d.ts#FreshSkip
 GcProfile: build/fresh.d.ts#GcProfile
 GcSide: build/fresh.d.ts#GcSide
+HEAP_OUT: build/fresh.d.ts#HEAP_OUT
 HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
 type HalfCounts: build/fresh.d.ts#HalfCounts
 type HalfTimes: build/fresh.d.ts#HalfTimes
@@ -454,6 +455,7 @@ HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
 type IoOptions: build/fresh.d.ts#IoOptions
 type IoSample: build/fresh.d.ts#IoSample
 type IoWatch: build/fresh.d.ts#IoWatch
+type LimitStop: build/fresh.d.ts#LimitStop
 MIN_CONTAINER_MEMORY: build/fresh.d.ts#MIN_CONTAINER_MEMORY
 MemoryOptions: build/fresh.d.ts#MemoryOptions
 MemoryWatch: build/fresh.d.ts#MemoryWatch
@@ -489,6 +491,7 @@ fixtureDifferences: build/fresh.d.ts#fixtureDifferences
 freshArms: build/fresh.d.ts#freshArms
 freshRun: build/fresh.d.ts#freshRun
 heapAfterGc: build/fresh.d.ts#heapAfterGc
+limitStopOf: build/fresh.d.ts#limitStopOf
 memoryPeak: build/fresh.d.ts#memoryPeak
 pairOrder: build/fresh.d.ts#pairOrder
 peakRss: build/fresh.d.ts#peakRss
@@ -1073,6 +1076,9 @@ export interface GcSide {
   };
 }
 
+### build/fresh.d.ts#HEAP_OUT
+export declare const HEAP_OUT: RegExp;
+
 ### build/fresh.d.ts#HEAP_READ_FLAGS
 export declare const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"];
 
@@ -1126,6 +1132,9 @@ interface IoSample {
 interface IoWatch {
   readonly stop: () => Promise<readonly IoSample[]>;
 }
+
+### build/fresh.d.ts#LimitStop
+type LimitStop = "time" | "memory" | "heap";
 
 ### build/fresh.d.ts#MIN_CONTAINER_MEMORY
 export declare const MIN_CONTAINER_MEMORY: number;
@@ -1285,6 +1294,9 @@ export declare function freshRun(options: FreshOptions): Promise<FreshRun>;
 
 ### build/fresh.d.ts#heapAfterGc
 export declare function heapAfterGc(): number;
+
+### build/fresh.d.ts#limitStopOf
+export declare function limitStopOf(exit: ChildExit): LimitStop | undefined;
 
 ### build/fresh.d.ts#memoryPeak
 export declare function memoryPeak(a: ProcessMemory, b: ProcessMemory): ProcessMemory;
