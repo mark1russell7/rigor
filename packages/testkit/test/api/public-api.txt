@@ -298,6 +298,25 @@ sharedWordProblems: build/rigs.d.ts#sharedWordProblems
 traitRules: build/rigs.d.ts#traitRules
 workflowsStartedBy: build/rigs-gate.d.ts#workflowsStartedBy
 
+## ./test-cpu (build/test-cpu.d.ts): names
+
+CpuReportOptions: build/test-cpu.d.ts#CpuReportOptions
+DEFAULT_CPU_FACTOR: build/test-cpu.d.ts#DEFAULT_CPU_FACTOR
+TEST_CPU_META_KEY: build/test-cpu.d.ts#TEST_CPU_META_KEY
+TestCpuHooks: build/test-cpu.d.ts#TestCpuHooks
+TestCpuMeta: build/test-cpu.d.ts#TestCpuMeta
+TestCpuRecord: build/test-cpu.d.ts#TestCpuRecord
+TestCpuReporter: build/test-cpu.d.ts#TestCpuReporter
+TestCpuReporterOptions: build/test-cpu.d.ts#TestCpuReporterOptions
+TestCpuVerdict: build/test-cpu.d.ts#TestCpuVerdict
+cpuReport: build/test-cpu.d.ts#cpuReport
+cpuVerdicts: build/test-cpu.d.ts#cpuVerdicts
+recordTestCpu: build/test-cpu.d.ts#recordTestCpu
+ambient: build/test-cpu.d.ts#declare module "vitest"
+
+## ./test-cpu/setup (build/test-cpu-setup.d.ts): names
+
+
 ## bin: 1 commands
 
 rigor-rigs: ./build/rigs-cli.js
@@ -1360,6 +1379,78 @@ export declare function stopOccurred(evidence: StopEvidence): boolean;
 
 ### build/stop.d.ts#stopOrderOf
 export declare function stopOrderOf(stop: Stop | undefined, progress: string): StopOrder;
+
+### build/test-cpu.d.ts#CpuReportOptions
+export interface CpuReportOptions {
+  readonly top?: number;
+}
+
+### build/test-cpu.d.ts#DEFAULT_CPU_FACTOR
+export declare const DEFAULT_CPU_FACTOR = 11;
+
+### build/test-cpu.d.ts#TEST_CPU_META_KEY
+export declare const TEST_CPU_META_KEY = "rigorTestCpu";
+
+### build/test-cpu.d.ts#TestCpuHooks
+export interface TestCpuHooks {
+  readonly beforeEach: typeof beforeEach;
+  readonly afterEach: typeof afterEach;
+}
+
+### build/test-cpu.d.ts#TestCpuMeta
+export interface TestCpuMeta {
+  readonly cpuMs: number;
+}
+
+### build/test-cpu.d.ts#TestCpuRecord
+export interface TestCpuRecord {
+  readonly file: string;
+  readonly test: string;
+  readonly cpuMs: number;
+  readonly wallMs: number;
+  readonly timeoutMs: number;
+}
+
+### build/test-cpu.d.ts#TestCpuReporter
+export declare class TestCpuReporter implements Reporter {
+  constructor(options?: TestCpuReporterOptions);
+  onInit(vitest: Vitest): void;
+  onTestRunStart(): void;
+  onTestCaseResult(testCase: TestCase): void;
+  onTestRunEnd(): void;
+}
+
+### build/test-cpu.d.ts#TestCpuReporterOptions
+export interface TestCpuReporterOptions {
+  readonly factor?: number;
+  readonly fail?: boolean;
+  readonly out?: string;
+  readonly top?: number;
+}
+
+### build/test-cpu.d.ts#TestCpuVerdict
+export interface TestCpuVerdict extends TestCpuRecord {
+  readonly factor: number;
+  readonly needMs: number;
+  readonly share: number;
+  readonly over: boolean;
+}
+
+### build/test-cpu.d.ts#cpuReport
+export declare function cpuReport(verdicts: readonly TestCpuVerdict[], options?: CpuReportOptions): string[];
+
+### build/test-cpu.d.ts#cpuVerdicts
+export declare function cpuVerdicts(records: readonly TestCpuRecord[], factor: number): TestCpuVerdict[];
+
+### build/test-cpu.d.ts#declare module "vitest"
+declare module "vitest" {
+  interface TaskMeta {
+    [TEST_CPU_META_KEY]?: TestCpuMeta;
+  }
+}
+
+### build/test-cpu.d.ts#recordTestCpu
+export declare function recordTestCpu(hooks: TestCpuHooks): void;
 
 ### build/tls.d.ts#TestCertificateOptions
 export interface TestCertificateOptions {
