@@ -79,6 +79,14 @@ describe("containerArgv", () => {
     expect(() => containerArgv({ ...TARGET, peak: "yes" as unknown as boolean }, "c1", ["node"])).toThrow("the option peak is true or false, not \"yes\".");
   });
 
+  it("gives --interactive after the init only for an interactive child, also with the option peak", () => {
+    const plain = containerArgv(TARGET, "c1", ["node", "child.ts"], "/work");
+    expect(containerArgv(TARGET, "c1", ["node", "child.ts"], "/work", true)).toEqual([...plain.slice(0, 5), "--interactive", ...plain.slice(5)]);
+    expect(containerArgv(TARGET, "c1", ["node", "child.ts"], "/work", false)).toEqual(plain);
+    const peak = containerArgv({ ...TARGET, peak: true }, "c1", ["node"]);
+    expect(containerArgv({ ...TARGET, peak: true }, "c1", ["node"], undefined, true)).toEqual([...peak.slice(0, 5), "--interactive", ...peak.slice(5)]);
+  });
+
   it("refuses each bad option with a RangeError", () => {
     const bad: Partial<ContainerOptions>[] = [
       { image: "" },
@@ -248,6 +256,32 @@ describe("containerStart", () => {
     expect(calls[0]!.options).toEqual({ timeoutMs: 9000, maxBuffer: 1024 });
     expect(calls[1]!.argv).toEqual(["docker", "inspect", "--format", "{{.State.OOMKilled}}", name]);
     expect(calls[2]!.argv).toEqual(["docker", "rm", "--force", name]);
+  });
+
+  it("gives the input of a child to docker run with --interactive, and gives no input to the commands after the child", async () => {
+    const bytes = Uint8Array.from([123, 10, 0, 255]);
+    for (const input of ['{"jsonrpc":"2.0","id":1}\n', "", bytes]) {
+      const { start, calls } = fake();
+      await containerStart({ ...TARGET, start })(["node", "server.ts"], { timeoutMs: 9000, maxBuffer: 1024, cwd: "/work", input });
+      expect(calls.map((call) => call.argv[1])).toEqual(["run", "inspect", "rm"]);
+      expect(calls[0]!.argv.slice(4, 6)).toEqual(["--init", "--interactive"]);
+      expect(calls[0]!.options).toEqual({ timeoutMs: 9000, maxBuffer: 1024, input });
+      expect(calls[0]!.options.input).toBe(input);
+      for (const after of calls.slice(1)) expect(after.options.input).toBeUndefined();
+    }
+    // Only the child gets the input: the start of a sidecar and its command ready get none.
+    const withSidecar = fake((argv) => (argv[1] === "inspect" && argv[3]!.includes("Running") ? { stdout: "true false 0\n" } : {}));
+    const sidecars: Sidecar[] = [{ argv: ["node", "fake.ts"], memory: MIN_CONTAINER_MEMORY, ready: ["true"] }];
+    expect(await containerStart({ ...TARGET, sidecars, start: withSidecar.start })(["node"], { timeoutMs: 1, maxBuffer: 1, input: "x" })).toMatchObject({ code: 0 });
+    const marked = withSidecar.calls.filter((call) => call.argv.includes("--interactive") || call.options.input !== undefined);
+    expect(marked).toHaveLength(1);
+    expect(marked[0]!.argv).toContain("--interactive");
+    expect(marked[0]!.argv).not.toContain("--detach");
+    expect(marked[0]!.options.input).toBe("x");
+    const none = fake();
+    await containerStart({ ...TARGET, start: none.start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
+    expect(none.calls[0]!.argv).not.toContain("--interactive");
+    expect(none.calls[0]!.options).toEqual({ timeoutMs: 1, maxBuffer: 1 });
   });
 
   it("gives oomKilled for a child that the memory limit stopped, and a new name to each container", async () => {

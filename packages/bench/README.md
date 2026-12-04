@@ -113,7 +113,7 @@ v.comparison;                                     // the cases that gain and dro
 | `cpuInfoMachine(text)` | The kind of the machine from the text of `/proc/cpuinfo`: the family, the model number, the stepping, the microcode and the cache size of the first processor. For an ARM CPU, it gives the implementer, the part, the variant and the revision. Two levels of time on one CPU model can come from two kinds of machine. The record has no clock speed, because the speed of the file changes in one job. |
 | `childLine(stdout)` | From `/fresh`: the last JSON line of a child, with its time `ms`, its `hash` and the reason of a skip. |
 | `pairOrder(pairs, round, caseIndex)` | From `/fresh`: the order of the pairs of one case in one round, and the first arm of each pair. |
-| `startProcess(argv, options)` | From `/fresh`: the default start of a child, with no shell, and a stop at the time limit or the output limit. |
+| `startProcess(argv, options)` | From `/fresh`: the default start of a child, with no shell, and a stop at the time limit or the output limit. The option `input` gives the standard input of the child. |
 | `freshRun(options)` | From `/fresh`: the records of each pair, with each arm in its own fresh child process. With `order: "arms"`, the pairs of a round share one base child. |
 | `freshArms(options)` | From `/fresh`: one fresh child for each arm in each round, in the order of `armOrder`, with A/A records and fixture hashes. |
 | `armTimes(processes)` | From `/fresh`: the median, the 10th and the 90th percentiles, their ratio, and the least and the greatest time of each arm over its children. |
@@ -129,7 +129,7 @@ v.comparison;                                     // the cases that gain and dro
 | `watchMemory(options)` | From `/fresh`: a reading of the memory at an interval, with the peak of each field. |
 | `watchHeap(options)` | From `/fresh`: the peaks of the used heap and of the live heap, and the GC time, over the GC events of a watch. |
 | `containerStart(options)` | From `/fresh`: a start of each child in a Docker container with the image, the memory, the swap and the CPUs of a target machine, and its sidecars. |
-| `containerArgv(options, name, argv, cwd)` | From `/fresh`: the argv of `docker run` for one child of `containerStart`. |
+| `containerArgv(options, name, argv, cwd, interactive)` | From `/fresh`: the argv of `docker run` for one child of `containerStart`. With `interactive`, the child reads the standard input of `docker run`. |
 | `PEAK_SCRIPT` | From `/fresh`: the script of `/bin/sh` that starts a child of `containerStart` with the option `peak`, and then reads the memory peak and the count `oom_kill` of its container. |
 | `diskOf(path, read)` | From `/fresh`: the whole disk of the host that holds a path, as `/dev/<name>`, for the disk limits of a container. |
 | `dropPageCache(start)` | From `/fresh`: a drop of the page cache of the host with `PAGE_CACHE_DROP`. A failure is an error. |
@@ -952,6 +952,8 @@ run.skipped;                                     // [{ arm: "base", case: "log-1
 - With `peak: true`, a count above 0 gives `oomKilled: true`. Without it, `oomKilled` comes only from the field `OOMKilled` of Docker. Docker can set that field after the end of the child, so a read can miss a stop.
 - The peak counts the page cache of the container too. The kernel can free the page cache, so a child can pass with a smaller limit.
 - A child that passes the memory limit has a peak at the limit. A child that passes its time limit has no peak.
+- A child with an `input` in its limits gets `docker run --interactive`. The child reads the input, and then the end of its input. A server of the MCP stdio transport is such a child.
+- A child with no `input` reads the end of its input at once.
 - `watchHeap` gives the peaks of the heap of a child from the GC profiler of V8. A reading at an interval needs a free event loop. The profiler sees each GC event.
 
 ### Cold starts on a slow disk

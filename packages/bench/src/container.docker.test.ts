@@ -36,6 +36,17 @@ describe("containerStart in Docker", () => {
     }
   });
 
+  it("gives the input of a child to its process in the container, also through the shell of the option peak", async () => {
+    const input = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\nline 2\n';
+    const echo = ["node", "-e", "process.stdin.pipe(process.stdout)"];
+    for (const peak of [false, true]) {
+      const exit = await containerStart({ image: IMAGE, memory: 256 * MIB, peak })(echo, { ...LIMITS, input });
+      expect(exit, `peak ${peak}`).toMatchObject({ stdout: input, stderr: "", code: 0 });
+    }
+    const count = ["node", "-e", "let n = 0; process.stdin.on('data', (c) => { n += c.length; }).on('end', () => console.log(n));"];
+    expect(await containerStart({ image: IMAGE, memory: 256 * MIB })(count, LIMITS)).toMatchObject({ stdout: "0\n", code: 0 });
+  });
+
   it("gives the same output and code with no option peak, and no peak", async () => {
     const exit = await containerStart({ image: IMAGE, memory: 512 * MIB })(filler(64), LIMITS);
     expect(exit).toMatchObject({ stdout: `${64 * MIB}\n`, stderr: "done\n", code: 3 });

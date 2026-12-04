@@ -1,7 +1,8 @@
 /**
  * The start of one child process for a bench, for Node only. A runner gives the argv, the time limit and the output limit.
  */
-import { spawn } from "node:child_process";
+import { type ChildProcessByStdio, spawn } from "node:child_process";
+import type { Readable, Writable } from "node:stream";
 import type { ChildExit, StartOptions } from "./child-types.ts";
 import { stopTree } from "./tree.ts";
 
@@ -22,13 +23,15 @@ const GRACE_MS = 1000;
  *
  * - The promise settles at the close of the pipes, or a grace time after the exit of the child. A grandchild can keep a pipe open.
  * - A stop sends SIGTERM to the process group, and SIGKILL after the grace time. On Windows, `taskkill /T /F` stops the tree.
+ * - A child with an `input` reads it from a pipe, and then the end of the pipe. A child with no `input` reads the end at once.
  */
 export function startProcess(argv: readonly string[], options: StartOptions): Promise<ChildExit> {
   return new Promise((resolve) => {
     const [program, ...rest] = argv;
     const windows = process.platform === "win32";
     // On POSIX, the child leads its own process group, so a signal to the group reaches the grandchildren.
-    const proc = spawn(program!, rest, { stdio: ["ignore", "pipe", "pipe"], windowsHide: true, detached: !windows, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) });
+    const stdin = options.input === undefined ? "ignore" : "pipe";
+    const proc = spawn(program!, rest, { stdio: [stdin, "pipe", "pipe"], windowsHide: true, detached: !windows, ...(options.cwd === undefined ? {} : { cwd: options.cwd }) }) as ChildProcessByStdio<Writable | null, Readable, Readable>;
     const out: Buffer[] = [];
     const err: Buffer[] = [];
     let timedOut = false;
@@ -42,6 +45,7 @@ export function startProcess(argv: readonly string[], options: StartOptions): Pr
       settled = true;
       clearTimeout(timer);
       clearTimeout(grace);
+      proc.stdin?.destroy();
       proc.stdout.destroy();
       proc.stderr.destroy();
       const exit: ChildExit = { stdout: Buffer.concat(out).toString("utf8"), stderr: Buffer.concat(err).toString("utf8"), code, timedOut };
@@ -90,5 +94,10 @@ export function startProcess(argv: readonly string[], options: StartOptions): Pr
       }, GRACE_MS);
     });
     proc.on("close", (code) => finish(code));
+    if (proc.stdin !== null && options.input !== undefined) {
+      // A child can end before it reads each byte of its input. Then a write fails with EPIPE. The exit of the child gives the result, so the start ignores that error.
+      proc.stdin.on("error", () => undefined);
+      proc.stdin.end(options.input);
+    }
   });
 }

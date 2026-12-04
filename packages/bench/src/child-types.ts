@@ -57,6 +57,11 @@ export interface StartOptions {
   readonly maxBuffer: number;
   /** The folder where the child starts. The default is the folder of this process. */
   readonly cwd?: string;
+  /**
+   * The bytes that the child reads on its standard input. The pipe closes after the last byte, so the child then reads
+   * the end of its input. The default is no input: the child reads the end at once.
+   */
+  readonly input?: string | Uint8Array;
 }
 
 /** The end of one child. */
