@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-bench
 
+## 0.3.29
+
+### Patch Changes
+
+- c1ac6c1: `containerStart` has the option `sampleMs`, with `peak: true`. A sampler in the container reads the working set at this interval: `memory.current` minus `inactive_file`. The end of each child has the largest sample in `cgroupWorkingSet`. The working set does not count the inactive page cache, so a memory limit from it can go up. `SAMPLE_SCRIPT` and `SAMPLE_MS` come from `/fresh`.
+- 51b9b1f: The release train: the ranges of @mark1russell7/text, @mark1russell7/files change to a version outside the old range.
+
 ## 0.3.28
 
 ### Patch Changes
