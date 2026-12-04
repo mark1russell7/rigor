@@ -1202,6 +1202,7 @@ interface StartOptions {
   readonly timeoutMs: number;
   readonly maxBuffer: number;
   readonly cwd?: string;
+  readonly input?: string | Uint8Array;
 }
 
 ### build/fresh.d.ts#StatusMemory
@@ -1246,7 +1247,7 @@ export declare function checkoutArm(options: CheckoutArmOptions): Promise<Checko
 export declare function childLine(stdout: string): ChildLine;
 
 ### build/fresh.d.ts#containerArgv
-export declare function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string): string[];
+export declare function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string, interactive?: boolean): string[];
 
 ### build/fresh.d.ts#containerStart
 export declare function containerStart(options: ContainerOptions): StartChild;

@@ -249,8 +249,9 @@ async function sidecarEnds(start: StartChild, docker: string, names: readonly st
  * The limits of the disks follow `--cpuset-cpus`, in the order of `options.disks`.
  *
  * With the option `peak`, the container gets its own cgroup namespace. Then `/bin/sh -c PEAK_SCRIPT` with the name starts the argv.
+ * With `interactive` set to `true`, the argv has `--interactive`. Then the child reads the standard input of `docker run`.
  */
-export function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string): string[] {
+export function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string, interactive = false): string[] {
   check(options);
   const user = options.user ?? processUser();
   const peak = options.peak === true;
@@ -260,6 +261,7 @@ export function containerArgv(options: ContainerOptions, name: string, argv: rea
     "--name",
     name,
     "--init",
+    ...(interactive ? ["--interactive"] : []),
     ...(peak ? ["--cgroupns", "private"] : []),
     "--pull",
     "never",
@@ -319,6 +321,7 @@ function takeCgroupLine(exit: ChildExit, name: string): ChildExit {
  * - A sidecar can fail to start, fail its command `ready`, or stop before the end of the child. Then the field `error` of the end tells it.
  * - With the option `peak`, the end has the memory peak of the container of the child in `cgroupPeak`. Its line is not in `stderr`.
  *   A count `oom_kill` above 0 gives `oomKilled: true`, also when the field of Docker misses the stop.
+ * - A child with an `input` gets `docker run --interactive`, and `docker run` gets the input. Thus the child reads it.
  * - The options are examined at once. A bad option is a `RangeError`.
  */
 export function containerStart(options: ContainerOptions): StartChild {
@@ -334,7 +337,7 @@ export function containerStart(options: ContainerOptions): StartChild {
     let exit: ChildExit | undefined;
     let fault: unknown;
     try {
-      exit = (await startSidecars(start, options, names)) ?? (await start(containerArgv(child, name, argv, cwd), rest));
+      exit = (await startSidecars(start, options, names)) ?? (await start(containerArgv(child, name, argv, cwd, rest.input !== undefined), rest));
       if (names.length > 0) exit = await sidecarEnds(start, docker, names, exit, rest.maxBuffer);
     } catch (error) {
       fault = error;
