@@ -94,6 +94,12 @@ export interface ContainerOptions {
    * The image needs `/bin/sh`. `PEAK_SCRIPT` tells how the shell starts the child and reads the cgroup.
    */
   readonly peak?: boolean;
+  /**
+   * This option is an interval in milliseconds. The shell then also samples the working set of the container at this interval, during the child.
+   * The end of each child then has the largest sample in `cgroupWorkingSet`. The option needs `peak: true`.
+   * The working set does not count the inactive page cache, so a limit from it can go up. `SAMPLE_SCRIPT` tells the samples.
+   */
+  readonly sampleMs?: number;
   /** The program of Docker. The default is `docker`. */
   readonly docker?: string;
   /** This function starts each command of Docker. The default is `startProcess`. A test gives its own. */
@@ -115,6 +121,28 @@ export interface ContainerOptions {
  * of Docker comes from a separate event. That event can come after the end of the child, so a read of the field can miss a stop.
  */
 export const PEAK_SCRIPT: string = String.raw`"$@"; code=$?; peak=; kills=; { read -r peak < /sys/fs/cgroup/memory.peak || read -r peak < /sys/fs/cgroup/memory/memory.max_usage_in_bytes; } 2>/dev/null; for file in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory/memory.oom_control; do if [ -r "$file" ]; then while read -r key value; do if [ "$key" = oom_kill ]; then kills=$value; fi; done < "$file"; break; fi; done; printf '\n%s %s %s\n' "$0" "$peak" "$kills" >&2; exit "$code"`;
+
+/** The least and the largest interval of the option `sampleMs`, in milliseconds. */
+export const SAMPLE_MS: { readonly min: number; readonly max: number } = { min: 10, max: 60_000 };
+
+/**
+ * The script of `/bin/sh -c` for a child with the option `sampleMs`. The shell gets the name of the container as `$0`.
+ * It gets the interval in seconds as `$1`, and the argv of the child as its next arguments.
+ *
+ * - A sampler starts in the background before the child. At each interval, it reads the working set of the container.
+ *   The working set is `memory.current` minus the field `inactive_file` of `memory.stat` (cgroup v2), or the same data of cgroup v1.
+ *   This is the working set of cAdvisor and of the kubelet. The sampler keeps the largest sample.
+ * - The shell starts the argv in the foreground, as `PEAK_SCRIPT` does. Thus the child keeps the standard input.
+ * - After the child, the shell stops the sampler. The sampler writes the line of `PEAK_SCRIPT` with the largest sample
+ *   as a fourth field: `<name> <bytes> <kills> <working set>`.
+ * - A sampler that stops with no line gives the line with an empty fourth field. This occurs for a child that ends before the first sample.
+ * - A sample is a lower bound of the working set: a peak between two samples is not in it. `memory.peak` is the upper bound.
+ * - The sampler takes only values of digits. It writes its errors to `/dev/null`, so the stderr of the child gets only the line.
+ * - Each sample starts one `sleep`. A `sleep` with no fractions of a second makes the interval 1 second.
+ * - The sampler waits for each `sleep` with `wait`, and the stop of the sampler stops its `sleep`. Thus the end of the child does
+ *   not wait for the end of an interval.
+ */
+export const SAMPLE_SCRIPT: string = String.raw`interval=$1; shift; report() { peak=; kills=; { read -r peak < /sys/fs/cgroup/memory.peak || read -r peak < /sys/fs/cgroup/memory/memory.max_usage_in_bytes; } 2>/dev/null; for file in /sys/fs/cgroup/memory.events /sys/fs/cgroup/memory/memory.oom_control; do if [ -r "$file" ]; then while read -r key value; do if [ "$key" = oom_kill ]; then kills=$value; fi; done < "$file"; break; fi; done; printf '\n%s %s %s %s\n' "$0" "$peak" "$kills" "$1" >&2; }; sample() { now=; inactive=; { read -r now < /sys/fs/cgroup/memory.current || read -r now < /sys/fs/cgroup/memory/memory.usage_in_bytes; } 2>/dev/null; for file in /sys/fs/cgroup/memory.stat /sys/fs/cgroup/memory/memory.stat; do if [ -r "$file" ]; then while read -r key value; do case $key in inactive_file) [ -n "$inactive" ] || inactive=$value ;; total_inactive_file) inactive=$value ;; esac; done < "$file"; break; fi; done; case $now:$inactive in *[!0-9:]* | :* | *:) ;; *) set=$((now - inactive)); if [ "$set" -lt 0 ]; then set=0; fi; if [ -z "$most" ] || [ "$set" -gt "$most" ]; then most=$set; fi ;; esac; }; most=; ( pause=; trap 'kill "$pause"; report "$most" 2>&3; exit 0' TERM; while :; do sample; sleep "$interval" & pause=$!; wait "$pause" || interval=1; done ) 3>&2 2>/dev/null & sampler=$!; "$@"; code=$?; kill "$sampler" 2>/dev/null; wait "$sampler" || report ""; exit "$code"`;
 
 /** The limits of the commands that examine and remove a container after its child. */
 const AFTER: StartOptions = { timeoutMs: 60_000, maxBuffer: 1 << 16 };
@@ -155,6 +183,11 @@ function check(options: ContainerOptions): void {
   if (options.network !== undefined && !/^\S+$/.test(options.network)) fail(`the network is a name with no space, not ${JSON.stringify(options.network)}.`);
   if (options.user !== undefined && !/^\d+(?::\d+)?$/.test(options.user)) fail(`the user is uid or uid:gid, not ${JSON.stringify(options.user)}.`);
   if (options.peak !== undefined && typeof options.peak !== "boolean") fail(`the option peak is true or false, not ${JSON.stringify(options.peak)}.`);
+  if (options.sampleMs !== undefined) {
+    const { min, max } = SAMPLE_MS;
+    if (!(Number.isSafeInteger(options.sampleMs) && options.sampleMs >= min && options.sampleMs <= max)) fail(`the sampleMs is a whole number from ${min} to ${max}, not ${options.sampleMs}.`);
+    if (options.peak !== true) fail("the option sampleMs needs peak: true.");
+  }
   const argvOf = (value: unknown): boolean => Array.isArray(value) && value.length > 0 && value.every((each) => typeof each === "string");
   for (const [index, sidecar] of (options.sidecars ?? []).entries()) {
     if (!argvOf(sidecar.argv)) fail(`the argv of the sidecar ${index} is a list of one text or more.`);
@@ -249,6 +282,7 @@ async function sidecarEnds(start: StartChild, docker: string, names: readonly st
  * The limits of the disks follow `--cpuset-cpus`, in the order of `options.disks`.
  *
  * With the option `peak`, the container gets its own cgroup namespace. Then `/bin/sh -c PEAK_SCRIPT` with the name starts the argv.
+ * With the option `sampleMs` too, `/bin/sh -c SAMPLE_SCRIPT` with the name and the interval in seconds starts it.
  * With `interactive` set to `true`, the argv has `--interactive`. Then the child reads the standard input of `docker run`.
  */
 export function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string, interactive = false): string[] {
@@ -278,7 +312,7 @@ export function containerArgv(options: ContainerOptions, name: string, argv: rea
     ...Object.entries(options.env ?? {}).flatMap(([key, value]) => ["--env", `${key}=${value}`]),
     ...(cwd === undefined ? [] : ["--workdir", cwd]),
     options.image,
-    ...(peak ? ["/bin/sh", "-c", PEAK_SCRIPT, name] : []),
+    ...(!peak ? [] : options.sampleMs === undefined ? ["/bin/sh", "-c", PEAK_SCRIPT, name] : ["/bin/sh", "-c", SAMPLE_SCRIPT, name, String(options.sampleMs / 1000)]),
     ...argv,
   ];
 }
@@ -294,19 +328,28 @@ function fieldNumber(text: string): number | undefined {
  * bytes of the line as `cgroupPeak`, and `oomKilled: true` for a count `oom_kill` above 0. A field `oomKilled` of Docker stays.
  * It takes the last line with the name. Thus a process that writes after the child does not hide it.
  * An end with no such line does not change.
+ *
+ * With `sampled`, the line is the line of `SAMPLE_SCRIPT`, with a fourth field. It gives the bytes of that field as `cgroupWorkingSet`.
  */
-function takeCgroupLine(exit: ChildExit, name: string): ChildExit {
+function takeCgroupLine(exit: ChildExit, name: string, sampled: boolean): ChildExit {
   const mark = `\n${name} `;
   const at = exit.stderr.lastIndexOf(mark);
   if (at < 0) return exit;
   const end = exit.stderr.indexOf("\n", at + mark.length);
   if (end < 0) return exit;
-  const fields = /^(\d*) (\d*)$/.exec(exit.stderr.slice(at + mark.length, end));
+  const fields = (sampled ? /^(\d*) (\d*) (\d*)$/ : /^(\d*) (\d*)$/).exec(exit.stderr.slice(at + mark.length, end));
   if (fields === null) return exit;
   const stderr = exit.stderr.slice(0, at) + exit.stderr.slice(end + 1);
   const bytes = fieldNumber(fields[1]!);
   const kills = fieldNumber(fields[2]!);
-  return { ...exit, stderr, ...(bytes === undefined ? {} : { cgroupPeak: bytes }), ...(kills !== undefined && kills > 0 ? { oomKilled: true } : {}) };
+  const set = fields[3] === undefined ? undefined : fieldNumber(fields[3]);
+  return {
+    ...exit,
+    stderr,
+    ...(bytes === undefined ? {} : { cgroupPeak: bytes }),
+    ...(set === undefined ? {} : { cgroupWorkingSet: set }),
+    ...(kills !== undefined && kills > 0 ? { oomKilled: true } : {}),
+  };
 }
 
 /**
@@ -321,6 +364,7 @@ function takeCgroupLine(exit: ChildExit, name: string): ChildExit {
  * - A sidecar can fail to start, fail its command `ready`, or stop before the end of the child. Then the field `error` of the end tells it.
  * - With the option `peak`, the end has the memory peak of the container of the child in `cgroupPeak`. Its line is not in `stderr`.
  *   A count `oom_kill` above 0 gives `oomKilled: true`, also when the field of Docker misses the stop.
+ * - With the option `sampleMs` too, the end has the largest sample of the working set of the container in `cgroupWorkingSet`.
  * - A child with an `input` gets `docker run --interactive`, and `docker run` gets the input. Thus the child reads it.
  * - The options are examined at once. A bad option is a `RangeError`.
  */
@@ -346,7 +390,7 @@ export function containerStart(options: ContainerOptions): StartChild {
     const state = await start([docker, "inspect", "--format", "{{.State.OOMKilled}}", name], AFTER).catch(() => undefined);
     for (const each of [name, ...names]) await start([docker, "rm", "--force", each], AFTER).catch(() => undefined);
     if (exit === undefined) throw fault;
-    if (options.peak === true) exit = takeCgroupLine(exit, name);
+    if (options.peak === true) exit = takeCgroupLine(exit, name, options.sampleMs !== undefined);
     return state !== undefined && state.code === 0 && state.stdout.trim() === "true" ? { ...exit, oomKilled: true } : exit;
   };
 }

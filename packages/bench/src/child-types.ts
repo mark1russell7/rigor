@@ -84,6 +84,11 @@ export interface ChildExit {
    * it with the option `peak`. The peak counts the page cache of the container too.
    */
   readonly cgroupPeak?: number;
+  /**
+   * The largest sample of the working set of the cgroup of the container of the child, in bytes: `memory.current` minus
+   * the inactive page cache. `containerStart` gives it with the options `peak` and `sampleMs`. It is not more than `cgroupPeak`.
+   */
+  readonly cgroupWorkingSet?: number;
   /** The output of each sidecar of the child, in the order of the sidecars. `containerStart` gives it for a child with sidecars. */
   readonly sidecars?: readonly SidecarEnd[];
 }

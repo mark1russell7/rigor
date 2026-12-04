@@ -1,5 +1,9 @@
+import { spawnSync } from "node:child_process";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
+import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, SAMPLE_MS, SAMPLE_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
 import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
 
 /** A target of 1011425280 bytes of memory, 2 GiB of swap and 2 CPUs, with a fixed user. */
@@ -77,6 +81,26 @@ describe("containerArgv", () => {
     expect(peak).toEqual([...plain.slice(0, 5), "--cgroupns", "private", ...plain.slice(5, -2), "/bin/sh", "-c", PEAK_SCRIPT, "c1", "node", "child.ts"]);
     expect(containerArgv({ ...TARGET, peak: false }, "c1", ["node"])).toEqual(containerArgv(TARGET, "c1", ["node"]));
     expect(() => containerArgv({ ...TARGET, peak: "yes" as unknown as boolean }, "c1", ["node"])).toThrow("the option peak is true or false, not \"yes\".");
+  });
+
+  it("gives the shell of SAMPLE_SCRIPT with the name and the interval in seconds before the argv, with the option sampleMs", () => {
+    const peak = containerArgv({ ...TARGET, peak: true }, "c1", ["node", "child.ts"], "/work");
+    const at = peak.indexOf(PEAK_SCRIPT);
+    for (const [ms, seconds] of [[100, "0.1"], [10, "0.01"], [1500, "1.5"], [60_000, "60"]] as const) {
+      const sampled = containerArgv({ ...TARGET, peak: true, sampleMs: ms }, "c1", ["node", "child.ts"], "/work");
+      expect(sampled).toEqual([...peak.slice(0, at), SAMPLE_SCRIPT, "c1", seconds, "node", "child.ts"]);
+    }
+    expect(SAMPLE_MS).toEqual({ min: 10, max: 60_000 });
+  });
+
+  it("refuses a sampleMs that is not a whole number from 10 to 60000, or that has no option peak", () => {
+    for (const ms of [9, 0, -1, 60_001, 1.5, Number.NaN]) {
+      expect(() => containerArgv({ ...TARGET, peak: true, sampleMs: ms }, "c1", ["node"]), String(ms)).toThrow(`the sampleMs is a whole number from 10 to 60000, not ${ms}.`);
+    }
+    for (const peak of [undefined, false]) {
+      expect(() => containerArgv({ ...TARGET, ...(peak === undefined ? {} : { peak }), sampleMs: 100 }, "c1", ["node"])).toThrow("the option sampleMs needs peak: true.");
+      expect(() => containerStart({ ...TARGET, ...(peak === undefined ? {} : { peak }), sampleMs: 100 })).toThrow("the option sampleMs needs peak: true.");
+    }
   });
 
   it("gives --interactive after the init only for an interactive child, also with the option peak", () => {
@@ -363,6 +387,28 @@ describe("containerStart with the option peak", () => {
     expect(plain).toEqual({ stdout: "", stderr: `warn\n${off.calls[0]!.argv[3]!} 1024 1\n`, code: 3 });
     expect(off.calls[0]!.argv).not.toContain(PEAK_SCRIPT);
   });
+
+  it("gives the working set of the fourth field with the option sampleMs, and no working set for an empty field", async () => {
+    const sampled = { ...TARGET, peak: true, sampleMs: 50 } as const;
+    const { start, calls } = peakStart("warn\n", (name) => `\n${name} 314572800 0 62914560\n`);
+    expect(await containerStart({ ...sampled, start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "warn\n", code: 3, cgroupPeak: 314_572_800, cgroupWorkingSet: 62_914_560 });
+    expect(calls[0]!.argv).toContain(SAMPLE_SCRIPT);
+    expect(calls[0]!.argv).not.toContain(PEAK_SCRIPT);
+    // A sampler that stops before its first sample gives an empty field. A kill count above 0 still gives oomKilled.
+    const early = peakStart("", (name) => `\n${name} 134217728 1 \n`, 137);
+    expect(await containerStart({ ...sampled, start: early.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "", code: 137, cgroupPeak: 134_217_728, oomKilled: true });
+  });
+
+  it("keeps the stderr of a sampled child whose line has three fields, or a fourth field that is not a safe integer", async () => {
+    const lines: ReadonlyArray<(name: string) => string> = [(name) => `\n${name} 1024 0\n`, (name) => `\n${name} 1024 0 12x\n`, (name) => `\n${name} 1024 0 0 0\n`];
+    for (const line of lines) {
+      const { start, calls } = peakStart("warn", line);
+      const exit = await containerStart({ ...TARGET, peak: true, sampleMs: 50, start })(["node"], { timeoutMs: 1, maxBuffer: 1 });
+      expect(exit).toEqual({ stdout: "", stderr: `warn${line(calls[0]!.argv[3]!)}`, code: 3 });
+    }
+    const huge = peakStart("warn", (name) => `\n${name} 1024 0 9007199254740993\n`);
+    expect(await containerStart({ ...TARGET, peak: true, sampleMs: 50, start: huge.start })(["node"], { timeoutMs: 1, maxBuffer: 1 })).toEqual({ stdout: "", stderr: "warn", code: 3, cgroupPeak: 1024 });
+  });
 });
 
 describe("containerStart with sidecars", () => {
@@ -442,5 +488,68 @@ describe("containerStart with sidecars", () => {
     expect(refused({ readyMs: 0 })).toThrow("the readyMs of the sidecar 1");
     expect(refused({ memory: 1 })).toThrow(/^containerStart: the sidecar 1: the memory is a whole number/);
     expect(refused({ mounts: ["repo"] })).toThrow("the sidecar 1: a mount is an absolute POSIX path");
+  });
+});
+
+// The real shell runs SAMPLE_SCRIPT on a fake cgroup: each path of /sys/fs/cgroup points into a temporary folder. The
+// child changes the fake memory.current, as a process of a container changes the real one. /bin/sh is dash on Ubuntu.
+describe.skipIf(process.platform === "win32")("SAMPLE_SCRIPT in /bin/sh", () => {
+  /** This function starts the script with the name box and an interval of 20 ms by default, with the paths of the cgroup in `root`. */
+  const run = (root: string, child: string, input = "", interval = "0.02") =>
+    spawnSync("/bin/sh", ["-c", SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root), "box", interval, "/bin/sh", "-c", child], { input, encoding: "utf8", timeout: 20_000 });
+
+  /** This function makes a fake cgroup folder with the files of `files`, runs `body` with it, and removes it. */
+  const withCgroup = (files: Record<string, string>, body: (root: string) => void): void => {
+    const root = mkdtempSync(join(tmpdir(), "rigor-cgroup-"));
+    try {
+      for (const [path, text] of Object.entries(files)) {
+        mkdirSync(join(root, path, ".."), { recursive: true });
+        writeFileSync(join(root, path), text);
+      }
+      body(root);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
+  };
+
+  it("gives the largest sample of memory.current minus inactive_file of cgroup v2, the peak, the kills, and the code and output of the child", () => {
+    const v2 = { "memory.current": "1000\n", "memory.stat": "anon 900\nfile 300\nactive_file 100\ninactive_file 200\n", "memory.peak": "5000\n", "memory.events": "low 0\nmax 2\noom 1\noom_kill 1\n" };
+    withCgroup(v2, (root) => {
+      const child = `echo 3000 > ${root}/memory.current; sleep 0.5; echo 1500 > ${root}/memory.current; sleep 0.1; echo out; echo err >&2; exit 3`;
+      expect(run(root, child)).toMatchObject({ status: 3, stdout: "out\n", stderr: "err\n\nbox 5000 1 2800\n" });
+    });
+  });
+
+  it("reads the cgroup v1 files, with total_inactive_file before inactive_file, and gives 0 for an inactive cache above the usage", () => {
+    const v1 = { "memory/memory.usage_in_bytes": "4000\n", "memory/memory.stat": "cache 10\ninactive_file 100\ntotal_inactive_file 1000\n", "memory/memory.max_usage_in_bytes": "9000\n", "memory/memory.oom_control": "oom_kill_disable 0\nunder_oom 0\noom_kill 0\n" };
+    withCgroup(v1, (root) => expect(run(root, "sleep 0.5")).toMatchObject({ status: 0, stdout: "", stderr: "\nbox 9000 0 3000\n" }));
+    withCgroup({ ...v1, "memory/memory.usage_in_bytes": "500\n" }, (root) => expect(run(root, "sleep 0.5").stderr).toBe("\nbox 9000 0 0\n"));
+  });
+
+  it("gives one line with empty fields with no cgroup files or for a child that ends at once, and keeps the input of the child", () => {
+    withCgroup({}, (root) => {
+      for (const child of ["exit 0", "sleep 0.2"]) expect(run(root, child)).toMatchObject({ status: 0, stdout: "", stderr: "\nbox   \n" });
+      expect(run(root, "cat", "line 1\nline 2\n")).toMatchObject({ status: 0, stdout: "line 1\nline 2\n", stderr: "\nbox   \n" });
+    });
+  });
+
+  // A value that is not a number stopped the sampler of dash with an error on stderr, and bash read it as the name of a
+  // variable. The sampler now takes only digits, and the stderr of the child gets no error of the sampler.
+  it("takes no sample from a value that is not a number, and writes no error of the sampler to stderr", () => {
+    for (const current of ["x\n", "-5\n", "12 34\n"]) {
+      withCgroup({ "memory.current": current, "memory.stat": "inactive_file 300\n", "memory.peak": "5000\n" }, (root) => {
+        expect(run(root, "sleep 0.2"), current).toMatchObject({ status: 0, stdout: "", stderr: "\nbox 5000  \n" });
+      });
+    }
+  });
+
+  // A shell runs a trap only after its foreground command. A sampler with a foreground sleep held the end of each child
+  // back by up to one interval. The bound of 10 seconds is far above the time of the child and far below the interval.
+  it("ends soon after the child with an interval of 60 seconds, with the first sample in the line", () => {
+    withCgroup({ "memory.current": "700\n", "memory.stat": "inactive_file 300\n" }, (root) => {
+      const begin = performance.now();
+      expect(run(root, "sleep 0.3", "", "60")).toMatchObject({ status: 0, stderr: "\nbox   400\n" });
+      expect(performance.now() - begin).toBeLessThan(10_000);
+    });
   });
 });

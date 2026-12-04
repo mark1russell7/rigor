@@ -36,15 +36,44 @@ describe("containerStart in Docker", () => {
     }
   });
 
-  it("gives the input of a child to its process in the container, also through the shell of the option peak", async () => {
+  it("gives the input of a child to its process in the container, also through the shell of the options peak and sampleMs", async () => {
     const input = '{"jsonrpc":"2.0","id":1,"method":"initialize"}\nline 2\n';
     const echo = ["node", "-e", "process.stdin.pipe(process.stdout)"];
-    for (const peak of [false, true]) {
-      const exit = await containerStart({ image: IMAGE, memory: 256 * MIB, peak })(echo, { ...LIMITS, input });
-      expect(exit, `peak ${peak}`).toMatchObject({ stdout: input, stderr: "", code: 0 });
+    for (const shell of [{ peak: false }, { peak: true }, { peak: true, sampleMs: 50 }]) {
+      const exit = await containerStart({ image: IMAGE, memory: 256 * MIB, ...shell })(echo, { ...LIMITS, input });
+      expect(exit, JSON.stringify(shell)).toMatchObject({ stdout: input, stderr: "", code: 0 });
     }
     const count = ["node", "-e", "let n = 0; process.stdin.on('data', (c) => { n += c.length; }).on('end', () => console.log(n));"];
     expect(await containerStart({ image: IMAGE, memory: 256 * MIB })(count, LIMITS)).toMatchObject({ stdout: "0\n", code: 0 });
+  });
+
+  it("gives a working set of 64 MiB or more, and not more than the peak, for a child that holds 64 MiB", async () => {
+    const hold = ["node", "-e", "const b = Buffer.alloc(64 * 1024 * 1024, 1); setTimeout(() => { console.log(b.length); process.exitCode = 3; }, 1000);"];
+    const exit = await containerStart({ image: IMAGE, memory: 512 * MIB, peak: true, sampleMs: 50 })(hold, LIMITS);
+    expect(exit).toMatchObject({ stdout: `${64 * MIB}\n`, stderr: "", code: 3 });
+    expect(exit.cgroupWorkingSet).toBeGreaterThanOrEqual(64 * MIB);
+    expect(exit.cgroupWorkingSet).toBeLessThanOrEqual(exit.cgroupPeak!);
+  });
+
+  // A file that the child writes once is in the page cache of the cgroup, on the inactive list. memory.peak counts it, and
+  // the working set does not. The child writes in chunks of 1 MiB, so its own heap stays small.
+  it("gives a working set far below the peak for a child that writes 256 MiB to a file", async () => {
+    const write = [
+      "node",
+      "-e",
+      "const fs = require('node:fs'); const fd = fs.openSync('/tmp/cache', 'w'); const chunk = Buffer.alloc(1024 * 1024, 1); for (let i = 0; i < 256; i += 1) fs.writeSync(fd, chunk); fs.closeSync(fd); setTimeout(() => {}, 1000);",
+    ];
+    const exit = await containerStart({ image: IMAGE, memory: 512 * MIB, peak: true, sampleMs: 50 })(write, LIMITS);
+    expect(exit).toMatchObject({ stderr: "", code: 0 });
+    expect(exit.cgroupPeak).toBeGreaterThanOrEqual(256 * MIB);
+    expect(exit.cgroupWorkingSet).toBeLessThan(exit.cgroupPeak! - 128 * MIB);
+  });
+
+  it("gives oomKilled and a peak through the sampler for a child that passes the limit", async () => {
+    const exit = await containerStart({ image: IMAGE, memory: 128 * MIB, peak: true, sampleMs: 20 })(filler(256), LIMITS);
+    expect(exit).toMatchObject({ code: 137, oomKilled: true });
+    expect(exit.cgroupPeak).toBeGreaterThanOrEqual(120 * MIB);
+    if (exit.cgroupWorkingSet !== undefined) expect(exit.cgroupWorkingSet).toBeLessThanOrEqual(exit.cgroupPeak!);
   });
 
   it("gives the same output and code with no option peak, and no peak", async () => {
