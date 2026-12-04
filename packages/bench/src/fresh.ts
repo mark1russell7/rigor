@@ -8,6 +8,7 @@ import { join } from "node:path";
 import { PerformanceObserver } from "node:perf_hooks";
 import { GCProfiler, getHeapStatistics, setFlagsFromString } from "node:v8";
 import type { ArmProcess } from "./arm-times.ts";
+import { limitStopOf } from "./child-stop.ts";
 import type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts";
 import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
@@ -16,6 +17,7 @@ import { startProcess, stderrTail } from "./start.ts";
 
 export { type ArmProcess, type ArmTimes, armTimes } from "./arm-times.ts";
 export type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
+export { HEAP_OUT, type LimitStop, limitStopOf } from "./child-stop.ts";
 export { type Ballast, type BallastOptions, startBallast } from "./ballast.ts";
 export { type CheckoutArm, type CheckoutArmOptions, type RepoCommitOptions, checkoutArm, repoCommit } from "./checkout.ts";
 export {
@@ -1090,9 +1092,6 @@ const MEMORY_LIMIT = "passed the memory limit of its container";
 /** The reason of a child that V8 stopped at the heap limit. */
 const HEAP_LIMIT = "reached the heap limit of V8";
 
-/** This rule finds the fatal error of V8 at the heap limit in the `stderr` of a child. */
-const HEAP_OUT = /JavaScript heap out of memory|Reached heap limit/;
-
 /** The longest tail of `stderr` in the reason of a heap skip. */
 const HEAP_TAIL = 300;
 
@@ -1129,15 +1128,16 @@ async function child(
     return new Error(`${runner}: ${where} ${why}. The tail of stderr: ${stderrTail(exit.stderr)}`);
   };
   if (exit.error !== undefined) throw fail(`failed: ${exit.error}`);
-  if (exit.timedOut === true) {
+  const stop = limitStopOf(exit);
+  if (stop === "time") {
     if (overLimit === "skip") return { skipped: `took more than ${limits.timeoutMs} ms`, kind: "time" };
     throw fail(`took more than ${limits.timeoutMs} ms`);
   }
-  if (exit.oomKilled === true) {
+  if (stop === "memory") {
     if (overLimit === "skip") return { skipped: MEMORY_LIMIT, kind: "memory" };
     throw fail(MEMORY_LIMIT);
   }
-  if (exit.code !== 0 && HEAP_OUT.test(exit.stderr)) {
+  if (stop === "heap") {
     if (overLimit === "skip") return { skipped: `${HEAP_LIMIT}: ${exit.stderr.slice(-HEAP_TAIL).replaceAll(/\s+/g, " ").trim()}`, kind: "heap" };
     throw fail(HEAP_LIMIT);
   }
