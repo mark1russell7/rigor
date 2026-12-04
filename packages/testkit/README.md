@@ -18,6 +18,7 @@ Test helpers:
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
+- `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -942,6 +943,76 @@ const problems = sharedWordProblems(probeMap, mainMap, "env");
 ```
 
 In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` gives the report of a second map, and it does this check.
+
+## The CPU time of each test
+
+The entry `@mark1russell7/rigor-testkit/test-cpu` compares the CPU time of each test with its timeout on a slow computer. A test that takes 1 s of CPU time in CI can take 11 s on a slow computer. Then it fails at the 5 s timeout of vitest.
+
+The measure is CPU time, not wall time. Thus a test that waits on a timer does not count its wait.
+
+Add the setup file and the reporter to the config of vitest:
+
+```ts no-run
+// vitest.config.ts
+import { defineConfig } from "vitest/config";
+import { TestCpuReporter } from "@mark1russell7/rigor-testkit/test-cpu";
+
+export default defineConfig({
+  test: {
+    setupFiles: ["@mark1russell7/rigor-testkit/test-cpu/setup"],
+    reporters: ["default", new TestCpuReporter({ out: "reports/test-cpu.jsonl" })],
+  },
+});
+```
+
+At the end of the run, the reporter prints the tests with the largest share of their timeout. Then it prints each test over its timeout:
+
+```text
+test-cpu: CPU records: 2. The need of a test is its CPU time times 11.
+test-cpu: the largest shares of the timeout:
+test-cpu  138%  CPU 125 ms, need 1375 ms of 1000 ms, wall 120 ms  src/a.test.ts > parses a big file
+test-cpu    0%  CPU 0 ms, need 0 ms of 5000 ms, wall 123 ms  src/a.test.ts > waits on a timer
+test-cpu: tests over the timeout: 1
+test-cpu  138%  CPU 125 ms, need 1375 ms of 1000 ms, wall 120 ms  src/a.test.ts > parses a big file
+```
+
+The options of `TestCpuReporter`:
+
+| Option | Default | What it does |
+| --- | --- | --- |
+| `factor` | 11 | The slow-computer factor. The need of a test is its CPU time times `factor`. The default comes from one measurement: a test took 1 s in CI and 11 s on a slow contributor computer. |
+| `fail` | `false` | With `true`, a test over its timeout makes the run fail. The reporter sets `process.exitCode` to 1. |
+| `out` | | The path of a JSONL file, from the root of the project. Each line is the verdict on one test with a CPU record. |
+| `top` | 5 | The count of tests in the list of the largest shares. |
+
+Start with the default `fail: false`. Set `fail` only after the JSONL files of 5 or more CI runs show the spread of the CPU times.
+
+### The rules
+
+- The setup file reads `process.threadCpuUsage()` in `beforeEach` and in `afterEach`. It writes the difference into `task.meta`, under `TEST_CPU_META_KEY`.
+- With the default `sequence.hooks` of vitest, the CPU time also holds the other `beforeEach` and `afterEach` hooks of the test.
+- The CPU time counts only the thread of the test. The work of a child process, of a worker thread or of the thread pool of libuv does not count.
+- The setup file does not record a concurrent test. Concurrent tests overlap on one thread, so the CPU time of one test holds the time of the others.
+- On Windows, the clock of the thread CPU time has steps of approximately 16 ms. Thus a short test shows 0 ms or 16 ms.
+- A test with no timeout of its own gets the `testTimeout` of the config. A timeout of 0 is no timeout. Thus such a test is not over at any time.
+- In a browser, and on Node.js before 23.9, the setup file records nothing.
+- The entry `/test-cpu` imports only types of vitest, so a config file can import the reporter. The entry `/test-cpu/setup` imports `vitest`.
+- With `fail`, the reporter sets `process.exitCode` to 1 at the end of the run. Vitest sets the same code for a failed run, and `vitest run` ends with it.
+- A setup file of your own can use `recordTestCpu({ beforeEach, afterEach })` with the hooks of `vitest`.
+
+### The verdicts with no vitest
+
+`cpuVerdicts(records, factor)` gives the verdict on each record: the need (`cpuMs` times `factor`), the share of the timeout and `over`. It has no import of vitest. Thus a script can give verdicts on the JSONL records of many CI runs. `cpuReport(verdicts)` gives the lines of the report.
+
+```ts
+import assert from "node:assert/strict";
+import { cpuVerdicts } from "@mark1russell7/rigor-testkit/test-cpu";
+
+const [verdict] = cpuVerdicts([{ file: "src/a.test.ts", test: "parses", cpuMs: 1000, wallMs: 1010, timeoutMs: 5000 }], 11);
+assert.equal(verdict?.needMs, 11_000);
+assert.equal(verdict?.share, 2.2);
+assert.equal(verdict?.over, true);
+```
 
 ## License
 
