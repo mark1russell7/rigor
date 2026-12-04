@@ -131,6 +131,8 @@ v.comparison;                                     // the cases that gain and dro
 | `containerStart(options)` | From `/fresh`: a start of each child in a Docker container with the image, the memory, the swap and the CPUs of a target machine, and its sidecars. |
 | `containerArgv(options, name, argv, cwd, interactive)` | From `/fresh`: the argv of `docker run` for one child of `containerStart`. With `interactive`, the child reads the standard input of `docker run`. |
 | `PEAK_SCRIPT` | From `/fresh`: the script of `/bin/sh` that starts a child of `containerStart` with the option `peak`, and then reads the memory peak and the count `oom_kill` of its container. |
+| `SAMPLE_SCRIPT` | From `/fresh`: the script of `/bin/sh` for the option `sampleMs`. It also samples the working set of the container during the child. |
+| `SAMPLE_MS` | From `/fresh`: the least and the largest interval of the option `sampleMs`, 10 and 60000 milliseconds. |
 | `diskOf(path, read)` | From `/fresh`: the whole disk of the host that holds a path, as `/dev/<name>`, for the disk limits of a container. |
 | `dropPageCache(start)` | From `/fresh`: a drop of the page cache of the host with `PAGE_CACHE_DROP`. A failure is an error. |
 | `startBallast(bytes, options)` | From `/fresh`: a second Node process that holds a resident set of a given size, and stops with its parent. |
@@ -951,6 +953,9 @@ run.skipped;                                     // [{ arm: "base", case: "log-1
 - The shell of `PEAK_SCRIPT` starts the child. Then it reads `memory.peak` and the count `oom_kill` of `memory.events`. It writes the two to `stderr`. The start takes this line out of `stderr`.
 - With `peak: true`, a count above 0 gives `oomKilled: true`. Without it, `oomKilled` comes only from the field `OOMKilled` of Docker. Docker can set that field after the end of the child, so a read can miss a stop.
 - The peak counts the page cache of the container too. The kernel can free the page cache, so a child can pass with a smaller limit.
+- With `sampleMs` too, a sampler reads the working set of the container at this interval: `memory.current` minus `inactive_file`. cAdvisor and the kubelet use this measure. The end of each child has the largest sample in `cgroupWorkingSet`.
+- The working set does not count the inactive page cache. Thus a memory limit from it can go up, and a limit from `cgroupPeak` can only go down.
+- A sample is a lower bound: a peak between two samples is not in it. A child that ends before the first sample has no working set. Each sample starts one `sleep` in the container.
 - A child that passes the memory limit has a peak at the limit. A child that passes its time limit has no peak.
 - A child with an `input` in its limits gets `docker run --interactive`. The child reads the input, and then the end of its input. A server of the MCP stdio transport is such a child.
 - A child with no `input` reads the end of its input at once.

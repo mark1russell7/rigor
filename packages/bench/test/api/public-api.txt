@@ -463,6 +463,8 @@ PairSlot: build/fresh.d.ts#PairSlot
 ProbeOptions: build/fresh.d.ts#ProbeOptions
 ProcessMemory: build/fresh.d.ts#ProcessMemory
 type RepoCommitOptions: build/fresh.d.ts#RepoCommitOptions
+SAMPLE_MS: build/fresh.d.ts#SAMPLE_MS
+SAMPLE_SCRIPT: build/fresh.d.ts#SAMPLE_SCRIPT
 type Sidecar: build/fresh.d.ts#Sidecar
 type SidecarEnd: build/fresh.d.ts#SidecarEnd
 SkipKind: build/fresh.d.ts#SkipKind
@@ -862,6 +864,7 @@ interface ChildExit {
   readonly error?: string;
   readonly oomKilled?: boolean;
   readonly cgroupPeak?: number;
+  readonly cgroupWorkingSet?: number;
   readonly sidecars?: readonly SidecarEnd[];
 }
 
@@ -911,6 +914,7 @@ interface ContainerOptions {
   readonly sidecars?: readonly Sidecar[];
   readonly user?: string;
   readonly peak?: boolean;
+  readonly sampleMs?: number;
   readonly docker?: string;
   readonly start?: StartChild;
 }
@@ -1171,6 +1175,15 @@ interface RepoCommitOptions {
   readonly timeoutMs?: number;
   readonly start?: StartChild;
 }
+
+### build/fresh.d.ts#SAMPLE_MS
+export declare const SAMPLE_MS: {
+  readonly min: number;
+  readonly max: number;
+};
+
+### build/fresh.d.ts#SAMPLE_SCRIPT
+export declare const SAMPLE_SCRIPT: string;
 
 ### build/fresh.d.ts#Sidecar
 interface Sidecar {

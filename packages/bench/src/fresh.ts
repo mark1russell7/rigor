@@ -27,6 +27,8 @@ export {
   MIN_CONTAINER_MEMORY,
   PAGE_CACHE_DROP,
   PEAK_SCRIPT,
+  SAMPLE_MS,
+  SAMPLE_SCRIPT,
   containerArgv,
   containerStart,
   diskOf,
