@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { NOISE_RANGE, RATIO_RANGE, START } from "./explorer.ts";
 import { DEMO_START, FRAME_GAP_MS, FRAMES, RECORD_HEADS } from "./fault-demo.ts";
 import { escapeAttribute as escape } from "@mark1russell7/text";
+import { createPrinter } from "@mark1russell7/text/print";
 
 /** The packages of rigor: the name, the state and what each one gives. */
 export interface PackageRow {
@@ -354,10 +355,13 @@ export function parseSiteArgs(argv: readonly string[]): { readonly out: string }
   return { out };
 }
 
+/** The output of the build for a person: the result line to stdout, an error line to stderr. */
+const printer = createPrinter({ out: process.stdout, err: process.stderr });
+
 async function main(argv: readonly string[]): Promise<number> {
   const args = parseSiteArgs(argv);
   if ("error" in args) {
-    console.error(args.error);
+    printer.error(args.error);
     return 2;
   }
   const here = fileURLToPath(new URL("..", import.meta.url));
@@ -378,13 +382,13 @@ async function main(argv: readonly string[]): Promise<number> {
   });
   const left = bundleImports(readFileSync(join(out, "page.js"), "utf8"));
   if (left.length > 0) {
-    console.error(`page.js imports ${left.join(", ")}, and a browser cannot load it. The bundle holds each module of the page.`);
+    printer.error(`page.js imports ${left.join(", ")}, and a browser cannot load it. The bundle holds each module of the page.`);
     return 1;
   }
   const version = (name: string): string => (JSON.parse(readFileSync(join(here, `../${name}/package.json`), "utf8")) as { version: string }).version;
   const rows = packageRows({ generators: version("generators"), statistics: version("statistics"), bench: version("bench"), chaos: version("chaos"), mutation: version("mutation"), proxy: version("proxy"), testkit: version("testkit") });
   writeFileSync(join(out, "index.html"), pageHtml(rows, new Date().toISOString().slice(0, 10), scrollCueCss()));
-  console.error(`wrote ${join(out, "index.html")} and page.js`);
+  printer.line(`wrote ${join(out, "index.html")} and page.js`);
   return 0;
 }
 
