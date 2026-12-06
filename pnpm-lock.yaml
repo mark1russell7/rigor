@@ -189,7 +189,7 @@ importers:
         version: 0.12.5(zod@4.6.7)
       '@mark1russell7/conventions':
         specifier: ^0.65.0
-        version: 0.65.2
+        version: 0.65.3
       '@mark1russell7/cue':
         specifier: ^2.0.0
         version: 2.1.5
@@ -440,8 +440,8 @@ importers:
   packages/testkit:
     dependencies:
       '@mark1russell7/files':
-        specifier: ^0.0.12
-        version: 0.0.12
+        specifier: ^0.0.13
+        version: 0.0.13
       '@mark1russell7/rigor-generators':
         specifier: workspace:^
         version: link:../generators
@@ -1137,8 +1137,8 @@ packages:
     resolution: {integrity: sha512-2ppARE+EX+IpgP8/pePW4aALhUIpPhgs1BlyzxCvLl3xtMUghINvlFX6UT5qXdRBn5LxOkPjCxGxFqa7z7dS3A==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/conventions@0.65.2':
-    resolution: {integrity: sha512-43V2xzx0l3aDVjl+DRt7KwQhjsTxR5k/hx+vT+bcO2flebWSmEfqlh6dZRHJPONrPKC8wFFm64OzhoDGSE7AZQ==}
+  '@mark1russell7/conventions@0.65.3':
+    resolution: {integrity: sha512-2FMrkmO4xuv0EwjxMc6Phbhurj1UxSLAIiqoX7AsVbdvmRooOkF8ncJ/HWQqD1Iy5mviTjnoSpcyMUKReafU3g==}
     engines: {node: '>=22'}
     hasBin: true
 
@@ -1149,6 +1149,10 @@ packages:
 
   '@mark1russell7/files@0.0.12':
     resolution: {integrity: sha512-u/aUPKB5CCJNiEskNRLnF004Yf6ykdcQX0SW9lPBPMsb2BcQNUTslKxLMoXrM2GFf65MvAdlNfV34+4IiRM3fg==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/files@0.0.13':
+    resolution: {integrity: sha512-i43ZLUa2jfIqz3FHm89S226usUWvgQ2dw7Vf58oGifLDNOWdOZAJ7H6ULKeYPpZItKJQkLn97RKxfC53QTZw9w==}
     engines: {node: '>=22'}
 
   '@mark1russell7/optional@1.5.1':
@@ -3280,7 +3284,7 @@ snapshots:
 
   '@mark1russell7/api-report@0.5.35':
     dependencies:
-      '@mark1russell7/conventions': 0.65.2
+      '@mark1russell7/conventions': 0.65.3
 
   '@mark1russell7/boundaries@0.4.0(@swc/core@1.16.22)(dependency-cruiser@18.9.0)':
     optionalDependencies:
@@ -3297,7 +3301,7 @@ snapshots:
     transitivePeerDependencies:
       - zod
 
-  '@mark1russell7/conventions@0.65.2':
+  '@mark1russell7/conventions@0.65.3':
     dependencies:
       '@mark1russell7/code-shape': 0.0.2
       '@mark1russell7/text': 0.0.33
@@ -3306,6 +3310,8 @@ snapshots:
   '@mark1russell7/cue@2.1.5': {}
 
   '@mark1russell7/files@0.0.12': {}
+
+  '@mark1russell7/files@0.0.13': {}
 
   '@mark1russell7/optional@1.5.1': {}
 
