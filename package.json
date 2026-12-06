@@ -28,7 +28,7 @@
     "@mark1russell7/collections": "^0.12.0",
     "@mark1russell7/conventions": "^0.65.0",
     "@mark1russell7/cue": "^2.0.0",
-    "@mark1russell7/ste-lint": "^0.11.0",
+    "@mark1russell7/ste-lint": "^0.12.0",
     "@mark1russell7/template-cli": "^0.1.3",
     "@swc/core": "^1.15.0",
     "@types/node": "^26.6.5",
