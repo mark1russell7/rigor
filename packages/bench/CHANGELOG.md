@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-bench
 
+## 0.3.31
+
+### Patch Changes
+
+- d3a7095: The release train: the ranges of @mark1russell7/text, @mark1russell7/files change to a version outside the old range.
+
 ## 0.3.30
 
 ### Patch Changes
