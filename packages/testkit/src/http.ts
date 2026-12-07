@@ -1,6 +1,25 @@
 import { type IncomingMessage, type ServerResponse, createServer, validateHeaderName, validateHeaderValue } from "node:http";
 import type { AddressInfo, Socket } from "node:net";
+import type { ConnectionLedger } from "./connection-ledger.ts";
 import { checkWebSocketRoutes, type WebSocketConnection, type WebSocketRoute } from "./websocket.ts";
+
+export {
+  type ConnectionLedger,
+  type ConnectionLedgerOptions,
+  type ConnectionRecord,
+  type EndKind,
+  type EndSide,
+  type LedgerEnd,
+  type LedgerEvent,
+  type LedgerOpen,
+  type NextEventOptions,
+  type QuietOptions,
+  type QuietReport,
+  connectionsOf,
+  createConnectionLedger,
+  nextEvent,
+  quietWithin,
+} from "./connection-ledger.ts";
 
 export {
   type CloseStep,
@@ -75,7 +94,10 @@ export interface ScriptedRoute {
 
 /** The record of one request. */
 export interface ScriptedRequest {
-  /** The connection of the request. The server numbers the connections from 0, in the order that it accepts them. */
+  /**
+   * The connection of the request. The server numbers the connections from 0, in the order that it accepts them. With
+   * the option `ledger`, the number is the number of the ledger.
+   */
   readonly connection: number;
   readonly method: string;
   /** The target of the request: the path and the query. */
@@ -119,6 +141,11 @@ export interface ScriptedServerOptions {
    * routes need the optional peer `@mark1russell7/rigor-proxy`. Without them, the server does not accept an upgrade.
    */
   readonly webSockets?: readonly WebSocketRoute[];
+  /**
+   * A ledger of `createConnectionLedger`. The server tracks each connection that it accepts in the ledger, and its records
+   * use the numbers of the ledger. The server does not use `finish` of the ledger.
+   */
+  readonly ledger?: ConnectionLedger;
 }
 
 /** A scripted server that listens. */
@@ -192,6 +219,7 @@ export function checkScriptedServer(options: ScriptedServerOptions): readonly st
   });
   if (options.unmatched !== undefined) out.push(...checkScriptedReply(options.unmatched).map((problem) => `The unmatched reply: ${problem}`));
   if (options.webSockets !== undefined) out.push(...checkWebSocketRoutes(options.webSockets));
+  if (options.ledger !== undefined && typeof (options.ledger as Partial<ConnectionLedger> | null)?.track !== "function") out.push("The ledger is a ledger of createConnectionLedger.");
   return out;
 }
 
@@ -325,6 +353,10 @@ export async function startScriptedServer(options: ScriptedServerOptions): Promi
     });
   });
   server.on("connection", (socket: Socket) => {
+    if (options.ledger !== undefined) {
+      numbers.set(socket, options.ledger.track(socket));
+      return;
+    }
     numbers.set(socket, next);
     next += 1;
   });
