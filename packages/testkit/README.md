@@ -438,6 +438,43 @@ These routes load the frame codec of `@mark1russell7/rigor-proxy`. Install it ne
 - `messagesOf` joins the frames of each message into its text or its bytes.
 - A client that sends bytes that are not a frame gets a reset. Its record has `invalid: true`.
 
+### The connection ledger
+
+A connection ledger records each TCP connection of a peer. A test can see which side ended each connection, and when. It can also end a connection by its number.
+
+```ts no-run
+import { createConnectionLedger, nextEvent, quietWithin, startScriptedServer } from "@mark1russell7/rigor-testkit/http";
+
+const ledger = createConnectionLedger();
+const server = await startScriptedServer({ routes, webSockets, ledger });
+// The client under test connects. Then the peer ends the connection 0, and the client opens the connection 1.
+ledger.end(0, "reset");
+await nextEvent(ledger.events(), (event) => event.kind === "open" && event.connection === 1, { limitMs: 2_000 });
+// After close() of the client, each connection ends in 1 s, and no connection opens.
+const after = ledger.now();
+client.close();
+expect(await quietWithin(ledger.events(), { after, limitMs: 1_000, hold: true })).toMatchObject({ open: [], late: [] });
+await server.close();
+ledger.finish();
+```
+
+| Field of a record | Value |
+|---|---|
+| `connection` | The number of the connection, from 0. The records of the server use the same number. |
+| `openedAt`, `endedAt` | The times of the open and the end on the clock of the ledger. `endedAt` is null while the connection is open. |
+| `by` | `peer` or `client`: the side that ended the connection. |
+| `how` | `fin` for a normal close of TCP, or `reset` for a reset, an error or a destroy. |
+| `error` | The code of the socket error, for example `ECONNRESET`, or null. |
+| `bytesUp`, `bytesDown` | The bytes from the client and the bytes to the client. |
+
+- The clock is `performance.now()`, or the option `now`. A test reads the same clock with `ledger.now()`.
+- The first sign of an end decides the side. The end of the client stream is `client`. A call of `end()` on the socket of the peer is `peer`.
+- `ledger.end(n, "fin")` closes the connection `n` from the peer, and `ledger.end(n, "reset")` resets it.
+- `events()` gives a stream of the open and end events. Each stream starts at the first event. It ends after `finish()` and the end of each connection.
+- `quietWithin` and `nextEvent` read a stream with a time limit. `connectionsOf` gives the records of a list of events.
+- `attach(server)` tracks each connection of a server of `node:net`, for example a raw TCP peer. The peer reads each socket. Then the ledger sees the end of the client.
+- The ledger adds a listener of `error` to each socket. Thus a socket error of a tracked socket does not stop the process.
+
 ## A scripted XMPP server
 
 The entry `@mark1russell7/rigor-testkit/xmpp` gives an XMPP server for the fixtures of a client test (RFC 6120). The negotiation and the steps of each connection are data. The server uses `node:net` and `node:tls`.
