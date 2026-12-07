@@ -111,7 +111,7 @@ const codeOf = (error: unknown): string | null => {
 };
 
 /** This function gives the record of an open event, with the end of `end` when it is given. */
-function recordOf(open: { readonly connection: number; readonly at: number }, end: LedgerEnd | undefined, bytesUp = 0, bytesDown = 0): ConnectionRecord {
+function connectionRecordOf(open: { readonly connection: number; readonly at: number }, end: LedgerEnd | undefined, bytesUp = 0, bytesDown = 0): ConnectionRecord {
   return Object.freeze({
     connection: open.connection,
     openedAt: open.at,
@@ -221,7 +221,7 @@ export function createConnectionLedger(options: ConnectionLedgerOptions = {}): C
       return true;
     },
     records: () =>
-      entries.map((entry, connection) => recordOf({ connection, at: entry.openedAt }, entry.ended, entry.socket.bytesRead, entry.socket.bytesWritten)),
+      entries.map((entry, connection) => connectionRecordOf({ connection, at: entry.openedAt }, entry.ended, entry.socket.bytesRead, entry.socket.bytesWritten)),
     openConnections: () => entries.flatMap((entry, connection) => (entry.ended === undefined ? [connection] : [])),
     events,
     finish() {
@@ -244,11 +244,11 @@ export function connectionsOf(events: Iterable<LedgerEvent>): ConnectionRecord[]
     const known = out.get(event.connection);
     if (event.kind === "open") {
       if (known !== undefined) throw new RangeError(`connectionsOf: the connection ${event.connection} opens two times.`);
-      out.set(event.connection, recordOf(event, undefined));
+      out.set(event.connection, connectionRecordOf(event, undefined));
     } else {
       if (known === undefined) throw new RangeError(`connectionsOf: the connection ${event.connection} ends before it opens.`);
       if (known.endedAt !== null) throw new RangeError(`connectionsOf: the connection ${event.connection} ends two times.`);
-      out.set(event.connection, recordOf({ connection: event.connection, at: known.openedAt }, event));
+      out.set(event.connection, connectionRecordOf({ connection: event.connection, at: known.openedAt }, event));
     }
   }
   return [...out.values()].sort((a, b) => a.connection - b.connection);

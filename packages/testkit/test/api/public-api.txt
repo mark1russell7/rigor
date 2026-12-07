@@ -82,11 +82,22 @@ captureTelemetry: build/otel.d.ts#captureTelemetry
 
 BodyPart: build/http.d.ts#BodyPart
 type CloseStep: build/websocket.d.ts#CloseStep
+type ConnectionLedger: build/connection-ledger.d.ts#ConnectionLedger
+type ConnectionLedgerOptions: build/connection-ledger.d.ts#ConnectionLedgerOptions
+type ConnectionRecord: build/connection-ledger.d.ts#ConnectionRecord
 type DestroyStep: build/websocket.d.ts#DestroyStep
+type EndKind: build/connection-ledger.d.ts#EndKind
+type EndSide: build/connection-ledger.d.ts#EndSide
 type EndStep: build/websocket.d.ts#EndStep
 FRAMINGS: build/http.d.ts#FRAMINGS
 Framing: build/http.d.ts#Framing
 HANDSHAKE_RESERVED_FIELDS: build/websocket.d.ts#HANDSHAKE_RESERVED_FIELDS
+type LedgerEnd: build/connection-ledger.d.ts#LedgerEnd
+type LedgerEvent: build/connection-ledger.d.ts#LedgerEvent
+type LedgerOpen: build/connection-ledger.d.ts#LedgerOpen
+type NextEventOptions: build/connection-ledger.d.ts#NextEventOptions
+type QuietOptions: build/connection-ledger.d.ts#QuietOptions
+type QuietReport: build/connection-ledger.d.ts#QuietReport
 REPLY_RESERVED_FIELDS: build/http.d.ts#REPLY_RESERVED_FIELDS
 type RawStep: build/websocket.d.ts#RawStep
 type ReceiveStep: build/websocket.d.ts#ReceiveStep
@@ -109,7 +120,11 @@ checkScriptedServer: build/http.d.ts#checkScriptedServer
 checkWebSocketHandshake: build/websocket.d.ts#checkWebSocketHandshake
 checkWebSocketRoutes: build/websocket.d.ts#checkWebSocketRoutes
 checkWebSocketStep: build/websocket.d.ts#checkWebSocketStep
+connectionsOf: build/connection-ledger.d.ts#connectionsOf
+createConnectionLedger: build/connection-ledger.d.ts#createConnectionLedger
 messagesOf: build/websocket.d.ts#messagesOf
+nextEvent: build/connection-ledger.d.ts#nextEvent
+quietWithin: build/connection-ledger.d.ts#quietWithin
 startScriptedServer: build/http.d.ts#startScriptedServer
 webSocketAccept: build/websocket.d.ts#webSocketAccept
 
@@ -513,6 +528,96 @@ export declare function portOfText(text: string): number | undefined;
 ### build/child.d.ts#startChildServer
 export declare function startChildServer(options: ChildServerOptions): Promise<ChildServer>;
 
+### build/connection-ledger.d.ts#ConnectionLedger
+export interface ConnectionLedger {
+  now(): number;
+  track(socket: Socket): number;
+  attach(server: Server): () => void;
+  end(connection: number, how?: EndKind): boolean;
+  records(): readonly ConnectionRecord[];
+  openConnections(): readonly number[];
+  events(): AsyncIterable<LedgerEvent>;
+  finish(): void;
+  readonly finished: boolean;
+}
+
+### build/connection-ledger.d.ts#ConnectionLedgerOptions
+export interface ConnectionLedgerOptions {
+  readonly now?: () => number;
+}
+
+### build/connection-ledger.d.ts#ConnectionRecord
+export interface ConnectionRecord {
+  readonly connection: number;
+  readonly openedAt: number;
+  readonly endedAt: number | null;
+  readonly by: EndSide | null;
+  readonly how: EndKind | null;
+  readonly error: string | null;
+  readonly bytesUp: number;
+  readonly bytesDown: number;
+}
+
+### build/connection-ledger.d.ts#EndKind
+export type EndKind = "fin" | "reset";
+
+### build/connection-ledger.d.ts#EndSide
+export type EndSide = "peer" | "client";
+
+### build/connection-ledger.d.ts#LedgerEnd
+export interface LedgerEnd {
+  readonly kind: "end";
+  readonly connection: number;
+  readonly at: number;
+  readonly by: EndSide;
+  readonly how: EndKind;
+  readonly error: string | null;
+  readonly bytesUp: number;
+  readonly bytesDown: number;
+}
+
+### build/connection-ledger.d.ts#LedgerEvent
+export type LedgerEvent = LedgerOpen | LedgerEnd;
+
+### build/connection-ledger.d.ts#LedgerOpen
+export interface LedgerOpen {
+  readonly kind: "open";
+  readonly connection: number;
+  readonly at: number;
+}
+
+### build/connection-ledger.d.ts#NextEventOptions
+export interface NextEventOptions {
+  readonly limitMs: number;
+}
+
+### build/connection-ledger.d.ts#QuietOptions
+export interface QuietOptions {
+  readonly after: number;
+  readonly limitMs: number;
+  readonly now?: () => number;
+  readonly hold?: boolean;
+}
+
+### build/connection-ledger.d.ts#QuietReport
+export interface QuietReport {
+  readonly open: readonly number[];
+  readonly late: readonly number[];
+  readonly ends: readonly LedgerEnd[];
+}
+
+### build/connection-ledger.d.ts#connectionsOf
+export declare function connectionsOf(events: Iterable<LedgerEvent>): ConnectionRecord[];
+
+### build/connection-ledger.d.ts#createConnectionLedger
+export declare function createConnectionLedger(options?: ConnectionLedgerOptions): ConnectionLedger;
+
+### build/connection-ledger.d.ts#nextEvent
+export declare function nextEvent(events: AsyncIterable<LedgerEvent>, match: (event: LedgerEvent) => boolean, options: NextEventOptions): Promise<LedgerEvent | undefined>;
+
+### build/connection-ledger.d.ts#quietWithin
+export declare function quietWithin(events: AsyncIterable<LedgerEvent>, options: QuietOptions): Promise<QuietReport>;
+
 ### build/fakes.d.ts#FakeEventTarget
 export interface FakeEventTarget {
   addEventListener(type: string, listener: FakeListener, options?: FakeListenerOptions): void;
@@ -632,6 +737,7 @@ export interface ScriptedServerOptions {
     readonly port?: number;
   };
   readonly webSockets?: readonly WebSocketRoute[];
+  readonly ledger?: ConnectionLedger;
 }
 
 ### build/http.d.ts#checkScriptedReply
