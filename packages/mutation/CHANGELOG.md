@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-mutation
 
+## 0.2.31
+
+### Patch Changes
+
+- 83023dd: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+
 ## 0.2.30
 
 ### Patch Changes
