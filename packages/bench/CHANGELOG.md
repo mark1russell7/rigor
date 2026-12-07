@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-bench
 
+## 0.3.33
+
+### Patch Changes
+
+- 83023dd: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+
 ## 0.3.32
 
 ### Patch Changes
