@@ -70,8 +70,11 @@ type HistogramBucket: build/index.d.ts#HistogramBucket
 type Interval: build/index.d.ts#Interval
 KENDALL_EXACT: build/index.d.ts#KENDALL_EXACT
 type Kappa: build/index.d.ts#Kappa
+type KsCriticalOptions: build/index.d.ts#KsCriticalOptions
+type KsLevel: build/index.d.ts#KsLevel
 type LeastSquaresFit: build/index.d.ts#LeastSquaresFit
 type LeastSquaresOptions: build/index.d.ts#LeastSquaresOptions
+type LogNormalLaw: build/index.d.ts#LogNormalLaw
 type Loss: build/index.d.ts#Loss
 MODIFIED_Z_CUT: build/index.d.ts#MODIFIED_Z_CUT
 type MeanInterval: build/index.d.ts#MeanInterval
@@ -265,6 +268,7 @@ entropy: build/index.d.ts#entropy
 fitConcentration: build/index.d.ts#fitConcentration
 fitError: build/index.d.ts#fitError
 fitGammaRates: build/index.d.ts#fitGammaRates
+fitLogNormal: build/index.d.ts#fitLogNormal
 fitRatings: build/index.d.ts#fitRatings
 fitResponse: build/index.d.ts#fitResponse
 fitRoofline: build/index.d.ts#fitRoofline
@@ -289,9 +293,13 @@ holm: build/index.d.ts#holm
 informationGain: build/index.d.ts#informationGain
 kaplanMeier: build/index.d.ts#kaplanMeier
 kendallTau: build/index.d.ts#kendallTau
+ksCritical: build/index.d.ts#ksCritical
+ksDistance: build/index.d.ts#ksDistance
 leastSquares: build/index.d.ts#leastSquares
 leaveOneOutResiduals: build/index.d.ts#leaveOneOutResiduals
 logLoss: build/index.d.ts#logLoss
+logNormalCdf: build/index.d.ts#logNormalCdf
+logNormalQuantile: build/index.d.ts#logNormalQuantile
 mean: build/index.d.ts#mean
 meanInterval: build/index.d.ts#meanInterval
 median: build/index.d.ts#median
@@ -810,6 +818,14 @@ interface Kappa {
   readonly kappa: number | undefined;
 }
 
+### build/index.d.ts#KsCriticalOptions
+interface KsCriticalOptions {
+  readonly fitted?: boolean;
+}
+
+### build/index.d.ts#KsLevel
+type KsLevel = 0.15 | 0.1 | 0.05 | 0.025 | 0.01;
+
 ### build/index.d.ts#LeastSquaresFit
 interface LeastSquaresFit {
   readonly coefficients: number[];
@@ -822,6 +838,13 @@ interface LeastSquaresFit {
 ### build/index.d.ts#LeastSquaresOptions
 interface LeastSquaresOptions {
   readonly intercept?: boolean;
+}
+
+### build/index.d.ts#LogNormalLaw
+interface LogNormalLaw {
+  readonly meanLog: number;
+  readonly sdLog: number;
+  readonly n: number;
 }
 
 ### build/index.d.ts#Loss
@@ -1938,6 +1961,9 @@ export declare function fitError(residuals: readonly number[]): FitError;
 ### build/index.d.ts#fitGammaRates
 export declare function fitGammaRates(units: readonly RateUnit[], options?: GammaRatesOptions): GammaRates;
 
+### build/index.d.ts#fitLogNormal
+export declare function fitLogNormal(values: readonly number[]): LogNormalLaw;
+
 ### build/index.d.ts#fitRatings
 export declare function fitRatings(model: RatingModel, items: number, comparisons: readonly PairComparison[], options?: RatingFitOptions): RatingFit;
 
@@ -2010,6 +2036,12 @@ export declare function kaplanMeier(observations: readonly TimeToEvent[]): Survi
 ### build/index.d.ts#kendallTau
 export declare function kendallTau(a: readonly number[], b: readonly number[], seed?: number | string): number;
 
+### build/index.d.ts#ksCritical
+export declare function ksCritical(n: number, level?: KsLevel, options?: KsCriticalOptions): number;
+
+### build/index.d.ts#ksDistance
+export declare function ksDistance(values: readonly number[], cdf: (x: number) => number): number;
+
 ### build/index.d.ts#leastSquares
 export declare function leastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): LeastSquaresFit;
 
@@ -2018,6 +2050,12 @@ export declare function leaveOneOutResiduals(x: readonly (readonly number[])[], 
 
 ### build/index.d.ts#logLoss
 export declare function logLoss(forecasts: readonly Forecast[]): number;
+
+### build/index.d.ts#logNormalCdf
+export declare function logNormalCdf(law: LogNormalLaw, x: number): number;
+
+### build/index.d.ts#logNormalQuantile
+export declare function logNormalQuantile(law: LogNormalLaw, p: number): number;
 
 ### build/index.d.ts#mean
 export declare function mean(values: readonly number[]): number;

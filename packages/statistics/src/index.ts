@@ -37,6 +37,16 @@ export {
 } from "./moving-block.ts";
 export { type ModeOptions, type SmoothLaw, type SmoothLawScore, bestSmoothLaw, modeCount, smoothLawScores } from "./distribution.ts";
 export {
+  type KsCriticalOptions,
+  type KsLevel,
+  type LogNormalLaw,
+  fitLogNormal,
+  ksCritical,
+  ksDistance,
+  logNormalCdf,
+  logNormalQuantile,
+} from "./log-normal.ts";
+export {
   type GreenwoodRead,
   type SurvivalBand,
   type SurvivalCombination,
