@@ -2,8 +2,9 @@
  * The hash of a data file of a code stamp. The hash reads the file in chunks. Thus the size of the file does not limit the stamp.
  * The hash of a text file reads each CRLF line end as LF. A file with a NUL byte hashes as its bytes, as in the test of git for a binary file.
  */
+// The job Stamp compare imports code-stamp.ts with no install, thus this module imports only node: modules.
+import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
-import { createSha256 } from "@mark1russell7/rigor-generators";
 
 /** The count of bytes of one read of a data file. */
 export const DATA_CHUNK_BYTES = 65_536;
@@ -43,8 +44,8 @@ function lineEnds(chunk: Uint8Array, held: boolean): { readonly bytes: Uint8Arra
  * With no NUL byte, each CRLF counts as LF, also when a chunk ends between the CR and the LF.
  */
 export async function dataHash(chunks: AsyncIterable<Uint8Array> | Iterable<Uint8Array>): Promise<string> {
-  const raw = createSha256();
-  const text = createSha256();
+  const raw = createHash("sha256");
+  const text = createHash("sha256");
   let binary = false;
   let held = false;
   for await (const chunk of chunks) {
@@ -58,9 +59,9 @@ export async function dataHash(chunks: AsyncIterable<Uint8Array> | Iterable<Uint
     held = part.held;
     text.update(part.bytes);
   }
-  if (binary) return raw.digest();
+  if (binary) return raw.digest("hex");
   if (held) text.update(Uint8Array.of(CR));
-  return text.digest();
+  return text.digest("hex");
 }
 
 /** This function gives the hash of `dataHash` for the file at `path`, with reads of `chunkBytes` bytes. */
