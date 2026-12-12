@@ -1,5 +1,19 @@
 # @mark1russell7/rigor-bench
 
+## 0.3.35
+
+### Patch Changes
+
+- e90be08: Read each output that grows in chunks. `superviseCases` reads only the new bytes of the progress file at each poll, and a bad line gives a `SyntaxError` with the file, the line, the fault and the start of the line. The deopt count of `eventProbe` reads only the new bytes of the trace. `codeStamp` hashes each data file in chunks, with the same hash as before. The READMEs give the size where each reader fails.
+- f2ac7ed: The shells of `PEAK_SCRIPT` and `SAMPLE_SCRIPT` give the child the `oom_score_adj` 1000. The sampler gets the middle value between the value of the shell and 1000.
+  
+  The memory limit of a container can stop one more process after the child. This occurs when the sampler starts a `sleep` before the kernel frees the memory of the child. The limit then stopped the shell or the init at times, and a child at the limit got the code 137 with no `cgroupPeak`. With this change, the limit stops the sampler or its `sleep`, and the shell writes the line.
+  
+  The stop of the sampler sends `KILL` to its last `sleep`, not `TERM`. A `TERM` immediately after the fork of a `sleep` had no effect. The `sleep` then kept the output of the child open to the end of its interval.
+- 846e11c: The sampler of `SAMPLE_SCRIPT` writes no job message of the shell to the stderr of the child. A child that ends at once can stop the sampler before the sampler sets its trap, and dash then wrote `Terminated`.
+  
+  The stop of the sampler also stops a `sleep` that started just before the stop. The trap stops `$!`, not a copy of the number of the previous `sleep`. Thus no `sleep` keeps the output of the child open to the end of its interval.
+
 ## 0.3.34
 
 ### Patch Changes

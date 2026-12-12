@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.15
+
+### Patch Changes
+
+- e90be08: Read each output that grows in chunks. `superviseCases` reads only the new bytes of the progress file at each poll, and a bad line gives a `SyntaxError` with the file, the line, the fault and the start of the line. The deopt count of `eventProbe` reads only the new bytes of the trace. `codeStamp` hashes each data file in chunks, with the same hash as before. The READMEs give the size where each reader fails.
+
 ## 0.2.14
 
 ### Patch Changes
