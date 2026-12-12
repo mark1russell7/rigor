@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, SAMPLE_MS, SAMPLE_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
 import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
@@ -530,6 +531,21 @@ describe.skipIf(process.platform === "win32")("SAMPLE_SCRIPT in /bin/sh", () => 
     withCgroup({}, (root) => {
       for (const child of ["exit 0", "sleep 0.2"]) expect(run(root, child)).toMatchObject({ status: 0, stdout: "", stderr: "\nbox   \n" });
       expect(run(root, "cat", "line 1\nline 2\n")).toMatchObject({ status: 0, stdout: "line 1\nline 2\n", stderr: "\nbox   \n" });
+    });
+  });
+
+  // A stop that came before the trap of the sampler ended the sampler by the signal. dash then wrote "Terminated" to the
+  // stderr of the child. A builtin child ends before the sampler gets to its trap, so many of these runs stop it there.
+  it("writes no message of the shell to stderr when the stop comes before the trap of the sampler, for each seed", () => {
+    const children: readonly (readonly string[])[] = [["true"], [":"], ["/bin/sh", "-c", "exit 0"]];
+    withCgroup({}, (root) => {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const r = random(seed);
+        const argv = r.pick(children);
+        const interval = r.pick(["0.01", "0.02", "1", "60"]);
+        const exit = spawnSync("/bin/sh", ["-c", SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root), "box", interval, ...argv], { encoding: "utf8", timeout: 20_000 });
+        expect({ status: exit.status, stdout: exit.stdout, stderr: exit.stderr }, `seed ${seed}: ${argv.join(" ")}, ${interval} s`).toEqual({ status: 0, stdout: "", stderr: "\nbox   \n" });
+      }
     });
   });
 
