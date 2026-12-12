@@ -566,6 +566,21 @@ describe.skipIf(process.platform === "win32")("SAMPLE_SCRIPT in /bin/sh", () => 
     });
   });
 
+  // A TERM that came just after the fork of a sleep had no effect: the new process had the trap of the sampler, and dash
+  // removed the trap before the sleep started. The sleep then kept the output of the child open to the end of its interval.
+  // Here the sleep ignores TERM, so each run has that order. The stop must end the sleep with a signal that it cannot ignore.
+  it("stops a sleep that does not end on TERM, so that no sleep keeps the output of the child open", () => {
+    const gap = `sleep "$interval" & wait "$!"`;
+    withCgroup({}, (root) => {
+      const script = SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root);
+      expect(script.split(gap)).toHaveLength(2);
+      const stopped = script.replace(gap, `( trap '' TERM; exec sleep "$interval" ) & /bin/sh -c 'kill -TERM "$PPID"'; wait "$!"`);
+      const exit = spawnSync("/bin/sh", ["-c", stopped, "box", "60", "sleep", "1"], { encoding: "utf8", timeout: 5_000 });
+      const end = { status: exit.status, stdout: exit.stdout, stderr: exit.stderr, error: exit.error?.message };
+      expect(end).toEqual({ status: 0, stdout: "", stderr: "\nbox   \n", error: undefined });
+    });
+  });
+
   // A value that is not a number stopped the sampler of dash with an error on stderr, and bash read it as the name of a
   // variable. The sampler now takes only digits, and the stderr of the child gets no error of the sampler.
   it("takes no sample from a value that is not a number, and writes no error of the sampler to stderr", () => {
