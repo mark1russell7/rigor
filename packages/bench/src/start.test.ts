@@ -32,3 +32,26 @@ describe("startProcess with an input", () => {
     expect(exit.error).toBeUndefined();
   });
 });
+
+describe("startProcess with an output in chunks", () => {
+  it("joins a character and a line that two writes of the child split", async () => {
+    // The child writes the first byte of "é" and half of a JSON line, waits, and then writes the rest.
+    const child = [
+      process.execPath,
+      "-e",
+      "process.stdout.write(Buffer.from([0x7b, 0x22, 0x74, 0x22, 0x3a, 0x22, 0xc3])); setTimeout(() => process.stdout.write(Buffer.from([0xa9, 0x22, 0x7d, 0x0a])), 100);",
+    ];
+    const exit = await startProcess(child, LIMITS);
+    expect(exit).toMatchObject({ stdout: '{"t":"é"}\n', code: 0, timedOut: false });
+    expect(exit.error).toBeUndefined();
+  });
+
+  it("stops a child at the output limit, also when the child writes with no end", async () => {
+    // The child writes 1,000 bytes each millisecond and never ends. Only the output limit stops it before the time limit.
+    const child = [process.execPath, "-e", "setInterval(() => process.stdout.write('x'.repeat(1000)), 1);"];
+    const exit = await startProcess(child, { timeoutMs: 60_000, maxBuffer: 10_000 });
+    expect(exit.timedOut).toBe(false);
+    expect(exit.error).toBe("an output is more than 10000 bytes");
+    expect(Buffer.byteLength(exit.stdout)).toBeLessThanOrEqual(10_000);
+  });
+});

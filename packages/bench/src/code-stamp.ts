@@ -10,6 +10,7 @@
 import { createHash } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
+import { dataFileHash } from "./data-hash.ts";
 import { hasWord } from "./read-words.ts";
 
 /** The engines of a run, which stay outside the bundle. The lock file gives what each engine pulls in. */
@@ -207,11 +208,6 @@ const forwardSlashes = (path: string): string => path.split("\\").join("/");
 
 const fromCwd = (cwd: string, path: string): string => forwardSlashes(relative(cwd, resolve(cwd, forwardSlashes(path))));
 
-/** This function gives the bytes that a data file hashes as. Git uses the same test for a binary file: a NUL byte. */
-function dataBytes(bytes: Buffer): Buffer {
-  return bytes.includes(0) ? bytes : Buffer.from(bytes.toString("latin1").replaceAll("\r\n", "\n"), "latin1");
-}
-
 /**
  * This function gives the stamp of the code of a run. Only the options, the source files and the data files decide it, so another folder gives the same stamp.
  * A change in comments, blank space, line ends or types alone keeps the stamp. A new export that the entries do not reach also keeps it.
@@ -257,7 +253,9 @@ export async function codeStamp(options: CodeStampOptions): Promise<CodeStamp> {
     for (const [input, facts] of Object.entries(output.inputs)) if (facts.bytesInOutput > 0 && input !== "<stdin>") inputs.add(forwardSlashes(input));
   }
   const engines = options.engines === undefined ? [] : lockClosure(readFileSync(resolve(cwd, options.engines.lockFile), "utf8"), options.engines.importer, options.engines.names);
-  const data = [...new Set((options.dataFiles ?? []).map((file) => fromCwd(cwd, file)))].sort().map((file) => `${file} ${sha256(dataBytes(readFileSync(resolve(cwd, file))))}`);
+  const data: string[] = [];
+  // Each data file is read in chunks, so a large corpus does not make one string.
+  for (const file of [...new Set((options.dataFiles ?? []).map((path) => fromCwd(cwd, path)))].sort()) data.push(`${file} ${await dataFileHash(resolve(cwd, file))}`);
   const parts: CodeStampParts = {
     code: sha256(text),
     engines: sha256(JSON.stringify(engines)),

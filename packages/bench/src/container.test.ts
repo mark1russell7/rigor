@@ -2,6 +2,7 @@ import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, SAMPLE_MS, SAMPLE_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
 import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
@@ -531,6 +532,37 @@ describe.skipIf(process.platform === "win32")("SAMPLE_SCRIPT in /bin/sh", () => 
     withCgroup({}, (root) => {
       for (const child of ["exit 0", "sleep 0.2"]) expect(run(root, child)).toMatchObject({ status: 0, stdout: "", stderr: "\nbox   \n" });
       expect(run(root, "cat", "line 1\nline 2\n")).toMatchObject({ status: 0, stdout: "line 1\nline 2\n", stderr: "\nbox   \n" });
+    });
+  });
+
+  // A stop that came before the trap of the sampler ended the sampler by the signal. dash then wrote "Terminated" to the
+  // stderr of the child. A builtin child ends before the sampler gets to its trap, so many of these runs stop it there.
+  // A sleep that a stop did not stop kept the output open. Each run has a limit of 5 s, so such a run fails with its seed.
+  it("writes no message of the shell to stderr when the stop comes before the trap of the sampler, for each seed", () => {
+    const children: readonly (readonly string[])[] = [["true"], [":"], ["/bin/sh", "-c", "exit 0"]];
+    withCgroup({}, (root) => {
+      for (let seed = 1; seed <= 60; seed += 1) {
+        const r = random(seed);
+        const argv = r.pick(children);
+        const interval = r.pick(["0.01", "0.02", "1", "60"]);
+        const exit = spawnSync("/bin/sh", ["-c", SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root), "box", interval, ...argv], { encoding: "utf8", timeout: 5_000 });
+        const end = { status: exit.status, stdout: exit.stdout, stderr: exit.stderr, error: exit.error?.message };
+        expect(end, `seed ${seed}: ${argv.join(" ")}, ${interval} s`).toEqual({ status: 0, stdout: "", stderr: "\nbox   \n", error: undefined });
+      }
+    });
+  });
+
+  // A stop after the start of a sleep and before the next command ran the trap with the number of the previous sleep. The
+  // new sleep then kept the output of the child open to the end of its interval. Here the sampler stops itself in that gap.
+  it("stops the sleep that started just before the stop, so that no sleep keeps the output of the child open", () => {
+    const gap = `sleep "$interval" & wait "$!"`;
+    withCgroup({}, (root) => {
+      const script = SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root);
+      expect(script.split(gap)).toHaveLength(2);
+      const stopped = script.replace(gap, `sleep "$interval" & /bin/sh -c 'kill -TERM "$PPID"'; wait "$!"`);
+      const exit = spawnSync("/bin/sh", ["-c", stopped, "box", "60", "sleep", "1"], { encoding: "utf8", timeout: 5_000 });
+      const end = { status: exit.status, stdout: exit.stdout, stderr: exit.stderr, error: exit.error?.message };
+      expect(end).toEqual({ status: 0, stdout: "", stderr: "\nbox   \n", error: undefined });
     });
   });
 
