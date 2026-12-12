@@ -1,7 +1,9 @@
 // The tests of containerStart with a real Docker. Each test starts a container, so the tests run only in CI: the workflow
 // bench-docker.yml pulls the image and starts `pnpm test:docker`. `pnpm test` does not run them.
+import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { containerStart } from "./container.ts";
+import { OOM_ORDER_PROBE, readOomOrder } from "./oom-order.fixture.ts";
 
 /** The image of the tests. The workflow pulls it before the tests, because `containerStart` does not pull. */
 const IMAGE = process.env["RIGOR_BENCH_IMAGE"] ?? "node:26-bookworm-slim";
@@ -74,6 +76,30 @@ describe("containerStart in Docker", () => {
     expect(exit).toMatchObject({ code: 137, oomKilled: true });
     expect(exit.cgroupPeak).toBeGreaterThanOrEqual(120 * MIB);
     if (exit.cgroupWorkingSet !== undefined) expect(exit.cgroupWorkingSet).toBeLessThanOrEqual(exit.cgroupPeak!);
+  });
+
+  // The memory limit can stop one more process after the child: the sampler starts a sleep before the kernel frees the
+  // memory of the child. A stop of the shell or of the init lost the line, so runs in CI gave the code 137 with no peak.
+  // The probe is the child. It stops the process with the largest oom_score, the shell for equal scores, and then itself.
+  it("keeps the line of the peak when the memory limit stops one more process of the container after the child", async () => {
+    const exit = await containerStart({ image: IMAGE, memory: 128 * MIB, peak: true, sampleMs: 20 })(["node", "-e", OOM_ORDER_PROBE, "stop"], LIMITS);
+    const order = readOomOrder(exit.stdout);
+    const end = { code: exit.code, peak: exit.cgroupPeak !== undefined, child: order?.child?.adj, victim: order?.victim };
+    expect(end, JSON.stringify(exit)).toEqual({ code: 137, peak: true, child: 1000, victim: expect.stringMatching(/^(sampler|sleep)$/) });
+  });
+
+  // The probe of this class of fault: the memory limit stops a process of the shell, and the line of the peak is lost.
+  // Each seed gives a limit, a size above it and an interval. A failure gives the seed and the whole end, with its stderr.
+  it("gives oomKilled and a peak at the limit in each seeded run of a child that passes the limit with the sampler", async () => {
+    for (let seed = 1; seed <= 12; seed += 1) {
+      const r = random(seed);
+      const limit = r.pick([64, 96, 128]);
+      const size = limit * r.pick([2, 3]);
+      const sampleMs = r.pick([10, 20, 50]);
+      const exit = await containerStart({ image: IMAGE, memory: limit * MIB, peak: true, sampleMs })(filler(size), LIMITS);
+      const end = { code: exit.code, oomKilled: exit.oomKilled, peak: exit.cgroupPeak !== undefined && exit.cgroupPeak >= (limit - 8) * MIB };
+      expect(end, `seed ${seed}: ${limit} MiB, ${size} MiB, ${sampleMs} ms: ${JSON.stringify(exit)}`).toEqual({ code: 137, oomKilled: true, peak: true });
+    }
   });
 
   it("gives the same output and code with no option peak, and no peak", async () => {

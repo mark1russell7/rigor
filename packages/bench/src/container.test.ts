@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { type ContainerOptions, type DiskLimit, type DiskReads, type Sidecar, MIN_CONTAINER_MEMORY, PAGE_CACHE_DROP, PEAK_SCRIPT, SAMPLE_MS, SAMPLE_SCRIPT, containerArgv, containerStart, diskOf, dropPageCache } from "./container.ts";
 import type { ChildExit, StartChild, StartOptions } from "./fresh.ts";
+import { OOM_ORDER_PROBE, readOomOrder } from "./oom-order.fixture.ts";
 
 /** A target of 1011425280 bytes of memory, 2 GiB of swap and 2 CPUs, with a fixed user. */
 const TARGET: ContainerOptions = {
@@ -550,6 +551,45 @@ describe.skipIf(process.platform === "win32")("SAMPLE_SCRIPT in /bin/sh", () => 
       const begin = performance.now();
       expect(run(root, "sleep 0.3", "", "60")).toMatchObject({ status: 0, stderr: "\nbox   400\n" });
       expect(performance.now() - begin).toBeLessThan(10_000);
+    });
+  });
+
+  // The memory limit can stop one more process after the child: the sampler starts a sleep before the kernel frees the
+  // memory of the child. The kernel stops the process with the largest oom_score. The shell, the sampler and the sleeps had
+  // the same score, so the kernel could stop the shell, and the line was lost: a child at the limit got no peak.
+  // The probe is the child. It stops the process with the largest oom_score, the shell for equal scores, and then itself.
+  it("keeps the line when the memory limit stops one more process after the child", () => {
+    withCgroup({ "memory.peak": "5000\n", "memory.events": "oom 1\noom_kill 1\n" }, (root) => {
+      const script = SAMPLE_SCRIPT.replaceAll("/sys/fs/cgroup", root);
+      const exit = spawnSync("/bin/sh", ["-c", script, "box", "0.02", process.execPath, "-e", OOM_ORDER_PROBE, "stop"], { encoding: "utf8", timeout: 8_000 });
+      const order = readOomOrder(exit.stdout);
+      // A stop of the shell leaves its sampler with no parent, and the sampler does not stop. The test stops it.
+      if (order?.sampler) {
+        try {
+          process.kill(order.sampler.pid, "SIGKILL");
+        } catch {
+          // The sampler ended.
+        }
+      }
+      const end = { status: exit.status, line: /\nbox 5000 1 \d*\n$/.test(exit.stderr), victim: order?.victim };
+      expect(end, `${exit.stdout}${exit.stderr}`).toEqual({ status: 137, line: true, victim: expect.stringMatching(/^(sampler|sleep)$/) });
+    });
+  });
+
+  // The child and its processes get the oom_score_adj 1000, so the memory limit stops them first, also a small child. The
+  // sampler gets the middle value between the value of the shell and 1000, so the limit stops it before the shell.
+  it("gives the child the oom_score_adj 1000 and the sampler the middle value between the shell and 1000", () => {
+    withCgroup({}, (root) => {
+      const probe = (script: string, interval: readonly string[], mode: string) =>
+        readOomOrder(spawnSync("/bin/sh", ["-c", script.replaceAll("/sys/fs/cgroup", root), "box", ...interval, process.execPath, "-e", OOM_ORDER_PROBE, mode], { encoding: "utf8", timeout: 8_000 }).stdout);
+      const peak = probe(PEAK_SCRIPT, [], "peak");
+      const sample = probe(SAMPLE_SCRIPT, ["0.02"], "sample");
+      const shell = sample?.shell?.adj ?? Number.NaN;
+      expect({ peak: [peak?.child?.adj, peak?.shell?.adj], sample: [sample?.child?.adj, sample?.sampler?.adj] }, JSON.stringify({ peak, sample })).toEqual({
+        peak: [1000, shell],
+        sample: [1000, shell + Math.trunc((1000 - shell) / 2)],
+      });
+      expect(shell).toBeLessThan(1000);
     });
   });
 });
