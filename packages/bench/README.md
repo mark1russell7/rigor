@@ -988,6 +988,7 @@ run.skipped;                                     // [{ arm: "base", case: "log-1
 - The working set does not count the inactive page cache. Thus a memory limit from it can go up, and a limit from `cgroupPeak` can only go down.
 - A sample is a lower bound: a peak between two samples is not in it. A child that ends before the first sample has no working set. Each sample starts one `sleep` in the container.
 - A child that passes the memory limit has a peak at the limit. A child that passes its time limit has no peak.
+- The shell gives the child the `oom_score_adj` 1000, and the sampler the middle value between the value of the shell and 1000. Thus the memory limit stops the child first, then the sampler, and the shell last. A stop of the shell loses the line.
 - A child with an `input` in its limits gets `docker run --interactive`. The child reads the input, and then the end of its input. A server of the MCP stdio transport is such a child.
 - A child with no `input` reads the end of its input at once.
 - `watchHeap` gives the peaks of the heap of a child from the GC profiler of V8. A reading at an interval needs a free event loop. The profiler sees each GC event.
