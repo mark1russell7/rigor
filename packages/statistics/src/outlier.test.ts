@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { MODIFIED_Z_CUT, modifiedZ } from "./outlier.ts";
+import { random } from "@mark1russell7/rigor-generators";
+import { MODIFIED_Z_CUT, modifiedZ, robustScale } from "./outlier.ts";
 
 describe("modifiedZ", () => {
   it("gives the score 0.6745 * (value - median) / MAD and the outliers above the cut", () => {
@@ -35,5 +36,28 @@ describe("modifiedZ", () => {
     expect(() => modifiedZ([1, Number.NaN])).toThrow(/finite/);
     expect(() => modifiedZ([1, Infinity])).toThrow(/finite/);
     expect(() => modifiedZ([1, 2], { cut: 0 })).toThrow(/cut/);
+  });
+});
+
+describe("robustScale", () => {
+  it("gives the MAD over 0.6745, or 1.253314 times the mean absolute deviation when the MAD is 0", () => {
+    const spreads = [0.0279, 0.1478, 0.0388, 0.0213, 0.0443, 0.0205];
+    expect(robustScale(spreads)).toBeCloseTo(0.0115 / 0.6745, 10);
+    expect(robustScale([1, 1, 1, 1, 2])).toBeCloseTo(1.253314 * 0.2, 10);
+    expect(robustScale([3, 3, 3])).toBe(0);
+    expect(robustScale([5])).toBe(0);
+  });
+
+  it("estimates the standard deviation of a normal sample, and one value far out does not move it much", () => {
+    const r = random(3);
+    const sample = Array.from({ length: 4000 }, () => 2 * r.normal());
+    expect(robustScale(sample)).toBeGreaterThan(1.9);
+    expect(robustScale(sample)).toBeLessThan(2.1);
+    expect(robustScale([...sample, 1e9]) / robustScale(sample)).toBeLessThan(1.01);
+  });
+
+  it("refuses an empty list and a value that is not finite", () => {
+    expect(() => robustScale([])).toThrow(/robustScale: the list is empty/);
+    expect(() => robustScale([1, Number.NaN])).toThrow(/finite/);
   });
 });

@@ -106,12 +106,18 @@ type QuantileInterval: build/index.d.ts#QuantileInterval
 type QuantileMethod: build/index.d.ts#QuantileMethod
 type Question: build/index.d.ts#Question
 type QuestionValue: build/index.d.ts#QuestionValue
+RATCHET_K: build/index.d.ts#RATCHET_K
+RATCHET_WINDOW: build/index.d.ts#RATCHET_WINDOW
 RATING_START_UNCERTAINTY: build/index.d.ts#RATING_START_UNCERTAINTY
 RESPONSE_LAMBDAS: build/index.d.ts#RESPONSE_LAMBDAS
 RESPONSE_MAX_POWER: build/index.d.ts#RESPONSE_MAX_POWER
 RESPONSE_MAX_TERMS: build/index.d.ts#RESPONSE_MAX_TERMS
 RESPONSE_RECORDS_SCHEMA: build/index.d.ts#RESPONSE_RECORDS_SCHEMA
 type RankSeparableOptions: build/index.d.ts#RankSeparableOptions
+type Ratchet: build/index.d.ts#Ratchet
+type RatchetOptions: build/index.d.ts#RatchetOptions
+type RatchetState: build/index.d.ts#RatchetState
+type RatchetStep: build/index.d.ts#RatchetStep
 type RateInterval: build/index.d.ts#RateInterval
 type RateUnit: build/index.d.ts#RateUnit
 type RatedItem: build/index.d.ts#RatedItem
@@ -338,12 +344,14 @@ quantileSorted: build/index.d.ts#quantileSorted
 rankQuestions: build/index.d.ts#rankQuestions
 rankSeparable: build/index.d.ts#rankSeparable
 ranks: build/index.d.ts#ranks
+ratchet: build/index.d.ts#ratchet
 ratingToStrength: build/index.d.ts#ratingToStrength
 ratingUncertainty: build/index.d.ts#ratingUncertainty
 reliability: build/index.d.ts#reliability
 reliabilityTest: build/index.d.ts#reliabilityTest
 responseCells: build/index.d.ts#responseCells
 ridgeSolve: build/index.d.ts#ridgeSolve
+robustScale: build/index.d.ts#robustScale
 rooflineAt: build/index.d.ts#rooflineAt
 runningMean: build/index.d.ts#runningMean
 runningOf: build/index.d.ts#runningOf
@@ -1047,6 +1055,12 @@ interface QuestionValue {
   readonly value: number;
 }
 
+### build/index.d.ts#RATCHET_K
+export declare const RATCHET_K = 3;
+
+### build/index.d.ts#RATCHET_WINDOW
+export declare const RATCHET_WINDOW = 5;
+
 ### build/index.d.ts#RATING_START_UNCERTAINTY
 export declare const RATING_START_UNCERTAINTY = 350;
 
@@ -1065,6 +1079,37 @@ export declare const RESPONSE_RECORDS_SCHEMA = "response-records/1";
 ### build/index.d.ts#RankSeparableOptions
 interface RankSeparableOptions extends HeldOutSeparableOptions {
   readonly by?: "mae" | "rmse";
+}
+
+### build/index.d.ts#Ratchet
+interface Ratchet {
+  readonly n: number;
+  readonly state: RatchetState;
+  readonly value: number;
+  readonly level: number | null;
+  readonly noise: number | null;
+  readonly band: number | null;
+  readonly limit: number | null;
+  readonly steps: readonly RatchetStep[];
+}
+
+### build/index.d.ts#RatchetOptions
+interface RatchetOptions {
+  readonly better?: "higher" | "lower";
+  readonly window?: number;
+  readonly recent?: number;
+  readonly k?: number;
+  readonly margin?: number;
+}
+
+### build/index.d.ts#RatchetState
+type RatchetState = "gain" | "hold" | "loss" | "too-few";
+
+### build/index.d.ts#RatchetStep
+interface RatchetStep {
+  readonly at: number;
+  readonly level: number;
+  readonly band: number;
 }
 
 ### build/index.d.ts#RateInterval
@@ -2170,6 +2215,9 @@ export declare function rankSeparable<X>(models: Readonly<Record<string, Separab
 ### build/index.d.ts#ranks
 export declare function ranks(values: readonly number[]): number[];
 
+### build/index.d.ts#ratchet
+export declare function ratchet(values: readonly number[], options?: RatchetOptions): Ratchet;
+
 ### build/index.d.ts#ratingToStrength
 export declare function ratingToStrength(rating: number, options?: RatingScale): number;
 
@@ -2187,6 +2235,9 @@ export declare function responseCells(record: Pick<ResponseRecord, "dimensions">
 
 ### build/index.d.ts#ridgeSolve
 export declare function ridgeSolve(gram: ArrayLike<number>, moment: ArrayLike<number>, lambda: number, options?: RidgeOptions): number[];
+
+### build/index.d.ts#robustScale
+export declare function robustScale(values: readonly number[]): number;
 
 ### build/index.d.ts#rooflineAt
 export declare function rooflineAt(fit: Pick<RooflineFit, "a" | "b">, x: number, u: number): number;

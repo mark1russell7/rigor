@@ -46,15 +46,35 @@ export function modifiedZ(values: readonly number[], options: ModifiedZOptions =
   const cut = options.cut ?? MODIFIED_Z_CUT;
   const side = options.side ?? "both";
   if (!(Number.isFinite(cut) && cut > 0)) throw new RangeError(`modifiedZ: the cut is a finite number above 0, not ${cut}.`);
-  if (values.length === 0) throw new RangeError("modifiedZ: the list is empty.");
-  for (const v of values) if (!Number.isFinite(v)) throw new RangeError(`modifiedZ: each value is a finite number, not ${v}.`);
-  const middle = median(values);
-  const deviations = values.map((v) => Math.abs(v - middle));
-  const mad = median(deviations);
-  const meanAd = deviations.reduce((sum, d) => sum + d, 0) / deviations.length;
-  const scale = mad > 0 ? mad / MAD_FACTOR : MEAN_AD_FACTOR * meanAd;
+  checkedSample("modifiedZ", values);
+  const { middle, mad, scale } = spreadOf(values);
   const scores = values.map((v) => (scale > 0 ? (v - middle) / scale : 0));
   const out = (score: number): boolean => (side === "high" ? score > cut : side === "low" ? -score > cut : Math.abs(score) > cut);
   const outliers = scores.flatMap((score, index) => (out(score) ? [index] : []));
   return { median: middle, mad, scores, outliers };
+}
+
+/**
+ * The robust standard deviation of a sample: the MAD divided by 0.6745. When the MAD is 0, it is 1.253314 times the
+ * mean absolute deviation from the median. For a normal law, the two estimate the standard deviation. One value far
+ * out does not move the MAD much. Equal values give 0. The function refuses an empty list and a value that is not finite.
+ */
+export function robustScale(values: readonly number[]): number {
+  checkedSample("robustScale", values);
+  return spreadOf(values).scale;
+}
+
+/** This function refuses an empty list and a value that is not finite. */
+function checkedSample(name: string, values: readonly number[]): void {
+  if (values.length === 0) throw new RangeError(`${name}: the list is empty.`);
+  for (const v of values) if (!Number.isFinite(v)) throw new RangeError(`${name}: each value is a finite number, not ${v}.`);
+}
+
+/** The median, the MAD and the robust standard deviation of a list that is not empty. */
+function spreadOf(values: readonly number[]): { middle: number; mad: number; scale: number } {
+  const middle = median(values);
+  const deviations = values.map((v) => Math.abs(v - middle));
+  const mad = median(deviations);
+  const meanAd = deviations.reduce((sum, d) => sum + d, 0) / deviations.length;
+  return { middle, mad, scale: mad > 0 ? mad / MAD_FACTOR : MEAN_AD_FACTOR * meanAd };
 }

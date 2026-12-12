@@ -252,7 +252,8 @@ export {
 } from "./two-level-rates.ts";
 export { type MeanInterval, meanInterval } from "./mean-interval.ts";
 export { normalCdf, normalQuantile } from "./normal.ts";
-export { type ModifiedZ, type ModifiedZOptions, type OutlierSide, MODIFIED_Z_CUT, modifiedZ } from "./outlier.ts";
+export { type ModifiedZ, type ModifiedZOptions, type OutlierSide, MODIFIED_Z_CUT, modifiedZ, robustScale } from "./outlier.ts";
+export { type Ratchet, type RatchetOptions, type RatchetState, type RatchetStep, RATCHET_K, RATCHET_WINDOW, ratchet } from "./ratchet.ts";
 export {
   type CoverageBar,
   type CoverageCell,
