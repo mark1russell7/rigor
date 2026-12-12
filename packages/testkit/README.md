@@ -744,6 +744,7 @@ stopPoint("before the fsync");
 - Only a power cut or a crash of the kernel loses the writes that are not on the disk. A test of a process stop does not examine that case.
 - On Windows, `SIGTERM` and `SIGKILL` both end the process at once. The process cannot catch `SIGTERM`. Do the tests of `SIGTERM` on Linux or macOS.
 - The signal goes only to the child. A child of the program continues after the stop.
+- The harness keeps only the last 2,000 characters of each output of the child. It reads the progress file one time, after the end of the child, as one text. Thus a run fails at the string limit of V8, 536,870,888 UTF-16 code units of progress lines. A progress line with a label of 25 characters is approximately 50 bytes, so the limit is approximately 10 million stop points. A procedure does not wrap the harness.
 ## A behavior check
 
 The entry `@mark1russell7/rigor-testkit/behavior` gives two functions the same seeded inputs, and compares their outputs. The result is evidence on the draws only. It is not a proof that the two functions are equal. The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list.
@@ -967,6 +968,8 @@ The bin `rigor-rigs` does the same check in CI. It reads the map and the sources
 ```sh
 npx -p @mark1russell7/rigor-testkit rigor-rigs check --file docs/rigs.json
 ```
+
+The map and each source are JSON documents, not outputs that grow. The bin reads each one as one text of at most 16 MiB, the output limit of its `gh` call. A larger file stops the check with exit code 1. On 2026-12-12, the map of this repository was 4,510 bytes, approximately 3,700 times smaller. A procedure does not wrap the bin. A test gives the reads through `runRigs`.
 
 ### A second map
 

@@ -6,7 +6,8 @@
  */
 
 import { spawn } from "node:child_process";
-import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { appendFileSync, writeFileSync } from "node:fs";
+import { type ProgressEvent, growingFile, progressReader } from "./progress-read.ts";
 import { stopTree } from "./tree.ts";
 
 /** The count of overruns in one group, after which the other cases of the group do not run. */
@@ -89,31 +90,12 @@ export interface CaseProgress {
   end(id: string): void;
 }
 
-interface ProgressEvent {
-  readonly event: "start" | "end";
-  readonly id: string;
-  readonly stage?: string;
-  readonly at?: number;
-}
-
 /** This function gives the writer of a progress file. Each write is synchronous, so it works in a loop that does not yield. */
 export function caseProgress(file: string, now: () => number = Date.now): CaseProgress {
   const write = (event: ProgressEvent): void => appendFileSync(file, `${JSON.stringify(event)}\n`);
   return {
     start: (id, stage = "") => write({ event: "start", id, stage, at: now() }),
     end: (id) => write({ event: "end", id }),
-  };
-}
-
-/** The reader of a progress file: each call gives the events of the lines that are whole and were not read. */
-function progressReader(file: string): () => ProgressEvent[] {
-  let read = 0;
-  return () => {
-    const text = readFileSync(file, "utf8");
-    const whole = text.slice(0, text.lastIndexOf("\n") + 1);
-    const lines = whole.slice(read).split("\n").filter((line) => line !== "");
-    read = whole.length;
-    return lines.map((line) => JSON.parse(line) as ProgressEvent);
   };
 }
 
@@ -127,7 +109,9 @@ function progressReader(file: string): () => ProgressEvent[] {
  * - A case in `done` or `earlier` does not run. A case that ended, or that has an end from `onEnd`, does not run again.
  * - An `over-budget` end of `earlier` counts as an overrun of this run. `onEnd` does not get the end again.
  * - A child that ends without a stop ends the run. Its exit code is the code of the result.
- * - A line of the progress file that is not JSON stops the child, and this function then throws the error.
+ * - A line of the progress file that is not an event, or that is longer than 1,048,576 code units, stops the child.
+ *   This function then throws a `SyntaxError` with the file, the line number, the fault and the start of the line.
+ * - Each poll reads only the new bytes of the progress file, in chunks of 65,536 bytes. Thus the size of the file does not limit the run.
  */
 export async function superviseCases(options: SuperviseOptions): Promise<SuperviseResult> {
   const { cases, progressFile, start, onEnd, now = Date.now } = options;
@@ -171,10 +155,10 @@ export async function superviseCases(options: SuperviseOptions): Promise<Supervi
   }
 
   writeFileSync(progressFile, "");
-  const readEvents = progressReader(progressFile);
+  const readEvents = progressReader(progressFile, growingFile(progressFile));
   const state: { running?: { readonly id: string; readonly stage: string; readonly at: number } | undefined; exit?: { readonly code: number | null } | undefined } = {};
-  const update = (): void => {
-    for (const event of readEvents()) {
+  const update = async (): Promise<void> => {
+    for await (const event of readEvents()) {
       if (event.event === "start") {
         state.running = { id: event.id, stage: event.stage ?? "", at: event.at ?? now() };
       } else {
@@ -205,7 +189,7 @@ export async function superviseCases(options: SuperviseOptions): Promise<Supervi
       await Promise.race([exited, new Promise((resolve) => (timer = setTimeout(resolve, pollMs)))]);
       clearTimeout(timer);
       try {
-        update();
+        await update();
       } catch (error) {
         // A progress file that cannot be read cannot hold the child to its budget, so the child must not outlive the supervisor.
         child.stop();
@@ -223,7 +207,7 @@ export async function superviseCases(options: SuperviseOptions): Promise<Supervi
     child.stop();
     await exited;
     code = null;
-    update();
+    await update();
     // The case can end between the read and the stop. Then its result is on the disk, and it has no overrun.
     if (finished.has(over.id)) continue;
     report({ kind: "over-budget", ...over });

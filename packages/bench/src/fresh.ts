@@ -11,6 +11,7 @@ import type { ArmProcess } from "./arm-times.ts";
 import { limitStopOf } from "./child-stop.ts";
 import type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts";
+import { markedLines } from "./marker-count.ts";
 import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
 import { type Arm, type PairedTime, armOrder, balancedRounds, firstArm } from "./paired.ts";
 import { startProcess, stderrTail } from "./start.ts";
@@ -419,17 +420,8 @@ export function eventProbe(options: ProbeOptions = {}): EventProbe {
   };
   const observer = new PerformanceObserver((list) => record(list.getEntries()));
   observer.observe({ entryTypes: ["gc"] });
-  const deopts = (): number => {
-    if (file === undefined) return 0;
-    try {
-      return readFileSync(file, "utf8")
-        .split("\n")
-        .filter((line) => line.includes("[bailout (kind")).length;
-    } catch {
-      // V8 makes the file at the first deopt.
-      return 0;
-    }
-  };
+  // Each mark reads only the new lines of the trace, in chunks. V8 makes the file at the first deopt.
+  const deopts = file === undefined ? (): number => 0 : markedLines(file, "[bailout (kind");
   const marks = new Map<number, { before: number; deopt: number; after: number }>();
   return {
     mark: (sample) => {
