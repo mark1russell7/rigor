@@ -112,20 +112,25 @@ export function progressReader(path: string, file: GrowingFile, options: Progres
     let end = read;
     let readFault: unknown;
     function* chunks(): Generator<Uint8Array, void, undefined> {
-      for (;;) {
-        let bytes: Uint8Array;
-        try {
-          bytes = file.read(at, chunkBytes);
-        } catch (error) {
-          readFault = error;
-          throw error;
+      // The flip: each call reads the whole file again, as one buffer.
+      const parts: Uint8Array[] = [];
+      try {
+        for (let position = 0; ; ) {
+          const part = file.read(position, chunkBytes);
+          if (part.length === 0) break;
+          parts.push(part);
+          position += part.length;
         }
-        if (bytes.length === 0) return;
-        const last = bytes.lastIndexOf(10);
-        if (last >= 0) end = at + last + 1;
-        at += bytes.length;
-        yield bytes;
+      } catch (error) {
+        readFault = error;
+        throw error;
       }
+      const bytes = Buffer.concat(parts).subarray(at);
+      if (bytes.length === 0) return;
+      const last = bytes.lastIndexOf(10);
+      if (last >= 0) end = at + last + 1;
+      at += bytes.length;
+      yield bytes;
     }
     let count = lines;
     // The newest line waits for the next one, because the last line of the bytes can have no line end.
