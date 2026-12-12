@@ -78,6 +78,8 @@ GATE_LINE_HELP: build/index.d.ts#GATE_LINE_HELP
 GATE_LINE_LIMIT: build/index.d.ts#GATE_LINE_LIMIT
 GATE_LINE_NAMES: build/index.d.ts#GATE_LINE_NAMES
 GATE_LOOKS: build/index.d.ts#GATE_LOOKS
+GATE_RECORD_ARTIFACT: build/index.d.ts#GATE_RECORD_ARTIFACT
+GATE_RECORD_SCHEMA: build/index.d.ts#GATE_RECORD_SCHEMA
 GATE_VERDICT_WORDS: build/index.d.ts#GATE_VERDICT_WORDS
 type Gate: build/index.d.ts#Gate
 type GateCaseOutcome: build/index.d.ts#GateCaseOutcome
@@ -90,6 +92,10 @@ type GateLineOptions: build/index.d.ts#GateLineOptions
 type GateLineOutputs: build/index.d.ts#GateLineOutputs
 type GateLineWritten: build/index.d.ts#GateLineWritten
 type GateOutcome: build/index.d.ts#GateOutcome
+type GateRecord: build/index.d.ts#GateRecord
+type GateRecordCase: build/index.d.ts#GateRecordCase
+type GateRecordInput: build/index.d.ts#GateRecordInput
+type GateRunPlace: build/index.d.ts#GateRunPlace
 type GateVerdictWord: build/index.d.ts#GateVerdictWord
 type GroupCounts: build/index.d.ts#GroupCounts
 type GroupFactor: build/index.d.ts#GroupFactor
@@ -257,6 +263,7 @@ balanceOrders: build/index.d.ts#balanceOrders
 balancedRounds: build/paired.d.ts#balancedRounds
 budgetLookSpend: build/index.d.ts#budgetLookSpend
 budgetLooksVerdict: build/index.d.ts#budgetLooksVerdict
+budgetRecordCases: build/index.d.ts#budgetRecordCases
 budgetVerdict: build/index.d.ts#budgetVerdict
 candidateLimits: build/index.d.ts#candidateLimits
 caseIntervals: build/index.d.ts#caseIntervals
@@ -278,9 +285,15 @@ firstAgainstSecond: build/index.d.ts#firstAgainstSecond
 firstAgainstSecondLine: build/index.d.ts#firstAgainstSecondLine
 firstArm: build/paired.d.ts#firstArm
 freezeLimits: build/index.d.ts#freezeLimits
+gateCaseMargin: build/index.d.ts#gateCaseMargin
 gateLine: build/index.d.ts#gateLine
 gateLineCli: build/index.d.ts#gateLineCli
 gateOf: build/index.d.ts#gateOf
+gateRecord: build/index.d.ts#gateRecord
+gateRecordFile: build/index.d.ts#gateRecordFile
+gateRecordMargin: build/index.d.ts#gateRecordMargin
+gateRecordOutcome: build/index.d.ts#gateRecordOutcome
+gateRunPlace: build/index.d.ts#gateRunPlace
 gateVerdictWord: build/index.d.ts#gateVerdictWord
 growthVerdict: build/index.d.ts#growthVerdict
 holdAcceptances: build/index.d.ts#holdAcceptances
@@ -295,6 +308,7 @@ jointClaim: build/index.d.ts#jointClaim
 ladderVerdict: build/index.d.ts#ladderVerdict
 limitChanges: build/index.d.ts#limitChanges
 limitOnModel: build/index.d.ts#limitOnModel
+limitRecordCases: build/index.d.ts#limitRecordCases
 limitVerdict: build/index.d.ts#limitVerdict
 mergeCaseModules: build/index.d.ts#mergeCaseModules
 modelLimitRead: build/index.d.ts#modelLimitRead
@@ -316,6 +330,7 @@ processCaseLine: build/index.d.ts#processCaseLine
 processLimits: build/index.d.ts#processLimits
 processNoiseCap: build/index.d.ts#processNoiseCap
 processVerdict: build/index.d.ts#processVerdict
+readGateRecord: build/index.d.ts#readGateRecord
 readHoldAcceptances: build/index.d.ts#readHoldAcceptances
 readNoise: build/index.d.ts#readNoise
 recentRuns: build/index.d.ts#recentRuns
@@ -341,6 +356,7 @@ visibleShift: build/index.d.ts#visibleShift
 warmVerdict: build/index.d.ts#warmVerdict
 winClaim: build/index.d.ts#winClaim
 writeGateLine: build/index.d.ts#writeGateLine
+writeGateRecord: build/index.d.ts#writeGateRecord
 writeGateVerdict: build/index.d.ts#writeGateVerdict
 
 ## ./bandwidth (build/bandwidth.d.ts): names
@@ -1850,6 +1866,12 @@ export declare const GATE_LINE_NAMES: number;
 ### build/index.d.ts#GATE_LOOKS
 export declare const GATE_LOOKS: readonly number[];
 
+### build/index.d.ts#GATE_RECORD_ARTIFACT
+export declare const GATE_RECORD_ARTIFACT = "gate-run";
+
+### build/index.d.ts#GATE_RECORD_SCHEMA
+export declare const GATE_RECORD_SCHEMA = "gate-run/1";
+
 ### build/index.d.ts#GATE_VERDICT_WORDS
 export declare const GATE_VERDICT_WORDS: readonly ["pass", "block", "no-read"];
 
@@ -1905,6 +1927,7 @@ interface GateLineCliIo {
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
   readonly env: Readonly<Record<string, string | undefined>>;
+  readonly now?: () => Date;
 }
 
 ### build/index.d.ts#GateLineLevel
@@ -1933,6 +1956,50 @@ interface GateLineWritten {
 
 ### build/index.d.ts#GateOutcome
 type GateOutcome = "pass" | "block" | "no read";
+
+### build/index.d.ts#GateRecord
+interface GateRecord {
+  readonly schema: typeof GATE_RECORD_SCHEMA;
+  readonly gate: string;
+  readonly title?: string;
+  readonly outcome: GateOutcome;
+  readonly enforced: boolean;
+  readonly at: string;
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+  readonly cases: readonly GateRecordCase[];
+}
+
+### build/index.d.ts#GateRecordCase
+interface GateRecordCase {
+  readonly case: string;
+  readonly outcome: string;
+  readonly value?: number;
+  readonly low?: number;
+  readonly high?: number;
+  readonly limit?: number;
+  readonly unit?: string;
+}
+
+### build/index.d.ts#GateRecordInput
+interface GateRecordInput {
+  readonly gate: string;
+  readonly title?: string;
+  readonly enforced?: boolean;
+  readonly at: Date | string;
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+  readonly cases: readonly GateRecordCase[];
+}
+
+### build/index.d.ts#GateRunPlace
+interface GateRunPlace {
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+}
 
 ### build/index.d.ts#GateVerdictWord
 type GateVerdictWord = (typeof GATE_VERDICT_WORDS)[number];
@@ -3161,6 +3228,9 @@ export declare function budgetLookSpend(looks: readonly BudgetLook[]): number;
 ### build/index.d.ts#budgetLooksVerdict
 export declare function budgetLooksVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetLooksOptions): BudgetLooksVerdict;
 
+### build/index.d.ts#budgetRecordCases
+export declare function budgetRecordCases(verdict: Pick<BudgetVerdict, "limit" | "cases">, unit?: string): GateRecordCase[];
+
 ### build/index.d.ts#budgetVerdict
 export declare function budgetVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetOptions): BudgetVerdict;
 
@@ -3214,6 +3284,9 @@ export declare function firstAgainstSecondLine(groups: readonly FirstAgainstSeco
 ### build/index.d.ts#freezeLimits
 export declare function freezeLimits(measure: string, candidates: readonly CandidateLimit[], stamp: FreezeStamp, rule?: ModelLimitRule): ModelLimitsFile;
 
+### build/index.d.ts#gateCaseMargin
+export declare function gateCaseMargin(c: GateRecordCase): number | undefined;
+
 ### build/index.d.ts#gateLine
 export declare function gateLine(reads: readonly CaseRead[], options: GateLineOptions): GateLine | undefined;
 
@@ -3222,6 +3295,21 @@ export declare function gateLineCli(argv: readonly string[], io: GateLineCliIo):
 
 ### build/index.d.ts#gateOf
 export declare function gateOf(cases: readonly GateCaseOutcome[]): Gate;
+
+### build/index.d.ts#gateRecord
+export declare function gateRecord(input: GateRecordInput): GateRecord;
+
+### build/index.d.ts#gateRecordFile
+export declare function gateRecordFile(gate: string): string;
+
+### build/index.d.ts#gateRecordMargin
+export declare function gateRecordMargin(record: Pick<GateRecord, "cases">): number | undefined;
+
+### build/index.d.ts#gateRecordOutcome
+export declare function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome">[]): GateOutcome;
+
+### build/index.d.ts#gateRunPlace
+export declare function gateRunPlace(env: Readonly<Record<string, string | undefined>>): GateRunPlace;
 
 ### build/index.d.ts#gateVerdictWord
 export declare function gateVerdictWord(outcome: GateOutcome): GateVerdictWord;
@@ -3267,6 +3355,9 @@ export declare function limitChanges(before: ModelLimitsFile, after: ModelLimits
 
 ### build/index.d.ts#limitOnModel
 export declare function limitOnModel(limits: ModelLimits, model: string): LimitOnModel;
+
+### build/index.d.ts#limitRecordCases
+export declare function limitRecordCases(verdict: Pick<LimitVerdict, "limit" | "cases">): GateRecordCase[];
 
 ### build/index.d.ts#limitVerdict
 export declare function limitVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options: LimitOptions): LimitVerdict;
@@ -3327,6 +3418,9 @@ export declare function processNoiseCap(jobs: readonly JobReads[], options: Nois
 
 ### build/index.d.ts#processVerdict
 export declare function processVerdict(reads: readonly ProcessRead[], options: ProcessOptions): ProcessVerdict;
+
+### build/index.d.ts#readGateRecord
+export declare function readGateRecord(value: unknown): GateRecord;
 
 ### build/index.d.ts#readHoldAcceptances
 export declare function readHoldAcceptances(dir: string): HoldAcceptanceRead;
@@ -3405,6 +3499,9 @@ export declare function winClaim(check: MeasureChecks, measure: string, entry: s
 
 ### build/index.d.ts#writeGateLine
 export declare function writeGateLine(line: GateLine | undefined, outputs?: GateLineOutputs): GateLineWritten | undefined;
+
+### build/index.d.ts#writeGateRecord
+export declare function writeGateRecord(record: GateRecord, dir?: string | undefined): string | undefined;
 
 ### build/index.d.ts#writeGateVerdict
 export declare function writeGateVerdict(outcome: GateOutcome, file?: string | undefined): GateVerdictWord | undefined;

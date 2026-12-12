@@ -54,6 +54,24 @@ export {
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
 export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
 export { GATE_LINE_HELP, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
+export {
+  GATE_RECORD_ARTIFACT,
+  GATE_RECORD_SCHEMA,
+  type GateRecord,
+  type GateRecordCase,
+  type GateRecordInput,
+  type GateRunPlace,
+  budgetRecordCases,
+  gateCaseMargin,
+  gateRecord,
+  gateRecordFile,
+  gateRecordMargin,
+  gateRecordOutcome,
+  gateRunPlace,
+  limitRecordCases,
+  readGateRecord,
+  writeGateRecord,
+} from "./gate-record.ts";
 export { type ControlFactors, type ControlOptions, type ControlRow, type GroupCounts, type GroupFactor, type MeasuredFactor, type NoFactor, controlFactor } from "./control.ts";
 export {
   type BudgetResult,

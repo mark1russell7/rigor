@@ -3,26 +3,32 @@
  * command writes the gate line with `writeGateLine`. The work is in this file, so a test can start the same command.
  */
 import { type CaseRead, type GateLineOptions, type JobEnv, type JobModel, gateLine, jobModels, writeGateLine, writeGateVerdict } from "./gate-line.ts";
+import { type GateRecordCase, gateRecord, gateRunPlace, writeGateRecord } from "./gate-record.ts";
 import type { ArmModels } from "./model.ts";
 
 /** The help text of `rigor-gate-line`. */
 export const GATE_LINE_HELP: string = `rigor-gate-line: the check line of a gate read, as an annotation and a line of the step summary.
 
-  rigor-gate-line [--from <file>] [--stream stdout|stderr] [--summary <file>] [--verdict <file>]
+  rigor-gate-line [--from <file>] [--stream stdout|stderr] [--summary <file>] [--verdict <file>] [--record-dir <dir>]
 
   --from <file>      the JSON document. Without it, the command reads the standard input.
   --stream <name>    the stream of the annotation: stdout (the default) or stderr.
   --summary <file>   the file of the step summary. The default is the variable GITHUB_STEP_SUMMARY.
   --verdict <file>   the verdict file of the gate job. The default is the variable GATE_VERDICT_FILE.
+  --record-dir <dir> the folder of the gate records (gate-run/1). The default is the variable GATE_RECORD_DIR.
   --help             this text.
 
   The JSON document:
-    { "reads": [{ "case": "read-1", "outcome": "beyond" }],
+    { "gate": "store-gate", "reads": [{ "case": "read-1", "outcome": "beyond", "value": 1.2, "high": 1.3, "limit": 1.1, "unit": "ratio" }],
       "options": { "title": "store gate", "enforced": false, "reason": "too few rounds", "models": ... },
       "jobs": [{ "cpu": "AMD EPYC 7763", "cores": 4 }], "cores": true }
   "jobs" gives the models of jobModels when "options" has no "models". With "cores": true, the line names the cores.
 
   An enforced read adds one line to the verdict file: pass, block or no-read. A read that only reports adds no line.
+
+  With a record folder, each read writes the record <gate>.json, also a read with no line. The id "gate" is
+  optional, and the default is the title. The numbers "value", "low", "high" and "limit" and the text "unit" of
+  each read are optional. A workflow uploads the folder as an artifact whose name starts with gate-run.
 
   The exit code is 0 for a line and for no line. The step decides its own exit. A bad input gives the exit code 2.
 `;
@@ -35,8 +41,10 @@ export interface GateLineCliIo {
   readonly readStdin: () => string;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
-  /** The environment. The command reads `GITHUB_STEP_SUMMARY` and `GATE_VERDICT_FILE` from it. */
+  /** The environment. The command reads `GITHUB_STEP_SUMMARY`, `GATE_VERDICT_FILE`, `GATE_RECORD_DIR` and the variables of the run from it. */
   readonly env: Readonly<Record<string, string | undefined>>;
+  /** This function gives the time of the record. The default is the clock of the process. */
+  readonly now?: () => Date;
 }
 
 interface CliFlags {
@@ -44,6 +52,7 @@ interface CliFlags {
   stream: "stdout" | "stderr";
   summary?: string;
   verdict?: string;
+  recordDir?: string;
   help: boolean;
 }
 
@@ -57,7 +66,7 @@ function flags(argv: readonly string[]): CliFlags {
     }
     const eq = arg.indexOf("=");
     const name = eq < 0 ? arg : arg.slice(0, eq);
-    if (name !== "--from" && name !== "--stream" && name !== "--summary" && name !== "--verdict") throw new Error(`unknown argument "${arg}"`);
+    if (name !== "--from" && name !== "--stream" && name !== "--summary" && name !== "--verdict" && name !== "--record-dir") throw new Error(`unknown argument "${arg}"`);
     let value: string | undefined;
     if (eq >= 0) value = arg.slice(eq + 1);
     else {
@@ -68,6 +77,7 @@ function flags(argv: readonly string[]): CliFlags {
     if (name === "--from") out.from = value;
     else if (name === "--summary") out.summary = value;
     else if (name === "--verdict") out.verdict = value;
+    else if (name === "--record-dir") out.recordDir = value;
     else if (value === "stdout" || value === "stderr") out.stream = value;
     else throw new Error(`--stream is stdout or stderr, not "${value}"`);
   }
@@ -87,11 +97,24 @@ function strings(value: unknown, name: string): string[] {
   return value;
 }
 
-function caseReads(value: unknown): CaseRead[] {
+const READ_NUMBERS = ["value", "low", "high", "limit"] as const;
+
+function caseReads(value: unknown): GateRecordCase[] {
   if (!Array.isArray(value)) throw new Error(`"reads" is not a list`);
   return value.map((r, i) => {
     if (!isRecord(r) || typeof r["case"] !== "string" || typeof r["outcome"] !== "string") throw new Error(`"reads"[${i}] has no string "case" and "outcome"`);
-    return { case: r["case"], outcome: r["outcome"] };
+    const read: { -readonly [K in keyof GateRecordCase]: GateRecordCase[K] } = { case: r["case"], outcome: r["outcome"] };
+    for (const name of READ_NUMBERS) {
+      const n = r[name];
+      if (n === undefined) continue;
+      if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`"reads"[${i}].${name} is not a finite number`);
+      read[name] = n;
+    }
+    if (r["unit"] !== undefined) {
+      if (typeof r["unit"] !== "string" || r["unit"] === "") throw new Error(`"reads"[${i}].unit is not a text`);
+      read.unit = r["unit"];
+    }
+    return read;
   });
 }
 
@@ -121,7 +144,7 @@ function jobEnvs(value: unknown): JobEnv[] {
 }
 
 /** This function reads the JSON document of the command: the reads and the options of `gateLine`. */
-function document(text: string): { reads: CaseRead[]; options: GateLineOptions } {
+function document(text: string): { gate: string; reads: GateRecordCase[]; options: GateLineOptions } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -134,6 +157,7 @@ function document(text: string): { reads: CaseRead[]; options: GateLineOptions }
   if (o["enforced"] !== undefined && typeof o["enforced"] !== "boolean") throw new Error(`"options.enforced" is not a boolean`);
   if (o["reason"] !== undefined && typeof o["reason"] !== "string") throw new Error(`"options.reason" is not a string`);
   if (value["cores"] !== undefined && typeof value["cores"] !== "boolean") throw new Error(`"cores" is not a boolean`);
+  if (value["gate"] !== undefined && (typeof value["gate"] !== "string" || value["gate"] === "")) throw new Error(`"gate" is not a text`);
   if (o["models"] !== undefined && value["jobs"] !== undefined) throw new Error(`give "options.models" or "jobs", not both`);
   const from =
     o["models"] !== undefined ? models(o["models"]) : value["jobs"] !== undefined ? jobModels(jobEnvs(value["jobs"]), { cores: value["cores"] === true }) : undefined;
@@ -143,12 +167,13 @@ function document(text: string): { reads: CaseRead[]; options: GateLineOptions }
     ...(o["reason"] === undefined ? {} : { reason: o["reason"] }),
     ...(from === undefined ? {} : { models: from }),
   };
-  return { reads: caseReads(value["reads"]), options };
+  return { gate: typeof value["gate"] === "string" ? value["gate"] : o["title"], reads: caseReads(value["reads"]), options };
 }
 
 /**
  * This function is the command `rigor-gate-line`. It reads the JSON document, and writes the line with `writeGateLine`.
  * - An enforced read also writes its verdict with `writeGateVerdict`. A read that only reports writes no verdict.
+ * - With a record folder, the command writes the record of the run with `writeGateRecord`, also for a read with no line.
  * - The exit code is 0 for a line and for no line, because the line informs. The step decides its own exit.
  * - A bad argument or a bad document gives the exit code 2, with the reason on the standard error.
  *
@@ -163,12 +188,18 @@ export function gateLineCli(argv: readonly string[], io: GateLineCliIo): number 
       io.stdout(GATE_LINE_HELP);
       return 0;
     }
-    const { reads, options } = document(f.from === undefined ? io.readStdin() : io.readFile(f.from));
+    const { gate, reads, options } = document(f.from === undefined ? io.readStdin() : io.readFile(f.from));
     const write = f.stream === "stderr" ? io.stderr : io.stdout;
-    const line = gateLine(reads, options);
+    const caseList: CaseRead[] = reads.map((r) => ({ case: r.case, outcome: r.outcome }));
+    const line = gateLine(caseList, options);
     writeGateLine(line, { log: (text) => write(`${text}\n`), summary: f.summary ?? io.env["GITHUB_STEP_SUMMARY"] });
     // A read with no line passed in each case.
     if (options.enforced === true) writeGateVerdict(line?.outcome ?? "pass", f.verdict ?? io.env["GATE_VERDICT_FILE"]);
+    const dir = f.recordDir ?? io.env["GATE_RECORD_DIR"];
+    if (dir !== undefined && dir !== "") {
+      const at = (io.now ?? (() => new Date()))();
+      writeGateRecord(gateRecord({ gate, title: options.title, enforced: options.enforced === true, at, ...gateRunPlace(io.env), cases: reads }), dir);
+    }
     return 0;
   } catch (error) {
     io.stderr(`rigor-gate-line: ${error instanceof Error ? error.message : String(error)}\n`);
