@@ -28,6 +28,26 @@ v.state;                                         // "gain", "loss", "noise" or "
 
 A promotion reads `gains` against `drops` and `effect`. A sign test alone is not enough, because it counts a win of any size. Judge a change of a default against the current default, not against "no change".
 
+## Hold a gain over time
+
+A gate holds a gain of a measure with a ratchet. Give the readings of the measure from the oldest, for example one reading each day. The level moves only in the direction of a gain, and a reading that is worse than the level beyond the noise is a loss.
+
+```ts
+import { ratchet } from "@mark1russell7/rigor-statistics";
+
+// The share of spans whose parent is not in the store, each day. Lower is better. A change of 0.01 or less does not matter.
+const r = ratchet(dailyShares, { better: "lower", margin: 0.01 });
+r.state;          // "gain", "hold", "loss" or "too-few" (fewer readings than the window)
+r.level, r.limit; // the level, and the limit past which a reading is a loss
+r.steps;          // the first level and each move of the level
+```
+
+- The first level is the median of the first 5 readings (`window`). The median of a later window moves the level only when it is better than the level beyond the band. So the level does not follow the noise up.
+- The noise is the robust standard deviation of one reading, from the differences of the readings in a row. A step of the level is one large difference, so it does not make the band much wider.
+- The band is 3 noise standard deviations (`k`), and not less than `margin`. The value is the newest reading (`recent: 1`), so one bad reading is a loss at once.
+- In the tests, 0.85% of 2,000 steady normal records of 60 readings end in a false loss. A drop of 4 noise standard deviations is a loss in 73% of the records.
+- To accept a worse level, start a new record and state the reason of the new start.
+
 ## Fit and show a response
 
 The format `response-records/1` keeps the measured points of a study, a model for each measure and the held-out error of each fold. A record is plain JSON, and the functions use no Node API. Thus a browser reads a record and evaluates its models.
@@ -356,6 +376,8 @@ At a kink of the statistic, for example the maximum of two equal chances, the pe
 | `optionFloor({ sigma, delta, tests, alpha, power })`, `tQuantile(p, df)` | The fewest values for each of two options, so that one test of a Bonferroni family finds a difference of `delta` with the stated power, from the Student t law. It assumes unpaired groups of equal size and equal `sigma`. The quantile of the Student t law: below 1e5 degrees of freedom a bisection of the shares of the law, from 1e5 the Cornish-Fisher series. The tests hold a relative error below 1e-10 from `p` of 0.5 + 1e-9 to 1 - 1e-12. |
 | `meanInterval(values, level)` | The two-sided interval of the mean with the Student t law: the mean plus or minus `t * sd / sqrt(n)`. The level 0.9 uses the one-sided 0.95 quantile. |
 | `modifiedZ(values, { cut, side })` | The robust z-score of each value, `0.6745 * (value - median) / MAD`, and the outliers above the cut. The default cut 3.5 is the cut of Iglewicz and Hoaglin. |
+| `robustScale(values)` | The robust standard deviation of a sample: the MAD divided by 0.6745, or 1.253314 times the mean absolute deviation when the MAD is 0. |
+| `ratchet(readings, { better, window, recent, k, margin })` | The level of a measure over time that moves only in the direction of a gain, the band of its noise, and the state of the newest readings: `gain`, `hold`, `loss` or `too-few`. Each step reads only the readings up to its own reading. |
 | `normalCdf(x)`, `normalQuantile(p)` | The distribution function of the standard normal law and its quantile (AS 241 of Wichura). They come from `rigor-generators`. Both keep their relative digits in the lower tail, to `p = 1e-300`. |
 | `modeCount(values, { minShare, valleyRatio })` | The count of the modes of a sample, from a kernel density estimate. |
 | `smoothLawScores(values)`, `bestSmoothLaw(values)` | The mean log density of the uniform, normal, exponential, log-normal and Pareto laws at their fits, and the best of them. |
