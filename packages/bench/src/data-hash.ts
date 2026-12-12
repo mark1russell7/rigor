@@ -2,7 +2,7 @@
  * The hash of a data file of a code stamp. The hash reads the file in chunks. Thus the size of the file does not limit the stamp.
  * The hash of a text file reads each CRLF line end as LF. A file with a NUL byte hashes as its bytes, as in the test of git for a binary file.
  */
-// The job Stamp compare imports code-stamp.ts with no install, thus this module imports only node: modules.
+// A shortcut: the job Stamp compare imports code-stamp.ts with no install, so this hash uses node:crypto, not createSha256 of rigor-generators.
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 
