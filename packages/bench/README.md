@@ -85,6 +85,10 @@ v.comparison;                                     // the cases that gain and dro
 | `gateLineCli(argv, io)` | The command of the bin `rigor-gate-line`: a gate line from a JSON document of a shell step. |
 | `gateVerdictWord(outcome)` | The word of a gate outcome in the verdict file of a gate job: `pass`, `block` or `no-read`. |
 | `writeGateVerdict(outcome, file)` | The word of a gate outcome as one line of the verdict file. The default file is the variable `GATE_VERDICT_FILE`. |
+| `gateRecord(input)`, `readGateRecord(value)` | The record of one gate run (`gate-run/1`): the outcome, the value, the interval and the limit of each case. The reader refuses a bad record. |
+| `limitRecordCases(verdict)`, `budgetRecordCases(verdict, unit)` | The record cases of a limit verdict or of a budget verdict. |
+| `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
+| `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
 | `holdGate(gate, heads, read)` | The hold of a gate: `pass`, `held`, `accepted` or `no read`. A record accepts the cost of a slower case on one head arm. |
 | `holdAcceptances(files)`, `readHoldAcceptances(dir)` | The records that accept the cost of a hold, and the faults of the files that are not correct. |
 | `holdPasses(outcome)`, `holdVerdictWord(outcome)` | Only `pass` and `accepted` pass. The verdict word of `accepted` is `pass`, and of `held` is `block`. |
@@ -454,6 +458,7 @@ rigor-gate-line --from gate.json --summary own.md  # a summary file that is not 
 - The exit code is 0 for a line and for no line. The line informs, and the step decides its own exit.
 - An enforced read adds its verdict to the verdict file of the job: `--verdict <file>`, or the variable `GATE_VERDICT_FILE`. A read that only reports adds no verdict.
 - A bad argument or a bad document gives the exit code 2, with the reason on stderr.
+- With `--record-dir <dir>` or the variable `GATE_RECORD_DIR`, each read writes its gate record. A read with no line also writes it.
 - `gateLineCli(argv, io)` is the same command as a function, for a test or a script of its own.
 
 ### The verdict file of a gate job
@@ -470,6 +475,32 @@ writeGateVerdict(gate.outcome); // "pass", "block" or "no-read" as one line of G
 - Each gate of the job adds its own line. The workflow reads all the lines: a block decides first, then a no read.
 - Without the variable, `writeGateVerdict` writes nothing and gives undefined. A local run then has no file.
 - Write the verdict of each gate that decides the check. A read that only reports writes no verdict.
+
+### The record of a gate run
+
+A gate line and a verdict stay in the log of one job. A gate record (`gate-run/1`) keeps the result of each case as data. Thus a reader outside the job can get the newest run of each gate, with its margin to the limit.
+
+```ts
+const v = budgetVerdict(rounds, aaRounds, { limit: 450, maxDifference: 200 });
+const record = gateRecord({ gate: "page-blocking", enforced: true, at: new Date(), ...gateRunPlace(process.env), cases: budgetRecordCases(v, "ms") });
+writeGateRecord(record); // <GATE_RECORD_DIR>/page-blocking.json
+gateRecordMargin(record); // the smallest (limit - high) / limit of the cases
+```
+
+- The id `gate` does not change between runs. The file name is the id, with each other character as `-`.
+- The claim of each case is "the measure is at most the limit". The high end of the interval decides the margin. Without it, the value decides.
+- The outcome is the outcome of the words of the cases: a block decides first, then a no read. A record with no cases is a no read.
+- `readGateRecord` refuses a field that the schema does not know, and an outcome that is not the outcome of the cases.
+- Upload the folder as an artifact with a name that starts with `gate-run` (`GATE_RECORD_ARTIFACT`). A reader lists these artifacts of each repository.
+
+```yaml
+- uses: actions/upload-artifact@v4
+  if: always()
+  with:
+    name: gate-run-${{ github.job }}
+    path: ${{ env.GATE_RECORD_DIR }}
+    if-no-files-found: ignore
+```
 
 ## A claim with a budget
 
