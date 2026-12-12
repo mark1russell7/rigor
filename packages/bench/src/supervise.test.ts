@@ -69,7 +69,11 @@ describe("superviseCases", () => {
         }),
       };
     };
-    await expect(superviseCases({ cases: [fast("a")], progressFile, start, onEnd: () => undefined, pollMs: 20 })).rejects.toThrow(SyntaxError);
+    const run = superviseCases({ cases: [fast("a")], progressFile, start, onEnd: () => undefined, pollMs: 20 });
+    await expect(run).rejects.toThrow(SyntaxError);
+    // The error is a record: the file, the number of the line, the fault and the start of the line.
+    const error = (await run.catch((caught: unknown) => caught)) as { file: string; line: number; fault: string; start: string };
+    expect({ file: error.file, line: error.line, fault: error.fault, start: error.start }).toEqual({ file: progressFile, line: 1, fault: "not-json", start: "not json" });
     expect(stops).toBe(1);
   });
 

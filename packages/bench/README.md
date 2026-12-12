@@ -1324,8 +1324,26 @@ The child calls `caseProgress(file).start(id, stage)` before each stage, and `en
 - The option `earlier` takes the ends of a stopped run. Its overruns count for their groups, so a stop and a resume give the same ends as a run with no stop. Keep each case in `cases`, and put the ids of the finished cases in `done`.
 - Only an overrun starts a new child, so the other cases keep the process and the caches of a normal run.
 - A case can end between a read of the file and the stop. That case has its result, so it does not get a tag.
+- Each poll reads only the new bytes of the progress file, in chunks of 65,536 bytes. A line with no line end waits for the next poll.
+- A line that is not an event stops the child. The error is a `SyntaxError` with the fields `file`, `line`, `fault` and `start`. The fault is `not-json`, `not-event` or `too-long`, for a line of more than 1,048,576 code units.
 
 The callback `onEnd` writes the record of each tag. The callback `start` can also repair a file that a stop cut.
+
+## The size rung of each reader
+
+A reader of an output that grows reads it in chunks. Thus the size of the output does not stop the reader. The table gives the size where each reader of this package fails, and the limit that a test sets small.
+
+| Reader | Input | The read | The size where it fails | The limit of a test |
+| --- | --- | --- | --- | --- |
+| `superviseCases` | The progress file of the child | The new bytes of each poll, in chunks of 65,536 bytes | A line of more than 1,048,576 code units gives `too-long`. The size of the file has no limit. | The chunk size and the longest line of the reader |
+| `startProcess`, thus each child of `/fresh` | The standard output and the standard error of a child | Each chunk of the pipe, then one text at the end | More than `maxBuffer` bytes in one stream stops the tree of the child, and `error` tells the limit. The default of `/fresh` is 16 MiB. | `maxBuffer` |
+| `eventProbe` with `deopt: true` | The deopt trace of V8 | The new bytes of each mark, in chunks of 65,536 bytes | The size of the trace has no limit. | The chunk size of the counter |
+| `codeStamp` and `rigor-stamp` | Each file of `dataFiles` | Chunks of 65,536 bytes into an incremental SHA-256 | The size of a file has no limit. | The chunk size of the hash |
+| `codeStamp` and `rigor-stamp` | The lock file | One text | The string limit of V8: 536,870,888 UTF-16 code units | None |
+| `checkFixtures`, and `freshArms` with `fixtures` | Each fixture file | One buffer for each file | A file of 2 GiB or more: the limit of `readFileSync` | The option `read` |
+| `rigor-gate-line` | The JSON document of the reads | One text | The string limit of V8 | None |
+
+The tests feed each chunked reader chunks that end inside a character and inside a line. A procedure does not wrap these readers. They are plain functions and bins.
 
 ## The pooled verdict
 
