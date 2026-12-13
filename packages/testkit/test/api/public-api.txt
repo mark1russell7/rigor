@@ -324,9 +324,13 @@ TestCpuRecord: build/test-cpu.d.ts#TestCpuRecord
 TestCpuReporter: build/test-cpu.d.ts#TestCpuReporter
 TestCpuReporterOptions: build/test-cpu.d.ts#TestCpuReporterOptions
 TestCpuVerdict: build/test-cpu.d.ts#TestCpuVerdict
+TestWallRecord: build/test-cpu.d.ts#TestWallRecord
+TestWallVerdict: build/test-cpu.d.ts#TestWallVerdict
 cpuReport: build/test-cpu.d.ts#cpuReport
 cpuVerdicts: build/test-cpu.d.ts#cpuVerdicts
 recordTestCpu: build/test-cpu.d.ts#recordTestCpu
+wallReport: build/test-cpu.d.ts#wallReport
+wallVerdicts: build/test-cpu.d.ts#wallVerdicts
 ambient: build/test-cpu.d.ts#declare module "vitest"
 
 ## ./test-cpu/setup (build/test-cpu-setup.d.ts): names
@@ -1532,12 +1536,29 @@ export interface TestCpuReporterOptions {
   readonly fail?: boolean;
   readonly out?: string;
   readonly top?: number;
+  readonly wallShare?: number;
+  readonly wallOut?: string;
 }
 
 ### build/test-cpu.d.ts#TestCpuVerdict
 export interface TestCpuVerdict extends TestCpuRecord {
   readonly factor: number;
   readonly needMs: number;
+  readonly share: number;
+  readonly over: boolean;
+}
+
+### build/test-cpu.d.ts#TestWallRecord
+export interface TestWallRecord {
+  readonly file: string;
+  readonly test: string;
+  readonly wallMs: number;
+  readonly timeoutMs: number;
+}
+
+### build/test-cpu.d.ts#TestWallVerdict
+export interface TestWallVerdict extends TestWallRecord {
+  readonly limitShare: number;
   readonly share: number;
   readonly over: boolean;
 }
@@ -1557,6 +1578,12 @@ declare module "vitest" {
 
 ### build/test-cpu.d.ts#recordTestCpu
 export declare function recordTestCpu(hooks: TestCpuHooks): void;
+
+### build/test-cpu.d.ts#wallReport
+export declare function wallReport(verdicts: readonly TestWallVerdict[], options?: CpuReportOptions): string[];
+
+### build/test-cpu.d.ts#wallVerdicts
+export declare function wallVerdicts(records: readonly TestWallRecord[], limitShare: number): TestWallVerdict[];
 
 ### build/tls.d.ts#TestCertificateOptions
 export interface TestCertificateOptions {

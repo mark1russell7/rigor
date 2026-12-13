@@ -18,7 +18,7 @@ Test helpers:
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
-- `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
+- `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -1024,8 +1024,42 @@ The options of `TestCpuReporter`:
 | `fail` | `false` | With `true`, a test over its timeout makes the run fail. The reporter sets `process.exitCode` to 1. |
 | `out` | | The path of a JSONL file, from the root of the project. Each line is the verdict on one test with a CPU record. |
 | `top` | 5 | The count of tests in the list of the largest shares. |
+| `wallShare` | | The largest part of its timeout that the wall time of a test can use, for example 0.5. With it, the reporter also gives a wall verdict on each test that passed. |
+| `wallOut` | | The path of a JSONL file for the wall verdicts, from the root of the project. It needs `wallShare`. |
 
 Start with the default `fail: false`. Set `fail` only after the JSONL files of 5 or more CI runs show the spread of the CPU times.
+
+### The wall time of each test
+
+A test that waits on a child process uses little CPU time on its thread. Thus its CPU record is small, but its wall time can be near its timeout. The option `wallShare` compares the wall time of each test that passed with its timeout. It needs no setup file.
+
+```ts no-run
+// vitest.config.ts
+import { defineConfig } from "vitest/config";
+import { TestCpuReporter } from "@mark1russell7/rigor-testkit/test-cpu";
+
+export default defineConfig({
+  test: {
+    reporters: ["default", new TestCpuReporter({ wallShare: 0.5, fail: process.env.CI !== undefined })],
+  },
+});
+```
+
+With `wallShare: 0.5`, a test is over when it uses more than half of its timeout. Thus CI finds the test before a computer two times slower makes it fail. With no CPU record, the reporter prints only the wall report:
+
+```text
+test-wall: tests: 3. A test is over when its wall time uses more than 50% of its timeout.
+test-wall: the largest shares of the timeout:
+test-wall   62%  wall 3100 ms of 5000 ms  src/a.test.ts > starts a server
+test-wall    1%  wall 40 ms of 5000 ms  src/a.test.ts > parses
+test-wall: tests over 50% of the timeout: 1
+test-wall   62%  wall 3100 ms of 5000 ms  src/a.test.ts > starts a server
+```
+
+- The wall time of vitest also holds the `beforeEach` and `afterEach` hooks of the test, and each retry and each repeat. Thus the share is not smaller than the share of the test function.
+- The reporter gives no wall verdict on a test that failed or that vitest skipped.
+- With `fail`, a test over its limit share sets `process.exitCode` to 1.
+- `wallVerdicts(records, limitShare)` and `wallReport(verdicts)` give the verdicts and the lines with no vitest.
 
 ### The rules
 

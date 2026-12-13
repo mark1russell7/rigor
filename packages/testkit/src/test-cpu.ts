@@ -8,8 +8,12 @@ import type { Reporter, TestCase, Vitest } from "vitest/node";
  * each test in the meta data of the test. A reporter multiplies the CPU time by a slow-computer factor and compares the
  * product with the timeout of the test.
  *
- * CPU time is the measure, not wall time. Thus a test that waits on a timer does not count its wait. The entry imports
- * only types of vitest, so a config file can import the reporter. The entry `/test-cpu/setup` imports vitest.
+ * CPU time is the main measure. Thus a test that waits on a timer does not count its wait. The option `wallShare` of
+ * the reporter adds a second measure: the part of its timeout that the wall time of each test uses. A test that waits
+ * on a child process needs that measure, because the CPU time of its thread is small.
+ *
+ * The entry imports only types of vitest, so a config file can import the reporter. The entry `/test-cpu/setup`
+ * imports vitest.
  */
 
 /** This key holds the CPU record of a test in the meta data of the test (`task.meta` of vitest). */
@@ -144,6 +148,81 @@ export function cpuReport(verdicts: readonly TestCpuVerdict[], options: CpuRepor
   ];
 }
 
+/** The record of one test for `wallVerdicts`. */
+export interface TestWallRecord {
+  /** The path of the test file, from the root of the project. */
+  readonly file: string;
+  /** The full name of the test, with the names of its suites. */
+  readonly test: string;
+  /**
+   * The wall time of the test, in milliseconds. Vitest also counts the `beforeEach` and `afterEach` hooks of the test,
+   * and each retry and each repeat.
+   */
+  readonly wallMs: number;
+  /** The timeout of the test, in milliseconds. A value of 0 or less, or an infinite value, is no timeout. */
+  readonly timeoutMs: number;
+}
+
+/** The verdict on the wall time of one test. */
+export interface TestWallVerdict extends TestWallRecord {
+  /** The largest part of the timeout that the wall time of the test can use. */
+  readonly limitShare: number;
+  /** The part of the timeout that the wall time uses: `wallMs / timeoutMs`. The share of a test with no timeout is 0. */
+  readonly share: number;
+  /** True when `share` is more than `limitShare`. */
+  readonly over: boolean;
+}
+
+function checkShare(limitShare: number): void {
+  if (!Number.isFinite(limitShare) || limitShare <= 0) throw new RangeError(`The share ${String(limitShare)} is not a finite number above 0.`);
+}
+
+/**
+ * This function gives the verdict on the wall time of each test, in the order of the records. A test is over when its
+ * wall time uses more than `limitShare` of its timeout. With a `limitShare` of 0.5, a test is over before a computer two
+ * times slower makes it fail.
+ *
+ * @throws RangeError when `limitShare` is not a finite number above 0
+ */
+export function wallVerdicts(records: readonly TestWallRecord[], limitShare: number): TestWallVerdict[] {
+  checkShare(limitShare);
+  return records.map((record) => {
+    const share = limited(record.timeoutMs) ? record.wallMs / record.timeoutMs : 0;
+    return { ...record, limitShare, share, over: share > limitShare };
+  });
+}
+
+const percent = (share: number): string => `${String(Math.round(share * 100))}%`;
+
+function wallLine(verdict: TestWallVerdict): string {
+  const timeout = limited(verdict.timeoutMs) ? ms(verdict.timeoutMs) : "no timeout";
+  return `test-wall ${percent(verdict.share).padStart(5)}  wall ${ms(verdict.wallMs)} of ${timeout}  ${verdict.file} > ${verdict.test}`;
+}
+
+/**
+ * This function gives the lines of a report on the wall times. The report has a line of counts and the tests with the
+ * largest share of their timeout. Then it has each test over its limit share. Each line starts with `test-wall`.
+ */
+export function wallReport(verdicts: readonly TestWallVerdict[], options: CpuReportOptions = {}): string[] {
+  if (verdicts.length === 0) return ["test-wall: no test that passed has a wall time."];
+  const sorted = [...verdicts].sort((a, b) => b.share - a.share || b.wallMs - a.wallMs || a.file.localeCompare(b.file) || a.test.localeCompare(b.test));
+  const over = sorted.filter((verdict) => verdict.over);
+  const limits = [...new Set(verdicts.map((verdict) => percent(verdict.limitShare)))].join(", ");
+  return [
+    `test-wall: tests: ${String(verdicts.length)}. A test is over when its wall time uses more than ${limits} of its timeout.`,
+    "test-wall: the largest shares of the timeout:",
+    ...sorted.slice(0, options.top ?? 5).map(wallLine),
+    `test-wall: tests over ${limits} of the timeout: ${String(over.length)}`,
+    ...over.map(wallLine),
+  ];
+}
+
+function writeJsonl(root: string, out: string, rows: readonly object[]): void {
+  const path = resolve(root, out);
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, rows.map((row) => `${JSON.stringify(row)}\n`).join(""));
+}
+
 /** The options of `TestCpuReporter`. */
 export interface TestCpuReporterOptions {
   /**
@@ -151,40 +230,65 @@ export interface TestCpuReporterOptions {
    * contributor computer.
    */
   readonly factor?: number;
-  /** True to make the run fail when a test is over its timeout. The default is false: the reporter only reports. */
+  /**
+   * True to make the run fail when a test is over its timeout, or over its limit share with `wallShare`. The default is
+   * false: the reporter only reports.
+   */
   readonly fail?: boolean;
   /** The path of a JSONL file, from the root of the project. The reporter writes one verdict on each line. */
   readonly out?: string;
   /** The count of tests in the list of the largest shares. The default is 5. */
   readonly top?: number;
+  /**
+   * The largest part of its timeout that the wall time of a test can use, for example 0.5. With this option, the
+   * reporter also gives the verdict on the wall time of each test that passed. A test needs no CPU record for it. The
+   * default is no wall verdicts.
+   */
+  readonly wallShare?: number;
+  /** The path of a JSONL file for the wall verdicts, from the root of the project. It needs `wallShare`. */
+  readonly wallOut?: string;
 }
 
 /**
  * This reporter of vitest compares the CPU time of each test, times a slow-computer factor, with the timeout of the
  * test. It reads the CPU records of `recordTestCpu`. At the end of the run, it prints the report of `cpuReport`.
  *
- * With the option `fail`, a test over its timeout sets `process.exitCode` to 1. Vitest also sets it for a failed run.
- * The command `vitest run` and the method `vitest.start()` end with that code.
+ * With the option `wallShare`, the reporter also prints the report of `wallReport` on each test that passed. Then it
+ * prints the CPU report only when a test has a CPU record.
+ *
+ * With the option `fail`, a test over its timeout sets `process.exitCode` to 1. With `wallShare`, a test over its limit
+ * share also sets it. Vitest also sets it for a failed run. The command `vitest run` and the method `vitest.start()`
+ * end with that code.
  */
 export class TestCpuReporter implements Reporter {
   readonly #factor: number;
   readonly #fail: boolean;
   readonly #out: string | undefined;
   readonly #top: number | undefined;
+  readonly #wallShare: number | undefined;
+  readonly #wallOut: string | undefined;
   #root = process.cwd();
   #testTimeout = 5000;
   #log: (line: string) => void = (line) => {
     process.stdout.write(`${line}\n`);
   };
   #records: TestCpuRecord[] = [];
+  #walls: TestWallRecord[] = [];
 
-  /** @throws RangeError when the factor is not a finite number above 0 */
+  /**
+   * @throws RangeError when the factor or `wallShare` is not a finite number above 0, or when `wallOut` has no
+   * `wallShare`
+   */
   constructor(options: TestCpuReporterOptions = {}) {
     this.#factor = options.factor ?? DEFAULT_CPU_FACTOR;
     checkFactor(this.#factor);
     this.#fail = options.fail ?? false;
     this.#out = options.out;
     this.#top = options.top;
+    this.#wallShare = options.wallShare;
+    if (this.#wallShare !== undefined) checkShare(this.#wallShare);
+    this.#wallOut = options.wallOut;
+    if (this.#wallOut !== undefined && this.#wallShare === undefined) throw new RangeError("The option wallOut needs the option wallShare.");
   }
 
   /** This method reads the root and the `testTimeout` of the config. A test with no timeout of its own gets `testTimeout`. */
@@ -199,34 +303,42 @@ export class TestCpuReporter implements Reporter {
   /** This method clears the records of the last run. */
   onTestRunStart(): void {
     this.#records = [];
+    this.#walls = [];
   }
 
-  /** This method keeps the record of a test with a CPU record in its meta data. */
+  /**
+   * This method keeps the record of a test with a CPU record in its meta data. With `wallShare`, it also keeps the wall
+   * record of each test that passed.
+   */
   onTestCaseResult(testCase: TestCase): void {
     const meta = testCase.meta()[TEST_CPU_META_KEY];
-    if (meta === undefined) return;
-    this.#records.push({
-      file: relative(this.#root, testCase.module.moduleId).replaceAll("\\", "/"),
-      test: testCase.fullName,
-      cpuMs: meta.cpuMs,
-      wallMs: testCase.diagnostic()?.duration ?? 0,
-      timeoutMs: testCase.options.timeout ?? this.#testTimeout,
-    });
+    const wallMs = testCase.diagnostic()?.duration;
+    const wall = this.#wallShare !== undefined && wallMs !== undefined && testCase.result().state === "passed";
+    if (meta === undefined && !wall) return;
+    const file = relative(this.#root, testCase.module.moduleId).replaceAll("\\", "/");
+    const timeoutMs = testCase.options.timeout ?? this.#testTimeout;
+    if (meta !== undefined) this.#records.push({ file, test: testCase.fullName, cpuMs: meta.cpuMs, wallMs: wallMs ?? 0, timeoutMs });
+    if (wall) this.#walls.push({ file, test: testCase.fullName, wallMs, timeoutMs });
   }
 
-  /** This method prints the report, writes the JSONL file, and sets the exit code with the option `fail`. */
+  /** This method prints the reports, writes the JSONL files, and sets the exit code with the option `fail`. */
   onTestRunEnd(): void {
+    const top = this.#top === undefined ? {} : { top: this.#top };
     const verdicts = cpuVerdicts(this.#records, this.#factor);
-    for (const line of cpuReport(verdicts, this.#top === undefined ? {} : { top: this.#top })) this.#log(line);
-    if (this.#out !== undefined) {
-      const path = resolve(this.#root, this.#out);
-      mkdirSync(dirname(path), { recursive: true });
-      writeFileSync(path, verdicts.map((verdict) => `${JSON.stringify(verdict)}\n`).join(""));
-    }
+    if (verdicts.length > 0 || this.#wallShare === undefined) for (const line of cpuReport(verdicts, top)) this.#log(line);
+    if (this.#out !== undefined) writeJsonl(this.#root, this.#out, verdicts);
+    const walls = this.#wallShare === undefined ? [] : wallVerdicts(this.#walls, this.#wallShare);
+    if (this.#wallShare !== undefined) for (const line of wallReport(walls, top)) this.#log(line);
+    if (this.#wallOut !== undefined) writeJsonl(this.#root, this.#wallOut, walls);
     const over = verdicts.filter((verdict) => verdict.over).length;
     if (this.#fail && over > 0) {
       process.exitCode = 1;
       this.#log(`test-cpu: the run fails. Tests over the timeout on a slow computer: ${String(over)}.`);
+    }
+    const wallOver = walls.filter((verdict) => verdict.over).length;
+    if (this.#fail && wallOver > 0 && this.#wallShare !== undefined) {
+      process.exitCode = 1;
+      this.#log(`test-wall: the run fails. Tests over ${percent(this.#wallShare)} of the timeout: ${String(wallOver)}.`);
     }
   }
 }
