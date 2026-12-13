@@ -3,13 +3,28 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
+import { seedOf } from "@mark1russell7/rigor-generators";
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { TestCase, Vitest } from "vitest/node";
-import { cpuReport, cpuVerdicts, DEFAULT_CPU_FACTOR, TEST_CPU_META_KEY, TestCpuReporter, type TestCpuRecord, type TestCpuVerdict } from "./test-cpu.ts";
+import {
+  cpuReport,
+  cpuVerdicts,
+  DEFAULT_CPU_FACTOR,
+  TEST_CPU_META_KEY,
+  TestCpuReporter,
+  wallReport,
+  wallVerdicts,
+  type TestCpuRecord,
+  type TestCpuVerdict,
+  type TestWallRecord,
+  type TestWallVerdict,
+} from "./test-cpu.ts";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
 const record = (test: string, cpuMs: number, timeoutMs: number): TestCpuRecord => ({ file: "src/a.test.ts", test, cpuMs, wallMs: cpuMs + 1, timeoutMs });
+const wall = (test: string, wallMs: number, timeoutMs: number): TestWallRecord => ({ file: "src/a.test.ts", test, wallMs, timeoutMs });
 
 /** This function runs `body` with `process.exitCode` cleared, and gives the code that `body` set. Then it puts back the old code. */
 async function exitCodeOf(body: () => Promise<void> | void): Promise<typeof process.exitCode> {
@@ -66,15 +81,125 @@ describe("the verdicts on the CPU time of each test", () => {
   });
 });
 
+describe("the verdicts on the wall time of each test", () => {
+  it("gives the share of the timeout and the verdict of each test, in the order of the records", () => {
+    const verdicts = wallVerdicts([wall("over", 3000, 5000), wall("under", 1000, 5000), wall("at", 2500, 5000)], 0.5);
+    expect(verdicts.map((v) => [v.test, v.share, v.over, v.limitShare])).toEqual([
+      ["over", 0.6, true, 0.5],
+      ["under", 0.2, false, 0.5],
+      ["at", 0.5, false, 0.5],
+    ]);
+    expect(verdicts[0]).toMatchObject(wall("over", 3000, 5000));
+  });
+
+  it("gives a test with no timeout a share of 0, and never puts it over", () => {
+    const verdicts = wallVerdicts([wall("zero", 1e6, 0), wall("infinite", 1e6, Number.POSITIVE_INFINITY), wall("negative", 1e6, -1)], 0.5);
+    expect(verdicts.map((v) => [v.share, v.over])).toEqual([
+      [0, false],
+      [0, false],
+      [0, false],
+    ]);
+  });
+
+  it("refuses a share that is not a finite number above 0", () => {
+    for (const share of [0, -0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => wallVerdicts([], share)).toThrow(RangeError);
+      expect(() => new TestCpuReporter({ wallShare: share })).toThrow(RangeError);
+    }
+    expect(() => new TestCpuReporter({ wallOut: "wall.jsonl" })).toThrow(new RangeError("The option wallOut needs the option wallShare."));
+  });
+
+  it("keeps the order, never puts more tests over at a larger share, and puts each test over at a share below its own", () => {
+    const timeout = fc.oneof(fc.constant(0), fc.constant(Number.POSITIVE_INFINITY), fc.integer({ min: 1, max: 600_000 }));
+    const records = fc.array(fc.record({ file: fc.constant("src/a.test.ts"), test: fc.string(), wallMs: fc.integer({ min: 0, max: 600_000 }), timeoutMs: timeout }), { maxLength: 30 });
+    const share = fc.double({ min: 0.01, max: 4, noNaN: true });
+    fc.assert(
+      fc.property(records, share, share, (list, a, b) => {
+        const [low, high] = a <= b ? [a, b] : [b, a];
+        const atLow = wallVerdicts(list, low);
+        const atHigh = wallVerdicts(list, high);
+        expect(atLow.map((v) => v.test)).toEqual(list.map((r) => r.test));
+        atHigh.forEach((verdict, i) => {
+          if (verdict.over) expect(atLow[i]?.over).toBe(true);
+          const limited = Number.isFinite(verdict.timeoutMs) && verdict.timeoutMs > 0;
+          if (!limited) expect(verdict.over).toBe(false);
+          if (limited && verdict.share > 0.01) expect(wallVerdicts([verdict], verdict.share / 2)[0]?.over).toBe(true);
+        });
+      }),
+      { seed: seedOf("test-cpu wall verdicts"), numRuns: 200 },
+    );
+  });
+
+  it("reports the largest shares first, then each test over its limit share", () => {
+    const verdicts = wallVerdicts([wall("small", 100, 5000), wall("big", 4000, 5000), wall("none", 900, 0), wall("middle", 2600, 5000)], 0.5);
+    expect(wallReport(verdicts, { top: 2 })).toEqual([
+      "test-wall: tests: 4. A test is over when its wall time uses more than 50% of its timeout.",
+      "test-wall: the largest shares of the timeout:",
+      "test-wall   80%  wall 4000 ms of 5000 ms  src/a.test.ts > big",
+      "test-wall   52%  wall 2600 ms of 5000 ms  src/a.test.ts > middle",
+      "test-wall: tests over 50% of the timeout: 2",
+      "test-wall   80%  wall 4000 ms of 5000 ms  src/a.test.ts > big",
+      "test-wall   52%  wall 2600 ms of 5000 ms  src/a.test.ts > middle",
+    ]);
+    expect(wallReport(verdicts).filter((line) => line.endsWith("> none"))).toEqual(["test-wall    0%  wall 900 ms of no timeout  src/a.test.ts > none"]);
+    expect(wallReport([])).toEqual(["test-wall: no test that passed has a wall time."]);
+  });
+});
+
 describe("the reporter", () => {
-  const fakeCase = (name: string, meta: object, timeout: number | undefined): TestCase =>
+  const fakeCase = (name: string, meta: object, timeout: number | undefined, duration = 20, state = "passed"): TestCase =>
     ({
       meta: () => meta,
       fullName: name,
       module: { moduleId: join(root, "src", "a.test.ts") },
       options: { timeout },
-      diagnostic: () => ({ duration: 20 }),
+      diagnostic: () => (state === "skipped" ? undefined : { duration }),
+      result: () => ({ state }),
     }) as unknown as TestCase;
+
+  async function reportWalls(fail: boolean): Promise<{ code: typeof process.exitCode; lines: string[] }> {
+    const lines: string[] = [];
+    const reporter = new TestCpuReporter({ fail, wallShare: 0.5 });
+    reporter.onInit({ config: { root, testTimeout: 3000 }, logger: { log: (line: string) => lines.push(line) } } as unknown as Vitest);
+    const code = await exitCodeOf(() => {
+      reporter.onTestRunStart();
+      reporter.onTestCaseResult(fakeCase("slow", {}, 5000, 3100));
+      reporter.onTestCaseResult(fakeCase("slow on the default timeout", {}, undefined, 1600));
+      reporter.onTestCaseResult(fakeCase("quick", {}, 5000, 40));
+      reporter.onTestCaseResult(fakeCase("failed", {}, 5000, 5000, "failed"));
+      reporter.onTestCaseResult(fakeCase("skipped", {}, 5000, 0, "skipped"));
+      reporter.onTestRunEnd();
+    });
+    return { code, lines };
+  }
+
+  it("gives wall verdicts on each test that passed, with no CPU record, and prints no CPU report then", async () => {
+    const { code, lines } = await reportWalls(false);
+    expect(code).toBeUndefined();
+    expect(lines.filter((line) => line.startsWith("test-cpu"))).toEqual([]);
+    expect(lines[0]).toBe("test-wall: tests: 3. A test is over when its wall time uses more than 50% of its timeout.");
+    expect(lines).toContain("test-wall   53%  wall 1600 ms of 3000 ms  src/a.test.ts > slow on the default timeout");
+    expect(lines).toContain("test-wall: tests over 50% of the timeout: 2");
+  });
+
+  it("sets the exit code to 1 with the option fail when a test is over its limit share", async () => {
+    const { code, lines } = await reportWalls(true);
+    expect(code).toBe(1);
+    expect(lines.at(-1)).toBe("test-wall: the run fails. Tests over 50% of the timeout: 2.");
+  });
+
+  it("keeps the exit code when each test is under its limit share", async () => {
+    const reporter = new TestCpuReporter({ fail: true, wallShare: 0.5 });
+    const lines: string[] = [];
+    reporter.onInit({ config: { root, testTimeout: 3000 }, logger: { log: (line: string) => lines.push(line) } } as unknown as Vitest);
+    const code = await exitCodeOf(() => {
+      reporter.onTestRunStart();
+      reporter.onTestCaseResult(fakeCase("quick", {}, 5000, 2500));
+      reporter.onTestRunEnd();
+    });
+    expect(code).toBeUndefined();
+    expect(lines.at(-1)).toBe("test-wall: tests over 50% of the timeout: 0");
+  });
 
   async function report(fail: boolean): Promise<{ code: typeof process.exitCode; lines: string[] }> {
     const lines: string[] = [];
@@ -110,6 +235,7 @@ describe("a real run of vitest", () => {
     const { createVitest } = await import("vitest/node");
     const folder = mkdtempSync(join(tmpdir(), "rigor-test-cpu-"));
     const out = join(folder, "cpu.jsonl");
+    const wallOut = join(folder, "wall.jsonl");
     const output: string[] = [];
     const stream = new Writable({
       write(chunk: unknown, _encoding, done) {
@@ -128,7 +254,8 @@ describe("a real run of vitest", () => {
             include: ["src/test-cpu.fixture.ts"],
             // The package path of the setup file. Vitest resolves it, here to the source of this package.
             setupFiles: ["@mark1russell7/rigor-testkit/test-cpu/setup"],
-            reporters: [new TestCpuReporter({ fail: true, out })],
+            // The share 0.09 puts "uses the CPU" over: it takes at least 120 ms of its 1000 ms timeout.
+            reporters: [new TestCpuReporter({ fail: true, out, wallShare: 0.09, wallOut })],
             pool: "threads",
             maxWorkers: 1,
             testTimeout: 4000,
@@ -161,9 +288,18 @@ describe("a real run of vitest", () => {
       expect(timer.wallMs).toBeGreaterThanOrEqual(100);
       expect(timer.cpuMs).toBeLessThan(cpu.cpuMs / 3);
       expect(timer.cpuMs).toBeLessThan(timer.wallMs / 2);
+      // The concurrent test has no CPU record, but it has a wall verdict.
+      const walls = readFileSync(wallOut, "utf8")
+        .trim()
+        .split("\n")
+        .map((line) => JSON.parse(line) as TestWallVerdict);
+      expect(walls.map((v) => v.test).sort()).toEqual(["runs concurrently", "uses the CPU", "waits on a timer"]);
+      expect(walls.find((v) => v.test === "uses the CPU")).toMatchObject({ file: "src/test-cpu.fixture.ts", timeoutMs: 1000, limitShare: 0.09, over: true });
+      expect(walls.find((v) => v.test === "runs concurrently")).toMatchObject({ timeoutMs: 4000, over: false });
       // The fixture passes, so only the reporter sets the exit code.
       expect(code).toBe(1);
       expect(output.join("")).toContain("test-cpu: the run fails. Tests over the timeout on a slow computer: 1.");
+      expect(output.join("")).toContain("test-wall: the run fails. Tests over 9% of the timeout:");
     } finally {
       rmSync(folder, { recursive: true, force: true });
     }
