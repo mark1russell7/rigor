@@ -140,6 +140,11 @@
         "import": "./build/git-fixture.js",
         "default": "./build/git-fixture.js"
       },
+      "./folder-fixture": {
+        "types": "./build/folder-fixture.d.ts",
+        "import": "./build/folder-fixture.js",
+        "default": "./build/folder-fixture.js"
+      },
       "./rigs": {
         "types": "./build/rigs.d.ts",
         "import": "./build/rigs.js",
@@ -211,6 +216,7 @@
     "./tls": "./src/tls.ts",
     "./process-starts": "./src/process-starts.ts",
     "./git-fixture": "./src/git-fixture.ts",
+    "./folder-fixture": "./src/folder-fixture.ts",
     "./rigs": "./src/rigs.ts",
     "./test-cpu": "./src/test-cpu.ts",
     "./test-cpu/setup": "./src/test-cpu-setup.ts",
