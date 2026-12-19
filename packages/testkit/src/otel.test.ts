@@ -1,3 +1,4 @@
+import fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { logs, metrics, trace } from "@opentelemetry/api";
 import { logs as sdk2Logs } from "@opentelemetry/api-logs";
@@ -5,7 +6,7 @@ import { BatchLogRecordProcessor, LoggerProvider, SimpleLogRecordProcessor } fro
 import { MeterProvider } from "@opentelemetry/sdk-metrics";
 import { SimpleSpanProcessor, TracerProvider, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import { logsApis } from "./logs-api.ts";
-import { captureTelemetry, type TelemetryCapture } from "./otel.ts";
+import { assertSpansEnded, captureTelemetry, createSpanEndProbe, spanEndFaults, type TelemetryCapture } from "./otel.ts";
 import type { PropagationCapture } from "./propagation.ts";
 
 /** This function writes one span, one log record and one metric point through the global API. */
@@ -177,5 +178,95 @@ describe("the logs APIs", () => {
       throw new SyntaxError("Unexpected token");
     };
     expect(() => logsApis(broken)).toThrow(SyntaxError);
+  });
+});
+
+describe("the probe of the span ends", () => {
+  it("names a span with no end, which the exporter never gets", async () => {
+    const capture = captureTelemetry();
+    cleanup = () => capture.shutdown();
+    const tracer = capture.tracerProvider.getTracer("test");
+
+    tracer.startSpan("closed").end();
+    const open = tracer.startSpan("open");
+
+    // The class of the bug: the exported spans show nothing of the open span
+    expect((await capture.spans()).map((span) => span.name)).toEqual(["closed"]);
+    const { traceId, spanId } = open.spanContext();
+    expect(spanEndFaults(capture)).toEqual({ open: [{ name: "open", traceId, spanId, endCalls: 0, ended: false }], endedAgain: [] });
+    expect(() => assertSpansEnded(capture)).toThrow(`1 span did not end one time:\n- the span "open" (${traceId}-${spanId}) has no end`);
+
+    open.end();
+    expect(() => assertSpansEnded(capture)).not.toThrow();
+  });
+
+  it("names a span that ends two times, which the SDK drops with only a diag message", async () => {
+    const capture = captureTelemetry();
+    const unregister = capture.register();
+    cleanup = async () => {
+      unregister();
+      await capture.shutdown();
+    };
+
+    trace.getTracer("test").startActiveSpan("twice", (span) => {
+      span.end();
+      span.end();
+    });
+
+    expect((await capture.spans()).map((span) => span.name)).toEqual(["twice"]);
+    const [record] = spanEndFaults(capture).endedAgain;
+    expect(record).toMatchObject({ name: "twice", endCalls: 2, ended: true });
+    expect(() => assertSpansEnded(capture)).toThrow(`1 span did not end one time:\n- the span "twice" (${record?.traceId}-${record?.spanId}) ended 2 times`);
+  });
+
+  it("passes when each span ends one time, and reset() removes the records", async () => {
+    const capture = captureTelemetry();
+    cleanup = () => capture.shutdown();
+    const tracer = capture.tracerProvider.getTracer("test");
+
+    tracer.startActiveSpan("outer", (outer) => {
+      tracer.startSpan("inner").end();
+      outer.end();
+    });
+    expect(() => assertSpansEnded(capture)).not.toThrow();
+    expect(capture.spanEnds.records().map((record) => [record.name, record.endCalls, record.ended])).toEqual([
+      ["outer", 1, true],
+      ["inner", 1, true],
+    ]);
+
+    tracer.startSpan("left open");
+    await capture.reset();
+    expect(capture.spanEnds.records()).toEqual([]);
+    expect(() => assertSpansEnded(capture)).not.toThrow();
+  });
+
+  it("works as a span processor of the SDK of the program under test", async () => {
+    const capture = captureTelemetry({ sdk: "external" });
+    const tracerProvider = new TracerProvider({ spanProcessors: [capture.spanEnds, new SimpleSpanProcessor({ exporter: capture.spanExporter })] });
+    cleanup = () => tracerProvider.shutdown();
+
+    tracerProvider.getTracer("test").startSpan("open");
+    expect(() => assertSpansEnded(capture)).toThrow(/the span "open" \(\w+-\w+\) has no end/);
+  });
+
+  it("names each span whose count of end calls is not one, for each list of counts", () => {
+    fc.assert(
+      fc.property(fc.array(fc.nat({ max: 3 }), { maxLength: 8 }), (counts) => {
+        const probe = createSpanEndProbe();
+        const tracerProvider = new TracerProvider({ spanProcessors: [probe] });
+        const tracer = tracerProvider.getTracer("test");
+        counts.forEach((count, index) => {
+          const span = tracer.startSpan(`span ${index}`);
+          for (let call = 0; call < count; call += 1) span.end();
+        });
+        const faults = spanEndFaults(probe);
+        expect(faults.open.map((record) => record.name)).toEqual(counts.flatMap((count, index) => (count === 0 ? [`span ${index}`] : [])));
+        expect(faults.endedAgain.map((record) => [record.name, record.endCalls])).toEqual(counts.flatMap((count, index) => (count > 1 ? [[`span ${index}`, count]] : [])));
+        const check = expect(() => assertSpansEnded(probe));
+        if (counts.every((count) => count === 1)) check.not.toThrow();
+        else check.toThrow(new RegExp(`^${faults.open.length + faults.endedAgain.length} spans? did not end one time:`));
+      }),
+      { seed: 38, numRuns: 100 },
+    );
   });
 });

@@ -75,8 +75,15 @@ ExternalSdkCaptureOptions: build/otel.d.ts#ExternalSdkCaptureOptions
 OtelMetricPoint: build/otel.d.ts#OtelMetricPoint
 OwnSdkCaptureOptions: build/otel.d.ts#OwnSdkCaptureOptions
 OwnSdkTelemetryCapture: build/otel.d.ts#OwnSdkTelemetryCapture
+SpanEndFaults: build/otel.d.ts#SpanEndFaults
+SpanEndProbe: build/otel.d.ts#SpanEndProbe
+SpanEndRecord: build/otel.d.ts#SpanEndRecord
+SpanEndSource: build/otel.d.ts#SpanEndSource
 TelemetryCapture: build/otel.d.ts#TelemetryCapture
+assertSpansEnded: build/otel.d.ts#assertSpansEnded
 captureTelemetry: build/otel.d.ts#captureTelemetry
+createSpanEndProbe: build/otel.d.ts#createSpanEndProbe
+spanEndFaults: build/otel.d.ts#spanEndFaults
 
 ## ./http (build/http.d.ts): names
 
@@ -961,20 +968,56 @@ export interface OwnSdkTelemetryCapture extends TelemetryCapture {
   shutdown(): Promise<void>;
 }
 
+### build/otel.d.ts#SpanEndFaults
+export interface SpanEndFaults {
+  readonly open: readonly SpanEndRecord[];
+  readonly endedAgain: readonly SpanEndRecord[];
+}
+
+### build/otel.d.ts#SpanEndProbe
+export interface SpanEndProbe extends SpanProcessor {
+  records(): readonly SpanEndRecord[];
+  reset(): void;
+}
+
+### build/otel.d.ts#SpanEndRecord
+export interface SpanEndRecord {
+  readonly name: string;
+  readonly traceId: string;
+  readonly spanId: string;
+  readonly endCalls: number;
+  readonly ended: boolean;
+}
+
+### build/otel.d.ts#SpanEndSource
+export type SpanEndSource = SpanEndProbe | {
+  readonly spanEnds: SpanEndProbe;
+};
+
 ### build/otel.d.ts#TelemetryCapture
 export interface TelemetryCapture {
   readonly spanExporter: InMemorySpanExporter;
   readonly logExporter: InMemoryLogRecordExporter;
   readonly metricReader: MetricReader;
+  readonly spanEnds: SpanEndProbe;
   spans(): Promise<readonly ReadableSpan[]>;
   logRecords(): Promise<readonly ReadableLogRecord[]>;
   metricPoints(): Promise<readonly OtelMetricPoint[]>;
   reset(): Promise<void>;
 }
 
+### build/otel.d.ts#assertSpansEnded
+export declare function assertSpansEnded(source: SpanEndSource): void;
+
 ### build/otel.d.ts#captureTelemetry
 export declare function captureTelemetry(options?: OwnSdkCaptureOptions): OwnSdkTelemetryCapture;
 export declare function captureTelemetry(options: ExternalSdkCaptureOptions): TelemetryCapture;
+
+### build/otel.d.ts#createSpanEndProbe
+export declare function createSpanEndProbe(): SpanEndProbe;
+
+### build/otel.d.ts#spanEndFaults
+export declare function spanEndFaults(source: SpanEndSource): SpanEndFaults;
 
 ### build/otlp.d.ts#OTLP_SIGNALS
 export declare const OTLP_SIGNALS: readonly OtlpSignal[];
