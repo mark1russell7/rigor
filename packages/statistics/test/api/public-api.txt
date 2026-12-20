@@ -74,6 +74,8 @@ type KsCriticalOptions: build/index.d.ts#KsCriticalOptions
 type KsLevel: build/index.d.ts#KsLevel
 type LeastSquaresFit: build/index.d.ts#LeastSquaresFit
 type LeastSquaresOptions: build/index.d.ts#LeastSquaresOptions
+type LinearHistogram: build/index.d.ts#LinearHistogram
+type LinearHistogramOptions: build/index.d.ts#LinearHistogramOptions
 type LogNormalLaw: build/index.d.ts#LogNormalLaw
 type Loss: build/index.d.ts#Loss
 MODIFIED_Z_CUT: build/index.d.ts#MODIFIED_Z_CUT
@@ -303,6 +305,7 @@ ksCritical: build/index.d.ts#ksCritical
 ksDistance: build/index.d.ts#ksDistance
 leastSquares: build/index.d.ts#leastSquares
 leaveOneOutResiduals: build/index.d.ts#leaveOneOutResiduals
+linearHistogram: build/index.d.ts#linearHistogram
 logLoss: build/index.d.ts#logLoss
 logNormalCdf: build/index.d.ts#logNormalCdf
 logNormalQuantile: build/index.d.ts#logNormalQuantile
@@ -846,6 +849,25 @@ interface LeastSquaresFit {
 ### build/index.d.ts#LeastSquaresOptions
 interface LeastSquaresOptions {
   readonly intercept?: boolean;
+}
+
+### build/index.d.ts#LinearHistogram
+interface LinearHistogram {
+  readonly lo: number;
+  readonly hi: number;
+  readonly width: number;
+  readonly counts: readonly number[];
+  readonly below: number;
+  readonly above: number;
+  readonly n: number;
+}
+
+### build/index.d.ts#LinearHistogramOptions
+interface LinearHistogramOptions {
+  readonly lo: number;
+  readonly hi: number;
+  readonly bins: number;
+  readonly clamp?: boolean;
 }
 
 ### build/index.d.ts#LogNormalLaw
@@ -2092,6 +2114,9 @@ export declare function leastSquares(x: readonly (readonly number[])[], y: reado
 
 ### build/index.d.ts#leaveOneOutResiduals
 export declare function leaveOneOutResiduals(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): number[];
+
+### build/index.d.ts#linearHistogram
+export declare function linearHistogram(values: Iterable<number>, options: LinearHistogramOptions): LinearHistogram;
 
 ### build/index.d.ts#logLoss
 export declare function logLoss(forecasts: readonly Forecast[]): number;
