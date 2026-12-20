@@ -11,6 +11,7 @@ export {
   histogramQuantile,
   mergeHistograms,
 } from "./histogram.ts";
+export { type LinearHistogram, type LinearHistogramOptions, linearHistogram } from "./linear-histogram.ts";
 export {
   type BootstrapOptions,
   type Interval,
