@@ -8,6 +8,10 @@
  *
  * The object that `captureTelemetry()` returns is also a `PropagationCapture` of the entry `/propagation`.
  *
+ * The probe of the span ends records each span that starts, each call of its `end()` and its end in the SDK. The SDK
+ * does not export a span with no end, and it drops a second `end()` with only a diag message. `assertSpansEnded()`
+ * names each span of these two kinds.
+ *
  * The providers of the capture are the providers of the SDK 3. The capture serves the two logs APIs: the API of
  * `@opentelemetry/api` (1.10 and later, used by the SDK 3) and `@opentelemetry/api-logs` (used by the SDK 2), when the
  * program installs it.
@@ -23,13 +27,109 @@ import {
   type ReadableLogRecord,
 } from "@opentelemetry/sdk-logs";
 import { AggregationTemporality, MeterProvider, MetricReader, type MetricProducer, type ViewOptions } from "@opentelemetry/sdk-metrics";
-import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider, type ReadableSpan, type SpanProcessor } from "@opentelemetry/sdk-trace";
+import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider, type ReadableSpan, type Span, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import { LOGS_APIS, registeredLoggerProviders } from "./logs-api.ts";
 
 /** A metric data point: the name of its metric and its attributes */
 export interface OtelMetricPoint {
   readonly name: string;
   readonly attributes: Readonly<Record<string, unknown>>;
+}
+
+/** The record of one span that the probe of the span ends saw start */
+export interface SpanEndRecord {
+  readonly name: string;
+  readonly traceId: string;
+  readonly spanId: string;
+  /** The count of the calls of `end()`. The SDK drops each call after the first. */
+  readonly endCalls: number;
+  /** This field is true after the SDK ended the span and gave it to the processors. */
+  readonly ended: boolean;
+}
+
+/** A span processor that records each span that starts, each call of its `end()` and its end in the SDK */
+export interface SpanEndProbe extends SpanProcessor {
+  /** This function gives a copy of the records, in the order of the starts. */
+  records(): readonly SpanEndRecord[];
+  /** This function removes the records. A span that started before it does not come back. */
+  reset(): void;
+}
+
+/** The spans that did not end one time */
+export interface SpanEndFaults {
+  /** The spans with no end. The SDK does not export them. */
+  readonly open: readonly SpanEndRecord[];
+  /** The spans with more than one call of `end()` */
+  readonly endedAgain: readonly SpanEndRecord[];
+}
+
+/** A probe of the span ends, or an object that has one, for example a capture */
+export type SpanEndSource = SpanEndProbe | { readonly spanEnds: SpanEndProbe };
+
+/** The record of a span that the probe changes */
+type MutableSpanEndRecord = { -readonly [K in keyof SpanEndRecord]: SpanEndRecord[K] };
+
+/**
+ * This function makes a probe of the span ends. Give it to the tracer provider as a span processor. In `onStart`, the
+ * probe puts a counter around the `end()` of the span, because the SDK does not give a second `end()` to `onEnd`.
+ */
+export function createSpanEndProbe(): SpanEndProbe {
+  let records: MutableSpanEndRecord[] = [];
+  const bySpan = new WeakMap<object, MutableSpanEndRecord>();
+  return {
+    onStart(span: Span): void {
+      const { traceId, spanId } = span.spanContext();
+      const record: MutableSpanEndRecord = { name: span.name, traceId, spanId, endCalls: 0, ended: false };
+      records.push(record);
+      bySpan.set(span, record);
+      const end = span.end;
+      span.end = function countedEnd(this: Span, ...args: Parameters<Span["end"]>): void {
+        record.endCalls += 1;
+        end.apply(this, args);
+      };
+    },
+    onEnd(span: ReadableSpan): void {
+      const record = bySpan.get(span);
+      if (record === undefined) return;
+      record.ended = true;
+      // A span whose end() the probe did not count still ended one time
+      record.endCalls = Math.max(record.endCalls, 1);
+    },
+    forceFlush: () => Promise.resolve(),
+    shutdown: () => Promise.resolve(),
+    records: () => records.map((record) => ({ ...record })),
+    reset() {
+      records = [];
+    },
+  };
+}
+
+const probeOf = (source: SpanEndSource): SpanEndProbe => ("spanEnds" in source ? source.spanEnds : source);
+
+/** This function gives the spans of a probe or a capture that have no end, and the spans that ended more than one time. */
+export function spanEndFaults(source: SpanEndSource): SpanEndFaults {
+  const records = probeOf(source).records();
+  return { open: records.filter((record) => !record.ended), endedAgain: records.filter((record) => record.endCalls > 1) };
+}
+
+/**
+ * This function makes sure that each span of a probe or a capture ended one time. It throws an `Error` that names each
+ * span with no end and each span that ended more than one time.
+ *
+ * ```ts no-run
+ * const capture = captureTelemetry();
+ * capture.tracerProvider.getTracer("test").startSpan("work");
+ * assertSpansEnded(capture); // Error: 1 span did not end one time: the span "work" has no end
+ * ```
+ */
+export function assertSpansEnded(source: SpanEndSource): void {
+  const { open, endedAgain } = spanEndFaults(source);
+  const lines = [
+    ...open.map((record) => `- the span "${record.name}" (${record.traceId}-${record.spanId}) has no end`),
+    ...endedAgain.map((record) => `- the span "${record.name}" (${record.traceId}-${record.spanId}) ended ${record.endCalls} times`),
+  ];
+  if (lines.length === 0) return;
+  throw new Error(`${lines.length} ${lines.length === 1 ? "span" : "spans"} did not end one time:\n${lines.join("\n")}`);
 }
 
 /** The options of `captureTelemetry` when the capture makes the providers */
@@ -61,13 +161,18 @@ export interface TelemetryCapture {
    * gives the points after the last collection. With `sdk: "external"`, give it to the SDK as a metric reader.
    */
   readonly metricReader: MetricReader;
+  /**
+   * The probe of the span ends. `assertSpansEnded(capture)` reads it. With `sdk: "external"`, give it to the SDK as a
+   * span processor.
+   */
+  readonly spanEnds: SpanEndProbe;
   /** This function flushes the tracer provider and gives the finished spans. */
   spans(): Promise<readonly ReadableSpan[]>;
   /** This function flushes the logger provider and gives the log records. */
   logRecords(): Promise<readonly ReadableLogRecord[]>;
   /** This function collects the metrics and gives the data points after the last collection. */
   metricPoints(): Promise<readonly OtelMetricPoint[]>;
-  /** This function removes all spans, log records and metric points. */
+  /** This function removes all spans, log records, metric points and records of the span ends. */
   reset(): Promise<void>;
 }
 
@@ -125,6 +230,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
   const spanExporter = new InMemorySpanExporter();
   const logExporter = new InMemoryLogRecordExporter();
   const metricReader = new PullMetricReader();
+  const spanEnds = createSpanEndProbe();
 
   const metricPoints = async (): Promise<readonly OtelMetricPoint[]> => {
     const { resourceMetrics } = await metricReader.collect();
@@ -140,6 +246,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
     await flushAll();
     spanExporter.reset();
     logExporter.reset();
+    spanEnds.reset();
     // With the delta temporality, a collection removes the points. A reader that no SDK registered has no points.
     if (metricReader.bound) await metricReader.collect();
   };
@@ -156,6 +263,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
       spanExporter,
       logExporter,
       metricReader,
+      spanEnds,
       spans: async () => {
         await flush(trace.getTracerProvider());
         return spanExporter.getFinishedSpans();
@@ -169,7 +277,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
     };
   }
 
-  const tracerProvider = new TracerProvider({ spanProcessors: [...(options.spanProcessors ?? []), new SimpleSpanProcessor({ exporter: spanExporter })] });
+  const tracerProvider = new TracerProvider({ spanProcessors: [spanEnds, ...(options.spanProcessors ?? []), new SimpleSpanProcessor({ exporter: spanExporter })] });
   const loggerProvider = new LoggerProvider({ processors: [...(options.logProcessors ?? []), new SimpleLogRecordProcessor({ exporter: logExporter })] });
   const meterProvider = new MeterProvider({ readers: [metricReader], views: [...(options.views ?? [])] });
   const flushOwn = async (): Promise<void> => {
@@ -181,6 +289,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
     spanExporter,
     logExporter,
     metricReader,
+    spanEnds,
     tracerProvider,
     loggerProvider,
     meterProvider,

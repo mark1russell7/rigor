@@ -337,6 +337,27 @@ const report = await propagationGate({ key: "request.id", capture, transports })
 - `register()` sets the logger provider in each logs API of the program. With `sdk: "external"`, `logRecords()` flushes the provider of each API. The propagation gate writes its log record through each API that has a provider.
 - The support of `@opentelemetry/api-logs` is a bridge for the programs on the SDK 2. It ends when no user of the kit is on the SDK 2.
 
+### The probe of the span ends
+
+The SDK does not export a span with no end. Thus a test that reads `spans()` sees nothing of it. The SDK also drops a second `end()` of a span with only a diag message. The probe finds the two faults.
+
+```ts no-run
+import { assertSpansEnded, captureTelemetry } from "@mark1russell7/rigor-testkit/otel";
+
+const capture = captureTelemetry();
+const span = capture.tracerProvider.getTracer("test").startSpan("work");
+assertSpansEnded(capture); // Error: 1 span did not end one time: the span "work" has no end
+span.end();
+assertSpansEnded(capture); // passes
+```
+
+- `capture.spanEnds` is the probe. It is a span processor that records each span that starts, each call of its `end()` and its end in the SDK.
+- With `sdk: "own"`, the probe is the first processor of the tracer provider of the capture. With `sdk: "external"`, give `capture.spanEnds` to the SDK as a span processor.
+- `assertSpansEnded(capture)` throws an `Error` that names each span with no end and each span that ended more than one time.
+- `spanEndFaults(capture)` gives the two lists as data: `open` and `endedAgain`.
+- `createSpanEndProbe()` makes a probe for a tracer provider of your own. The two functions also accept a probe.
+- `reset()` of the capture also removes the records of the probe.
+
 ## A scripted HTTP server
 
 The entry `@mark1russell7/rigor-testkit/http` gives an HTTP/1.1 server for the fixtures of a client test. Each route has a list of replies, as data. It uses only `node:http`. Its WebSocket routes also need the optional peer `@mark1russell7/rigor-proxy`.
