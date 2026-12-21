@@ -479,7 +479,7 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
 
 /**
  * This function gives a quantile of the remainder of a value after a done part: the quantile of `X - done`, given `X > done`.
- * An example is the rest of the size of a job that ran for a part of its work.
+ * An example is the rest of the size of a job that did a part of its work.
  *
  * - The function maps `p` onto the probabilities above `cdf(done)`, and it gives the quantile there, less `done`.
  * - When no value of the law is above `done`, the remainder is 0.
