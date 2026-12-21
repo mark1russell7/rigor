@@ -7,6 +7,9 @@
  * reach the level says so with no flip. Its row also gives the smallest shift that this test can see at that count and
  * family. A model with too few reads gives `too-few`, and it stays out of the Holm family.
  *
+ * A case with exactly 2 models, both in the family, gives 2 rows that are one split seen from each side. They count as one
+ * test in the family, and both rows print with the same p.
+ *
  * Reads of one model are not independent of their runner image and their date. The p holds only if the reads of a case
  * can change places under the null. So a read of `differs` tells where to look, and it does not name a cause.
  */
@@ -85,7 +88,7 @@ export interface ModelRow {
 export interface ModelTest {
   /** Each model on each case, sorted by case and by model. */
   readonly rows: readonly ModelRow[];
-  /** The count of the rows in the Holm family. */
+  /** The count of the tests in the Holm family. The 2 rows of a case with 2 models, both in the family, are one test. */
   readonly family: number;
   /** Each row that reads `differs`. */
   readonly differs: readonly ModelRow[];
@@ -170,20 +173,31 @@ export function modelTest(reads: readonly ModelRead[], options: ModelTestOptions
       return { row, asked, inFamily: asked && values.length >= minReads && rest.length > 0, values, rest };
     }),
   );
-  const family = draft.filter((d) => d.inFamily).length;
+  // A case with exactly 2 models, both in the family: each row is the rest of the other, so the two rows are one split.
+  // The second row (the draft is in the order of the model names) takes the p of the first, and it stays out of the family.
+  const ofCase = new Map<string, number[]>();
+  for (const [index, d] of draft.entries()) ofCase.set(d.row.case, [...(ofCase.get(d.row.case) ?? []), index]);
+  const twinOf = new Map<number, number>();
+  for (const [first, second, ...more] of ofCase.values()) {
+    if (first !== undefined && second !== undefined && more.length === 0 && draft[first]?.inFamily === true && draft[second]?.inFamily === true) twinOf.set(second, first);
+  }
+  const family = draft.filter((d, index) => d.inFamily && !twinOf.has(index)).length;
   const level = alpha / Math.max(family, 1);
   const runs = options.runs ?? Math.max(MIN_RUNS, Math.ceil(COUNTS_AT_LEVEL / level));
   // Each pair of a case and a model has its own seed, so a new case does not change the p of another case.
-  const read = draft.map((d) => {
+  const read = draft.map((d, index) => {
     const test = { seed: `${seed} ${d.row.case} ${d.row.model}`, runs };
-    return { ...d, test, raw: d.inFamily ? twoSamplePermutation(d.values, d.rest, test).p : undefined };
+    return { ...d, test, raw: d.inFamily && !twinOf.has(index) ? twoSamplePermutation(d.values, d.rest, test).p : undefined };
   });
   const tested = read.flatMap((d) => (d.raw === undefined ? [] : [d.raw]));
   const corrected = holm(tested, alpha);
-  let next = 0;
-  const rows = read.map(({ row, asked, raw, values, rest, test }): ModelRow => {
-    if (raw === undefined) return { ...row, p: undefined, status: asked ? "too-few" : "not asked", visible: undefined, floor: undefined, level: undefined };
-    const held = corrected[next++];
+  // The place of the Holm result of each row that has its own test.
+  const place = new Map<number, number>();
+  for (const [index, d] of read.entries()) if (d.raw !== undefined) place.set(index, place.size);
+  const rows = read.map(({ row, asked, raw, values, rest, test }, index): ModelRow => {
+    const twin = twinOf.get(index);
+    if (raw === undefined && twin === undefined) return { ...row, p: undefined, status: asked ? "too-few" : "not asked", visible: undefined, floor: undefined, level: undefined };
+    const held = corrected[place.get(twin ?? index) ?? -1];
     if (held === undefined) throw new Error("modelTest: the Holm family lost a row.");
     const large = options.resolution === undefined || Math.abs(row.shift ?? 0) >= options.resolution;
     if (held.reject && large) return { ...row, p: held.adjusted, status: "differs", visible: undefined, floor: undefined, level: undefined };
