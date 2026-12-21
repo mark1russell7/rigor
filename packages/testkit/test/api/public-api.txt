@@ -266,6 +266,17 @@ startsReport: build/process-starts.d.ts#startsReport
 GitFixtures: build/git-fixture.d.ts#GitFixtures
 gitFixtures: build/git-fixture.d.ts#gitFixtures
 
+## ./folder-fixture (build/folder-fixture.d.ts): names
+
+FolderEntryKind: build/folder-fixture.d.ts#FolderEntryKind
+FolderFixture: build/folder-fixture.d.ts#FolderFixture
+FolderFixtureCounts: build/folder-fixture.d.ts#FolderFixtureCounts
+FolderFixtureError: build/folder-fixture.d.ts#FolderFixtureError
+FolderFixtureFault: build/folder-fixture.d.ts#FolderFixtureFault
+FolderFixtureOptions: build/folder-fixture.d.ts#FolderFixtureOptions
+FolderUndo: build/folder-fixture.d.ts#FolderUndo
+folderFixture: build/folder-fixture.d.ts#folderFixture
+
 ## ./rigs (build/rigs.d.ts): names
 
 CELL_STATES: build/rigs.d.ts#CELL_STATES
@@ -658,6 +669,62 @@ export interface FakeRegistration {
 
 ### build/fakes.d.ts#createFakeEventTarget
 export declare function createFakeEventTarget(): FakeEventTarget;
+
+### build/folder-fixture.d.ts#FolderEntryKind
+export type FolderEntryKind = "file" | "folder" | "link";
+
+### build/folder-fixture.d.ts#FolderFixture
+export interface FolderFixture {
+  readonly source: string;
+  readonly root: string;
+  readonly temp: string;
+  undo(): FolderUndo;
+  counts(): FolderFixtureCounts;
+  close(): void;
+}
+
+### build/folder-fixture.d.ts#FolderFixtureCounts
+export interface FolderFixtureCounts {
+  readonly copies: number;
+  readonly files: number;
+  readonly folders: number;
+  readonly links: number;
+  readonly bytes: number;
+  readonly undos: number;
+  readonly restored: number;
+  readonly removed: number;
+  readonly undoBytes: number;
+}
+
+### build/folder-fixture.d.ts#FolderFixtureError
+export declare class FolderFixtureError extends Error {
+  override readonly name = "FolderFixtureError";
+  readonly fault: FolderFixtureFault;
+  readonly path: string;
+  constructor(fault: FolderFixtureFault, path: string, message: string);
+}
+
+### build/folder-fixture.d.ts#FolderFixtureFault
+export type FolderFixtureFault = "source-changed" | "closed" | "not-a-folder";
+
+### build/folder-fixture.d.ts#FolderFixtureOptions
+export interface FolderFixtureOptions {
+  readonly filter?: (path: string, kind: FolderEntryKind) => boolean;
+  readonly hash?: "racy" | "all";
+  readonly prefix?: string;
+}
+
+### build/folder-fixture.d.ts#FolderUndo
+export interface FolderUndo {
+  readonly restored: readonly string[];
+  readonly removed: readonly string[];
+  readonly walked: number;
+  readonly hashed: number;
+  readonly bytes: number;
+}
+
+### build/folder-fixture.d.ts#folderFixture
+export declare function folderFixture(source: string, options?: FolderFixtureOptions): FolderFixture;
 
 ### build/git-fixture.d.ts#GitFixtures
 export interface GitFixtures {
