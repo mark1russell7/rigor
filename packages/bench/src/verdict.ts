@@ -3,7 +3,7 @@
  * its two arms. Its ratios show how far apart two equal arms come on this machine. A candidate is faster or slower only
  * when its interval is out of that band.
  */
-import { type BootstrapOptions, type Comparison, type Interval, bootstrapMedian, bootstrapTwo, compareRatios, median, quantile } from "@mark1russell7/rigor-statistics";
+import { type BootstrapOptions, type Comparison, type Interval, bootstrapMedian, bootstrapMedianDifference, bootstrapTwo, compareRatios, median, quantile } from "@mark1russell7/rigor-statistics";
 import { type CaseRatio, type PairedTime, caseRatios } from "./paired.ts";
 
 /**
@@ -164,6 +164,16 @@ export interface VerdictOptions extends BandOptions {
    * stays the same. `familyRead` needs the two fields.
    */
   readonly pValues?: boolean;
+  /**
+   * This option gives the interval of the rule `difference` the factor `medianDifferenceShrink` of rigor-statistics, unless `bootstrap.shrink` is set.
+   * It also changes `pSlower` and `pFaster`, which come from the same draws. The default is off, so each result stays the same.
+   *
+   * - Without it, the interval of a median over 12 rounds states a spread that is approximately 6 % too large.
+   *   Its coverage at the level 0.95 is 0.96 to 0.97 on equal arms. A side reads `slower` or `faster` in approximately 2 % of the cases, not the nominal 2.5 %.
+   * - With it, the coverage is near the level. A slowdown that is near the margin reads sooner.
+   * - The rule `band` does not read it.
+   */
+  readonly calibrated?: boolean;
 }
 
 /** The noise cap of a verdict: the A/A spread of the run, the A/A median ratio of the run and the cap. */
@@ -300,7 +310,8 @@ function ruleVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[]
     const shown = pooled === undefined ? margin : round(margin);
     const logs = cases.map((c) => Math.log(c.ratio));
     const aaLogs = aaRatios.map((c) => Math.log(c.ratio));
-    const d = bootstrapTwo(logs, aaLogs, (x, y) => median(x) - median(y), options.pValues === true ? { ...options.bootstrap, against: 0 } : options.bootstrap);
+    const draws = options.pValues === true ? { ...options.bootstrap, against: 0 } : options.bootstrap;
+    const d = options.calibrated === true ? bootstrapMedianDifference(logs, aaLogs, draws) : bootstrapTwo(logs, aaLogs, (x, y) => median(x) - median(y), draws);
     const { level, runs, finite, seed } = d;
     const interval: Interval = { estimate: Math.exp(d.estimate), low: Math.exp(d.low), high: Math.exp(d.high), level, runs, finite, seed };
     // The option `against` gives both p, so 1 never applies.

@@ -45,7 +45,32 @@ export interface BootstrapOptions {
    * - If the estimate is not finite, the option does nothing.
    */
   readonly biasCorrected?: boolean;
+  /**
+   * The factor that moves each run toward the estimate before the interval and the p are read. The default is 1: no change. Since 0.2.46.
+   *
+   * - Each finite run `v` becomes `estimate + shrink * (v - estimate)`. The order of the runs does not change, so the bias correction and the
+   *   counts of `against` read the same runs. The ends and the two p come from the moved runs.
+   * - A value below 1 narrows the interval, and a value above 1 widens it. The value is a finite number above 0.
+   * - Use it when the measured coverage of the interval is not the level.
+   * - For a median of 12 values, the spread of the bootstrap runs is 5 % (normal law) to 11 % (log-normal law) above the spread of the sample median.
+   * - The percentile interval of the difference of two such medians holds the true value in 0.96 to 0.97 of the samples at the level 0.95.
+   *   `medianDifferenceShrink` is the factor that corrects it.
+   * - If the estimate is not finite, the option does nothing.
+   */
+  readonly shrink?: number;
 }
+
+/**
+ * The factor `shrink` that gives the percentile interval of the difference of two medians its level. Since 0.2.46.
+ *
+ * Take two samples of 12 values from one normal law. The interval of `bootstrapTwo` at the level 0.95 holds the true difference of 0
+ * in 0.9645 of 24 000 samples (1000 runs each). With the factor 0.93, it holds the value in 0.951.
+ * At 6 values, the shares are 0.960 and 0.950. At 25 values, they are 0.970 and 0.956.
+ * A factor near 0.92 gives 0.95 at 12 values. A t law of 3 degrees of freedom and a log-normal law also need 0.92 to 0.93.
+ * So 0.93 is the measured middle. The factor comes from simulated samples, not from a theory.
+ * A law with a different shape, or a much larger sample, can need another value.
+ */
+export const medianDifferenceShrink = 0.93;
 
 /** The two bootstrap p of the option `against`. The smallest p is 1 / (finite + 1), so a family correction needs enough runs. */
 export interface SideP {
@@ -209,6 +234,8 @@ export interface Settings {
   readonly method: QuantileMethod;
   readonly against: number | undefined;
   readonly biasCorrected: boolean;
+  /** The factor of the option `shrink`. A copy of `Settings` that has no such field means 1. */
+  readonly shrink?: number;
 }
 
 /**
@@ -225,7 +252,9 @@ export function settings(name: string, options: BootstrapOptions): Settings {
   if (!(level > 0 && level < 1)) throw new RangeError(`${name}: level is more than 0 and less than 1, not ${level}.`);
   const against = options.against;
   if (against !== undefined && !Number.isFinite(against)) throw new RangeError(`${name}: against is a finite number, not ${against}.`);
-  return { runs, lowEnd, highEnd, level, method: options.method ?? "linear", against, biasCorrected: options.biasCorrected ?? false };
+  const shrink = options.shrink ?? 1;
+  if (!(shrink > 0 && Number.isFinite(shrink))) throw new RangeError(`${name}: shrink is a finite number above 0, not ${shrink}.`);
+  return { runs, lowEnd, highEnd, level, method: options.method ?? "linear", against, biasCorrected: options.biasCorrected ?? false, shrink };
 }
 
 /** This function gives the two p of the option `against`, or nothing without the option. With no finite run, each p is 1. */
@@ -263,8 +292,10 @@ function correctedEnds(v: readonly number[], estimate: number, s: Settings): [nu
  * The interval of the finite statistics of the runs. When no run is finite, low and high are equal to the estimate.
  * The index does not export it. `separable.ts` uses it.
  */
-export function ends(values: number[], estimate: number, s: Settings, seed: number): Interval {
+export function ends(runsOf: number[], estimate: number, s: Settings, seed: number): Interval {
   const { runs, level } = s;
+  const shrink = s.shrink ?? 1;
+  const values = shrink === 1 || !Number.isFinite(estimate) ? runsOf : runsOf.map((x) => estimate + shrink * (x - estimate));
   const p = sides(values, s.against);
   if (values.length === 0) return { estimate, low: estimate, high: estimate, level, runs, finite: 0, seed, ...p };
   const v = sorted(values);
@@ -349,6 +380,15 @@ export function minimumInterval(terms: readonly MinimumTerm[]): { readonly low: 
 
 export function bootstrapMedian(values: readonly number[], options: BootstrapOptions = {}): Interval {
   return bootstrap(values, median, options);
+}
+
+/**
+ * A bootstrap interval of the difference `median(a) - median(b)` of two independent samples. Since 0.2.46.
+ * It is `bootstrapTwo` with the option `shrink` at `medianDifferenceShrink`, so its coverage is near the level. Your own `shrink` replaces
+ * that factor, and `shrink: 1` gives the plain percentile interval. The draws are the draws of `bootstrapTwo` with the same seed.
+ */
+export function bootstrapMedianDifference(a: readonly number[], b: readonly number[], options: BootstrapOptions = {}): Interval {
+  return bootstrapTwo(a, b, (x, y) => median(x) - median(y), { ...options, shrink: options.shrink ?? medianDifferenceShrink });
 }
 
 /**
