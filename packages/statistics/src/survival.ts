@@ -108,7 +108,8 @@ export function survivalAt(curve: SurvivalCurve, time: number): number | undefin
 }
 
 /**
- * This function gives the `p` quantile of a curve: the earliest time at which the chance is `p` or less.
+ * This function gives the quantile of a curve at the chance `p`: the earliest time at which the chance is `p` or less.
+ * Thus the median of the times is the chance 0.5, and the p90 of the times is the chance 0.1.
  * The comparison has a tolerance of `1e-12`, so that a float error of a product does not move the quantile.
  * The median is the quantile 0.5. When the curve does not get to `p`, the function gives `undefined`: no read.
  */
