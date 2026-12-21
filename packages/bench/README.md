@@ -70,6 +70,9 @@ v.comparison;                                     // the cases that gain and dro
 | `candidateLimits(reads, rule)` | The candidate limit of each case on each CPU model: the mean plus k standard deviations, from 5 reads or more. |
 | `freezeLimits(measure, candidates, stamp, rule)` | A file of frozen limits, with the values, the commit and the date of each limit. |
 | `runLimit(values, options)` | The limit of the rule of the gate limits: the worst value of 5 runs or more plus their spread, rounded away from the values. |
+| `falseFailLimit(values, options)` | The smallest limit whose false-fail rate on A/A reads is a stated rate or less, with a bound on that rate. |
+| `falseFailLimits(reads, options)` | The false-fail limit of each case from the pool of its reads, and a test of each CPU model against it. |
+| `falseFailReads(rate, level)` | The fewest A/A reads that give a stated false-fail rate at a stated confidence: 59 for 0.05 at 0.95. |
 | `aaStats(aa, level)` | The A/A statistics of each case of one job: the median log ratio and the spread of the rounds. |
 | `aaOrders(aa, level)` | The A/A ratio of each case over all rounds and over the rounds of each order, with the interval of each median. |
 | `aaLimits(jobs, options)` | The margin and the noise cap of each family of cases from the A/A statistics of the jobs, and the jobs that went out. |
@@ -358,6 +361,28 @@ const verdict = timeVerdict(candidate, aa, { margin, noiseCap });
 - A job whose worst spread is far above the other jobs goes out. The test is the robust z-score of `rigor-statistics` above 3.5, on the high side. The result names each job that went out.
 - A family with fewer than 5 jobs uses the fallback limits of all cases. Fewer than 5 jobs for the fallback limits is an error.
 - Keep the A/A statistics of the jobs next to the limits. A later run then gives the limits again and compares them.
+
+### A limit from a stated false-fail rate
+
+The limit of `runLimit` grows with the count of runs: the worst value and the spread both grow. So 26 runs can give a limit that holds less than 6 runs. `falseFailLimit` gives a limit that converges. State the false-fail rate first, then read the limit:
+
+```ts
+import { falseFailLimit, falseFailLimits } from "@mark1russell7/rigor-bench";
+
+const fit = falseFailLimit(jobMedians, { rate: 0.05, level: 0.95 });
+fit.status; // "holds", or "too-few" with fewer than fit.needed reads
+fit.limit;  // the read of rank fit.rank, rounded away from the reads
+fit.bound;  // the upper bound of the false-fail rate of the limit, at the level
+
+const rows = falseFailLimits(reads, { rate: 0.05, better: "higher" });
+rows[0].split; // true when the pool limit fails on one CPU model
+```
+
+- The limit is the read of rank `k`: the smallest rank with a bound on the false-fail rate at the stated rate or less.
+- The share of the population past x_(k) has the law Beta(n - k + 1, k). So the bound needs no shape of the distribution.
+- The reads must be exchangeable. Rows of one job share the noise of that job, so give one read for each job.
+- With fewer reads than `falseFailReads(rate, level)`, the status is `too-few`, and `bound` gives the real rate of the worst read. 5 reads give 0.45 at the level 0.95.
+- `falseFailLimits` reads each CPU model against the pool limit with an exact one-sided binomial test, and Holm over the models of a case. A model that reads `over` sets `split`. Then the gate needs a limit for each model: `own` has it.
 
 ## A gate that can fail
 

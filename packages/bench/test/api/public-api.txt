@@ -39,6 +39,7 @@ type CandidateLimit: build/index.d.ts#CandidateLimit
 type CandidateStatus: build/index.d.ts#CandidateStatus
 type CaseAaStat: build/index.d.ts#CaseAaStat
 type CaseBudget: build/index.d.ts#CaseBudget
+type CaseFalseFailLimit: build/index.d.ts#CaseFalseFailLimit
 type CaseGate: build/index.d.ts#CaseGate
 type CaseInterval: build/index.d.ts#CaseInterval
 type CaseLimit: build/index.d.ts#CaseLimit
@@ -64,6 +65,9 @@ type CostProbe: build/index.d.ts#CostProbe
 type CpuEntry: build/index.d.ts#CpuEntry
 type DroppedJob: build/index.d.ts#DroppedJob
 type EntryCount: build/index.d.ts#EntryCount
+type FalseFailLimit: build/index.d.ts#FalseFailLimit
+type FalseFailOptions: build/index.d.ts#FalseFailOptions
+type FalseFailStatus: build/index.d.ts#FalseFailStatus
 type FamilyCase: build/index.d.ts#FamilyCase
 type FamilyCount: build/index.d.ts#FamilyCount
 type FamilyItem: build/index.d.ts#FamilyItem
@@ -150,6 +154,8 @@ type MeasuredFactor: build/index.d.ts#MeasuredFactor
 type MedianBudget: build/index.d.ts#MedianBudget
 type MergedCases: build/index.d.ts#MergedCases
 type ModelCost: build/index.d.ts#ModelCost
+type ModelFalseFail: build/index.d.ts#ModelFalseFail
+type ModelFalseFailStatus: build/index.d.ts#ModelFalseFailStatus
 type ModelLimit: build/index.d.ts#ModelLimit
 type ModelLimitOutcome: build/index.d.ts#ModelLimitOutcome
 type ModelLimitRead: build/index.d.ts#ModelLimitRead
@@ -279,6 +285,9 @@ childTimes: build/index.d.ts#childTimes
 controlFactor: build/index.d.ts#controlFactor
 cpuEntry: build/index.d.ts#cpuEntry
 cpuInfoMachine: build/paired.d.ts#cpuInfoMachine
+falseFailLimit: build/index.d.ts#falseFailLimit
+falseFailLimits: build/index.d.ts#falseFailLimits
+falseFailReads: build/index.d.ts#falseFailReads
 familyPower: build/index.d.ts#familyPower
 familyRead: build/index.d.ts#familyRead
 firstAgainstSecond: build/index.d.ts#firstAgainstSecond
@@ -1572,6 +1581,14 @@ interface CaseBudget {
   readonly reason: string;
 }
 
+### build/index.d.ts#CaseFalseFailLimit
+interface CaseFalseFailLimit {
+  readonly case: string;
+  readonly pool: FalseFailLimit;
+  readonly models: readonly ModelFalseFail[];
+  readonly split: boolean;
+}
+
 ### build/index.d.ts#CaseGate
 interface CaseGate extends GateCaseOutcome {
   readonly read: NotSlowerRead;
@@ -1766,6 +1783,30 @@ interface EntryCount {
   readonly finished: number;
   readonly censored: number;
 }
+
+### build/index.d.ts#FalseFailLimit
+interface FalseFailLimit {
+  readonly status: FalseFailStatus;
+  readonly limit: number;
+  readonly rank: number;
+  readonly fails: number;
+  readonly bound: number;
+  readonly rate: number;
+  readonly level: number;
+  readonly needed: number;
+  readonly values: readonly number[];
+}
+
+### build/index.d.ts#FalseFailOptions
+interface FalseFailOptions {
+  readonly rate?: number;
+  readonly level?: number;
+  readonly better?: Better;
+  readonly digits?: number;
+}
+
+### build/index.d.ts#FalseFailStatus
+type FalseFailStatus = "holds" | "too-few";
 
 ### build/index.d.ts#FamilyCase
 interface FamilyCase {
@@ -2392,6 +2433,23 @@ interface ModelCost {
   readonly jobs: readonly JobCost[];
   readonly missing: readonly string[];
 }
+
+### build/index.d.ts#ModelFalseFail
+interface ModelFalseFail {
+  readonly model: string;
+  readonly reads: number;
+  readonly fails: number;
+  readonly share: number;
+  readonly low: number;
+  readonly high: number;
+  readonly p: number;
+  readonly adjusted: number;
+  readonly status: ModelFalseFailStatus;
+  readonly own: FalseFailLimit;
+}
+
+### build/index.d.ts#ModelFalseFailStatus
+type ModelFalseFailStatus = "over" | "within" | "no read";
 
 ### build/index.d.ts#ModelLimit
 interface ModelLimit {
@@ -3268,6 +3326,15 @@ export declare function controlFactor(rows: readonly ControlRow[], options?: Con
 export declare function cpuEntry<T>(table: Readonly<Record<string, T>> & {
   readonly other: T;
 }, cpu: string): CpuEntry<T>;
+
+### build/index.d.ts#falseFailLimit
+export declare function falseFailLimit(values: readonly number[], options?: FalseFailOptions): FalseFailLimit;
+
+### build/index.d.ts#falseFailLimits
+export declare function falseFailLimits(reads: readonly ModelRead[], options?: FalseFailOptions): CaseFalseFailLimit[];
+
+### build/index.d.ts#falseFailReads
+export declare function falseFailReads(rate?: number, level?: number): number;
 
 ### build/index.d.ts#familyPower
 export declare function familyPower(options: FamilyPowerOptions): FamilyPower;
