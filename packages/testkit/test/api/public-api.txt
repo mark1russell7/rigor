@@ -343,6 +343,17 @@ ambient: build/test-cpu.d.ts#declare module "vitest"
 ## ./test-cpu/setup (build/test-cpu-setup.d.ts): names
 
 
+## ./property-limit (build/property-limit.d.ts): names
+
+DEFAULT_PROPERTY_TIME_LIMIT_MS: build/property-limit.d.ts#DEFAULT_PROPERTY_TIME_LIMIT_MS
+PROPERTY_TIME_LIMIT_ENV: build/property-limit.d.ts#PROPERTY_TIME_LIMIT_ENV
+PropertyTimeLimitOptions: build/property-limit.d.ts#PropertyTimeLimitOptions
+applyPropertyTimeLimit: build/property-limit.d.ts#applyPropertyTimeLimit
+propertyTimeLimitMs: build/property-limit.d.ts#propertyTimeLimitMs
+
+## ./property-limit/setup (build/property-limit-setup.d.ts): names
+
+
 ## bin: 1 commands
 
 rigor-rigs: ./build/rigs-cli.js
@@ -1197,6 +1208,24 @@ export declare function losingContext(transport: PropagationTransport): Propagat
 
 ### build/propagation.d.ts#propagationGate
 export declare function propagationGate(options: PropagationGateOptions): Promise<PropagationReport>;
+
+### build/property-limit.d.ts#DEFAULT_PROPERTY_TIME_LIMIT_MS
+export declare const DEFAULT_PROPERTY_TIME_LIMIT_MS = 1e4;
+
+### build/property-limit.d.ts#PROPERTY_TIME_LIMIT_ENV
+export declare const PROPERTY_TIME_LIMIT_ENV = "RIGOR_PROPERTY_TIME_LIMIT_MS";
+
+### build/property-limit.d.ts#PropertyTimeLimitOptions
+export interface PropertyTimeLimitOptions {
+  limitMs?: number;
+  env?: Readonly<Record<string, string | undefined>>;
+}
+
+### build/property-limit.d.ts#applyPropertyTimeLimit
+export declare function applyPropertyTimeLimit(options?: PropertyTimeLimitOptions): number;
+
+### build/property-limit.d.ts#propertyTimeLimitMs
+export declare function propertyTimeLimitMs(options?: PropertyTimeLimitOptions): number;
 
 ### build/rejects.d.ts#rejects
 export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;

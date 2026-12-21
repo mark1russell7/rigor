@@ -19,6 +19,7 @@ Test helpers:
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
+- `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -1004,6 +1005,35 @@ const problems = sharedWordProblems(probeMap, mainMap, "env");
 ```
 
 In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` gives the report of a second map, and it does this check.
+
+## A time limit for property tests
+
+A failing property of fast-check shrinks its failure in the same thread. The time-out of vitest cannot stop that loop, so a shrink of a slow property can run until the CI job times out. On 2026-11-08 this made the CI of this repository time out two times, after 15 minutes each.
+
+The option `interruptAfterTimeLimit` of fast-check stops a property between two runs, also in the shrink. With `markInterruptAsFailure: true`, a stop is a failed test. Without it, a stop is a pass.
+
+Add the setup file to the config of vitest:
+
+```ts no-run
+// vitest.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    setupFiles: ["@mark1russell7/rigor-testkit/property-limit/setup"],
+  },
+});
+```
+
+Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gives a failed test with the message `Property interrupted after N tests`. The setup file keeps the other global parameters of fast-check, for example `numRuns`. A call of `fc.assert` with its own `interruptAfterTimeLimit` keeps it.
+
+| Name | What it does |
+| --- | --- |
+| `RIGOR_PROPERTY_TIME_LIMIT_MS` | The environment variable that sets the limit in milliseconds. The default is 10000. A value that is not a positive integer is an error. |
+| `applyPropertyTimeLimit({ limitMs, env })` | Sets the global configuration of fast-check, and gives the limit. The option `limitMs` wins over the environment variable. |
+| `propertyTimeLimitMs({ limitMs, env })` | Gives the limit with no side effect. |
+
+A call of `fc.resetConfigureGlobal()` in a test file removes the limit. Call `applyPropertyTimeLimit()` after it.
 
 ## The CPU time of each test
 
