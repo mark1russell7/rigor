@@ -18,6 +18,7 @@ import { InMemoryLogRecordExporter, LoggerProvider, SimpleLogRecordProcessor, ty
 import { AggregationTemporality, InMemoryMetricExporter, MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import {
+  GATE_NAMES,
   formatPropagationReport,
   localTransport,
   losingContext,
@@ -175,6 +176,53 @@ describe("propagationGate", () => {
 
     expect(high.lines[0]?.faults).toEqual(["a metric point has the attribute tenant.id, a key of high cardinality"]);
     expect(low.ok).toBe(true);
+  });
+
+  describe("a server that takes no caller baggage", () => {
+    it("checks the traceparent only, and passes with no value sent", async () => {
+      const report = await propagationGate({ key: KEY, capture, baggage: "none", transports: [localTransport()] });
+
+      expect(report.lines).toEqual([{ transport: "local", verdict: "pass", faults: [] }]);
+      expect((await capture.spans()).find((span) => span.name === GATE_NAMES.handlerSpan)?.attributes[KEY]).toBeUndefined();
+    });
+
+    it("fails a transport that drops the traceparent header", async () => {
+      const dropsTrace: PropagationTransport = {
+        name: "drops traceparent",
+        async call(handler) {
+          const carrier: Record<string, string> = {};
+          propagation.inject(context.active(), carrier);
+          delete carrier["traceparent"];
+          await context.with(propagation.extract(context.active(), carrier), () => context.with(trace.deleteSpan(context.active()), handler));
+        },
+      };
+      const report = await propagationGate({ key: KEY, capture, baggage: "none", transports: [dropsTrace], flip: false });
+
+      expect(report.lines[0]?.verdict).toBe("fail");
+      expect(report.lines[0]?.faults).toContain("the span of the handler is not in the trace of the client");
+    });
+
+    it("runs the broken copy, and the copy fails on the trace", async () => {
+      const lost = await propagationGate({ key: KEY, capture, baggage: "none", transports: [losingContext(localTransport())], flip: false });
+
+      expect(lost.lines[0]?.faults).toEqual([
+        "the span of the handler is not in the trace of the client",
+        "the log record of the handler is not in the trace of the client",
+        expect.stringContaining("not in the trace of the client"),
+      ]);
+      expect((await propagationGate({ key: KEY, capture, baggage: "none", transports: [localTransport()] })).ok).toBe(true);
+    });
+
+    it("fails when a call to a third party has no traceparent", async () => {
+      propagation.disable();
+      try {
+        const report = await propagationGate({ key: KEY, capture, baggage: "none", transports: [localTransport()], flip: false });
+
+        expect(report.lines[0]?.faults).toContain("a call to a third party from the handler has no header traceparent");
+      } finally {
+        propagation.setGlobalPropagator(new InternalOnlyPropagator());
+      }
+    });
   });
 
   it("runs the broken copy of each passing transport, and the copy fails", async () => {
