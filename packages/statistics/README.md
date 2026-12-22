@@ -383,6 +383,7 @@ The option `shrink` of each bootstrap moves each run toward the estimate by a fa
 | `binomialTest(k, n, p, side)` | The p of the exact one-sided binomial test of `k` successes in `n` trials. The side `"less"` gives `P(X <= k)`, and `"greater"` gives `P(X >= k)`. |
 | `poissonBinomial(ps)`, `poissonBinomialTest(k, ps, side)` | The exact law of the count of successes of independent trials with the chances `ps`, and the p of its one-sided test. |
 | `weightedBernoulliTest(threshold, ps, weights, options)` | The bounds `low` and `high` of the chance that the sum of the weights of the successes reaches `threshold`. Each weight goes onto a grid, down for `low` and up for `high`. |
+| `setsReliability(sets, chances, ring, { atLeast, maxSteps })` | The chance that at least `atLeast` sets of parts work, when the sets share parts, and the importance of each part. The arithmetic is a parameter. Past `maxSteps`, the error of the `Result` holds an interval of the value. |
 | `coverageMinSample(cells, { level, alpha, pooledLow })` | The smallest sample size `m` from which an interval method keeps its level, from the hits of seeded cells. A size qualifies when the cells with a sample of that size or more pass two tests. No cell rejects `level` in `binomialTest` after `holm` at `alpha`, and the `wilson` lower end of the pooled hits is `pooledLow` or more. The set is closed upward: the result is the smallest `m` such that each size of `m` or more qualifies. `blocking` gives the largest size that fails. When the largest size fails, the result is `Infinity`. Fix the bar before the run. |
 | `partialConjunction(pValues, need)` | The p of the claim that at least `need` of these tests have a real effect. |
 | `pearson(a, b)` | The Pearson correlation of two lists of finite numbers. A list with no spread gives 0. It keeps its value at the ends of the range of a double. |
@@ -530,6 +531,8 @@ The tests prove that these functions give the same numbers as the copies in the 
 | The fold part of `fitCounts` of highways | `foldRule(skills).verdict === "pass"`. A skill that is not finite throws. The checks of the Sobol indices stay in highways. |
 | `correlationRatio` and `saltelliIndices` of the joint bench of layout-contract | `correlationRatio(values, labels)` and `saltelliIndices(rows)`. No values, no rows and a value that is not finite throw. The last digit can differ. |
 | `summarizingNumber` of collections (`count`, `sum`, `min`, `max`, `average`) | `addToRunning` in the accumulator, then `n`, `sum`, `min`, `max` and `runningMean`. The average was `sum / count`, so the bits stay. |
+| `pathSetReliability` of collections | `setsReliability(paths, chances, ring)`. The value, the importance and the steps are equal, to the bit. The interval is in the error of the `Result`. |
+| The recursion of `sendChance` in the availability entry of systems | `setsReliability(sets, chances, ring, { atLeast })`, with the causes and the copies as parts. The last digit can differ. |
 
 A copy that gives NaN, 0 or `undefined` for an empty list must test the list at the call, because these functions throw.
 

@@ -436,6 +436,9 @@ importers:
 
   packages/statistics:
     dependencies:
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.6.0
       '@mark1russell7/rigor-generators':
         specifier: workspace:^
         version: link:../generators
