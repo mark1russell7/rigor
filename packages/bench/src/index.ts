@@ -176,6 +176,16 @@ export { type AaOrders, type OrderRatio, aaOrders } from "./aa-orders.ts";
 export { type MergedCases, type ModuleListGaps, mergeCaseModules, moduleListGaps } from "./case-modules.ts";
 export { type Arm, type CaseRatio, type JobRecords, type OrderSize, type PairedTime, armOrder, balancedRounds, caseRatios, checkPairedTime, firstArm, orderSize } from "./paired.ts";
 export {
+  PAIRED_CHART_SCHEMA,
+  type PairedChart,
+  type PairedChartOptions,
+  type PairedChartPoint,
+  type PairedChartRow,
+  type PairedChartVerdict,
+  type RatioRange,
+  pairedChart,
+} from "./paired-chart.ts";
+export {
   CHILD_SOURCES,
   type ChildPair,
   type ChildRecords,

@@ -104,6 +104,7 @@ v.comparison;                                     // the cases that gain and dro
 | `limitRecordCases(verdict)`, `budgetRecordCases(verdict, unit)` | The record cases of a limit verdict or of a budget verdict. |
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
+| `pairedChart(candidate, aa, options)` | The chart data of a paired bench (`paired-chart/1`): the rows, the verdict, the band, the `same` zone and the range of the axis. |
 | `holdGate(gate, heads, read)` | The hold of a gate: `pass`, `held`, `accepted` or `no read`. A record accepts the cost of a slower case on one head arm. |
 | `noiseModel(runs, { roundsPower })` | The A/A noise of each gate on each CPU model, from the earlier runs of all gates, by partial pooling. |
 | `startChoice(model, { gate, cpu, cap, rounds, quiet })` | The rounds of the first run of a gate: the smallest count whose upper bound of the A/A spread is at most the noise cap. |
@@ -599,6 +600,21 @@ writeGateVerdict(gate.outcome); // "pass", "block" or "no-read" as one line of G
 - Each gate of the job adds its own line. The workflow reads all the lines: a block decides first, then a no read.
 - Without the variable, `writeGateVerdict` writes nothing and gives undefined. A local run then has no file.
 - Write the verdict of each gate that decides the check. A read that only reports writes no verdict.
+
+### The chart data of a paired bench
+
+A page draws a bench from one JSON document (`paired-chart/1`), and it does no statistics. The function calls `timeVerdict` with the same options. So the chart shows the outcome of the gate.
+
+```ts
+const chart = pairedChart(candidate, aa, { noiseCap: 0.05, limit: 1.1 });
+writeFileSync("chart.json", JSON.stringify(chart));
+```
+
+- Each row of `candidate` and `aa` is one case: its ratio, its interval, the median time of each arm and one point for each round.
+- The field `coverage` of a row tells how sure its interval is. With 5 rounds or fewer, it is below 0.95.
+- The field `same` is the zone where the rule gives `same`. The field `band` is the A/A band.
+- Draw the ratios on a log scale over `domain`. The range holds each value, and 1 is at its centre.
+- An absent fact has no field. For example, a run with too few A/A cases has no `band`.
 
 ### The record of a gate run
 
