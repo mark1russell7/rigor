@@ -948,8 +948,8 @@ export interface CaseArm {
 export interface ArmsFixtures {
   readonly folder: string;
   readonly files: readonly FixtureFile[];
-  /** The read of a file. The default is `readFileSync`. A test gives its own. */
-  readonly read?: (path: string) => Uint8Array;
+  /** The read of a file, as in `FixtureOptions`: its bytes in chunks, or as one array. The default gives chunks of 65,536 bytes. */
+  readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
 /** The options of a run of arms. */

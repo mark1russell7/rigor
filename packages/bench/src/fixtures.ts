@@ -3,9 +3,9 @@
  * before its first child, and its record keeps the hashes. Thus two records compare only with the same fixtures.
  * The fetch of the files is a step of the job before the run, with the tool of the owner of the files.
  */
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
 import { join } from "node:path";
+import { createSha256 } from "@mark1russell7/rigor-generators";
+import { fileChunks } from "./file-chunks.ts";
 
 /** One fixture file and its pinned hash. */
 export interface FixtureFile {
@@ -23,8 +23,11 @@ export interface FixtureHash extends FixtureFile {
 
 /** The options of `checkFixtures`. */
 export interface FixtureOptions {
-  /** The read of a file. The default is `readFileSync`. A test gives its own. */
-  readonly read?: (path: string) => Uint8Array;
+  /**
+   * The read of a file: its bytes in chunks of any size, or as one array. The default gives chunks of 65,536 bytes, so the size of a file
+   * has no limit. A test gives its own.
+   */
+  readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
 /** This function examines the list of fixture files. A bad path, a bad hash or a path that is in the list two times is a `RangeError`. */
@@ -43,28 +46,38 @@ function checkList(files: readonly FixtureFile[]): void {
   }
 }
 
+/** This function gives the SHA-256 and the size of the bytes of a file. */
+function hashOf(content: Uint8Array | Iterable<Uint8Array>): { readonly sha256: string; readonly bytes: number } {
+  const hash = createSha256();
+  let bytes = 0;
+  for (const chunk of content instanceof Uint8Array ? [content] : content) {
+    hash.update(chunk);
+    bytes += chunk.byteLength;
+  }
+  return { sha256: hash.digest(), bytes };
+}
+
 /**
- * This function reads each fixture file in `folder` and compares the SHA-256 of its bytes with the pinned hash. It gives
+ * This function reads each fixture file in `folder` in chunks, and compares the SHA-256 of its bytes with the pinned hash. It gives
  * the hash and the size of each file for the record. A file that it cannot read, or that has a different hash, is an error.
  * This error names each such file, so one run shows all the bad files.
  */
 export function checkFixtures(folder: string, files: readonly FixtureFile[], options: FixtureOptions = {}): FixtureHash[] {
   if (typeof folder !== "string" || folder === "") throw new RangeError("checkFixtures: the folder is a string that is not empty.");
   checkList(files);
-  const read = options.read ?? ((path: string) => readFileSync(path));
+  const read = options.read ?? fileChunks;
   const out: FixtureHash[] = [];
   const faults: string[] = [];
   for (const { file, sha256 } of files) {
-    let bytes: Uint8Array;
+    let actual: { readonly sha256: string; readonly bytes: number };
     try {
-      bytes = read(join(folder, ...file.split("/")));
+      actual = hashOf(read(join(folder, ...file.split("/"))));
     } catch (error) {
       faults.push(`${file}: it cannot be read (${error instanceof Error ? error.message : String(error)})`);
       continue;
     }
-    const actual = createHash("sha256").update(bytes).digest("hex");
-    if (actual === sha256) out.push({ file, sha256, bytes: bytes.byteLength });
-    else faults.push(`${file}: its SHA-256 is ${actual}, not the pinned ${sha256}`);
+    if (actual.sha256 === sha256) out.push({ file, sha256, bytes: actual.bytes });
+    else faults.push(`${file}: its SHA-256 is ${actual.sha256}, not the pinned ${sha256}`);
   }
   if (faults.length > 0) throw new Error(`checkFixtures: ${faults.length} of ${files.length} fixture files in ${folder} are not the pinned files. ${faults.join(". ")}.`);
   return out;

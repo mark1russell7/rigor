@@ -1,14 +1,14 @@
 /**
  * The CLI `rigor-mutation`. The work is in `runCli`, so a test can start the CLI in a fixture folder.
  */
-import { spawnSync } from "node:child_process";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { escapeWorkflowData, escapeWorkflowProperty } from "@mark1russell7/text";
+import { textLines } from "@mark1russell7/text/lines";
 import { REPORT_DIR, rewritesTsconfig, strykerConfig } from "./config.ts";
 import { compareDisables, findDisables, type Disable } from "./disables.ts";
 import { collectFaults, computedImports, leavingPaths, relatedTestFiles, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
@@ -17,7 +17,8 @@ import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partE
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
 import { PARTIAL_FILE } from "./reporter.ts";
 import { copyOfFolder, ignoreRules, minimatchOf, removeCopy, sandboxFiles, tempDirOf } from "./sandbox.ts";
-import { failScore, formatScore, packageScore, parsePartial, parseReport, readFaults, partialScore, scoreReport, summaryMarkdown, testFall, testFileFaults, unreadTestFiles, type MutationReport, type Score } from "./score.ts";
+import { runScript } from "./script-run.ts";
+import { failScore, formatScore, packageScore, parseReport, readFaults, readPartial, partialScore, scoreReport, summaryMarkdown, testFall, testFileFaults, unreadTestFiles, type MutationReport, type Score } from "./score.ts";
 
 /** The input and the output of the CLI. */
 export interface CliIo {
@@ -116,6 +117,9 @@ function sourcesOf(root: string, dir: string, tests = false): string[] {
     });
 }
 
+/** The longest line of `partial.jsonl` that `scores` reads, in UTF-16 code units. The reason of a mutant can hold a long message of a test. */
+const PARTIAL_LINE_LENGTH = 1 << 26;
+
 /** The script of `load-check --collect`. It is beside this file, in the source and in the build. */
 const COLLECT_SCRIPT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./collect.ts" : "./collect.js", import.meta.url));
 
@@ -126,7 +130,7 @@ const COLLECT_SCRIPT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "
  * @param selections - the mutated files of each selection, from `dir`
  * @param config - the Stryker config of the package, for its ignore rules
  */
-function collectIn(dir: string, vitestConfig: string | undefined, selections: Readonly<Record<string, readonly string[]>>, config: Readonly<Record<string, unknown>>): Collected | string {
+async function collectIn(dir: string, vitestConfig: string | undefined, selections: Readonly<Record<string, readonly string[]>>, config: Readonly<Record<string, unknown>>): Promise<Collected | string> {
   const Minimatch = minimatchOf(dir);
   if (typeof Minimatch === "string") return Minimatch;
   const tmp = mkdtempSync(join(tmpdir(), "rigor-mutation-collect-"));
@@ -136,10 +140,10 @@ function collectIn(dir: string, vitestConfig: string | undefined, selections: Re
       const out = join(tmp, "collected.json");
       const request: CollectRequest = { dir: copy, ...(vitestConfig === undefined ? {} : { config: vitestConfig }), selections };
       writeFileSync(join(tmp, "request.json"), JSON.stringify(request));
-      const r = spawnSync(process.execPath, [COLLECT_SCRIPT, join(tmp, "request.json"), out], { cwd: copy, encoding: "utf8", maxBuffer: 64 * 1024 * 1024 });
+      const r = await runScript([COLLECT_SCRIPT, join(tmp, "request.json"), out], { cwd: copy });
       // Vitest sets the exit code 1 for a file that does not load, so the file of the collect decides, not the code.
       if (!existsSync(out)) {
-        const why = (r.error?.message ?? `${r.stdout}${r.stderr}`).trim().split("\n").slice(-5).join(" ");
+        const why = (r.error ?? r.output).trim().split("\n").slice(-5).join(" ");
         return `the collect of Vitest exited with ${String(r.status)}: ${why}`;
       }
       return JSON.parse(readFileSync(out, "utf8")) as Collected;
@@ -165,7 +169,7 @@ type Matched = ReadonlySet<string> | string;
  * config in a new process, with the options that Stryker gives its Vitest runner. A config that matches no test file is
  * a failed read, because the run then starts no test.
  */
-function matchedIn(dir: string, s: Selection): Matched {
+async function matchedIn(dir: string, s: Selection): Promise<Matched> {
   const options = strykerConfig(s).vitest as { readonly configFile?: unknown; readonly dir?: unknown } | undefined;
   const request: MatchedRequest = {
     ...(typeof options?.configFile === "string" ? { configFile: options.configFile } : {}),
@@ -175,8 +179,8 @@ function matchedIn(dir: string, s: Selection): Matched {
   try {
     const out = join(tmp, "matched.json");
     writeFileSync(join(tmp, "request.json"), JSON.stringify(request));
-    const r = spawnSync(process.execPath, [MATCHED_SCRIPT, join(tmp, "request.json"), out], { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: MATCHED_TIMEOUT_MS });
-    if (!existsSync(out)) return r.error?.message ?? `the read of the config exited with ${String(r.status)}`;
+    const r = await runScript([MATCHED_SCRIPT, join(tmp, "request.json"), out], { cwd: dir, timeoutMs: MATCHED_TIMEOUT_MS });
+    if (!existsSync(out)) return r.error ?? `the read of the config exited with ${String(r.status)}`;
     const result = JSON.parse(readFileSync(out, "utf8")) as MatchedResult;
     if ("error" in result) return result.error.split("\n")[0] ?? "";
     return result.files.length === 0 ? "the config matches no test file" : new Set(result.files);
@@ -186,13 +190,13 @@ function matchedIn(dir: string, s: Selection): Matched {
 }
 
 /** This function gives the test files that match the Vitest config of the package of a selection. */
-type MatchedOf = (s: Selection) => Matched;
+type MatchedOf = (s: Selection) => Promise<Matched>;
 
 /** This function gives a `MatchedOf` that reads the config of each package one time, at its first use. */
 function matchedOf(laneDir: string): MatchedOf {
   const known = new Map<string, Matched>();
-  return (s) => {
-    const matched = known.get(s.pkg) ?? matchedIn(resolve(laneDir, s.dir), s);
+  return async (s) => {
+    const matched = known.get(s.pkg) ?? (await matchedIn(resolve(laneDir, s.dir), s));
     known.set(s.pkg, matched);
     return matched;
   };
@@ -209,9 +213,9 @@ const NO_CONFIG = `. The check cannot read the Vitest config, so it also expects
  * @param by - who does not read the files: the selection, or all the selections of the package
  * @param note - this function gets a line for the files that the config leaves out, or for the failed read
  */
-function expectedOf(s: Selection, unread: readonly string[], matchedFor: MatchedOf, by: "the selection" | "the package", note: (line: string) => void): { readonly unread: readonly string[]; readonly reason: string } {
+async function expectedOf(s: Selection, unread: readonly string[], matchedFor: MatchedOf, by: "the selection" | "the package", note: (line: string) => void): Promise<{ readonly unread: readonly string[]; readonly reason: string }> {
   if (unread.length === 0) return { unread, reason: "" };
-  const matched = matchedFor(s);
+  const matched = await matchedFor(s);
   if (typeof matched === "string") {
     note(`  the Vitest config of ${s.pkg} is not read: ${matched}`);
     return { unread, reason: NO_CONFIG };
@@ -235,14 +239,14 @@ interface LoadCheckOptions {
  * is a fault. A test file that no selection starts is a fault (LANE.FILES). A computed dynamic import that the lane
  * does not name is a fault.
  */
-function collectCheck(lane: Lane, laneDir: string, pkg: string, files: readonly PackageFile[]): { readonly faults: string[]; readonly collected: Collected | undefined } {
+async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: readonly PackageFile[]): Promise<{ readonly faults: string[]; readonly collected: Collected | undefined }> {
   const p = lane.packages[pkg];
   if (p === undefined) return { faults: [], collected: undefined };
   const own = packageRuns(lane, pkg).map((n) => selectIn(lane, laneDir, n));
   const sources = files.map((f) => f.file).filter((f) => !TEST.test(f));
   const mutated = Object.fromEntries(own.map((s) => [s.name, sources.filter((f) => globsSelect(s.mutate, f))]));
   const config = own[0] === undefined ? {} : strykerConfig(own[0]);
-  const collected = collectIn(resolve(laneDir, p.dir), p.vitestConfig, mutated, config);
+  const collected = await collectIn(resolve(laneDir, p.dir), p.vitestConfig, mutated, config);
   const computed = computedImports(files, p.vitestConfig);
   const allowed = p.computedImports ?? {};
   const faults = [
@@ -262,7 +266,7 @@ function collectCheck(lane: Lane, laneDir: string, pkg: string, files: readonly 
 }
 
 /** This function checks the relative paths of the package of each selection, and with `--collect`, the load of each test file (`load-check`). */
-function loadCheck(lane: Lane, laneDir: string, names: readonly string[], io: CliIo, options: LoadCheckOptions): number {
+async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], io: CliIo, options: LoadCheckOptions): Promise<number> {
   const pkgs = [...new Set((names.length === 0 ? Object.keys(lane.packages) : names.map((n) => select(lane, n).pkg)))];
   let failed = 0;
   let unread = 0;
@@ -283,7 +287,7 @@ function loadCheck(lane: Lane, laneDir: string, names: readonly string[], io: Cl
 `);
     else failed += 1;
     if (!options.collect) continue;
-    const { faults, collected } = collectCheck(lane, laneDir, pkg, files);
+    const { faults, collected } = await collectCheck(lane, laneDir, pkg, files);
     for (const fault of faults) io.stderr(`${s.dir}: ${fault}\n`);
     if (collected !== undefined) {
       runners[pkg] = { version: collected.version, path: collected.path };
@@ -431,7 +435,7 @@ interface ScoresOptions {
  * This function gives the score of each selection (`scores`). With `last`, it compares the test count with the last
  * good count (LANE.TESTS of Vex). With `testFiles`, it compares the test files that the run starts with the report (LANE.FILES).
  */
-function scores(lane: Lane, laneDir: string, names: readonly string[], o: ScoresOptions, io: CliIo): number {
+async function scores(lane: Lane, laneDir: string, names: readonly string[], o: ScoresOptions, io: CliIo): Promise<number> {
   if (names.length === 0) throw new Error(`"scores" takes one or more selections`);
   if (o.report !== undefined && names.length > 1) throw new Error(`--report takes one selection`);
   if (o.report !== undefined && o.reports !== undefined) throw new Error(`"scores" takes --report or --reports, not both`);
@@ -450,7 +454,7 @@ function scores(lane: Lane, laneDir: string, names: readonly string[], o: Scores
   const matchedFor = matchedOf(laneDir);
   // The gate of a package with "gateOver": "package" reads the sum of its parts, so a part has no gate of its own.
   const byPackage = (s: Selection): boolean => s.name !== s.pkg && lane.packages[s.pkg]?.gateOver === "package";
-  const results: Score[] = names.map((name) => {
+  const scoreOf = async (name: string): Promise<Score> => {
     const all = selectIn(lane, laneDir, name);
     const s = byPackage(all) ? { ...all, gate: undefined } : all;
     if (s !== all) note(name, `  the gate of ${s.pkg} reads all its parts together`);
@@ -463,7 +467,7 @@ function scores(lane: Lane, laneDir: string, names: readonly string[], o: Scores
     if (!existsSync(file)) {
       // A time limit stopped Stryker: the reporter rigor-partial wrote the mutants that ran, with the costs.
       const partial = join(dirname(file), PARTIAL_FILE);
-      if (existsSync(partial)) return partialScore(parsePartial(readFileSync(partial, "utf8")), s);
+      if (existsSync(partial)) return partialScore(await readPartial(textLines(createReadStream(partial) as AsyncIterable<Uint8Array>, { maxLineLength: PARTIAL_LINE_LENGTH })), s);
       const reason = `the report ${relative(io.cwd, file)} does not exist`;
       return { name, gate: s.gate, detected: 0, hitLimit: 0, clockTimeouts: 0, valid: 0, survived: [], percent: 0, percentWithClock: 0, tests: undefined, pass: false, reason, outcome: "no read" };
     }
@@ -484,10 +488,13 @@ function scores(lane: Lane, laneDir: string, names: readonly string[], o: Scores
         }
       }
     }
-    if (o.testFiles) score = checkTestFiles(lane, laneDir, s, report, score, matchedFor, (line) => note(name, line));
+    if (o.testFiles) score = await checkTestFiles(lane, laneDir, s, report, score, matchedFor, (line) => note(name, line));
     return score;
-  });
-  const faults = o.testFiles && o.alone !== true ? testFileReasons(lane, laneDir, names, reports, matchedFor, note) : new Map<string, string>();
+  };
+  // One selection at a time: two selections of a package share one read of its Vitest config.
+  const results: Score[] = [];
+  for (const name of names) results.push(await scoreOf(name));
+  const faults = o.testFiles && o.alone !== true ? await testFileReasons(lane, laneDir, names, reports, matchedFor, note) : new Map<string, string>();
   const packages = o.alone === true ? [] : names.map((n) => select(lane, n)).filter(byPackage).map((s) => s.pkg);
   const totals = [...new Set(packages)].map((pkg) => {
     const p = lane.packages[pkg];
@@ -540,7 +547,7 @@ ${summaryMarkdown(shown)}
  * reads. No selection starts a test file that the Vitest config leaves out, so such a file is not a fault. The function
  * gives the reason of the fault of each package, and notes each file.
  */
-function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, matchedFor: MatchedOf, note: (name: string, line: string) => void): Map<string, string> {
+async function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, matchedFor: MatchedOf, note: (name: string, line: string) => void): Promise<Map<string, string>> {
   const reasons = new Map<string, string>();
   for (const [pkg, p] of Object.entries(lane.packages)) {
     const own = packageRuns(lane, pkg);
@@ -558,7 +565,7 @@ function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], 
     const dir = resolve(laneDir, p.dir);
     const onDisk = sourcesOf(dir, dir, true).filter((f) => TEST.test(f) && !f.endsWith(".d.ts"));
     const { unread: notRead, stale } = testFileFaults(read, onDisk, p.notRead, dir);
-    const { unread, reason } = expectedOf(select(lane, pkg), notRead, matchedFor, "the package", (line) => note(at, line));
+    const { unread, reason } = await expectedOf(select(lane, pkg), notRead, matchedFor, "the package", (line) => note(at, line));
     for (const f of unread) note(at, `  read by no selection: ${p.dir}/${f}`);
     for (const f of stale) note(at, `  "notRead" is not true: ${p.dir}/${f}`);
     const parts: string[] = [];
@@ -744,7 +751,7 @@ function runsAllTests(s: Selection): boolean {
  * test files of the other parts. With `vitest.related` false, the run starts each test file on the disk. A test file
  * that the Vitest config of the package leaves out does not start, so the check does not expect it.
  */
-function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, matchedFor: MatchedOf, note: (line: string) => void): Score {
+async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, matchedFor: MatchedOf, note: (line: string) => void): Promise<Score> {
   const p = lane.packages[s.pkg];
   if (p === undefined) return score;
   const dir = resolve(laneDir, p.dir);
@@ -757,14 +764,14 @@ function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: Mutat
         files.map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") })),
         (file) => globsSelect(s.mutate, file),
       );
-  const { unread, reason } = expectedOf(s, unreadTestFiles(report, started, p.notRead, dir), matchedFor, "the selection", note);
+  const { unread, reason } = await expectedOf(s, unreadTestFiles(report, started, p.notRead, dir), matchedFor, "the selection", note);
   for (const f of unread) note(`  not read: ${p.dir}/${f}`);
   if (unread.length === 0) return score;
   return failScore(score, `the report does not read ${String(unread.length)} test files that the run starts. Each one is no read, unless "notRead" of the package gives its reason${reason}`);
 }
 
-/** This function starts the CLI with its arguments and gives the exit code. */
-export function runCli(argv: readonly string[], io: CliIo): number {
+/** This function starts the CLI with its arguments and gives the exit code. The promise rejects for a bad argument or a bad file. */
+export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
   const { values, positionals } = parseArgs({
     args: [...argv],
     allowPositionals: true,

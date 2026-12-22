@@ -1,6 +1,11 @@
+import { spawnSync } from "node:child_process";
+import { cpSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { readStampOs, type StampOsRead, type StampOsRow, stampOsFindings, withInjectedFault } from "./stamp-os.ts";
+import { type StampOsRead, type StampOsRow, stampOsFindings, withInjectedFault } from "./stamp-os-compare.ts";
+import { readStampOs } from "./stamp-os.ts";
 
 const row = (code: string, data = "d", engines = "e"): StampOsRow => ({ hash: `${code}${data}${engines}`, parts: { code, data, engines, bundler: "esbuild@1.0.0", node: "any" }, inputs: ["lib/old.cjs", "sub/entry.ts"] });
 
@@ -48,6 +53,30 @@ describe("the compare of two reads", () => {
 
   it("refuses a fault in a read with no row tree", () => {
     expect(() => withInjectedFault({ platform: "linux", rows: {} })).toThrow(/no row tree/);
+  });
+});
+
+describe("the command compare of scripts/stamp-os.ts", () => {
+  it("runs in a checkout with no installed package, as the job Stamp compare does", () => {
+    const repository = fileURLToPath(new URL("../../../", import.meta.url));
+    const root = mkdtempSync(join(tmpdir(), "stamp-compare-"));
+    try {
+      writeFileSync(join(root, "package.json"), '{"type":"module"}');
+      cpSync(join(repository, "scripts/stamp-os.ts"), join(root, "scripts/stamp-os.ts"));
+      cpSync(join(repository, "packages/bench/src"), join(root, "packages/bench/src"), { recursive: true });
+      const compare = (left: StampOsRead, right: StampOsRead) => {
+        writeFileSync(join(root, "a.json"), JSON.stringify(left));
+        writeFileSync(join(root, "b.json"), JSON.stringify(right));
+        return spawnSync(process.execPath, ["scripts/stamp-os.ts", "compare", "a.json", "b.json"], { cwd: root, encoding: "utf8" });
+      };
+      const same = compare(read("linux"), read("win32"));
+      expect(same.stderr).not.toContain("ERR_MODULE_NOT_FOUND");
+      expect(same.stdout).toContain("linux against win32: 0 findings. The copy with a fault: 1 findings.");
+      expect(same.status).toBe(0);
+      expect(compare(read("linux"), withInjectedFault(read("win32"))).status).toBe(1);
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });
 

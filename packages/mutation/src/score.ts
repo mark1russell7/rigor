@@ -77,45 +77,94 @@ export interface PartialRun extends PartialCosts {
   readonly done: boolean;
 }
 
+/** The reader of the lines of the reporter `rigor-partial`. It takes each line, and then it gives the run. */
+interface PartialReader {
+  readonly line: (line: string) => void;
+  readonly end: () => PartialRun;
+}
+
+type PartialFields = Readonly<Record<string, unknown>>;
+
+/** This function gives a reader that keeps only the mutants and the first and the last lines, not the text of the file. */
+function partialReader(): PartialReader {
+  const at = (l: PartialFields | undefined): number => (typeof l?.["at"] === "number" ? l["at"] : 0);
+  const files: Record<string, { mutants: Mutant[] }> = {};
+  let count = 0;
+  let bad: Error | undefined;
+  let start: PartialFields | undefined;
+  let plan: PartialFields | undefined;
+  let newest: PartialFields | undefined;
+  let lastMutant: PartialFields | undefined;
+  let tested = 0;
+  let done = false;
+  const line = (text: string): void => {
+    if (text.trim() === "") return;
+    // A line that is not JSON is a fault only when a line comes after it.
+    if (bad !== undefined) throw bad;
+    count += 1;
+    let l: PartialFields;
+    try {
+      l = JSON.parse(text) as PartialFields;
+    } catch (error) {
+      bad = new Error(`the line ${String(count)} of the partial file is not JSON`, { cause: error });
+      return;
+    }
+    newest = l;
+    if (l["event"] === "start") start ??= l;
+    else if (l["event"] === "plan") plan ??= l;
+    else if (l["event"] === "done") done = true;
+    else if (l["event"] === "mutant") {
+      const reason = typeof l["statusReason"] === "string" ? { statusReason: l["statusReason"] } : {};
+      (files[String(l["file"])] ??= { mutants: [] }).mutants.push({ status: String(l["status"]), ...reason, mutatorName: String(l["mutatorName"]), location: { start: { line: Number(l["line"]) } } });
+      lastMutant = l;
+      tested += 1;
+    }
+  };
+  const end = (): PartialRun => {
+    if (start === undefined) throw new Error(`the partial file has no start line`);
+    return { report: { files }, tested, ...partialCosts({ start: at(start), plan, last: at(newest), lastMutant: at(lastMutant), planAt: at(plan), tested }), done };
+  };
+  return { line, end };
+}
+
 /**
- * This function reads the lines of the reporter `rigor-partial`. A stop of the process can cut the last line, so the
+ * This function reads the text of the reporter `rigor-partial`. A stop of the process can cut the last line, so the
  * function ignores a last line that is not JSON.
  *
  * @throws Error when a line before the last one is not JSON, or when the file has no start line
  */
 export function parsePartial(text: string): PartialRun {
-  const raw = text.split("\n").filter((line) => line.trim() !== "");
-  const lines = raw.flatMap((line, i): Record<string, unknown>[] => {
-    try {
-      return [JSON.parse(line) as Record<string, unknown>];
-    } catch (error) {
-      if (i === raw.length - 1) return [];
-      throw new Error(`the line ${String(i + 1)} of the partial file is not JSON`, { cause: error });
-    }
-  });
-  const at = (l: Record<string, unknown> | undefined): number => (typeof l?.["at"] === "number" ? l["at"] : 0);
-  const start = lines.find((l) => l["event"] === "start");
-  if (start === undefined) throw new Error(`the partial file has no start line`);
-  const plan = lines.find((l) => l["event"] === "plan");
-  const mutants = lines.filter((l) => l["event"] === "mutant");
-  const files: Record<string, { mutants: Mutant[] }> = {};
-  for (const m of mutants) {
-    const reason = typeof m["statusReason"] === "string" ? { statusReason: m["statusReason"] } : {};
-    (files[String(m["file"])] ??= { mutants: [] }).mutants.push({ status: String(m["status"]), ...reason, mutatorName: String(m["mutatorName"]), location: { start: { line: Number(m["line"]) } } });
-  }
+  const reader = partialReader();
+  for (const line of text.split("\n")) reader.line(line);
+  return reader.end();
+}
+
+/**
+ * This function gives the result of `parsePartial` from the lines of the file, one at a time. `textLines` of
+ * `@mark1russell7/text/lines` gives the lines of a file in chunks, so the size of the file has no limit.
+ *
+ * @throws Error when a line before the last one is not JSON, or when the file has no start line
+ */
+export async function readPartial(lines: AsyncIterable<string> | Iterable<string>): Promise<PartialRun> {
+  const reader = partialReader();
+  for await (const line of lines) reader.line(line);
+  return reader.end();
+}
+
+/** This function gives the costs of a run from the times of its lines in milliseconds. */
+function partialCosts(run: { readonly start: number; readonly plan: PartialFields | undefined; readonly planAt: number; readonly last: number; readonly lastMutant: number; readonly tested: number }): Omit<PartialCosts, "tested"> {
+  const { plan } = run;
   const minutes = (to: number, from: number): number => (to - from) / 60_000;
-  const last = at(lines.at(-1));
   const planned = typeof plan?.["mutants"] === "number" ? plan["mutants"] : undefined;
-  const run = typeof plan?.["run"] === "number" ? plan["run"] : undefined;
+  const runs = typeof plan?.["run"] === "number" ? plan["run"] : undefined;
   // Stryker reports the mutants with an early result (no coverage, ignored, from the cache) just after the plan, and
   // they take no time. So the rate reads only the tested mutants that ran: the lines of all the mutants less the early ones.
-  const lastMutant = at(mutants.at(-1));
-  const ran = planned === undefined || run === undefined ? 0 : mutants.length - (planned - run);
+  const ran = planned === undefined || runs === undefined ? 0 : run.tested - (planned - runs);
   const estimate =
-    run === undefined || ran <= 0 || lastMutant <= at(plan)
+    runs === undefined || ran <= 0 || run.lastMutant <= run.planAt
       ? undefined
-      : minutes(at(plan), at(start)) + (minutes(lastMutant, at(plan)) * run) / ran;
-  return { report: { files }, tested: mutants.length, planned, minutes: minutes(last, at(start)), estimate, done: lines.some((l) => l["event"] === "done") };
+      : minutes(run.planAt, run.start) + (minutes(run.lastMutant, run.planAt) * runs) / ran;
+  return { planned, minutes: minutes(run.last, run.start), estimate };
 }
 
 /**

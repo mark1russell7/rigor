@@ -1642,9 +1642,9 @@ A reader of an output that grows reads it in chunks. Thus the size of the output
 | `startProcess`, thus each child of `/fresh` | The standard output and the standard error of a child | Each chunk of the pipe, then one text at the end | More than `maxBuffer` bytes in one stream stops the tree of the child, and `error` tells the limit. The default of `/fresh` is 16 MiB. | `maxBuffer` |
 | `eventProbe` with `deopt: true` | The deopt trace of V8 | The new bytes of each mark, in chunks of 65,536 bytes | The size of the trace has no limit. | The chunk size of the counter |
 | `codeStamp` and `rigor-stamp` | Each file of `dataFiles` | Chunks of 65,536 bytes into an incremental SHA-256 | The size of a file has no limit. | The chunk size of the hash |
-| `codeStamp` and `rigor-stamp` | The lock file | One text | The string limit of V8: 536,870,888 UTF-16 code units | None |
-| `checkFixtures`, and `freshArms` with `fixtures` | Each fixture file | One buffer for each file | A file of 2 GiB or more: the limit of `readFileSync` | The option `read` |
-| `rigor-gate-line` | The JSON document of the reads | One text | The string limit of V8 | None |
+| `codeStamp` and `rigor-stamp` | The lock file | Chunks of 65,536 bytes, one line at a time | A line of more than 1,048,576 code units. The size of the file has no limit. | The chunks of the reader |
+| `checkFixtures`, and `freshArms` with `fixtures` | Each fixture file | Chunks of 65,536 bytes into an incremental SHA-256 | The size of a file has no limit. | The option `read`, which can give chunks of any size |
+| `rigor-gate-line` | The JSON document of the reads | Chunks of 65,536 bytes, then one text for `JSON.parse` | More than `GATE_LINE_MAX_LENGTH` UTF-16 code units, the string limit of V8: 536,870,888. The exit code is 2, and the reason tells the limit. | `maxLength` |
 
 The tests feed each chunked reader chunks that end inside a character and inside a line. A procedure does not wrap these readers. They are plain functions and bins.
 
