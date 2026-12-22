@@ -207,6 +207,10 @@ type SeparableOptions: build/separable.d.ts#SeparableOptions
 type SeparableRank: build/separable.d.ts#SeparableRank
 type SeparableReplicates: build/separable.d.ts#SeparableReplicates
 type SeparableResidual: build/separable.d.ts#SeparableResidual
+type SetsReliability: build/sets-reliability.d.ts#SetsReliability
+type SetsReliabilityOptions: build/sets-reliability.d.ts#SetsReliabilityOptions
+type SetsReliabilityOverBudget: build/sets-reliability.d.ts#SetsReliabilityOverBudget
+type SetsReliabilityRing: build/sets-reliability.d.ts#SetsReliabilityRing
 type ShapeParameter: build/separable.d.ts#ShapeParameter
 type SideP: build/bootstrap.d.ts#SideP
 type SignFlipOptions: build/tests.d.ts#SignFlipOptions
@@ -390,6 +394,7 @@ sampleTotalInterval: build/bootstrap.d.ts#sampleTotalInterval
 scaledProbabilities: build/recalibration.d.ts#scaledProbabilities
 sd: build/describe.d.ts#sd
 selectRatingModel: build/rating-models.d.ts#selectRatingModel
+setsReliability: build/sets-reliability.d.ts#setsReliability
 signFlipTest: build/tests.d.ts#signFlipTest
 signTest: build/tests.d.ts#signTest
 signTestPower: build/tests.d.ts#signTestPower
@@ -398,6 +403,7 @@ smoothLawScores: build/distribution.d.ts#smoothLawScores
 sobolIndices: build/response-sobol.d.ts#sobolIndices
 sorted: build/describe.d.ts#sorted
 spearman: build/rank.d.ts#spearman
+splitAtSteps: build/clusters.d.ts#splitAtSteps
 splitHoldout: build/two-level-rates.d.ts#splitHoldout
 strengthToRating: build/rating.d.ts#strengthToRating
 summarize: build/describe.d.ts#summarize
@@ -411,6 +417,7 @@ survivalDifference: build/survival.d.ts#survivalDifference
 survivalDifferenceOf: build/survival.d.ts#survivalDifferenceOf
 survivalDraw: build/survival-draws.d.ts#survivalDraw
 survivalQuantile: build/survival.d.ts#survivalQuantile
+survivalQuantileInterval: build/survival.d.ts#survivalQuantileInterval
 tQuantile: build/power.d.ts#tQuantile
 thinUnits: build/two-level-rates.d.ts#thinUnits
 thinningHoldout: build/two-level-rates.d.ts#thinningHoldout
@@ -608,6 +615,9 @@ export type TieModel = "davidson" | "half";
 
 ### build/bradley-terry.d.ts#bradleyTerry
 export declare function bradleyTerry(items: number, comparisons: readonly PairComparison[], options?: BradleyTerryOptions): BradleyTerryFit;
+
+### build/clusters.d.ts#splitAtSteps
+export declare function splitAtSteps(values: readonly number[], step: number): number[][];
 
 ### build/compare.d.ts#CalibrationLevel
 export interface CalibrationLevel {
@@ -2203,6 +2213,40 @@ export declare function heldOutSeparable<X>(model: SeparableModel<X>, xs: readon
 ### build/separable.d.ts#rankSeparable
 export declare function rankSeparable<X>(models: Readonly<Record<string, SeparableModel<X>>>, xs: readonly X[], y: readonly number[], options?: RankSeparableOptions): SeparableRank[];
 
+### build/sets-reliability.d.ts#SetsReliability
+export interface SetsReliability<N> {
+  readonly value: N;
+  readonly importance: readonly N[];
+  readonly steps: number;
+}
+
+### build/sets-reliability.d.ts#SetsReliabilityOptions
+export interface SetsReliabilityOptions {
+  readonly atLeast?: number | undefined;
+  readonly maxSteps?: number | undefined;
+}
+
+### build/sets-reliability.d.ts#SetsReliabilityOverBudget
+export interface SetsReliabilityOverBudget<N> {
+  readonly low: N;
+  readonly high: N;
+  readonly open: number;
+  readonly steps: number;
+}
+
+### build/sets-reliability.d.ts#SetsReliabilityRing
+export interface SetsReliabilityRing<N> {
+  readonly zero: N;
+  readonly one: N;
+  readonly add: (a: N, b: N) => N;
+  readonly sub: (a: N, b: N) => N;
+  readonly mul: (a: N, b: N) => N;
+  readonly compare: (a: N, b: N) => number;
+}
+
+### build/sets-reliability.d.ts#setsReliability
+export declare function setsReliability<N>(sets: readonly (readonly number[])[], chances: readonly N[], ring: SetsReliabilityRing<N>, options?: SetsReliabilityOptions): Result<SetsReliability<N>, SetsReliabilityOverBudget<N>>;
+
 ### build/survival-draws.d.ts#survivalBootstrap
 export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
 
@@ -2298,6 +2342,9 @@ export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodR
 
 ### build/survival.d.ts#survivalQuantile
 export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
+
+### build/survival.d.ts#survivalQuantileInterval
+export declare function survivalQuantileInterval(curve: SurvivalCurve, p: number, z?: number): SurvivalQuantileInterval;
 
 ### build/tests.d.ts#Corrected
 export interface Corrected {

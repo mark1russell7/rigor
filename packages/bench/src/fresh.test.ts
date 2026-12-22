@@ -12,6 +12,7 @@ import {
   benchEnv,
   childLine,
   freshRun,
+  heapAfterGc,
   memoryPeak,
   pairOrder,
   processMemory,
@@ -763,12 +764,54 @@ describe("the memory of a process", () => {
     if (line.skipped !== undefined) throw new Error("the child skipped");
     const { held, freed, peaks } = line.extra as { held: number; freed: number; peaks: { used: number; live: number; fullGc: number; gcMs: number; limit: number } };
     // The live heap peak is the heap after the first full GC, when the objects were still held. The end of the watch does not hide it.
-    expect(peaks.live).toBe(held);
+    // The read `held` is some KiB lower, because the next collections free the rest.
+    expect(peaks.live).toBeGreaterThanOrEqual(held);
+    expect(peaks.live - held).toBeLessThan(200_000);
     expect(peaks.used).toBeGreaterThanOrEqual(held);
     expect(held - freed).toBeGreaterThan(10_000_000);
     expect(peaks.fullGc).toBeGreaterThanOrEqual(2);
     expect(peaks.gcMs).toBeGreaterThan(0);
     expect(peaks.limit).toBeGreaterThan(peaks.used);
+  });
+
+  /** This function gives a collector whose heap falls by each number of `freed`, one for each collection, and then stays. */
+  const falling = (start: number, freed: readonly number[]) => {
+    const state = { used: start, gcs: 0 };
+    return { state, gc: () => void (state.used -= freed[state.gcs++] ?? 0), heapUsed: () => state.used };
+  };
+
+  it("collects until a collection frees nothing, and stops at the cap", () => {
+    // The falls of a real child: the second collection frees some KiB and the third one some bytes.
+    const real = falling(5_000_000, [900_000, 6_500, 240]);
+    expect(heapAfterGc(real)).toBe(5_000_000 - 906_740);
+    expect(real.state.gcs).toBe(4);
+    const endless = falling(1000, Array.from({ length: 50 }, () => 1));
+    expect(heapAfterGc(endless)).toBe(990);
+    expect(endless.state.gcs).toBe(10);
+    const one = falling(1000, [10, 10]);
+    expect(heapAfterGc({ ...one, maxGcs: 1 })).toBe(990);
+    expect(one.state.gcs).toBe(1);
+    // A heap that grows in the last collection does not raise the read.
+    expect(heapAfterGc(falling(1000, [10, 10, -30]))).toBe(980);
+  });
+
+  it("refuses a cap that is not an integer from 1", () => {
+    for (const maxGcs of [0, -1, 1.5, Number.NaN]) expect(() => heapAfterGc({ ...falling(10, []), maxGcs })).toThrow(RangeError);
+  });
+
+  it("gives a value that one more collection does not lower, in a real child", () => {
+    const script = [
+      `const { heapAfterGc } = await import(${JSON.stringify(new URL("./fresh.ts", import.meta.url).href)});`,
+      "globalThis.keep = Array.from({ length: 20000 }, (_, i) => ({ i }));",
+      "const read = heapAfterGc();",
+      "gc();",
+      "console.log(JSON.stringify({ ms: 1, read, after: process.memoryUsage().heapUsed }));",
+    ].join("\n");
+    const line = childLine(execFileSync(process.execPath, ["--expose-gc", "--single-threaded", "--input-type=module", "-e", script], { encoding: "utf8" }));
+    if (line.skipped !== undefined) throw new Error("the child skipped");
+    const { read, after } = line.extra as { read: number; after: number };
+    // One collection only leaves some KiB for the next one.
+    expect(read - after).toBeLessThan(1024);
   });
 
   it("gives the live heap after a full GC in a child with --expose-gc, and throws in a child with no such flag", () => {

@@ -86,6 +86,7 @@ v.comparison;                                     // the cases that gain and dro
 | `falseFailLimits(reads, options)` | The false-fail limit of each case from the pool of its reads, and a test of each CPU model against it. |
 | `falseFailReads(rate, level)` | The fewest A/A reads that give a stated false-fail rate at a stated confidence: 59 for 0.05 at 0.95. |
 | `aaStats(aa, level)` | The A/A statistics of each case of one job: the median log ratio and the spread of the rounds. |
+| `placeNoise(candidate, base, options)` | The A/A noise of one place against another place, over their jobs: `narrower`, `wider` or `no read`. |
 | `aaOrders(aa, level)` | The A/A ratio of each case over all rounds and over the rounds of each order, with the interval of each median. |
 | `aaLimits(jobs, options)` | The margin and the noise cap of each family of cases from the A/A statistics of the jobs, and the jobs that went out. |
 | `aaLimitOf(limits, family)` | The options `margin` and `noiseCap` of `timeVerdict` for a family, or the fallback limits. |
@@ -104,6 +105,7 @@ v.comparison;                                     // the cases that gain and dro
 | `limitRecordCases(verdict)`, `budgetRecordCases(verdict, unit)` | The record cases of a limit verdict or of a budget verdict. |
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
+| `pairedChart(candidate, aa, options)` | The chart data of a paired bench (`paired-chart/1`): the rows, the verdict, the band, the `same` zone and the range of the axis. |
 | `holdGate(gate, heads, read)` | The hold of a gate: `pass`, `held`, `accepted` or `no read`. A record accepts the cost of a slower case on one head arm. |
 | `noiseModel(runs, { roundsPower })` | The A/A noise of each gate on each CPU model, from the earlier runs of all gates, by partial pooling. |
 | `startChoice(model, { gate, cpu, cap, rounds, quiet })` | The rounds of the first run of a gate: the smallest count whose upper bound of the A/A spread is at most the noise cap. |
@@ -146,7 +148,7 @@ v.comparison;                                     // the cases that gain and dro
 | `peakRss()` | From `/fresh`: the memory peak of this process in bytes, for the child line. |
 | `processMemory(options)` | From `/fresh`: the memory of this process at the time of the call: the resident set, its peak, its anonymous part and its file part from `/proc/self/status`, and the heap. |
 | `statusMemory(text)` | From `/fresh`: the fields of the resident set in bytes from the text of `/proc/<pid>/status`, or `null`. |
-| `heapAfterGc()` | From `/fresh`: the used heap after a full garbage collection, in a child with the Node flag `--expose-gc`. |
+| `heapAfterGc(options)` | From `/fresh`: the used heap after full garbage collections, in a child with the Node flag `--expose-gc`. The collections stop when one frees nothing, or at `maxGcs` (10). |
 | `HEAP_READ_FLAGS` | From `/fresh`: the Node flags of a child that reads its heap, `--expose-gc` and `--single-threaded`. With background threads, the heap of equal children can differ by some KiB. `freshArms` warns on an arm with `--expose-gc` only. |
 | `memoryPeak(a, b)` | From `/fresh`: the larger value of each field of two memory readings. |
 | `watchProcess()` | From `/fresh`: the CPU time, the GC time, the peak and live heap, and the memory peak of this process, for the field `measures` of the child line. |
@@ -465,6 +467,26 @@ rows[0].split; // true when the pool limit fails on one CPU model
 - With fewer reads than `falseFailReads(rate, level)`, the status is `too-few`, and `bound` gives the real rate of the worst read. 5 reads give 0.45 at the level 0.95.
 - `falseFailLimits` reads each CPU model against the pool limit with an exact one-sided binomial test, and Holm over the models of a case. A model that reads `over` sets `split`. Then the gate needs a limit for each model: `own` has it.
 
+## The noise of two places
+
+A speed gate can go from the shared runners of a CI service to one quiet computer. The move helps only when the A/A noise is less there. `placeNoise` gives that answer from the A/A statistics of the jobs of each place:
+
+```ts
+import { aaStats, placeNoise } from "@mark1russell7/rigor-bench";
+
+const stats = (jobs) => jobs.map((job) => ({ job: job.job, cases: aaStats(job.aa) }));
+const read = placeNoise(stats(quietJobs), stats(sharedJobs));
+
+read.outcome; // "narrower", "wider" or "no read"
+read.ratio;   // the median noise of the quiet place over the noise of the shared place, with its interval
+```
+
+- The unit is the job. The rounds of one job share one computer and one load, so more rounds do not replace more jobs.
+- The noise of a job is the median of the spreads of its cases. Only the cases that each job of the two places has count.
+- The outcome is `narrower` when the full interval of the ratio is below 1, and `wider` when it is above 1. Each other result is `no read`, with its reason.
+- Each place needs 5 jobs or more. Start the jobs of the two places on the same commits and at different hours. The load of a shared runner changes over the day.
+- The test of the function has 200 pairs of equal places with 8 jobs each. The share of false answers stays below 0.096: the level 0.05 plus 3 standard errors.
+
 ## A gate that can fail
 
 A check that blocks a merge needs a result that can fail. `gateOf` reads the case outcomes of a verdict, and `notSlowerVerdict` gives the claim of a speed gate.
@@ -600,6 +622,21 @@ writeGateVerdict(gate.outcome); // "pass", "block" or "no-read" as one line of G
 - Each gate of the job adds its own line. The workflow reads all the lines: a block decides first, then a no read.
 - Without the variable, `writeGateVerdict` writes nothing and gives undefined. A local run then has no file.
 - Write the verdict of each gate that decides the check. A read that only reports writes no verdict.
+
+### The chart data of a paired bench
+
+A page draws a bench from one JSON document (`paired-chart/1`), and it does no statistics. The function calls `timeVerdict` with the same options. So the chart shows the outcome of the gate.
+
+```ts
+const chart = pairedChart(candidate, aa, { noiseCap: 0.05, limit: 1.1 });
+writeFileSync("chart.json", JSON.stringify(chart));
+```
+
+- Each row of `candidate` and `aa` is one case: its ratio, its interval, the median time of each arm and one point for each round.
+- The field `coverage` of a row tells how sure its interval is. With 5 rounds or fewer, it is below 0.95.
+- The field `same` is the zone where the rule gives `same`. The field `band` is the A/A band.
+- Draw the ratios on a log scale over `domain`. The range holds each value, and 1 is at its centre.
+- An absent fact has no field. For example, a run with too few A/A cases has no `band`.
 
 ### The record of a gate run
 

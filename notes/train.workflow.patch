@@ -1,11 +1,11 @@
 diff --git a/.github/workflows/bench-workers.yml b/.github/workflows/bench-workers.yml
 new file mode 100644
-index 0000000..2b9c4b6
+index 0000000..0cc585e
 --- /dev/null
 +++ b/.github/workflows/bench-workers.yml
-@@ -0,0 +1,75 @@
-+# The bench of the test workers in one job: the time and the memory of one Vitest suite with 1, 2, 3, 4 and 8 workers, on each
-+# kind of runner and with each pool. scripts/bench-workers.ts writes the raw times and the best law of the time over the workers.
+@@ -0,0 +1,81 @@
++# The bench of the test workers in one job: the time and the memory of one suite with 1, 2, 3, 4 and 8 workers, on each
++# kind of runner and with each pool of Vitest, and with Jest on a generated suite. scripts/bench-workers.ts writes the raw times and the best law of the time over the workers.
 +# It holds no limit: the numbers go to the choice of the workers, not to a gate.
 +name: Bench workers
 +
@@ -36,7 +36,7 @@ index 0000000..2b9c4b6
 +
 +jobs:
 +  bench:
-+    name: Bench ${{ matrix.pool }} on ${{ matrix.runner }}, isolate ${{ matrix.isolate }}
++    name: Bench ${{ matrix.tool }} ${{ matrix.pool }} on ${{ matrix.runner }}, isolate ${{ matrix.isolate }}
 +    runs-on: ${{ matrix.runner }}
 +    timeout-minutes: 120
 +    permissions:
@@ -46,13 +46,14 @@ index 0000000..2b9c4b6
 +      max-parallel: 3
 +      matrix:
 +        include:
-+          - { runner: ubuntu-24.04, pool: forks, isolate: "true" }
-+          - { runner: ubuntu-24.04, pool: threads, isolate: "true" }
-+          - { runner: ubuntu-24.04, pool: threads, isolate: "false" }
-+          - { runner: ubuntu-24.04, pool: vmThreads, isolate: "true" }
-+          - { runner: ubuntu-24.04-arm, pool: forks, isolate: "true" }
-+          - { runner: macos-latest, pool: forks, isolate: "true" }
-+          - { runner: windows-latest, pool: forks, isolate: "true" }
++          - { runner: ubuntu-24.04, tool: vitest, pool: forks, isolate: "true" }
++          - { runner: ubuntu-24.04, tool: vitest, pool: threads, isolate: "true" }
++          - { runner: ubuntu-24.04, tool: vitest, pool: threads, isolate: "false" }
++          - { runner: ubuntu-24.04, tool: vitest, pool: vmThreads, isolate: "true" }
++          - { runner: ubuntu-24.04-arm, tool: vitest, pool: forks, isolate: "true" }
++          - { runner: macos-latest, tool: vitest, pool: forks, isolate: "true" }
++          - { runner: windows-latest, tool: vitest, pool: forks, isolate: "true" }
++          - { runner: ubuntu-24.04, tool: jest, pool: forks, isolate: "true" }
 +    steps:
 +      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 +        with:
@@ -63,19 +64,24 @@ index 0000000..2b9c4b6
 +          node-version: 26
 +      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
 +      - name: Test the laws
-+        run: node --test scripts/worker-law.test.ts
++        run: node --test scripts/worker-law.test.ts scripts/worker-suite.test.ts
++      # No package here uses Jest, so the job installs a pinned Jest outside of the checkout, with no install script.
++      - if: matrix.tool == 'jest'
++        name: Install Jest
++        run: npm install --prefix "$RUNNER_TEMP/jest" --ignore-scripts --no-audit --no-fund jest@30.2.0
 +      - name: Run the bench
 +        env:
-+          SUITE: ${{ inputs.suite }}
++          TOOL: ${{ matrix.tool }}
++          SUITE: ${{ matrix.tool == 'jest' && 'generated:24' || inputs.suite }}
 +          ROUNDS: ${{ inputs.rounds }}
 +          POOL: ${{ matrix.pool }}
 +          ISOLATE: ${{ matrix.isolate }}
 +        run: |
-+          node scripts/bench-workers.ts --suite "$SUITE" --pool "$POOL" --isolate "$ISOLATE" --rounds "$ROUNDS" --out bench-workers.json | tee summary.txt
-+          { echo "## Bench workers: $POOL, isolate $ISOLATE"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
++          node scripts/bench-workers.ts --suite "$SUITE" --runner "$TOOL" --jest "$RUNNER_TEMP/jest/node_modules/jest/bin/jest.js" --pool "$POOL" --isolate "$ISOLATE" --rounds "$ROUNDS" --out bench-workers.json | tee summary.txt
++          { echo "## Bench workers: $TOOL $POOL, isolate $ISOLATE"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
 +      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
 +        with:
-+          name: bench-workers-${{ matrix.runner }}-${{ matrix.pool }}-${{ matrix.isolate }}-${{ github.run_id }}
++          name: bench-workers-${{ matrix.runner }}-${{ matrix.tool }}-${{ matrix.pool }}-${{ matrix.isolate }}-${{ github.run_id }}
 +          path: bench-workers.json
 +          retention-days: 90
 +          if-no-files-found: error
@@ -366,7 +372,7 @@ index 0000000..a57095c
 +          retention-days: 90
 +          if-no-files-found: error
 diff --git a/.github/workflows/stamp-check.yml b/.github/workflows/stamp-check.yml
-index 9cef34f..943c436 100644
+index 8dfef0b..2cff70f 100644
 --- a/.github/workflows/stamp-check.yml
 +++ b/.github/workflows/stamp-check.yml
 @@ -57,7 +57,7 @@ jobs:

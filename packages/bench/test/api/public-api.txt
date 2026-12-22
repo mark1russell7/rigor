@@ -146,6 +146,7 @@ type JobEnv: build/index.d.ts#JobEnv
 type JobLimitVerdict: build/index.d.ts#JobLimitVerdict
 type JobModel: build/index.d.ts#JobModel
 type JobModelsOptions: build/index.d.ts#JobModelsOptions
+type JobNoise: build/index.d.ts#JobNoise
 type JobReads: build/index.d.ts#JobReads
 type JobRecords: build/paired.d.ts#JobRecords
 type JobVerdict: build/index.d.ts#JobVerdict
@@ -223,10 +224,19 @@ type OrderRatio: build/index.d.ts#OrderRatio
 type OrderSize: build/paired.d.ts#OrderSize
 type OutputHashes: build/index.d.ts#OutputHashes
 type OutputHashesOptions: build/index.d.ts#OutputHashesOptions
+PAIRED_CHART_SCHEMA: build/index.d.ts#PAIRED_CHART_SCHEMA
+type PairedChart: build/index.d.ts#PairedChart
+type PairedChartOptions: build/index.d.ts#PairedChartOptions
+type PairedChartPoint: build/index.d.ts#PairedChartPoint
+type PairedChartRow: build/index.d.ts#PairedChartRow
+type PairedChartVerdict: build/index.d.ts#PairedChartVerdict
 type PairedChild: build/index.d.ts#PairedChild
 type PairedChildOptions: build/index.d.ts#PairedChildOptions
 type PairedTime: build/paired.d.ts#PairedTime
 type PartnerRead: build/index.d.ts#PartnerRead
+type PlaceNoise: build/index.d.ts#PlaceNoise
+type PlaceNoiseOptions: build/index.d.ts#PlaceNoiseOptions
+type PlaceNoiseOutcome: build/index.d.ts#PlaceNoiseOutcome
 type PoolFacts: build/index.d.ts#PoolFacts
 type PoolOptions: build/index.d.ts#PoolOptions
 type PooledJob: build/index.d.ts#PooledJob
@@ -253,6 +263,7 @@ type PromotionRules: build/index.d.ts#PromotionRules
 type PromotionTest: build/index.d.ts#PromotionTest
 type QuantileBudget: build/index.d.ts#QuantileBudget
 type RateBudget: build/index.d.ts#RateBudget
+type RatioRange: build/index.d.ts#RatioRange
 type RecentRunsOptions: build/index.d.ts#RecentRunsOptions
 type ReleaseNotes: build/index.d.ts#ReleaseNotes
 type ResultRead: build/index.d.ts#ResultRead
@@ -406,8 +417,10 @@ outputHash: build/index.d.ts#outputHash
 outputHashes: build/index.d.ts#outputHashes
 overLimit: build/index.d.ts#overLimit
 pairedCaseVerdicts: build/index.d.ts#pairedCaseVerdicts
+pairedChart: build/index.d.ts#pairedChart
 pairedChild: build/index.d.ts#pairedChild
 pairedChildOrder: build/index.d.ts#pairedChildOrder
+placeNoise: build/index.d.ts#placeNoise
 platformName: build/index.d.ts#platformName
 poolRecords: build/index.d.ts#poolRecords
 pooledBand: build/index.d.ts#pooledBand
@@ -566,6 +579,7 @@ HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
 type HalfCounts: build/paired.d.ts#HalfCounts
 type HalfTimes: build/paired.d.ts#HalfTimes
 HeapPeaks: build/fresh.d.ts#HeapPeaks
+HeapReadOptions: build/fresh.d.ts#HeapReadOptions
 HeapWatch: build/fresh.d.ts#HeapWatch
 HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
 type IoOptions: build/fresh.d.ts#IoOptions
@@ -1219,6 +1233,13 @@ export interface HeapPeaks {
   readonly limit: number;
 }
 
+### build/fresh.d.ts#HeapReadOptions
+export interface HeapReadOptions {
+  readonly maxGcs?: number;
+  readonly gc?: () => void;
+  readonly heapUsed?: () => number;
+}
+
 ### build/fresh.d.ts#HeapWatch
 export interface HeapWatch {
   readonly stop: () => HeapPeaks;
@@ -1396,7 +1417,7 @@ export declare function freshArms(options: FreshArmsOptions): Promise<FreshArms>
 export declare function freshRun(options: FreshOptions): Promise<FreshRun>;
 
 ### build/fresh.d.ts#heapAfterGc
-export declare function heapAfterGc(): number;
+export declare function heapAfterGc(options?: HeapReadOptions): number;
 
 ### build/fresh.d.ts#limitStopOf
 export declare function limitStopOf(exit: ChildExit): LimitStop | undefined;
@@ -2434,6 +2455,12 @@ interface JobModelsOptions {
   readonly cores?: boolean;
 }
 
+### build/index.d.ts#JobNoise
+interface JobNoise {
+  readonly job: string;
+  readonly noise: number;
+}
+
 ### build/index.d.ts#JobReads
 interface JobReads {
   readonly job: string;
@@ -3016,6 +3043,58 @@ interface OutputHashesOptions {
   readonly repeats?: number;
 }
 
+### build/index.d.ts#PAIRED_CHART_SCHEMA
+export declare const PAIRED_CHART_SCHEMA = "paired-chart/1";
+
+### build/index.d.ts#PairedChart
+interface PairedChart {
+  readonly schema: typeof PAIRED_CHART_SCHEMA;
+  readonly level: number;
+  readonly candidate: readonly PairedChartRow[];
+  readonly aa: readonly PairedChartRow[];
+  readonly verdict: PairedChartVerdict;
+  readonly same?: RatioRange;
+  readonly band?: RatioRange & {
+    readonly kind: BandKind;
+    readonly median: number;
+  };
+  readonly limit?: number;
+  readonly domain: RatioRange;
+}
+
+### build/index.d.ts#PairedChartOptions
+interface PairedChartOptions extends VerdictOptions {
+  readonly caseLevel?: number;
+  readonly limit?: number;
+}
+
+### build/index.d.ts#PairedChartPoint
+interface PairedChartPoint {
+  readonly round: number;
+  readonly first: Arm;
+  readonly ratio: number;
+}
+
+### build/index.d.ts#PairedChartRow
+interface PairedChartRow extends RatioRange {
+  readonly case: string;
+  readonly ratio: number;
+  readonly coverage: number;
+  readonly a: number;
+  readonly b: number;
+  readonly points: readonly PairedChartPoint[];
+}
+
+### build/index.d.ts#PairedChartVerdict
+interface PairedChartVerdict {
+  readonly outcome: TimeOutcome;
+  readonly reason: string;
+  readonly rule: VerdictRule;
+  readonly interval?: RatioRange & {
+    readonly ratio: number;
+  };
+}
+
 ### build/index.d.ts#PairedChild
 interface PairedChild {
   readonly order: readonly ChildStep[];
@@ -3041,6 +3120,26 @@ interface PartnerRead {
   readonly excluded: number;
   readonly caught: boolean;
 }
+
+### build/index.d.ts#PlaceNoise
+interface PlaceNoise {
+  readonly outcome: PlaceNoiseOutcome;
+  readonly reason: "too few jobs" | "no noise in the base" | "the interval holds 1" | null;
+  readonly ratio: Interval | null;
+  readonly cases: readonly string[];
+  readonly candidate: readonly JobNoise[];
+  readonly base: readonly JobNoise[];
+}
+
+### build/index.d.ts#PlaceNoiseOptions
+interface PlaceNoiseOptions {
+  readonly minimum?: number;
+  readonly level?: number;
+  readonly seed?: number | string;
+}
+
+### build/index.d.ts#PlaceNoiseOutcome
+type PlaceNoiseOutcome = "narrower" | "wider" | "no read";
 
 ### build/index.d.ts#PoolFacts
 interface PoolFacts {
@@ -3266,6 +3365,12 @@ interface RateBudget {
   readonly kind: "rate";
   readonly measure: string;
   readonly limit: number;
+}
+
+### build/index.d.ts#RatioRange
+interface RatioRange {
+  readonly low: number;
+  readonly high: number;
 }
 
 ### build/index.d.ts#RecentRunsOptions
@@ -4051,11 +4156,17 @@ export declare function overLimit(firstMs: number, limitMs?: number): boolean;
 ### build/index.d.ts#pairedCaseVerdicts
 export declare function pairedCaseVerdicts(candidate: readonly PairedTime[], aa: readonly PairedTime[], options?: CaseVerdictOptions): CaseTimeVerdict[];
 
+### build/index.d.ts#pairedChart
+export declare function pairedChart(candidate: readonly PairedTime[], aa: readonly PairedTime[], options?: PairedChartOptions): PairedChart;
+
 ### build/index.d.ts#pairedChild
 export declare function pairedChild(options: PairedChildOptions): Promise<PairedChild>;
 
 ### build/index.d.ts#pairedChildOrder
 export declare function pairedChildOrder(round: number, offset: number, steps: number): ChildStep[];
+
+### build/index.d.ts#placeNoise
+export declare function placeNoise(candidate: readonly JobAaStats[], base: readonly JobAaStats[], options?: PlaceNoiseOptions): PlaceNoise;
 
 ### build/index.d.ts#platformName
 export declare function platformName(host?: {
