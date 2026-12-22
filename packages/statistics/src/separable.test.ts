@@ -111,6 +111,22 @@ describe("fitSeparable", () => {
     expect(bound.shapes[0]!).toBeGreaterThan(3.2 - 1e-6);
   });
 
+  it("tells each shape at an end of its search, and no edge for a shape inside it", () => {
+    const xs = Array.from({ length: 20 }, (_, i) => i + 1);
+    const at = (exponent: number, model: SeparableModel<number>) => fitSeparable(model, xs, xs.map((x) => 1 + 0.5 * x ** exponent))!;
+    // the bracket of the last candidate 3 ends at 4, and the bracket of the first candidate 1 starts at 0
+    expect(at(3.4, power([1, 2, 3])).edges).toEqual([null]);
+    expect(at(6, power([1, 2, 3]))).toMatchObject({ edges: ["high"], shapes: [expect.closeTo(4, 5)] });
+    expect(at(3.4, power([1, 2, 3], { max: 3.2 })).edges).toEqual(["high"]);
+    expect(at(0.3, power([1, 2, 3], { min: 0.5 }))).toMatchObject({ edges: ["low"], shapes: [expect.closeTo(0.5, 5)] });
+    // one candidate has no search
+    expect(at(6, power([2])).edges).toEqual([null]);
+    expect(fitSeparable(LINE, [0, 1, 2, 3], [1, 3, 5, 7])!.edges).toEqual([]);
+    // each shape has its own edge: with no contention, the first shape is at its bound 0
+    const y = xs.map((x) => (100 * x) / (1 + 0.002 * x * (x - 1)));
+    expect(fitSeparable(SCALABILITY, xs, y)!.edges).toEqual(["low", null]);
+  });
+
   it("fits a model with no shape in one evaluation", () => {
     const fit = fitSeparable(LINE, [0, 1, 2, 3], [1, 3, 5, 7])!;
     expect(fit.shapes).toEqual([]);
@@ -225,6 +241,20 @@ describe("bootstrapSeparable", () => {
       expect(interval.level).toBe(0.9);
       expect(interval.seed).toBe(b.seed);
     });
+  });
+
+  it("gives the edges of each replicate, in the order of the replicates", () => {
+    const xs = XS.slice(1);
+    const r = random("edges");
+    // the exponent 3.95 is near the end 4 of the search, thus only a part of the replicates is at it
+    const near = xs.map((x) => (1 + 0.5 * x ** 3.95) * (1 + r.normal(0, 0.05)));
+    const b = bootstrapSeparable(power([1, 2, 3]), xs, near, { runs: 100, seed: 5 })!;
+    expect(b.edges).toHaveLength(b.replicates.length);
+    b.edges.forEach((row, i) => expect(row).toEqual([b.replicates[i]![2]! >= 4 - 1e-5 ? "high" : null]));
+    const count = b.edges.filter(([edge]) => edge === "high").length;
+    expect(count).toBeGreaterThan(0);
+    expect(count).toBeLessThan(b.edges.length);
+    expect(bootstrapSeparable(model, XS, y, { runs: 50, seed: 7 })!.edges.every(([edge]) => edge === null)).toBe(true);
   });
 
   it("gives the same replicates for the same seed", () => {
