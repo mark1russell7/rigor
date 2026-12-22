@@ -1,0 +1,118 @@
+# The measure of the runner pool of one account: many jobs that only sleep start together, and the last job counts how many ran at
+# the same time. It answers two questions: how many jobs at once does an account get, and do the arm64 and the x64 runners share
+# one pool? Only a person starts it, because it takes each free runner of the account for some minutes.
+#
+# A repository of a different account calls this file, and the run then counts against the pool of that account:
+#
+#   jobs:
+#     pool:
+#       uses: mark1russell7/rigor/.github/workflows/runner-pool.yml@<commit>
+#       permissions:
+#         contents: read
+#         actions: read
+#       with:
+#         plan: '{"ubuntu-24.04": 25}'
+name: Runner pool
+
+on:
+  workflow_call:
+    inputs:
+      plan:
+        description: The count of the sleep jobs of each runner label, as a JSON object
+        type: string
+        required: true
+      seconds:
+        description: The sleep of each job in seconds
+        type: string
+        default: "240"
+  workflow_dispatch:
+    inputs:
+      plan:
+        description: The count of the sleep jobs of each runner label, as a JSON object
+        type: string
+        required: true
+        default: '{"ubuntu-24.04": 30, "ubuntu-24.04-arm": 30}'
+      seconds:
+        description: The sleep of each job in seconds
+        type: string
+        required: true
+        default: "240"
+
+permissions: {}
+
+concurrency:
+  group: runner-pool-${{ github.repository }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  plan:
+    name: Plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    outputs:
+      labels: ${{ steps.labels.outputs.labels }}
+    steps:
+      - name: Make one item for each job
+        id: labels
+        env:
+          PLAN: ${{ inputs.plan }}
+        run: |
+          labels=$(jq -c '[to_entries[] | .key as $label | range(.value) | {label: $label, n: .}]' <<< "$PLAN")
+          test "$(jq length <<< "$labels")" -le 80
+          echo "labels=$labels" >> "$GITHUB_OUTPUT"
+
+  sleep:
+    name: Sleep (${{ matrix.item.label }}, ${{ matrix.item.n }})
+    needs: plan
+    runs-on: ${{ matrix.item.label }}
+    timeout-minutes: 15
+    permissions: {}
+    # No max-parallel: the limit of the pool is the thing that this run measures.
+    strategy:
+      fail-fast: false
+      matrix:
+        item: ${{ fromJSON(needs.plan.outputs.labels) }}
+    steps:
+      - name: Sleep
+        env:
+          SECONDS_TO_SLEEP: ${{ inputs.seconds }}
+        run: sleep "$SECONDS_TO_SLEEP"
+
+  peak:
+    name: Peak
+    needs: sleep
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mark1russell7/rigor
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - name: Count the jobs at once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          JOBS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs?per_page=100
+        run: |
+          gh api "$JOBS" > jobs.json
+          node scripts/runner-peak.ts < jobs.json | tee peak.json
+          { echo '## Jobs at once'; echo '```json'; cat peak.json; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: runner-pool-${{ github.run_id }}
+          path: |
+            jobs.json
+            peak.json
+          retention-days: 90
+          if-no-files-found: error

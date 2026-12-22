@@ -1,0 +1,75 @@
+# The replay of the test selection on 30 merged pull requests: 10 of each of 3 repositories. For each pull request, the job runs
+# each test with the old sources and with the new sources. A test file that only the old sources break is the truth. The job then
+# counts the broken files that vitest related and the selector of the template do not select. It holds no limit.
+name: Selection replay
+
+on:
+  workflow_dispatch:
+    inputs:
+      pulls:
+        description: The count of the newest merged pull requests of each repository that change a source file
+        type: string
+        required: true
+        default: "10"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: selection-replay-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  replay:
+    name: Replay ${{ matrix.repository }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 240
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        repository: [collections, system-stack, rigor]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mark1russell7/${{ matrix.repository }}
+          ref: main
+          path: replay/repository
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: mark1russell7/template
+          ref: 65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
+          path: replay/template
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: Test the counts
+        run: node --test scripts/selection-change.test.ts
+      - name: Replay
+        env:
+          PULLS: ${{ inputs.pulls }}
+        run: |
+          node scripts/selection-replay.ts --repo replay/repository --pulls "$PULLS" --from origin/main \
+            --selector replay/template/.github/actions/bundles/select.mjs --out selection-replay.json | tee summary.txt
+          { echo '## Selection replay'; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: ${{ !cancelled() }}
+        with:
+          name: selection-replay-${{ matrix.repository }}-${{ github.run_id }}
+          path: selection-replay.json
+          retention-days: 90
+          if-no-files-found: error

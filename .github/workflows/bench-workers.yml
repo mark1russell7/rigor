@@ -1,0 +1,75 @@
+# The bench of the test workers in one job: the time and the memory of one Vitest suite with 1, 2, 3, 4 and 8 workers, on each
+# kind of runner and with each pool. scripts/bench-workers.ts writes the raw times and the best law of the time over the workers.
+# It holds no limit: the numbers go to the choice of the workers, not to a gate.
+name: Bench workers
+
+on:
+  workflow_dispatch:
+    inputs:
+      suite:
+        description: The folder of the package with the suite
+        type: string
+        required: true
+        default: packages/statistics
+      rounds:
+        description: The count of rounds. Each round starts one run of each count of workers
+        type: string
+        required: true
+        default: "5"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bench-workers-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  bench:
+    name: Bench ${{ matrix.pool }} on ${{ matrix.runner }}, isolate ${{ matrix.isolate }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        include:
+          - { runner: ubuntu-24.04, pool: forks, isolate: "true" }
+          - { runner: ubuntu-24.04, pool: threads, isolate: "true" }
+          - { runner: ubuntu-24.04, pool: threads, isolate: "false" }
+          - { runner: ubuntu-24.04, pool: vmThreads, isolate: "true" }
+          - { runner: ubuntu-24.04-arm, pool: forks, isolate: "true" }
+          - { runner: macos-latest, pool: forks, isolate: "true" }
+          - { runner: windows-latest, pool: forks, isolate: "true" }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
+      - name: Test the laws
+        run: node --test scripts/worker-law.test.ts
+      - name: Run the bench
+        env:
+          SUITE: ${{ inputs.suite }}
+          ROUNDS: ${{ inputs.rounds }}
+          POOL: ${{ matrix.pool }}
+          ISOLATE: ${{ matrix.isolate }}
+        run: |
+          node scripts/bench-workers.ts --suite "$SUITE" --pool "$POOL" --isolate "$ISOLATE" --rounds "$ROUNDS" --out bench-workers.json | tee summary.txt
+          { echo "## Bench workers: $POOL, isolate $ISOLATE"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: bench-workers-${{ matrix.runner }}-${{ matrix.pool }}-${{ matrix.isolate }}-${{ github.run_id }}
+          path: bench-workers.json
+          retention-days: 90
+          if-no-files-found: error
