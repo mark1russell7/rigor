@@ -253,7 +253,7 @@ function measuredTemplate(outcomes: readonly string[]): string | undefined {
 }
 
 /** This function gives the record of a line with the outcomes `seen` and the pin `old` of an earlier file. */
-function recordOf(line: string, seen: readonly string[], old: OutcomePin | undefined): PinRecord {
+function mergedPinRecord(line: string, seen: readonly string[], old: OutcomePin | undefined): PinRecord {
   const counts = new Map<string, number>();
   for (const one of seen) counts.set(one, (counts.get(one) ?? 0) + 1);
   const distinct = [...counts.keys()];
@@ -315,7 +315,7 @@ export function pinsFromRuns<R>(build: PinBuild<R>): PinsFile {
         outcomes.set(line, seen);
       }
     }
-    if (outcomes.size > 0) records.set(name, [...outcomes].map(([line, seen]) => recordOf(line, seen, old.get(name)?.get(line))));
+    if (outcomes.size > 0) records.set(name, [...outcomes].map(([line, seen]) => mergedPinRecord(line, seen, old.get(name)?.get(line))));
   }
   const fresh = runs.map((run) => run.source);
   const sources = kept.length === 0 ? fresh : [...before.sources.filter((one) => !fresh.some((other) => other.run === one.run)), ...fresh];
