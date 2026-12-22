@@ -72,6 +72,72 @@ describe("modelTest", () => {
     expect(alone?.median).toBe(1.12);
   });
 
+  describe("a case with 2 models is one test", () => {
+    const high = readsOf("high", [1.1, 1.11, 1.12, 1.13, 1.14]);
+    const low = readsOf("low", [0.9, 0.91, 0.92, 0.93, 0.94]);
+
+    it("reads a 5:5 split at the level of a family of 1, not of 2", () => {
+      const test = modelTest([...high, ...low]);
+      expect(test.family).toBe(1);
+      expect(test.rows.map((r) => `${r.model} ${r.status}`)).toEqual(["high differs", "low differs"]);
+      // The smallest p of a split of 5 and 5 by the median is 12 / 252 = 0.0476: over a level of 0.025, and under 0.05.
+      expect(test.rows[0]?.p).toBeCloseTo(12 / 252, 10);
+    });
+
+    it("prints both rows with the same p and the same status, and each keeps its own shift", () => {
+      const [first, second] = modelTest([...high, ...low]).rows;
+      expect(first?.p).toBe(second?.p);
+      expect(first?.status).toBe(second?.status);
+      expect(first?.shift).toBeCloseTo(0.2, 10);
+      expect(second?.shift).toBeCloseTo(-0.2, 10);
+    });
+
+    it("gives the level of the family of 1 on the two rows of no read", () => {
+      const test = modelTest([...high, ...low], { alpha: 0.04 });
+      expect(test.rows.map((r) => r.status)).toEqual(["no read", "no read"]);
+      expect(test.rows.map((r) => r.level)).toEqual([0.04, 0.04]);
+      expect(test.rows.map((r) => r.floor)).toEqual([expect.any(Number), expect.any(Number)]);
+    });
+
+    it("counts the case once next to a case with 3 models", () => {
+      const three = [...readsOf("a", [1, 2, 3, 4, 5], "three"), ...readsOf("b", [1, 2, 3, 4, 5], "three"), ...readsOf("c", [1, 2, 3, 4, 5], "three")];
+      const test = modelTest([...high, ...low, ...three]);
+      expect(test.rows).toHaveLength(5);
+      expect(test.family).toBe(4);
+    });
+
+    it("keeps 2 tests when the case has a third model that is too few, because the rest of each row is not the other row", () => {
+      const test = modelTest([...high, ...low, ...readsOf("odd", [1.0, 1.0])]);
+      expect(test.rows.map((r) => `${r.model} ${r.status}`)).toEqual(["high no read", "low no read", "odd too-few"]);
+      expect(test.family).toBe(2);
+    });
+
+    it("does not merge two rows when one of them is outside the family", () => {
+      expect(modelTest([...high, ...low], { asked: (row) => row.model === "high" }).family).toBe(1);
+      expect(modelTest([...high, ...readsOf("low", [0.9, 0.91])]).family).toBe(1);
+    });
+
+    it("has a p that does not depend on the order of the reads or on the seed of a second row", () => {
+      const forward = modelTest([...high, ...low], { seed: "x" });
+      const reverse = modelTest([...low, ...high].reverse(), { seed: "x" });
+      expect(reverse).toEqual(forward);
+    });
+
+    it("holds for 40 seeded cases of 2 models: the family is the count of cases, and the rows of a case agree", () => {
+      for (let n = 1; n <= 40; n++) {
+        const caseName = `case${String(n)}`;
+        const spread = (model: string, shift: number): ModelRead[] => readsOf(model, [1, 1.01, 1.02, 1.03, 1.04, 1.05, 1.06].map((v, i) => v + shift + ((n * (i + 3)) % 7) / 100), caseName);
+        const reads = [...spread("m1", 0), ...spread("m2", (n % 5) / 50)];
+        const test = modelTest([...reads, ...readsOf("m1", [1, 2, 3, 4, 5], "other"), ...readsOf("m2", [1, 2, 3, 4, 5], "other")], { runs: 500 });
+        expect(test.family).toBe(2);
+        const mine = test.rows.filter((r) => r.case === caseName);
+        expect(mine).toHaveLength(2);
+        expect(mine[0]?.p).toBe(mine[1]?.p);
+        expect(mine[0]?.status).toBe(mine[1]?.status);
+      }
+    });
+  });
+
   it("sorts the rows by case and by model, whatever the order of the reads", () => {
     const rows = modelTest([...readsOf("b", [1], "z"), ...readsOf("a", [1], "z"), ...readsOf("b", [1], "a")]).rows;
     expect(rows.map((r) => `${r.case} ${r.model}`)).toEqual(["a b", "z a", "z b"]);
