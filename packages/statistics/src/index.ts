@@ -1,5 +1,6 @@
 export { type QuantileMethod, type QuantileOptions, type QuantileSummary, type Summary, mean, median, quantile, quantileSorted, quantileSummary, sd, sorted, summarize, timeWeightedMean, type NanPolicy } from "./describe.ts";
 export { type GapReading, gapReading } from "./gaps.ts";
+export { splitAtSteps } from "./clusters.ts";
 export { type RunningSummary, EMPTY_RUNNING, addToRunning, mergeRunning, runningMean, runningOf, runningSd } from "./running.ts";
 export {
   type Histogram,
@@ -67,6 +68,7 @@ export {
   survivalDifference,
   survivalDifferenceOf,
   survivalQuantile,
+  survivalQuantileInterval,
 } from "./survival.ts";
 export { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
 export { type LeastSquaresFit, type LeastSquaresOptions, leastSquares, leaveOneOutResiduals } from "./regression.ts";
@@ -332,3 +334,10 @@ export {
   ratingUncertainty,
 } from "./pair-choice.ts";
 export { type WeightedTail, type WeightedTailOptions, WEIGHTED_TAIL_CELLS, WEIGHTED_TAIL_MAX_WORK, WEIGHTED_TAIL_TOLERANCE, weightedBernoulliTest } from "./weighted-bernoulli.ts";
+export {
+  type SetsReliability,
+  type SetsReliabilityOptions,
+  type SetsReliabilityOverBudget,
+  type SetsReliabilityRing,
+  setsReliability,
+} from "./sets-reliability.ts";

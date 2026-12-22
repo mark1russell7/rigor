@@ -74,6 +74,7 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
+    "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/rigor-generators": "workspace:^"
   },
   "devDependencies": {

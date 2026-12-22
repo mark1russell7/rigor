@@ -20,8 +20,10 @@ Test helpers:
 - `folderFixture` copies a folder tree one time for a test file, and undoes the writes of each test. It is in the entry `@mark1russell7/rigor-testkit/folder-fixture`.
 - `holdOutcomePins` holds the outcome of each known fail of a suite, from the entry `@mark1russell7/rigor-testkit/outcome-pins`. `pinsFromRuns` makes the pins again from the reports of CI runs.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
+- `runFlip` shows that a gate can fail: a clean copy passes, and each fault turns the check red for its stated reason. It is in the entry `@mark1russell7/rigor-testkit/flip`, and the bin `rigor-flip` reads the flips from a JSON file.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 - `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
+- `traceInputs` records the files that each test reads, also in its child processes. The setup file of the entry `@mark1russell7/rigor-testkit/test-inputs/setup` does it for a vitest project.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -907,6 +909,91 @@ afterAll((_context, suite) => {
 - The wrappers also apply to the named imports of `node:child_process`, through `syncBuiltinESMExports`.
 - `startsOf(name)` gives the count since the last clear. A test of a helper compares two reads of it.
 - `startsReport(rows)` gives one line for each file, the most starts first, and a line of the sums. A global setup prints it at the end of a CI run.
+
+## The files that a test reads
+
+A CI can select the tests of a change from the import graph. The graph does not have the files that a test reads at run time, for example a fixture with a computed name. The entry `@mark1russell7/rigor-testkit/test-inputs` records these files.
+
+- **vitest:** add `@mark1russell7/rigor-testkit/test-inputs/setup` to `setupFiles`, as the first file.
+- **`node --test`:** set `NODE_OPTIONS=--import=@mark1russell7/rigor-testkit/test-inputs/child`.
+
+The trace is on only when `CI_TEST_INPUTS` names a folder. Each process of a test then writes one record to that folder:
+
+```json
+{ "format": "test-inputs/1", "test": "packages/a/src/a.test.ts", "files": ["packages/a/data/one.json"], "folders": ["packages/a/data"] }
+```
+
+- Each path starts at the root of the repository. `CI_TEST_INPUTS_ROOT` sets the root, and its default is `GITHUB_WORKSPACE`.
+- `files` has each file that the process read or looked for. A file that does not exist is in the list too, because a new file changes the result.
+- `folders` has each folder that the process listed. The root is an empty text.
+- A record has no path outside of the root, in `.git` or of an installed package. A linked package of the workspace has its true path.
+- A Node.js child of a test writes a record too, with the modules that it loads. A child that a signal stops loses only the reads of its last 200 ms.
+
+The trace does not see these reads:
+
+- the reads of a program that is not Node.js, for example `git` or a shell
+- the reads of a child that starts with an environment of its own without `NODE_OPTIONS`
+- a module that the test imports in the process of vitest. The import graph has it
+- a file that a shared module read for an earlier test file, when `isolate` is `false`. Set `isolate` to `true` for the traced run
+
+Thus a selection adds the trace to the import graph, and it does not replace the graph.
+
+## Flip tests of a gate
+
+A gate that cannot fail holds nothing, and a green run does not show that it can fail. A flip test starts the check of a gate on the clean copy, which must pass. Then it starts the check again with each fault of a stated size. Each fault must turn the check red.
+
+Each fault states the reason that its red run must print. A crash, a failed install or a wrong filter is also red, so a red run with no stated reason does not hold.
+
+The bin `rigor-flip` reads the flips from `flips.json`:
+
+```json
+{
+  "flips": [
+    {
+      "gate": "the request timeout",
+      "prepare": { "argv": ["pnpm", "build"] },
+      "check": { "argv": ["pnpm", "exec", "vitest", "run", "src/timeout.test.ts"] },
+      "passes": { "pattern": "Tests +[1-9][0-9]* passed" },
+      "faults": [
+        {
+          "name": "2 times the timeout",
+          "edits": [{ "file": "src/timeout.ts", "from": "after(timeoutMs)", "to": "after(timeoutMs * 2)" }],
+          "reasons": ["the request passed its limit of 3500 ms"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `reasons` and `passes` are literal texts, or `{ "pattern": "..." }` for a regular expression. The runner removes the colors first.
+- An edit has `from` and `to`, and `from` occurs one time in the file. The other form has `text`, the full text of the file.
+- A fault that is not an edit has a `check` of its own, for example the gate on a copy of its records.
+- The runner starts each command with no shell, and puts each changed file back. A stop and an error also put the files back.
+- `rigor-flip` exits with 0 when each fault holds, with 1 when one does not, and with 2 for a bad file.
+
+| Verdict | Meaning |
+|---|---|
+| `holds` | The clean run passed, and the fault turned the check red for the stated reason. |
+| `stays-green` | The fault did not fail the check. |
+| `other-reason` | The check is red, but its output does not state the reason. |
+| `reason-in-clean` | The clean run also states the reason, so the text does not tell red from green. |
+| `clean-red` | The clean run failed. |
+| `clean-empty` | The clean run does not have the text `passes`, for example because a filter selects no test. |
+| `no-read` | A run gave no exit code, the prepare command failed, or the edit did not go in. |
+
+In a test, `runFlip` also takes a function as the check. When the program installs `@opentelemetry/api`, each fault is a span with the name `rigor.flip.fault` and its verdict.
+
+```ts no-run
+import { runFlip } from "@mark1russell7/rigor-testkit/flip";
+
+const result = await runFlip({
+  gate: "the size budget",
+  check: () => sizeCheck(records),
+  faults: [{ name: "2 kB over the budget", reasons: [/is \d+ bytes, over/], check: () => sizeCheck(grown(records, 2048)) }],
+});
+if (!result.holds) throw new Error(JSON.stringify(result.rows));
+```
 
 ## Git repositories with few git starts
 

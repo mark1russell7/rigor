@@ -150,8 +150,45 @@ export function survivalBand(curve: SurvivalCurve, time: number, z: number = Z95
     if (step.time > time) break;
     se = step.se;
   }
+  return bandOf({ chance, se }, z);
+}
+
+/** The band of a chance between 0 and 1 (not 0 and not 1), from its standard error. */
+function bandOf({ chance, se }: Pick<SurvivalStep, "chance" | "se">, z: number): SurvivalBand {
   const width = (z * (se / chance)) / Math.abs(Math.log(chance));
   return { low: chance ** Math.exp(width), chance, high: chance ** Math.exp(-width) };
+}
+
+/** The interval of a quantile of a survival curve. An end with no value is `undefined`: the data does not give it. */
+export interface SurvivalQuantileInterval {
+  readonly low: number | undefined;
+  /** The value of `survivalQuantile`. */
+  readonly quantile: number | undefined;
+  readonly high: number | undefined;
+}
+
+/**
+ * This function gives the interval of the `p` quantile of a curve, the set of Brookmeyer and Crowley (1982).
+ * The set has each time at which the interval of the chance (`survivalBand`) holds `p`.
+ *
+ * - The argument `p` is the chance, as in `survivalQuantile`. Thus the 90th percentile of a wait is `p` = 0.1.
+ * - `low` is the earliest step at which the low end of the band is `p` or less. The true quantile is not before it at the level.
+ * - `high` is the earliest step at which the high end of the band is `p` or less. The set does not include it.
+ * - When the high end of the band stays above `p`, `high` is `undefined`: the data gives no upper end. This occurs with many censored times.
+ * - A step with the chance 0 has no Greenwood error, so it gives no end. Thus a curve of one event has no interval.
+ * - The interval holds `quantile`, because each band holds its chance.
+ *
+ * @param curve - The curve, for example of `kaplanMeier`
+ * @param p - The chance, more than 0 and less than 1. The median is 0.5
+ * @param z - The normal quantile of the level. The default `Z95` gives a 95% interval
+ * @returns The quantile and the two ends of its interval
+ */
+export function survivalQuantileInterval(curve: SurvivalCurve, p: number, z: number = Z95): SurvivalQuantileInterval {
+  if (!(p > 0 && p < 1)) throw new RangeError("survivalQuantileInterval: p is not more than 0 and less than 1.");
+  checkZ(z, "survivalQuantileInterval");
+  const bands = curve.steps.filter((step) => step.chance > 0).map((step) => ({ time: step.time, band: bandOf(step, z) }));
+  const first = (end: "low" | "high"): number | undefined => bands.find(({ band }) => band[end] - p <= 1e-12)?.time;
+  return { low: first("low"), quantile: survivalQuantile(curve, p), high: first("high") };
 }
 
 /** The change of the chance of a survival curve between two times, with its Greenwood standard error and its interval. */
