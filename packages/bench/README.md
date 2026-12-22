@@ -94,6 +94,9 @@ v.comparison;                                     // the cases that gain and dro
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
 | `holdGate(gate, heads, read)` | The hold of a gate: `pass`, `held`, `accepted` or `no read`. A record accepts the cost of a slower case on one head arm. |
+| `noiseModel(runs, { roundsPower })` | The A/A noise of each gate on each CPU model, from the earlier runs of all gates, by partial pooling. |
+| `startChoice(model, { gate, cpu, cap, rounds, quiet })` | The rounds of the first run of a gate: the smallest count whose upper bound of the A/A spread is at most the noise cap. |
+| `noiseModelCheck(runs, { level })` | The check of the noise model on held-out runs: the coverage of its intervals, and its error against one mean of all runs. |
 | `holdAcceptances(files)`, `readHoldAcceptances(dir)` | The records that accept the cost of a hold, and the faults of the files that are not correct. |
 | `holdPasses(outcome)`, `holdVerdictWord(outcome)` | Only `pass` and `accepted` pass. The verdict word of `accepted` is `pass`, and of `held` is `block`. |
 | `notSlowerVerdict(jobs, options)` | The gate of the claim "not slower by more than the margin", with looks and a family level. |
@@ -412,6 +415,25 @@ holdVerdictWord(hold.outcome);                    // "pass", "block" or "no-read
 - Each slower case needs its own record. A record for another case or another head does not count.
 - A file with one record that is not valid gives `no read`, also when the gate passes. `no read` is not a pass.
 - The first form of this gate is K239 of coeval.
+
+## The rounds of the first run
+
+A run with too few rounds on a noisy computer cannot decide, and its minutes have no use. `startChoice` gives the rounds of the first run from the earlier runs of the gates:
+
+```ts
+const model = noiseModel(runs);                   // runs: { gate, cpu, rounds, spread }, the spread from aaSpread
+const choice = startChoice(model, { gate: "sections", cpu: env.cpu, cap: Math.log(1.06), rounds: [10, 20, 40] });
+
+choice.rounds;                                    // 40
+choice.reason;                                    // "At 40 rounds, the A/A spread is below 5.4 % at the chance 80 %, ..."
+noiseModelCheck(runs).covers;                     // a gate of the model: false when the intervals do not hold their level
+```
+
+- One CPU model can be noisy for one gate and quiet for another. So the model has an effect of the CPU model that the gates share, an effect of the gate, and an effect of each pair.
+- A pair with few runs reads the runs of its gate and of its CPU model too. A new gate or a new CPU model starts from the mean of all runs, with a wider interval.
+- The choice reads the upper bound of the spread at the chance `quiet`, and not its middle. Thus a pair with few runs starts with more rounds.
+- The model takes a spread that falls with the root of the rounds. `roundsPower` changes this law.
+- `enough` is `false` when no count gives a quiet run. Then the gate needs more rounds, or another computer.
 
 ## Show a gate read on the check
 
@@ -922,6 +944,26 @@ run.pairs["old~aa"];                              // the records of the A/A pair
 - Each record keeps its job and the computer of its job (`benchEnv`).
 
 A run of many jobs sets `roundOffset` to `job * rounds`. Then the merged records have one record of each case and round. Without it, each job repeats the first orders, and the merge removes more records.
+
+### Stop at a planned look
+
+A verdict with planned looks, for example `notSlowerVerdict`, often has its outcome before the last look. The option `stopAt` then stops the run, and the job does not pay for the other rounds:
+
+```ts
+const verdict = (pairs) => notSlowerVerdict([{ job: "0", candidate: pairs.head, aa: pairs["main~aa"] }], { margin: 0.05, looks: [24, 36, 48], jobs: 1 });
+
+const run = await freshRun({
+  // The arms and the cases of the run come here.
+  rounds: 48,
+  stopAt: { looks: [24, 36, 48], decide: (pairs) => verdict(pairs).cases.every((c) => c.outcome !== "cannot decide") },
+});
+run.stop;                                         // { looks: [24, 36, 48], planned: 48, rounds: 24, look: 24 }
+```
+
+- The stopped run and the full run give the same verdict. Each look has its own share of the level, and the first look with an outcome decides a case.
+- Do not use a verdict with no planned looks as the rule. A stop at the first good read of such a verdict makes its level false.
+- The rule reads the records of its own job only. For a verdict that needs the bound in 2 jobs, a job that stops has no reads at the later looks.
+- A run in which no look decides each case does all rounds. Its `stop` has no field `look`.
 
 ### Warm-up children
 

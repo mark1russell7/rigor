@@ -38,7 +38,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T18 | later | P2 | The gate of a pull request in `kind.yml` of systems starts one cell of each fault. Until then, the kind rig has no gate. It waits for T16 |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
-| R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |
+| R17 | done | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226), the hold that a record accepts (`holdGate`), the stop of a job at the first look that decides each case (`stopAt` of `freshRun`, #106), and the noise of each gate and CPU model with the rounds of the first run (`noiseModel`, `startChoice`) |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done
