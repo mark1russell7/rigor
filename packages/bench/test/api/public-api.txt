@@ -183,6 +183,12 @@ type NotSlowerRead: build/index.d.ts#NotSlowerRead
 type NotSlowerVerdict: build/index.d.ts#NotSlowerVerdict
 type OrderRatio: build/index.d.ts#OrderRatio
 type OrderSize: build/paired.d.ts#OrderSize
+PAIRED_CHART_SCHEMA: build/index.d.ts#PAIRED_CHART_SCHEMA
+type PairedChart: build/index.d.ts#PairedChart
+type PairedChartOptions: build/index.d.ts#PairedChartOptions
+type PairedChartPoint: build/index.d.ts#PairedChartPoint
+type PairedChartRow: build/index.d.ts#PairedChartRow
+type PairedChartVerdict: build/index.d.ts#PairedChartVerdict
 type PairedChild: build/index.d.ts#PairedChild
 type PairedChildOptions: build/index.d.ts#PairedChildOptions
 type PairedTime: build/paired.d.ts#PairedTime
@@ -204,6 +210,7 @@ type ProcessRead: build/index.d.ts#ProcessRead
 type ProcessVerdict: build/index.d.ts#ProcessVerdict
 type QuantileBudget: build/index.d.ts#QuantileBudget
 type RateBudget: build/index.d.ts#RateBudget
+type RatioRange: build/index.d.ts#RatioRange
 type RecentRunsOptions: build/index.d.ts#RecentRunsOptions
 type ResultRead: build/index.d.ts#ResultRead
 type ResultRow: build/index.d.ts#ResultRow
@@ -335,6 +342,7 @@ moduleListGaps: build/index.d.ts#moduleListGaps
 notSlowerVerdict: build/index.d.ts#notSlowerVerdict
 orderSize: build/paired.d.ts#orderSize
 overLimit: build/index.d.ts#overLimit
+pairedChart: build/index.d.ts#pairedChart
 pairedChild: build/index.d.ts#pairedChild
 pairedChildOrder: build/index.d.ts#pairedChildOrder
 poolRecords: build/index.d.ts#poolRecords
@@ -2595,6 +2603,58 @@ interface OrderRatio {
   readonly rounds: number;
 }
 
+### build/index.d.ts#PAIRED_CHART_SCHEMA
+export declare const PAIRED_CHART_SCHEMA = "paired-chart/1";
+
+### build/index.d.ts#PairedChart
+interface PairedChart {
+  readonly schema: typeof PAIRED_CHART_SCHEMA;
+  readonly level: number;
+  readonly candidate: readonly PairedChartRow[];
+  readonly aa: readonly PairedChartRow[];
+  readonly verdict: PairedChartVerdict;
+  readonly same?: RatioRange;
+  readonly band?: RatioRange & {
+    readonly kind: BandKind;
+    readonly median: number;
+  };
+  readonly limit?: number;
+  readonly domain: RatioRange;
+}
+
+### build/index.d.ts#PairedChartOptions
+interface PairedChartOptions extends VerdictOptions {
+  readonly caseLevel?: number;
+  readonly limit?: number;
+}
+
+### build/index.d.ts#PairedChartPoint
+interface PairedChartPoint {
+  readonly round: number;
+  readonly first: Arm;
+  readonly ratio: number;
+}
+
+### build/index.d.ts#PairedChartRow
+interface PairedChartRow extends RatioRange {
+  readonly case: string;
+  readonly ratio: number;
+  readonly coverage: number;
+  readonly a: number;
+  readonly b: number;
+  readonly points: readonly PairedChartPoint[];
+}
+
+### build/index.d.ts#PairedChartVerdict
+interface PairedChartVerdict {
+  readonly outcome: TimeOutcome;
+  readonly reason: string;
+  readonly rule: VerdictRule;
+  readonly interval?: RatioRange & {
+    readonly ratio: number;
+  };
+}
+
 ### build/index.d.ts#PairedChild
 interface PairedChild {
   readonly order: readonly ChildStep[];
@@ -2768,6 +2828,12 @@ interface RateBudget {
   readonly kind: "rate";
   readonly measure: string;
   readonly limit: number;
+}
+
+### build/index.d.ts#RatioRange
+interface RatioRange {
+  readonly low: number;
+  readonly high: number;
 }
 
 ### build/index.d.ts#RecentRunsOptions
@@ -3453,6 +3519,9 @@ export declare function notSlowerVerdict(jobs: readonly JobRecords[], options: N
 
 ### build/index.d.ts#overLimit
 export declare function overLimit(firstMs: number, limitMs?: number): boolean;
+
+### build/index.d.ts#pairedChart
+export declare function pairedChart(candidate: readonly PairedTime[], aa: readonly PairedTime[], options?: PairedChartOptions): PairedChart;
 
 ### build/index.d.ts#pairedChild
 export declare function pairedChild(options: PairedChildOptions): Promise<PairedChild>;
