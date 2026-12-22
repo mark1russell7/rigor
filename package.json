@@ -59,12 +59,6 @@
       "no-console": {
         "baseline": 0,
         "reason": "The source has no console call: output for a person goes to the printer of @mark1russell7/text/print. A baseline of 0 holds it."
-      },
-      "runner-budget": {
-        "ignore": [
-          ".github/workflows/runner-pool.yml"
-        ],
-        "reason": "runner-pool.yml measures how many jobs an account runs at once, so its sleep jobs have no max-parallel. Only a person starts it, and its plan job refuses more than 80 jobs"
       }
     }
   }
