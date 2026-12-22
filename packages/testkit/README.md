@@ -18,6 +18,7 @@ Test helpers:
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
+- `runFlip` shows that a gate can fail: a clean copy passes, and each fault turns the check red for its stated reason. It is in the entry `@mark1russell7/rigor-testkit/flip`, and the bin `rigor-flip` reads the flips from a JSON file.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 
 ```sh
@@ -903,6 +904,63 @@ afterAll((_context, suite) => {
 - The wrappers also apply to the named imports of `node:child_process`, through `syncBuiltinESMExports`.
 - `startsOf(name)` gives the count since the last clear. A test of a helper compares two reads of it.
 - `startsReport(rows)` gives one line for each file, the most starts first, and a line of the sums. A global setup prints it at the end of a CI run.
+
+## Flip tests of a gate
+
+A gate that cannot fail holds nothing, and a green run does not show that it can fail. A flip test starts the check of a gate on the clean copy, which must pass. Then it starts the check again with each fault of a stated size. Each fault must turn the check red.
+
+Each fault states the reason that its red run must print. A crash, a failed install or a wrong filter is also red, so a red run with no stated reason does not hold.
+
+The bin `rigor-flip` reads the flips from `flips.json`:
+
+```json
+{
+  "flips": [
+    {
+      "gate": "the request timeout",
+      "prepare": { "argv": ["pnpm", "build"] },
+      "check": { "argv": ["pnpm", "exec", "vitest", "run", "src/timeout.test.ts"] },
+      "passes": { "pattern": "Tests +[1-9][0-9]* passed" },
+      "faults": [
+        {
+          "name": "2 times the timeout",
+          "edits": [{ "file": "src/timeout.ts", "from": "after(timeoutMs)", "to": "after(timeoutMs * 2)" }],
+          "reasons": ["the request passed its limit of 3500 ms"]
+        }
+      ]
+    }
+  ]
+}
+```
+
+- `reasons` and `passes` are literal texts, or `{ "pattern": "..." }` for a regular expression. The runner removes the colors first.
+- An edit has `from` and `to`, and `from` occurs one time in the file. The other form has `text`, the full text of the file.
+- A fault that is not an edit has a `check` of its own, for example the gate on a copy of its records.
+- The runner starts each command with no shell, and puts each changed file back. A stop and an error also put the files back.
+- `rigor-flip` exits with 0 when each fault holds, with 1 when one does not, and with 2 for a bad file.
+
+| Verdict | Meaning |
+|---|---|
+| `holds` | The clean run passed, and the fault turned the check red for the stated reason. |
+| `stays-green` | The fault did not fail the check. |
+| `other-reason` | The check is red, but its output does not state the reason. |
+| `reason-in-clean` | The clean run also states the reason, so the text does not tell red from green. |
+| `clean-red` | The clean run failed. |
+| `clean-empty` | The clean run does not have the text `passes`, for example because a filter selects no test. |
+| `no-read` | A run gave no exit code, the prepare command failed, or the edit did not go in. |
+
+In a test, `runFlip` also takes a function as the check. When the program installs `@opentelemetry/api`, each fault is a span with the name `rigor.flip.fault` and its verdict.
+
+```ts no-run
+import { runFlip } from "@mark1russell7/rigor-testkit/flip";
+
+const result = await runFlip({
+  gate: "the size budget",
+  check: () => sizeCheck(records),
+  faults: [{ name: "2 kB over the budget", reasons: [/is \d+ bytes, over/], check: () => sizeCheck(grown(records, 2048)) }],
+});
+if (!result.holds) throw new Error(JSON.stringify(result.rows));
+```
 
 ## Git repositories with few git starts
 

@@ -320,6 +320,23 @@ sharedWordProblems: build/rigs.d.ts#sharedWordProblems
 traitRules: build/rigs.d.ts#traitRules
 workflowsStartedBy: build/rigs-gate.d.ts#workflowsStartedBy
 
+## ./flip (build/flip.d.ts): names
+
+Flip: build/flip.d.ts#Flip
+FlipCheck: build/flip.d.ts#FlipCheck
+FlipCommand: build/flip.d.ts#FlipCommand
+FlipEdit: build/flip.d.ts#FlipEdit
+FlipFault: build/flip.d.ts#FlipFault
+FlipOptions: build/flip.d.ts#FlipOptions
+FlipResult: build/flip.d.ts#FlipResult
+FlipRow: build/flip.d.ts#FlipRow
+FlipRun: build/flip.d.ts#FlipRun
+FlipText: build/flip.d.ts#FlipText
+FlipVerdict: build/flip.d.ts#FlipVerdict
+flipReport: build/flip.d.ts#flipReport
+judgeFault: build/flip.d.ts#judgeFault
+runFlip: build/flip.d.ts#runFlip
+
 ## ./test-cpu (build/test-cpu.d.ts): names
 
 CpuReportOptions: build/test-cpu.d.ts#CpuReportOptions
@@ -343,8 +360,9 @@ ambient: build/test-cpu.d.ts#declare module "vitest"
 ## ./test-cpu/setup (build/test-cpu-setup.d.ts): names
 
 
-## bin: 1 commands
+## bin: 2 commands
 
+rigor-flip: ./build/flip-cli.js
 rigor-rigs: ./build/rigs-cli.js
 
 ## Declarations
@@ -658,6 +676,88 @@ export interface FakeRegistration {
 
 ### build/fakes.d.ts#createFakeEventTarget
 export declare function createFakeEventTarget(): FakeEventTarget;
+
+### build/flip.d.ts#Flip
+export interface Flip {
+  readonly gate: string;
+  readonly check: FlipCheck;
+  readonly prepare?: FlipCommand;
+  readonly passes?: FlipText;
+  readonly faults: readonly FlipFault[];
+}
+
+### build/flip.d.ts#FlipCheck
+export type FlipCheck = FlipCommand | (() => FlipRun | Promise<FlipRun>);
+
+### build/flip.d.ts#FlipCommand
+export interface FlipCommand {
+  readonly argv: readonly [string, ...string[]];
+  readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string>>;
+}
+
+### build/flip.d.ts#FlipEdit
+export type FlipEdit = {
+  readonly file: string;
+  readonly from: string;
+  readonly to: string;
+} | {
+  readonly file: string;
+  readonly text: string;
+};
+
+### build/flip.d.ts#FlipFault
+export interface FlipFault {
+  readonly name: string;
+  readonly reasons: readonly FlipText[];
+  readonly edits?: readonly FlipEdit[];
+  readonly check?: FlipCheck;
+}
+
+### build/flip.d.ts#FlipOptions
+export interface FlipOptions {
+  readonly root?: string;
+  readonly timeoutMs?: number;
+  readonly signal?: AbortSignal;
+  readonly onRun?: (name: string, run: FlipRun) => void;
+}
+
+### build/flip.d.ts#FlipResult
+export interface FlipResult {
+  readonly gate: string;
+  readonly holds: boolean;
+  readonly rows: readonly FlipRow[];
+}
+
+### build/flip.d.ts#FlipRow
+export interface FlipRow {
+  readonly fault: string;
+  readonly verdict: FlipVerdict;
+  readonly detail: string;
+  readonly cleanCode: number | null;
+  readonly faultCode?: number | null;
+}
+
+### build/flip.d.ts#FlipRun
+export interface FlipRun {
+  readonly code: number | null;
+  readonly output: string;
+}
+
+### build/flip.d.ts#FlipText
+export type FlipText = string | RegExp;
+
+### build/flip.d.ts#FlipVerdict
+export type FlipVerdict = "holds" | "clean-red" | "clean-empty" | "reason-in-clean" | "stays-green" | "other-reason" | "no-read";
+
+### build/flip.d.ts#flipReport
+export declare function flipReport(result: FlipResult): string;
+
+### build/flip.d.ts#judgeFault
+export declare function judgeFault(fault: Pick<FlipFault, "name" | "reasons">, clean: FlipRun, faulty: FlipRun, passes?: FlipText): FlipRow;
+
+### build/flip.d.ts#runFlip
+export declare function runFlip(flip: Flip, options?: FlipOptions): Promise<FlipResult>;
 
 ### build/git-fixture.d.ts#GitFixtures
 export interface GitFixtures {
