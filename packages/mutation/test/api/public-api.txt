@@ -83,6 +83,7 @@ parseReport: build/index.d.ts#parseReport
 partErrors: build/index.d.ts#partErrors
 partialScore: build/index.d.ts#partialScore
 plannedMs: build/index.d.ts#plannedMs
+readPartial: build/index.d.ts#readPartial
 readPlan: build/reporter.chunk.d.ts#readPlan
 relatedTestFiles: build/index.d.ts#relatedTestFiles
 rewritesTsconfig: build/index.d.ts#rewritesTsconfig
@@ -435,6 +436,9 @@ export declare function partialScore(run: PartialRun, selection: {
 ### build/index.d.ts#plannedMs
 export declare function plannedMs(entries: readonly string[], files: readonly WeightedFile[]): number;
 
+### build/index.d.ts#readPartial
+export declare function readPartial(lines: AsyncIterable<string> | Iterable<string>): Promise<PartialRun>;
+
 ### build/index.d.ts#relatedTestFiles
 export declare function relatedTestFiles(files: readonly PackageFile[], selected: (file: string) => boolean): string[];
 
@@ -442,7 +446,7 @@ export declare function relatedTestFiles(files: readonly PackageFile[], selected
 export declare function rewritesTsconfig(major: number | undefined): boolean;
 
 ### build/index.d.ts#runCli
-export declare function runCli(argv: readonly string[], io: CliIo): number;
+export declare function runCli(argv: readonly string[], io: CliIo): Promise<number>;
 
 ### build/index.d.ts#runSelections
 export declare function runSelections(lane: Lane): string[];

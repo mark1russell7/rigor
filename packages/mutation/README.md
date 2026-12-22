@@ -97,6 +97,8 @@ lib.rest: 50.00 % (1 of 2, 1 survived), no gate: FAIL: partial: Stryker stopped 
 
 A partial score is a no read, because it does not read all the mutants. Its field `partial` gives the costs. Use the estimate to divide the package into parts. The estimate does not count the mutants with an early result, because they take no time.
 
+`scores` reads `partial.jsonl` one line at a time, so the size of the file has no limit. One line can have 67,108,864 characters. A longer line gives a `RangeError`.
+
 The workflow `stryker-stop.yml` checks the reporter in a real run. It stops Stryker on the fixture lane `test/stryker/mutation.json` and examines the partial score.
 
 ### The cost plan
@@ -241,6 +243,8 @@ The related mode does not follow a computed import. A test file that reaches the
 { "computedImports": { "src/load-all.test.ts": "it imports each module of src/ops, and ops.test.ts tests each module" } }
 ```
 
+The check reads the output of Vitest as a stream and keeps its last 65,536 characters for the reason. The size of the output does not stop the check. The list of the test files comes in one JSON file, which the check reads as one text. A text in Node.js has a limit of 536,870,888 characters.
+
 On a fault, the check fails with a line that starts with `No read`. A score of that package is not a reading.
 
 `--runner <file>` writes the version and the path of the Vitest of each package to the file, as JSON. Each package uses the Vitest that its folder resolves.
@@ -265,4 +269,4 @@ const score = scoreReport(parseReport(JSON.parse(reportText)), selection);
 console.log(formatScore(score)); // collections.impl: 91.20 % (456 of 500, 44 survived), gate 80 %: pass
 ```
 
-The package also exports `selectionNames`, `runSelections`, `packageRuns`, `summaryMarkdown`, `findDisables`, `compareDisables`, `leavingPaths`, `relatedTestFiles`, `isConfigFile`, `testCount`, `testFall`, `unreadTestFiles`, `failScore` and `runCli`. The cut by cost has the exports `cutByCost`, `costMapOf`, `segmentsOf`, `lineWeights`, `weightedFiles`, `plannedMs` and `parseCostMaps`.
+The package also exports `selectionNames`, `runSelections`, `packageRuns`, `summaryMarkdown`, `findDisables`, `compareDisables`, `leavingPaths`, `relatedTestFiles`, `isConfigFile`, `testCount`, `testFall`, `unreadTestFiles`, `failScore`, `parsePartial`, `readPartial` and `runCli`. `runCli` gives a promise of the exit code. `readPartial` takes the lines of a partial file from `textLines`. The cut by cost has the exports `cutByCost`, `costMapOf`, `segmentsOf`, `lineWeights`, `weightedFiles`, `plannedMs` and `parseCostMaps`.
