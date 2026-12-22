@@ -3,7 +3,7 @@
  * command writes the gate line with `writeGateLine`. The work is in this file, so a test can start the same command.
  */
 import { type CaseRead, type GateLineOptions, type JobEnv, type JobModel, gateLine, jobModels, writeGateLine, writeGateVerdict } from "./gate-line.ts";
-import { type GateRecordCase, gateRecord, gateRunPlace, writeGateRecord } from "./gate-record.ts";
+import { type GateRecordCase, decidingRows, gateRecord, gateRunPlace, isGateRowKind, writeGateRecord } from "./gate-record.ts";
 import type { ArmModels } from "./model.ts";
 
 /** The help text of `rigor-gate-line`. */
@@ -28,7 +28,8 @@ export const GATE_LINE_HELP: string = `rigor-gate-line: the check line of a gate
 
   With a record folder, each read writes the record <gate>.json, also a read with no line. The id "gate" is
   optional, and the default is the title. The numbers "value", "low", "high" and "limit" and the text "unit" of
-  each read are optional. A workflow uploads the folder as an artifact whose name starts with gate-run.
+  each read are optional. The "kind" of a read is "gate" (the default) or "catch". A catch read has an injected loss: its
+  block gives no line, and a catch read that does not block is a no read. A workflow uploads the folder as an artifact whose name starts with gate-run.
 
   The exit code is 0 for a line and for no line. The step decides its own exit. A bad input gives the exit code 2.
 `;
@@ -118,6 +119,10 @@ function caseReads(value: unknown): GateRecordCase[] {
     if (r["unit"] !== undefined) {
       if (typeof r["unit"] !== "string" || r["unit"] === "") throw new Error(`"reads"[${i}].unit is not a text`);
       read.unit = r["unit"];
+    }
+    if (r["kind"] !== undefined) {
+      if (!isGateRowKind(r["kind"])) throw new Error(`"reads"[${i}].kind is not gate or catch`);
+      read.kind = r["kind"];
     }
     return read;
   });
@@ -213,7 +218,7 @@ export function gateLineCli(argv: readonly string[], io: GateLineCliIo): number 
     }
     const { gate, reads, options } = document(documentText(f.from === undefined ? io.readStdin() : io.readFile(f.from), io.maxLength ?? GATE_LINE_MAX_LENGTH));
     const write = f.stream === "stderr" ? io.stderr : io.stdout;
-    const caseList: CaseRead[] = reads.map((r) => ({ case: r.case, outcome: r.outcome }));
+    const caseList: CaseRead[] = decidingRows(reads).map((r) => ({ case: r.case, outcome: r.outcome }));
     const line = gateLine(caseList, options);
     writeGateLine(line, { log: (text) => write(`${text}\n`), summary: f.summary ?? io.env["GITHUB_STEP_SUMMARY"] });
     // A read with no line passed in each case.

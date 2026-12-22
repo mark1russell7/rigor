@@ -117,6 +117,7 @@ type GateOutcome: build/index.d.ts#GateOutcome
 type GateRecord: build/index.d.ts#GateRecord
 type GateRecordCase: build/index.d.ts#GateRecordCase
 type GateRecordInput: build/index.d.ts#GateRecordInput
+type GateRowKind: build/index.d.ts#GateRowKind
 type GateRunPlace: build/index.d.ts#GateRunPlace
 type GateVerdictWord: build/index.d.ts#GateVerdictWord
 type GroupCounts: build/index.d.ts#GroupCounts
@@ -379,6 +380,7 @@ gateRecord: build/index.d.ts#gateRecord
 gateRecordFile: build/index.d.ts#gateRecordFile
 gateRecordMargin: build/index.d.ts#gateRecordMargin
 gateRecordOutcome: build/index.d.ts#gateRecordOutcome
+gateRows: build/index.d.ts#gateRows
 gateRunPlace: build/index.d.ts#gateRunPlace
 gateVerdictWord: build/index.d.ts#gateVerdictWord
 growthVerdict: build/index.d.ts#growthVerdict
@@ -2235,6 +2237,7 @@ interface GateRecordCase {
   readonly high?: number;
   readonly limit?: number;
   readonly unit?: string;
+  readonly kind?: GateRowKind;
 }
 
 ### build/index.d.ts#GateRecordInput
@@ -2248,6 +2251,9 @@ interface GateRecordInput {
   readonly run?: string;
   readonly cases: readonly GateRecordCase[];
 }
+
+### build/index.d.ts#GateRowKind
+type GateRowKind = "gate" | "catch";
 
 ### build/index.d.ts#GateRunPlace
 interface GateRunPlace {
@@ -4037,7 +4043,10 @@ export declare function gateRecordFile(gate: string): string;
 export declare function gateRecordMargin(record: Pick<GateRecord, "cases">): number | undefined;
 
 ### build/index.d.ts#gateRecordOutcome
-export declare function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome">[]): GateOutcome;
+export declare function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome" | "kind">[]): GateOutcome;
+
+### build/index.d.ts#gateRows
+export declare function gateRows(record: Pick<GateRecord, "cases">): GateRecordCase[];
 
 ### build/index.d.ts#gateRunPlace
 export declare function gateRunPlace(env: Readonly<Record<string, string | undefined>>): GateRunPlace;

@@ -102,6 +102,7 @@ v.comparison;                                     // the cases that gain and dro
 | `gateVerdictWord(outcome)` | The word of a gate outcome in the verdict file of a gate job: `pass`, `block` or `no-read`. |
 | `writeGateVerdict(outcome, file)` | The word of a gate outcome as one line of the verdict file. The default file is the variable `GATE_VERDICT_FILE`. |
 | `gateRecord(input)`, `readGateRecord(value)` | The record of one gate run (`gate-run/1`): the outcome, the value, the interval and the limit of each case. The reader refuses a bad record. |
+| `gateRows(record)` | The rows of the kind `gate`, with no catch row. Use them to compare runs. |
 | `limitRecordCases(verdict)`, `budgetRecordCases(verdict, unit)` | The record cases of a limit verdict or of a budget verdict. |
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
@@ -651,6 +652,8 @@ gateRecordMargin(record); // the smallest (limit - high) / limit of the cases
 - The id `gate` does not change between runs. The file name is the id, with each other character as `-`.
 - The claim of each case is "the measure is at most the limit". The high end of the interval decides the margin. Without it, the value decides.
 - The outcome is the outcome of the words of the cases: a block decides first, then a no read. A record with no cases is a no read.
+- A row can name its `kind`: `gate` (the default) or `catch`. A catch row holds a known injected loss, and shows that the gate sees it. It is not a move of the change, so `gateRows` and the margin leave it out.
+- A catch row that blocks does not change the outcome. A catch row that does not block makes the run a no read. So does a run with only catch rows.
 - `readGateRecord` refuses a field that the schema does not know, and an outcome that is not the outcome of the cases.
 - Upload the folder as an artifact with a name that starts with `gate-run` (`GATE_RECORD_ARTIFACT`). A reader lists these artifacts of each repository.
 
