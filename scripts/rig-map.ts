@@ -24,22 +24,20 @@
 //
 // The gate probe reads the workflows of the repository of each gated rig, with one GraphQL read of each repository, or from
 // --local. A gated rig whose code a pull request can change with no start of its gate is a problem of the report.
-import { execFile } from "node:child_process";
 import { readdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArgs, promisify } from "node:util";
+import { parseArgs } from "node:util";
 import { mayRun, parseWorkflow } from "@mark1russell7/conventions";
+import { ghApi, rawFileArgs } from "../packages/testkit/src/gh-api.ts";
 import { CELL_STATES, checkRigBaseline, gateProblems, type GateWorkflow, compareCoverage, joinRigs, readRigSources, rigBaseline, rigCoverage, rigMatrix, rigPlan, sharedWordProblems, type CellChange, type CoverageChange, type PlanFrom, type RigBaseline, type RigMap, type RigSource } from "../packages/testkit/src/rigs.ts";
 
 const { values: flags } = parseArgs({ options: { out: { type: "string" }, local: { type: "string" }, map: { type: "string" }, baseline: { type: "string" }, update: { type: "boolean" } }, strict: true });
 
-const run = promisify(execFile);
 /** This function reads one source: from the checkout of its repository with --local, or from GitHub. */
 const read = async (source: RigSource): Promise<string> => {
   if (flags.local !== undefined) return readFile(join(flags.local, source.repo.split("/")[1]!, source.path), "utf8");
-  const { stdout } = await run("gh", ["api", "-H", "Accept: application/vnd.github.raw", `repos/${source.repo}/contents/${source.path}`], { maxBuffer: 1 << 24 });
-  return stdout;
+  return ghApi(rawFileArgs(source));
 };
 
 /** This function reads the map that --map names, as `<owner>/<name>:<path>`. */
@@ -70,7 +68,7 @@ const workflowsOf = async (repo: string): Promise<GateWorkflow[]> => {
   } else {
     const [owner, name] = repo.split("/");
     const query = "query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { object(expression: \"HEAD:.github/workflows\") { ... on Tree { entries { name object { ... on Blob { text } } } } } } }";
-    const { stdout } = await run("gh", ["api", "graphql", "-f", `query=${query}`, "-F", `owner=${owner!}`, "-F", `name=${name!}`], { maxBuffer: 1 << 24 });
+    const stdout = await ghApi(["graphql", "-f", `query=${query}`, "-F", `owner=${owner!}`, "-F", `name=${name!}`]);
     const entries = (JSON.parse(stdout) as { data: { repository: { object: { entries?: { name: string; object: { text?: string } }[] } | null } } }).data.repository.object?.entries ?? [];
     for (const entry of entries) if (/\.ya?ml$/.test(entry.name) && entry.object.text !== undefined) texts.push([entry.name, entry.object.text]);
   }
