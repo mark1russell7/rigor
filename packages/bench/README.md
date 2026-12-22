@@ -46,6 +46,10 @@ v.comparison;                                     // the cases that gain and dro
 | `aaBand(aa, options)` | The band of the A/A arm, symmetric on a log scale. The kind `median` (the default) holds the A/A median, and the kind `case` holds one A/A case. It needs 5 cases or more. |
 | `timeVerdict(candidate, aa, options)` | The outcome of the rule `difference` (the default) or `band`. |
 | `verdictMargin(options)` | The margin of the rule `difference` on a log scale: the larger of `margin` and the noise of the pooled band. An interval in `[exp(-margin), exp(margin)]` is `same`. |
+| `pairedCaseVerdicts(candidate, aa, options)` | The verdict of each case from its own rounds. The candidate pair and the A/A pair are paired by round. |
+| `jobCaseVerdicts(jobs, options)` | The verdict of each case over many jobs, with the variance between the jobs and the names of the biased cases. |
+| `aaBias(margin, options)` | The bias test of the pooled A/A cases of earlier runs. `timeVerdict` uses it with the option `bias`. |
+| `caseBias(jobs, options)` | The bias test of each case: the jobs in which the A/A pair of the case is off 1. |
 | `aaSpread(aa, level)` | The A/A spread: the `level` quantile of `abs(log(ratio))` over the A/A cases. The default level is 0.9. |
 | `pooledBand(pool, level)` | The pooled band: the larger of the floor and the A/A spread of the records of earlier runs. |
 | `caseIntervals(records, level)` | The ratio of each case with a distribution-free interval of its median over the rounds. The level 0.95 needs 6 rounds or more. |
@@ -1423,6 +1427,46 @@ v.pool;                                           // { cases, runs, spread, floo
 - The run still needs its own A/A arm of 5 cases or more. The noise cap uses that arm.
 
 For a fixed limit, for example 1.10 against a fixed base, use `limitVerdict`. With few rounds and a limit on a high value of each case, use `tailLimitVerdict`.
+
+## A verdict for each case
+
+`timeVerdict` gives one verdict over all cases. A change can make one case slower and another case faster. `pairedCaseVerdicts` then gives a verdict for each case from its rounds:
+
+```ts
+const cases = pairedCaseVerdicts(records, aaRecords, { margin: 0.05 });
+
+cases[0].outcome;                                 // "faster", "slower", "same" or "cannot decide"
+cases[0].low;                                     // the ends of the interval of the ratio
+```
+
+- In a round, the two pairs share the process of the base. The value of a round is `log(b / a)` of the candidate minus `log(b / a)` of the A/A pair. Thus the noise of the base goes out.
+- The interval is the order-statistic interval of the median, with no random numbers. The level 0.95 needs 6 rounds or more.
+- A round that only one pair has gives no value. The field `pairs` counts the values.
+- The level is for one case. For a family of cases, give the level `1 - 0.05 / cases`.
+
+Rounds of one job share one computer. More rounds do not make a difference between jobs smaller. For records of many jobs, use `jobCaseVerdicts(jobs)`:
+
+- Each job gives one value for each case: the median of its paired rounds. The interval is the t interval over the jobs, so it holds the variance between jobs. It needs 2 jobs or more.
+- `biased` names each case whose A/A pair is off 1 in most jobs. The verdict keeps such a case, and its reason tells the bias.
+
+In 100 seeded benches of 6 jobs, one of the 3 cases had an A/A copy with a shift that changed from job to job. The test `case-verdicts.test.ts` holds that `jobCaseVerdicts` gives less than half of the false decisions of the pooled rounds. It names the case in more than 90 benches.
+
+## The bias of the A/A arm
+
+One run cannot show a small bias. At a noise of 0.1 in 5 rounds, the A/A median of 20 cases has an sd of approximately 0.022. The option `bias` tests the pooled A/A records of earlier runs:
+
+```ts
+const v = timeVerdict(records, aaRecords, { bias: { records: earlierAaRecords } });
+
+v.bias;                                           // { outcome, cases, minimum, limit, shift, low, high }
+```
+
+- The limit is `biasShare` (default 0.5) times the margin of the verdict. The interval is the order-statistic interval of the pooled A/A median.
+- The pool is `biased` when the interval does not hold 0 and an end of it is past the limit. The verdict is then `cannot decide`.
+- The pool needs 400 cases (`BIAS_POOL_CASES`), for example 20 runs of 20 cases. A smaller pool gives `no bias verdict`, and the outcome does not change.
+- At this size, the test flags a shift of 0.6 of the margin in 0.8 or more of 200 seeded pools. It refuses an honest pool at most at the miss rate of the interval, also at the margin 0.
+
+`caseBias` tests each case over the jobs. A job is off when the interval of its A/A rounds is wholly out of `band` (default 0). A case is `biased` when more than half of 3 jobs or more are off. The two sides count together, because a bias can change its sign from job to job.
 
 ## The outcomes
 

@@ -13,6 +13,8 @@ export {
   budgetLooksVerdict,
   budgetVerdict,
 } from "./budget.ts";
+export { type AaBias, type AaBiasOptions, type AaBiasOutcome, BIAS_POOL_CASES, type CaseBias, type CaseBiasOptions, aaBias, caseBias } from "./bias.ts";
+export { type CaseTimeVerdict, type CaseVerdictOptions, type JobCaseVerdict, type JobCaseVerdicts, jobCaseVerdicts, pairedCaseVerdicts } from "./case-verdicts.ts";
 export { type GrowthOptions, type GrowthOutcome, type GrowthRound, type GrowthStep, type GrowthVerdict, growthVerdict } from "./growth.ts";
 export { type CellBudget, type CostCells, type CostProbe, type JobCost, type ModelCost, type RunCost, type RunCostOptions, runCost } from "./run-cost.ts";
 export {

@@ -4,6 +4,7 @@
  * when its interval is out of that band.
  */
 import { type BootstrapOptions, type Comparison, type Interval, bootstrapMedian, bootstrapTwo, compareRatios, median, quantile } from "@mark1russell7/rigor-statistics";
+import { type AaBias, type AaBiasOptions, aaBias } from "./bias.ts";
 import { type CaseRatio, type PairedTime, caseRatios } from "./paired.ts";
 
 /**
@@ -160,6 +161,12 @@ export interface VerdictOptions extends BandOptions {
    */
   readonly pool?: PoolOptions;
   /**
+   * The bias test of the pooled A/A records of earlier runs, with the function `aaBias` and the margin of the verdict.
+   * A biased pool gives `cannot decide`. A pool with too few cases does not change the outcome, and the field `bias` tells it.
+   * The default is no test.
+   */
+  readonly bias?: AaBiasOptions;
+  /**
    * This option adds `pSlower` and `pFaster` to a verdict of the rule `difference`. The default is off, so the output of a verdict
    * stays the same. `familyRead` needs the two fields.
    */
@@ -207,6 +214,8 @@ export interface TimeVerdict {
   readonly pool?: PoolFacts;
   /** The noise cap. The verdict has this field only with the option `noiseCap`. */
   readonly noise?: NoiseCheck;
+  /** The bias test of the pooled A/A records. The verdict has this field only with the option `bias`. */
+  readonly bias?: AaBias;
   /**
    * The bootstrap p of the claim "the candidate is slower": the median difference is above 0. A family correction reads it.
    * The value comes from the draws of `interval`, so it does not change the outcome. The verdict has this field only with the option
@@ -228,6 +237,7 @@ export interface TimeVerdict {
  * - With `noiseCap`, an A/A spread of the run above the cap gives `cannot decide`.
  * - With `noiseCap`, an A/A median ratio of the run out of `[exp(-noiseCap), exp(noiseCap)]` also gives `cannot decide`.
  * - With `pool`, the pooled band replaces the band of the A/A arm of the run. The run still needs `minimum` A/A cases.
+ * - With `bias`, a biased pool of A/A records gives `cannot decide`.
  */
 export function timeVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options: VerdictOptions = {}): TimeVerdict {
   const level = options.spreadLevel ?? 0.9;
@@ -253,6 +263,14 @@ export function timeVerdict(candidate: readonly PairedTime[], aa: readonly Paire
     } else if (noise.biased && verdict.band !== undefined) {
       const reason = `The A/A median ratio of the run is ${round(aaMedian!)}, out of [${round(Math.exp(-cap))}, ${round(Math.exp(cap))}] of the noise cap ${cap}. Without the cap, the outcome is "${verdict.outcome}".`;
       verdict = { ...verdict, outcome: "cannot decide", reason };
+    }
+  }
+  if (options.bias !== undefined) {
+    const bias = aaBias(marginOf(options, pool?.band), options.bias);
+    verdict = { ...verdict, bias };
+    // An early outcome keeps its reason, as with the noise cap.
+    if (bias.outcome === "biased" && verdict.band !== undefined && verdict.outcome !== "cannot decide") {
+      verdict = { ...verdict, outcome: "cannot decide", reason: `${bias.reason} Without the bias test, the outcome is "${verdict.outcome}".` };
     }
   }
   return verdict;
