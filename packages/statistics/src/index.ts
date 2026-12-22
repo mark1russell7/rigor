@@ -157,6 +157,7 @@ export {
 export { type ParsedResponseRecord, type ResponseFault, RESPONSE_MAX_POWER, parseResponseRecord } from "./response-parse.ts";
 export { type ResponseFitOptions, RESPONSE_LAMBDAS, RESPONSE_MAX_TERMS, fitResponse } from "./response-fit.ts";
 export { type SobolIndex, type SobolIndices, type SobolOptions, sobolIndices } from "./response-sobol.ts";
+export { type SaltelliIndex, type SaltelliRow, saltelliIndices } from "./saltelli.ts";
 export { FOLD_RULE_BAR, FOLD_RULE_MIN_FOLDS, type FoldRuleOptions, type FoldVerdict, type FoldVerdictKind, foldRule, foldSkills } from "./fold-rule.ts";
 export {
   type Corrected,
@@ -189,6 +190,7 @@ export { type ClassScore, type Confusion, type Kappa, classScores, cohenKappa, c
 export { answerValue, bayesRisk, entropy, fixedAnswerValue, informationGain, rankQuestions, VALUE_RESOLUTION, type FixedActions, type Loss, type Question, type QuestionValue } from "./information.ts";
 export { type ConcentrationOptions, type PolyaUnit, fitConcentration, polyaLogLikelihood, polyaPredictive } from "./polya.ts";
 export { pearson } from "./correlation.ts";
+export { type CorrelationRatio, correlationRatio } from "./correlation-ratio.ts";
 export { KENDALL_EXACT, kendallTau, ranks, spearman } from "./rank.ts";
 export {
   type BinomialSide,

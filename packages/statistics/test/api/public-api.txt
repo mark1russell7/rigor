@@ -29,6 +29,7 @@ type Corrected: build/index.d.ts#Corrected
 type CorrelationMethod: build/index.d.ts#CorrelationMethod
 type CorrelationPermutationOptions: build/index.d.ts#CorrelationPermutationOptions
 type CorrelationPermutationResult: build/index.d.ts#CorrelationPermutationResult
+type CorrelationRatio: build/index.d.ts#CorrelationRatio
 type CorrelationSide: build/index.d.ts#CorrelationSide
 type CountInterval: build/index.d.ts#CountInterval
 type CoverageBar: build/index.d.ts#CoverageBar
@@ -182,6 +183,8 @@ SEPARABLE_RSS_TOLERANCE: build/index.d.ts#SEPARABLE_RSS_TOLERANCE
 SEPARABLE_SEARCH_TOLERANCE: build/index.d.ts#SEPARABLE_SEARCH_TOLERANCE
 SIGN_FLIP_EXACT_LIMIT: build/index.d.ts#SIGN_FLIP_EXACT_LIMIT
 SIGN_FLIP_EXACT_MAX: build/index.d.ts#SIGN_FLIP_EXACT_MAX
+type SaltelliIndex: build/index.d.ts#SaltelliIndex
+type SaltelliRow: build/index.d.ts#SaltelliRow
 type SampleTotalOptions: build/index.d.ts#SampleTotalOptions
 type ScalingForm: build/index.d.ts#ScalingForm
 type SeparableBootstrapOptions: build/index.d.ts#SeparableBootstrapOptions
@@ -268,6 +271,7 @@ cohenKappa: build/index.d.ts#cohenKappa
 compareRatios: build/index.d.ts#compareRatios
 confusion: build/index.d.ts#confusion
 correlationPermutation: build/index.d.ts#correlationPermutation
+correlationRatio: build/index.d.ts#correlationRatio
 coverageMinSample: build/index.d.ts#coverageMinSample
 dispersionTest: build/index.d.ts#dispersionTest
 eloExpected: build/index.d.ts#eloExpected
@@ -361,6 +365,7 @@ rooflineAt: build/index.d.ts#rooflineAt
 runningMean: build/index.d.ts#runningMean
 runningOf: build/index.d.ts#runningOf
 runningSd: build/index.d.ts#runningSd
+saltelliIndices: build/index.d.ts#saltelliIndices
 sampleTotalInterval: build/index.d.ts#sampleTotalInterval
 scaledProbabilities: build/index.d.ts#scaledProbabilities
 sd: build/index.d.ts#sd
@@ -569,6 +574,12 @@ interface CorrelationPermutationOptions {
 ### build/index.d.ts#CorrelationPermutationResult
 interface CorrelationPermutationResult extends PermutationResult {
   readonly exact: boolean;
+}
+
+### build/index.d.ts#CorrelationRatio
+interface CorrelationRatio {
+  readonly eta2: number;
+  readonly eps2: number;
 }
 
 ### build/index.d.ts#CorrelationSide
@@ -1548,6 +1559,19 @@ export declare const SIGN_FLIP_EXACT_LIMIT = 24;
 ### build/index.d.ts#SIGN_FLIP_EXACT_MAX
 export declare const SIGN_FLIP_EXACT_MAX = 16;
 
+### build/index.d.ts#SaltelliIndex
+interface SaltelliIndex {
+  readonly first: number;
+  readonly total: number;
+}
+
+### build/index.d.ts#SaltelliRow
+interface SaltelliRow {
+  readonly a: number;
+  readonly b: number;
+  readonly ab: readonly number[];
+}
+
 ### build/index.d.ts#SampleTotalOptions
 interface SampleTotalOptions extends BootstrapOptions {
   readonly population: number;
@@ -2008,6 +2032,9 @@ export declare function confusion<T>(truth: readonly T[], predicted: readonly T[
 ### build/index.d.ts#correlationPermutation
 export declare function correlationPermutation(a: readonly number[], b: readonly number[], options?: CorrelationPermutationOptions): CorrelationPermutationResult;
 
+### build/index.d.ts#correlationRatio
+export declare function correlationRatio<T>(values: readonly number[], labels: readonly T[]): CorrelationRatio;
+
 ### build/index.d.ts#coverageMinSample
 export declare function coverageMinSample(cells: readonly CoverageCell[], bar: CoverageBar): CoverageMinSample;
 
@@ -2285,6 +2312,9 @@ export declare function runningOf(values: Iterable<number>): RunningSummary;
 
 ### build/index.d.ts#runningSd
 export declare function runningSd(s: RunningSummary): number;
+
+### build/index.d.ts#saltelliIndices
+export declare function saltelliIndices(rows: readonly SaltelliRow[]): SaltelliIndex[];
 
 ### build/index.d.ts#sampleTotalInterval
 export declare function sampleTotalInterval(values: readonly number[], options: SampleTotalOptions): Interval;
