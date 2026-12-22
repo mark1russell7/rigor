@@ -20,8 +20,8 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T4 | next | P1 | Redundancy is the first user: a lab cell for each layer |
 | T6 | done | P1 | A gate on the coverage of the labs: the gate `rig-map.yml` compares the coverage with `docs/rig-baseline.json`. A worse pair, a lost pair or a new gap fails CI (`compareCoverage` of testkit `/rigs`). Done on 2026-12-01 (#414) |
 | T8 | in progress | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs`. The harness part is done: `RIG_TERMS` and a test hold the rig records of systems equal to its cells (systems SYS-153). The ladder of netdiag goes to `rigMatrix` |
-| R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) and the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48) |
-| R16 | next | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115) |
+| R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48), the verdict of each case from its rounds and over the jobs (`pairedCaseVerdicts`, `jobCaseVerdicts`), and the bias tests of the A/A arm (`aaBias`, `caseBias`) |
+| R16 | done | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115, 0.2.49). The pinned files have a store: the entry `/pinned` and the bin `rigor-pinned` restore them from a release of the repository and check the mirrors (#187) |
 
 ## Later
 
@@ -38,8 +38,11 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T16 | done | P1 | A gated rig needs a gate that starts on a change of its code. The gate probe `gateProblems` of testkit `/rigs` reads the workflows of the repository of each gated rig, and `rig-map.ts` fails on a problem. It found three records of systems with no gate (systems#751) and one of wirelab (wirelab#286). The kind rig is not gated, because its gate runs one cell. The baseline takes the change of 16 pairs |
 | T18 | later | P2 | The gate of a pull request in `kind.yml` of systems starts one cell of each fault. Until then, the kind rig has no gate. It waits for T16 |
 | R3 | later, after R13 | P2 | The moves: each repository with a copy of mulberry32 or of a statistics function imports the package, with records that stay equal. layout-contract is done |
-| R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
-| R17 | later, after R13 | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226) |
+| R6 | done | P2 | gates, in `rigor-bench`: the determinism gate (`outputHashes`, `determinismGate`), the promotion test (`promotionTest`, the code of the win test) and the performance evidence of a release (`speedClaims`, `evidenceGate`) |
+| R17 | done | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226), the hold that a record accepts (`holdGate`), the stop of a job at the first look that decides each case (`stopAt` of `freshRun`, #106), and the noise of each gate and CPU model with the rounds of the first run (`noiseModel`, `startChoice`) |
+| R33 | done | P2 | bench: a case with two modes of quiet reads. A held-out test tells two modes from one wide law (`twoModesTest` of statistics). With two modes, `processLimits` gives a limit for each mode, and `processVerdict` decides each mode and reports its share |
+| R34 | done | P2 | bench: limits for each CPU model. `processEntries` gives a model with few jobs its own entry, and one mixed entry for the other models. `heldOutCheck` reads the false fails of a rule on a held-out model, and it chose the rule of the mixed entry |
+| R37 | in progress | P2 | tests: a mutation lane for `generators` and `statistics` (`mutation.json`, 2 and 8 parts). The lane skips the long studies of `packages/statistics/test/study.ts`. Next: the workflow, the first full run, and a gate for each package from its score |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

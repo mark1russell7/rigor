@@ -3,9 +3,9 @@ import { defineConfig } from "tsdown";
 // The build for npm: ES modules in build/, with types. The workspace runs the source (main is src/index.ts).
 // The root entry has no Node imports, so it also runs in a browser. The entries fresh and supervise start child processes, so they are for Node only.
 // The entries bandwidth and compute run in a browser too. The entry bandwidth-node starts threads, so it is for Node only.
-// The entry cli is the bin rigor-gate-line, and the entry stamp-bin is the bin rigor-stamp, each with the shebang of its source.
+// The entry cli is the bin rigor-gate-line, the entry stamp-bin is the bin rigor-stamp, and the entry pinned-bin is the bin rigor-pinned, each with the shebang of its source.
 export default defineConfig({
-  entry: ["src/index.ts", "src/bandwidth.ts", "src/bandwidth-node.ts", "src/compute.ts", "src/code-stamp.ts", "src/fresh.ts", "src/supervise.ts", "src/stamp-gate.ts", "src/cli.ts", "src/stamp-bin.ts"],
+  entry: ["src/index.ts", "src/bandwidth.ts", "src/bandwidth-node.ts", "src/compute.ts", "src/code-stamp.ts", "src/fresh.ts", "src/supervise.ts", "src/stamp-gate.ts", "src/cli.ts", "src/stamp-bin.ts", "src/pinned-entry.ts", "src/pinned-bin.ts"],
   outDir: "build",
   format: "esm",
   platform: "neutral",

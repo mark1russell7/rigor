@@ -37,6 +37,11 @@ type CoverageCell: build/index.d.ts#CoverageCell
 type CoverageMinSample: build/index.d.ts#CoverageMinSample
 type CoverageReason: build/index.d.ts#CoverageReason
 type CoverageStep: build/index.d.ts#CoverageStep
+type CrossedEffects: build/index.d.ts#CrossedEffects
+type CrossedEffectsOptions: build/index.d.ts#CrossedEffectsOptions
+type CrossedPredictOptions: build/index.d.ts#CrossedPredictOptions
+type CrossedPrediction: build/index.d.ts#CrossedPrediction
+type CrossedValue: build/index.d.ts#CrossedValue
 DISPERSION_MAX_PARTITIONS: build/index.d.ts#DISPERSION_MAX_PARTITIONS
 DISPERSION_MAX_WORK: build/index.d.ts#DISPERSION_MAX_WORK
 type DispersionOptions: build/index.d.ts#DispersionOptions
@@ -90,6 +95,8 @@ type ModifiedZOptions: build/index.d.ts#ModifiedZOptions
 type NoiseOptions: build/index.d.ts#NoiseOptions
 type NoiseState: build/index.d.ts#NoiseState
 type NoiseVerdict: build/index.d.ts#NoiseVerdict
+type NormalMode: build/index.d.ts#NormalMode
+type OneModeLaw: build/index.d.ts#OneModeLaw
 type OptionFloorOptions: build/index.d.ts#OptionFloorOptions
 type OrdinalDimension: build/index.d.ts#OrdinalDimension
 type OutlierSide: build/index.d.ts#OutlierSide
@@ -224,6 +231,10 @@ type TieModel: build/index.d.ts#TieModel
 type TimeToEvent: build/index.d.ts#TimeToEvent
 type TotalCalibration: build/index.d.ts#TotalCalibration
 type TwoLevelRates: build/index.d.ts#TwoLevelRates
+type TwoModesOptions: build/index.d.ts#TwoModesOptions
+type TwoModesTest: build/index.d.ts#TwoModesTest
+type TwoNormals: build/index.d.ts#TwoNormals
+type TwoNormalsOptions: build/index.d.ts#TwoNormalsOptions
 type TwoSamplePermutationOptions: build/index.d.ts#TwoSamplePermutationOptions
 type TwoSamplePermutationResult: build/index.d.ts#TwoSamplePermutationResult
 type UStatisticInterval: build/index.d.ts#UStatisticInterval
@@ -276,6 +287,7 @@ confusion: build/index.d.ts#confusion
 correlationPermutation: build/index.d.ts#correlationPermutation
 correlationRatio: build/index.d.ts#correlationRatio
 coverageMinSample: build/index.d.ts#coverageMinSample
+crossedEffects: build/index.d.ts#crossedEffects
 dispersionTest: build/index.d.ts#dispersionTest
 eloExpected: build/index.d.ts#eloExpected
 eloReplay: build/index.d.ts#eloReplay
@@ -402,6 +414,8 @@ thinUnits: build/index.d.ts#thinUnits
 thinningHoldout: build/index.d.ts#thinningHoldout
 timeWeightedMean: build/index.d.ts#timeWeightedMean
 totalCalibration: build/index.d.ts#totalCalibration
+twoModesTest: build/index.d.ts#twoModesTest
+twoNormals: build/index.d.ts#twoNormals
 twoSamplePermutation: build/index.d.ts#twoSamplePermutation
 uStatisticInterval: build/index.d.ts#uStatisticInterval
 vectorScaling: build/index.d.ts#vectorScaling
@@ -637,6 +651,46 @@ interface CoverageStep {
   readonly pooled: Proportion;
   readonly qualifies: boolean;
   readonly reason: CoverageReason;
+}
+
+### build/index.d.ts#CrossedEffects
+interface CrossedEffects {
+  readonly count: number;
+  readonly sd: {
+    readonly row: number;
+    readonly column: number;
+    readonly cell: number;
+    readonly value: number;
+  };
+  readonly predict: (row: string, column: string, options?: CrossedPredictOptions) => CrossedPrediction;
+}
+
+### build/index.d.ts#CrossedEffectsOptions
+interface CrossedEffectsOptions {
+  readonly steps?: number;
+}
+
+### build/index.d.ts#CrossedPredictOptions
+interface CrossedPredictOptions {
+  readonly level?: number;
+  readonly of?: "next" | "mean";
+}
+
+### build/index.d.ts#CrossedPrediction
+interface CrossedPrediction {
+  readonly estimate: number;
+  readonly low: number;
+  readonly high: number;
+  readonly values: number;
+  readonly rowValues: number;
+  readonly columnValues: number;
+}
+
+### build/index.d.ts#CrossedValue
+interface CrossedValue {
+  readonly row: string;
+  readonly column: string;
+  readonly value: number;
 }
 
 ### build/index.d.ts#DISPERSION_MAX_PARTITIONS
@@ -977,6 +1031,16 @@ interface NoiseVerdict {
   readonly threshold: number;
   readonly state: NoiseState;
 }
+
+### build/index.d.ts#NormalMode
+interface NormalMode {
+  readonly share: number;
+  readonly mean: number;
+  readonly sd: number;
+}
+
+### build/index.d.ts#OneModeLaw
+type OneModeLaw = keyof typeof ONE_LAWS;
 
 ### build/index.d.ts#OptionFloorOptions
 interface OptionFloorOptions {
@@ -1863,6 +1927,38 @@ interface TwoLevelRates {
   readonly rates: readonly number[];
 }
 
+### build/index.d.ts#TwoModesOptions
+interface TwoModesOptions extends TwoNormalsOptions {
+  readonly minShare?: number;
+  readonly minSeparation?: number;
+  readonly minGain?: number;
+}
+
+### build/index.d.ts#TwoModesTest
+interface TwoModesTest {
+  readonly twoModes: boolean;
+  readonly reason: string;
+  readonly gain: number;
+  readonly bestOneMode: OneModeLaw;
+  readonly scores: Readonly<Record<OneModeLaw | "two modes", number>>;
+  readonly fit: TwoNormals;
+}
+
+### build/index.d.ts#TwoNormals
+interface TwoNormals {
+  readonly lower: NormalMode;
+  readonly upper: NormalMode;
+  readonly cut: number;
+  readonly separation: number;
+  readonly logLikelihood: number;
+}
+
+### build/index.d.ts#TwoNormalsOptions
+interface TwoNormalsOptions {
+  readonly minSd?: number;
+  readonly background?: number;
+}
+
 ### build/index.d.ts#TwoSamplePermutationOptions
 interface TwoSamplePermutationOptions {
   readonly runs?: number;
@@ -2066,6 +2162,9 @@ export declare function correlationRatio<T>(values: readonly number[], labels: r
 
 ### build/index.d.ts#coverageMinSample
 export declare function coverageMinSample(cells: readonly CoverageCell[], bar: CoverageBar): CoverageMinSample;
+
+### build/index.d.ts#crossedEffects
+export declare function crossedEffects(values: readonly CrossedValue[], options?: CrossedEffectsOptions): CrossedEffects;
 
 ### build/index.d.ts#dispersionTest
 export declare function dispersionTest(counts: readonly number[], options?: DispersionOptions): DispersionTest;
@@ -2443,6 +2542,12 @@ export declare function timeWeightedMean(times: readonly number[], values: reado
 
 ### build/index.d.ts#totalCalibration
 export declare function totalCalibration(forecasts: readonly Forecast[]): TotalCalibration;
+
+### build/index.d.ts#twoModesTest
+export declare function twoModesTest(groups: readonly (readonly number[])[], options?: TwoModesOptions): TwoModesTest;
+
+### build/index.d.ts#twoNormals
+export declare function twoNormals(values: readonly number[], options?: TwoNormalsOptions): TwoNormals;
 
 ### build/index.d.ts#twoSamplePermutation
 export declare function twoSamplePermutation(a: readonly number[], b: readonly number[], options?: TwoSamplePermutationOptions): TwoSamplePermutationResult;

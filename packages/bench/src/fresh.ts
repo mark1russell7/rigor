@@ -524,6 +524,17 @@ export interface ChildTurn {
  */
 export type BeforeChild = (turn: ChildTurn) => Promise<void>;
 
+/** The planned looks of a run, and the function that decides if the run stops at a look. */
+export interface FreshStopRule {
+  /** The looks: the counts of rounds of this job, whole numbers in rising order. The plan comes before the run. A look above `rounds` does not come. */
+  readonly looks: readonly number[];
+  /**
+   * This function gets the records of each pair after the rounds of a look. It gives `true` when each case has an outcome.
+   * It reads only the records of this job, so a verdict that joins several jobs is not a correct rule.
+   */
+  readonly decide: (pairs: Readonly<Record<string, readonly FreshRecord[]>>, look: number) => boolean;
+}
+
 /** The options of a fresh run. */
 export interface FreshOptions {
   /** The base arm. It is arm `a` of each pair. */
@@ -564,6 +575,13 @@ export interface FreshOptions {
    * A retry of a job can give another value, so that the retry has another order.
    */
   readonly firstCase?: number;
+  /**
+   * The planned looks of the run. After the rounds of each look, the run calls `decide`, and it stops when the value is `true`.
+   * The stop is valid only when the verdict has a share of its level for each look, as `notSlowerVerdict` has.
+   * There the first look with an outcome decides a case, so the rounds after it do not change the verdict.
+   * The result gives the stop in `stop`. Without the option, the run does all rounds.
+   */
+  readonly stopAt?: FreshStopRule;
   /** The arguments of a case after the command of an arm. The default is `["--case", id]`. */
   readonly args?: (caseId: string) => readonly string[];
   /** The longest time of one child in milliseconds. The default is 600000 (10 minutes). */
@@ -687,6 +705,18 @@ export interface TimedChild {
   readonly fields?: ChildFields;
 }
 
+/** The stop of a run with planned looks. A reader thus knows a stopped run from a short run. */
+export interface FreshStop {
+  /** The planned looks. */
+  readonly looks: readonly number[];
+  /** The planned count of rounds. */
+  readonly planned: number;
+  /** The count of rounds that the run did. */
+  readonly rounds: number;
+  /** The look where `decide` gave `true`. It is absent when no look decided each case. */
+  readonly look?: number;
+}
+
 /** The result of a fresh run. */
 export interface FreshRun {
   readonly env: BenchEnv;
@@ -700,6 +730,18 @@ export interface FreshRun {
   readonly children?: readonly TimedChild[];
   /** The warm-up children, in the order of their starts. Only a run with `warmUp` above 0 has them. */
   readonly warmUp?: readonly WarmUpChild[];
+  /** The stop of the run. Only a run with `stopAt` has it. */
+  readonly stop?: FreshStop;
+}
+
+/** This function examines the looks of a stop rule. */
+function checkLooks(looks: readonly number[]): void {
+  if (looks.length === 0) throw new RangeError("freshRun: the list of looks is empty.");
+  let last = 0;
+  for (const look of looks) {
+    if (!(Number.isSafeInteger(look) && look > last)) throw new RangeError(`freshRun: the looks are whole numbers of 1 or more in rising order, not ${look} after ${last}.`);
+    last = look;
+  }
 }
 
 /** The suffix of the id of the A/A pair. */
@@ -721,6 +763,7 @@ const AA_SUFFIX = "~aa";
  * - A skip after the first round is an error. It shows a child that is not deterministic, and it drops paid data.
  * - With `skipScope: "child"`, a skip removes only its child, and the two rules above do not apply.
  * - Two different hashes of one arm on one case are an error.
+ * - With `stopAt`, the run stops after the first look that decides each case. The result gives the look in `stop`.
  */
 export async function freshRun(options: FreshOptions): Promise<FreshRun> {
   const { base, candidates, cases, rounds } = options;
@@ -736,6 +779,8 @@ export async function freshRun(options: FreshOptions): Promise<FreshRun> {
   if (!Number.isSafeInteger(rounds) || rounds < 1) throw new RangeError(`freshRun: the rounds are a whole number of 1 or more, not ${rounds}.`);
   if (firstCase !== undefined && (!Number.isSafeInteger(firstCase) || firstCase < 0)) throw new RangeError(`freshRun: the first case is a whole number of 0 or more, not ${firstCase}.`);
   if (!Number.isSafeInteger(roundOffset) || roundOffset < 0) throw new RangeError(`freshRun: the round offset is a whole number of 0 or more, not ${roundOffset}.`);
+  const stopAt = options.stopAt;
+  if (stopAt !== undefined) checkLooks(stopAt.looks);
   if (!(timeoutMs > 0) || !(maxBuffer > 0)) throw new RangeError("freshRun: the time limit and the output limit are above 0.");
   if (overLimit !== "error" && overLimit !== "skip") throw new RangeError(`freshRun: overLimit is "error" or "skip", not ${JSON.stringify(overLimit)}.`);
   if (cases.length === 0 || new Set(cases).size !== cases.length || cases.some((c) => typeof c !== "string" || c === "")) {
@@ -810,7 +855,9 @@ export async function freshRun(options: FreshOptions): Promise<FreshRun> {
       warmed.push({ arm: arm.id, case: warmCase, ...(line.skipped === undefined ? { ms: line.ms } : { skipped: line.skipped }) });
     }
   }
-  for (let r = 0; r < rounds; r++) {
+  let done = 0;
+  let stopLook: number | undefined;
+  for (let r = 0; r < rounds && stopLook === undefined; r++) {
     const round = roundOffset + r;
     const shift = shiftOf(round);
     for (let k = 0; k < cases.length; k++) {
@@ -879,8 +926,11 @@ export async function freshRun(options: FreshOptions): Promise<FreshRun> {
       }
       for (const { pair, record } of records) out[pair]!.push(record);
     }
+    done = r + 1;
+    if (stopAt?.looks.includes(done) === true && stopAt.decide(out, done)) stopLook = done;
   }
-  return { env, job, pairs: out, skipped, ...(order === "arms" ? { orders, children } : {}), ...(warmUp > 0 ? { warmUp: warmed } : {}) };
+  const stop = stopAt === undefined ? {} : { stop: { looks: [...stopAt.looks], planned: rounds, rounds: done, ...(stopLook === undefined ? {} : { look: stopLook }) } };
+  return { env, job, pairs: out, skipped, ...(order === "arms" ? { orders, children } : {}), ...(warmUp > 0 ? { warmUp: warmed } : {}), ...stop };
 }
 
 /** One arm of a run of arms: its id, the case that it times, and the argv of its child. */

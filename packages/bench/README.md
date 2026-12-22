@@ -46,6 +46,10 @@ v.comparison;                                     // the cases that gain and dro
 | `aaBand(aa, options)` | The band of the A/A arm, symmetric on a log scale. The kind `median` (the default) holds the A/A median, and the kind `case` holds one A/A case. It needs 5 cases or more. |
 | `timeVerdict(candidate, aa, options)` | The outcome of the rule `difference` (the default) or `band`. |
 | `verdictMargin(options)` | The margin of the rule `difference` on a log scale: the larger of `margin` and the noise of the pooled band. An interval in `[exp(-margin), exp(margin)]` is `same`. |
+| `pairedCaseVerdicts(candidate, aa, options)` | The verdict of each case from its own rounds. The candidate pair and the A/A pair are paired by round. |
+| `jobCaseVerdicts(jobs, options)` | The verdict of each case over many jobs, with the variance between the jobs and the names of the biased cases. |
+| `aaBias(margin, options)` | The bias test of the pooled A/A cases of earlier runs. `timeVerdict` uses it with the option `bias`. |
+| `caseBias(jobs, options)` | The bias test of each case: the jobs in which the A/A pair of the case is off 1. |
 | `aaSpread(aa, level)` | The A/A spread: the `level` quantile of `abs(log(ratio))` over the A/A cases. The default level is 0.9. |
 | `pooledBand(pool, level)` | The pooled band: the larger of the floor and the A/A spread of the records of earlier runs. |
 | `caseIntervals(records, level)` | The ratio of each case with a distribution-free interval of its median over the rounds. The level 0.95 needs 6 rounds or more. |
@@ -57,7 +61,15 @@ v.comparison;                                     // the cases that gain and dro
 | `isValidRead(read, noiseCap?)` | True when the A/A band of a process read contains 1 and its noise is at most `noiseCap`. Without a cap, a read with no band is valid. |
 | `readNoise(read)` | The A/A noise of a process read on a log scale: the larger distance from 0 of the logs of the ends of its band. |
 | `processNoiseCap(jobs, options)` | The noise cap of one case from the reads of earlier quiet jobs: a quantile of the read noise, its interval and the decide rate at the cap. |
-| `processLimits(jobs, options)` | The limits of `processVerdict` for one case from the reads of earlier jobs: the limit, the slow line and `maxSlow`, with their derivation. |
+| `processLimits(jobs, options)` | The limits of `processVerdict` for one case from the reads of earlier jobs: the limit, the slow line and `maxSlow`, with their derivation. With `modes`, a case with two modes gets a limit for each mode. |
+| `processEntries(jobs, { k, group, own, mixed })` | The entries of one case: the limits of each group with enough jobs, for example of each CPU model, and one mixed entry for the other groups. |
+| `heldOutCheck(jobs, groupOf, rule, { k, hold })` | The false fails of a limit rule on held-out groups or jobs, and the smallest change that the limits catch. |
+| `heldOutRowText(row)` | One line of a held-out group of `heldOutCheck`. |
+| `outputHashes(inputs, run, { run })` | The record `output-hashes/1` of one process: the SHA-256 of the output of each input, and the inputs with two outputs. |
+| `determinismGate(records, { platforms, expect })` | The gate "one input gives one output" over the records of all the jobs and platforms. |
+| `promotionTest(facts, rules)` | The decision that a candidate replaces the default, with one outcome for each line of the win test. |
+| `speedClaims(notes)` | The sentences of release notes that claim speed. |
+| `evidenceGate(release, evidence)` | The gate of the speed claims of a release: each claim has a measurement that supports it. |
 | `modelTest(reads, options)` | The read of each CPU model against the rest, for each case: `differs`, `no read`, `too-few` or `not asked`. |
 | `visibleShift(values, rest, level, direction, options)` | The smallest shift in one direction that a test can see at this count and level, and the smallest p of this count. |
 | `modelRowText(row, family)` | The words of one row. No word says that a model is the same as the rest. |
@@ -93,6 +105,9 @@ v.comparison;                                     // the cases that gain and dro
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
 | `holdGate(gate, heads, read)` | The hold of a gate: `pass`, `held`, `accepted` or `no read`. A record accepts the cost of a slower case on one head arm. |
+| `noiseModel(runs, { roundsPower })` | The A/A noise of each gate on each CPU model, from the earlier runs of all gates, by partial pooling. |
+| `startChoice(model, { gate, cpu, cap, rounds, quiet })` | The rounds of the first run of a gate: the smallest count whose upper bound of the A/A spread is at most the noise cap. |
+| `noiseModelCheck(runs, { level })` | The check of the noise model on held-out runs: the coverage of its intervals, and its error against one mean of all runs. |
 | `holdAcceptances(files)`, `readHoldAcceptances(dir)` | The records that accept the cost of a hold, and the faults of the files that are not correct. |
 | `holdPasses(outcome)`, `holdVerdictWord(outcome)` | Only `pass` and `accepted` pass. The verdict word of `accepted` is `pass`, and of `held` is `block`. |
 | `notSlowerVerdict(jobs, options)` | The gate of the claim "not slower by more than the margin", with looks and a family level. |
@@ -161,6 +176,12 @@ v.comparison;                                     // the cases that gain and dro
 | `configStamp(root, config)` | From `/stamp-gate`: the stamp of the timed code of a bench in a checkout, from a config file. |
 | `stampChanges(base, head)` | From `/stamp-gate`: the parts of two stamp records that differ. No part means the same timed code. |
 | `stampCli(argv, io)` | From `/stamp-gate`: the command of the bin `rigor-stamp`. |
+| `readPinnedManifest(text)` | From `/pinned`: the checked manifest of the pinned input files of a repository. |
+| `restorePinned(manifest, groups, folder, store)` | From `/pinned`: the files of the groups from the store, each with a checked hash. It reads no mirror. |
+| `refreshPinned(manifest, folder, store, options)` | From `/pinned`: the upload of each missing file, and the mirrors that do not give the pinned bytes. |
+| `pinnedAsset(file)`, `pinnedGroups(manifest, groups)` | From `/pinned`: the name of the asset of a file, and the files of some groups. |
+| `ghReleaseStore({ repository, store })` | From `/pinned`: the store of a GitHub release, through the command `gh`. |
+| `pinnedCli(argv, io)` | From `/pinned`: the command of the bin `rigor-pinned`. |
 | `superviseCases(options)` | From `/supervise`: each case in a child process, held to a time budget, with a hard stop and a resume. |
 | `caseProgress(file)` | From `/supervise`: the writer of the progress file of a child. |
 | `startSupervisedProcess(argv, options)` | From `/supervise`: a child process that `superviseCases` can stop with its tree. |
@@ -313,6 +334,62 @@ if (fit.source === "jobs") {
 - `maxSlow` is the smallest count with P(Binomial(k, slow rate) > count) under `risk`. The default `risk` is 0.01.
 - With fewer than 5 jobs, the result has no limits: its `source` is `too few`.
 
+### An entry for each CPU model
+
+The ratio of a case changes with the CPU model, so a gate has one entry for each model. `processEntries` gives them from the jobs of all the models:
+
+```ts
+const e = processEntries(jobs, { k: 11, digits: 2, group: (job) => cpuOfJob.get(job.job) });
+e.groups;                                              // the limits of each model with 3 jobs or more
+e.few;                                                 // the models with fewer jobs: they use e.other
+e.other;                                               // the mixed entry, for each other model
+```
+
+- A model with `minimum` jobs or more (default 5) has the limits of its own jobs.
+- A model with `own` jobs or more (default 3) has the worst of its own medians plus the largest range within one model. Its own range is too narrow.
+- The mixed entry has the worst median of all jobs plus a spread. The option `mixed` gives the rule of that spread.
+
+`heldOutCheck` compares the rules on jobs that they did not see. It holds out each model in turn. Each held-out job is a good run, so each fail is a false fail:
+
+```ts
+const check = heldOutCheck(jobs, cpuOf, (rest) => limitsOf(processLimits(rest, { k: 11, group: cpuOf, mixed: "within" })), { k: 11 });
+check.falseFails;                                      // choose the rule with the fewest false fails first
+check.caught;                                          // then the rule that catches the smallest change
+```
+
+The table has the read of 7 cases of a real gate: 20 jobs on 5 CPU models. The change caught is the median over the cases and the models.
+
+| Entry | Held out | False fails | Change caught |
+| --- | --- | --- | --- |
+| mixed, `range` | each model | 2 of 140 | 13.2% |
+| mixed, `within` | each model | 13 of 140 | 8.6% |
+| mixed, `between` | each model | 4 of 140 | 11.7% |
+| mixed, `between-and-within` | each model | 1 of 140 | 15.4% |
+| own entry from 2 jobs | each job | 1 of 133 | 3.4% |
+
+No mixed rule passes each held-out job. The one false fail of the default is a model with one job. An own entry catches much smaller changes. For one case on a model with 3 jobs, the smallest change caught went from 42% to 3.5%. So get 3 jobs of a model before you make its mixed entry tighter.
+
+### A case with two modes
+
+In some cases, the engine takes one of two paths in each process. The quiet reads then show two groups. The median goes from one group to the other by chance, so one limit on the median must hold the distance of the groups. The option `modes` searches the earlier jobs for two groups:
+
+```ts
+const fit = processLimits(jobs, { k: 11, digits: 2, modes: true });
+if (fit.source === "jobs") {
+  fit.modes.reason;                                    // why the reads show two modes, or why not
+  fit.limits.modes;                                    // { cut, lower, maxUpper }, only with two modes
+}
+```
+
+- The search is `twoModesTest` of rigor-statistics over the logs of the ratios, with one group for each job. A wide or skew law is not two modes.
+- With two modes, each mode has its own limit: `runLimit` of the job medians in the mode. The field `limit` is the limit of the upper mode.
+- `processVerdict` then reads the median of each mode against its own limit. The field `modes` of a case has the count, the share and the median of each mode.
+- The count of reads in the upper mode is at most `maxUpper`. A change that moves reads from the lower mode to the upper mode fails this check.
+- A mode with no read does not decide.
+- Without two modes, the limits are the limits of one mode.
+
+The search ran over 7 cases of a real gate on 4 CPU models. It found two modes in 1 of these 28 groups, with medians near 1.72 and 1.82. With one limit, a change of 7.5% failed in each of the 5 jobs. With two limits, a change of 5.5% was enough. The unchanged jobs all passed.
+
 ## A read of each CPU model
 
 Runners of one label have different CPU models. A check of the pool passes when most reads come from the other models, so it can hide a model that reads apart. `modelTest` reads each model against the rest of its case. It uses a two-sample permutation test of the median, with one Holm family over all the rows. A case with exactly 2 models in the family is one test. Its 2 rows are one split seen from each side. The family counts it once, and both rows print with the same `p`.
@@ -430,6 +507,25 @@ holdVerdictWord(hold.outcome);                    // "pass", "block" or "no-read
 - Each slower case needs its own record. A record for another case or another head does not count.
 - A file with one record that is not valid gives `no read`, also when the gate passes. `no read` is not a pass.
 - The first form of this gate is K239 of coeval.
+
+## The rounds of the first run
+
+A run with too few rounds on a noisy computer cannot decide, and its minutes have no use. `startChoice` gives the rounds of the first run from the earlier runs of the gates:
+
+```ts
+const model = noiseModel(runs);                   // runs: { gate, cpu, rounds, spread }, the spread from aaSpread
+const choice = startChoice(model, { gate: "sections", cpu: env.cpu, cap: Math.log(1.06), rounds: [10, 20, 40] });
+
+choice.rounds;                                    // 40
+choice.reason;                                    // "At 40 rounds, the A/A spread is below 5.4 % at the chance 80 %, ..."
+noiseModelCheck(runs).covers;                     // a gate of the model: false when the intervals do not hold their level
+```
+
+- One CPU model can be noisy for one gate and quiet for another. So the model has an effect of the CPU model that the gates share, an effect of the gate, and an effect of each pair.
+- A pair with few runs reads the runs of its gate and of its CPU model too. A new gate or a new CPU model starts from the mean of all runs, with a wider interval.
+- The choice reads the upper bound of the spread at the chance `quiet`, and not its middle. Thus a pair with few runs starts with more rounds.
+- The model takes a spread that falls with the root of the rounds. `roundsPower` changes this law.
+- `enough` is `false` when no count gives a quiet run. Then the gate needs more rounds, or another computer.
 
 ## Show a gate read on the check
 
@@ -966,6 +1062,26 @@ run.pairs["old~aa"];                              // the records of the A/A pair
 
 A run of many jobs sets `roundOffset` to `job * rounds`. Then the merged records have one record of each case and round. Without it, each job repeats the first orders, and the merge removes more records.
 
+### Stop at a planned look
+
+A verdict with planned looks, for example `notSlowerVerdict`, often has its outcome before the last look. The option `stopAt` then stops the run, and the job does not pay for the other rounds:
+
+```ts
+const verdict = (pairs) => notSlowerVerdict([{ job: "0", candidate: pairs.head, aa: pairs["main~aa"] }], { margin: 0.05, looks: [24, 36, 48], jobs: 1 });
+
+const run = await freshRun({
+  // The arms and the cases of the run come here.
+  rounds: 48,
+  stopAt: { looks: [24, 36, 48], decide: (pairs) => verdict(pairs).cases.every((c) => c.outcome !== "cannot decide") },
+});
+run.stop;                                         // { looks: [24, 36, 48], planned: 48, rounds: 24, look: 24 }
+```
+
+- The stopped run and the full run give the same verdict. Each look has its own share of the level, and the first look with an outcome decides a case.
+- Do not use a verdict with no planned looks as the rule. A stop at the first good read of such a verdict makes its level false.
+- The rule reads the records of its own job only. For a verdict that needs the bound in 2 jobs, a job that stops has no reads at the later looks.
+- A run in which no look decides each case does all rounds. Its `stop` has no field `look`.
+
 ### Warm-up children
 
 The first child of a job can start with a cold file cache and a cold compile cache. Then its time is high, and the A/A spread of the rounds can go above the noise cap. `warmUp` starts untimed children before the first round:
@@ -1381,6 +1497,110 @@ rigor-stamp changed --base base.json --head head.json                         # 
 
 A record that `changed` cannot read gives `match=true`, so the bench runs. A stamp that fails gives the exit code 1. The workflow then runs the bench too. Thus a fault can skip no bench. The action `stamp-gate` of the shared CI actions runs these steps for a pull request.
 
+## The determinism gate
+
+One input gives one output, on each run, in each process and on each platform. Each job hashes its outputs into one record:
+
+```ts
+const record = await outputHashes({ small: [3, 1, 2], large: rows }, layoutOf, { run: "linux-1" });
+```
+
+- Each input runs 2 times in the process, and the second round goes in the reverse order. Thus a state that stays between two runs shows in `unstable`.
+- A text and bytes hash as they are. Each other output hashes as its canonical JSON, so the order of the keys does not count.
+
+One last job reads the records of all the jobs with `readOutputHashes` and gives the gate:
+
+```ts
+const gate = determinismGate(records, { platforms: ["linux-x64-node24", "darwin-arm64-node24"] });
+for (const c of gate.cases) print(determinismCaseLine(c));
+```
+
+| Outcome of an input | The rule |
+| --- | --- |
+| `within` | Each record has the same hash. |
+| `beyond` | Two records have different hashes, one process gave two outputs, or the hash is not the hash of `expect`. |
+| `cannot decide` | A record does not have the input, a stated platform has no record, or the input has fewer than 2 records. |
+
+## The promotion test
+
+`promotionTest` is the code of the [win test](https://github.com/mark1russell7/rigor/blob/main/docs/WIN-TEST.md): the decision that a candidate replaces the default. The default and the candidate run on each input of one corpus, so each measure gives one pair for each input:
+
+```ts
+const test = promotionTest(
+  { rows, determinism: determinismGate(records), time: timeVerdict(times), timeTail: "no large input" },
+  { hard: ["overlaps"], guards: [{ measure: "area" }], wins: [{ measure: "fill", better: "higher" }], medianWorse: 0.02, tailWorse: 0.1, tailShare: 0.05, gainMin: 0.05 },
+);
+test.decision; // "promote", "keep" or "cannot decide"
+```
+
+- The candidate promotes only when each line is `within`. One line `beyond` keeps the default.
+- A fact that is not there gives `cannot decide`. Thus a time test that did not run does not promote a candidate.
+- The gain needs three things: the median ratio, the sign test and the bootstrap interval. The Holm correction covers the win measures, so a long list of win measures does not make a false gain easier.
+- Each input needs a value for each measure. A measure with a hole gives `cannot decide`, and the line names the first input.
+- The function does not make the time verdict. The caller gives it the pooled verdict of `timeVerdict` or `pooledVerdict`, with the noise cap and the guard of the jobs.
+
+## The evidence of a speed claim
+
+Release notes that say "2 times as fast" need a measurement. One record `speed-evidence/1` holds the claim, the largest ratio that it permits, and the measured ratio with its interval. It also holds the A/A spread, the jobs, the CPU models and the run:
+
+```ts
+const gate = evidenceGate({ package: "@scope/scan", version: "1.4.0", notes }, files.map(readSpeedEvidence), { noiseCap: 0.1 });
+```
+
+| Outcome of a claim | The rule |
+| --- | --- |
+| `within` | The whole interval is at the claimed ratio or below it. |
+| `beyond` | The whole interval is above the claimed ratio. |
+| `cannot decide` | The claim has no evidence for this version, the measurement has fewer than 2 jobs or too much noise, or the interval holds the claimed ratio. |
+
+Notes with no speed claim pass. `speedClaims` reads words and not the meaning, so the sentence "this is not faster" is also a claim. Write such a sentence with other words.
+
+## The pinned input files of a gate
+
+A gate that fetches a font or a word list from a mirror fails when the mirror is down. The entry `@mark1russell7/rigor-bench/pinned` and the bin `rigor-pinned` keep a copy of each file in a release of the repository. They are for Node only.
+
+A manifest, for example `pinned.json`, lists the files:
+
+```json
+{
+  "schema": "pinned/1",
+  "repository": "owner/name",
+  "store": "pinned-files",
+  "files": [
+    { "name": "words.txt", "url": "https://example.org/words.txt", "sha256": "<64 hex characters>", "bytes": 51200, "group": "words" }
+  ]
+}
+```
+
+```sh
+rigor-pinned restore --group words --folder inputs     # in a gate: from the release, with no read of a mirror
+rigor-pinned refresh --folder .pinned                  # after a change of the manifest: uploads the missing files
+rigor-pinned refresh --folder .pinned --all            # each week: also checks each mirror
+```
+
+- `restore` checks the SHA-256 and the size of each file. A changed or missing asset is an error.
+- The name of an asset starts with the hash of its bytes. Thus a new version of a file is a new asset, and an old commit restores its old file.
+- `refresh` uploads only bytes with the hash of the manifest. Each bad mirror gives one error annotation and one row in the step summary, and the exit code is 1.
+- `restorePinned` gives the hash and the size of each file. Keep them in the record of the run, and compare two runs with `fixtureDifferences`.
+- A cache of the folder, with the hash of the manifest in its key, saves the download in the next run.
+
+A workflow for the refresh starts on a change of the manifest and each week. The job needs `contents: write`, and only the refresh needs it:
+
+```yaml
+on:
+  push: { branches: [main], paths: [pinned.json] }
+  schedule: [{ cron: "17 5 * * 1" }]
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      # The checkout and the install of the repository come first.
+      - run: pnpm exec rigor-pinned refresh --folder .pinned --all
+        env: { GH_TOKEN: "${{ github.token }}" }
+```
+
 ## Run cases with a time budget
 
 The entry `@mark1russell7/rigor-bench/supervise` starts child processes, so it is for Node only.
@@ -1505,6 +1725,46 @@ v.pool;                                           // { cases, runs, spread, floo
 - The run still needs its own A/A arm of 5 cases or more. The noise cap uses that arm.
 
 For a fixed limit, for example 1.10 against a fixed base, use `limitVerdict`. With few rounds and a limit on a high value of each case, use `tailLimitVerdict`.
+
+## A verdict for each case
+
+`timeVerdict` gives one verdict over all cases. A change can make one case slower and another case faster. `pairedCaseVerdicts` then gives a verdict for each case from its rounds:
+
+```ts
+const cases = pairedCaseVerdicts(records, aaRecords, { margin: 0.05 });
+
+cases[0].outcome;                                 // "faster", "slower", "same" or "cannot decide"
+cases[0].low;                                     // the ends of the interval of the ratio
+```
+
+- In a round, the two pairs share the process of the base. The value of a round is `log(b / a)` of the candidate minus `log(b / a)` of the A/A pair. Thus the noise of the base goes out.
+- The interval is the order-statistic interval of the median, with no random numbers. The level 0.95 needs 6 rounds or more.
+- A round that only one pair has gives no value. The field `pairs` counts the values.
+- The level is for one case. For a family of cases, give the level `1 - 0.05 / cases`.
+
+Rounds of one job share one computer. More rounds do not make a difference between jobs smaller. For records of many jobs, use `jobCaseVerdicts(jobs)`:
+
+- Each job gives one value for each case: the median of its paired rounds. The interval is the t interval over the jobs, so it holds the variance between jobs. It needs 2 jobs or more.
+- `biased` names each case whose A/A pair is off 1 in most jobs. The verdict keeps such a case, and its reason tells the bias.
+
+In 100 seeded benches of 6 jobs, one of the 3 cases had an A/A copy with a shift that changed from job to job. The test `case-verdicts.test.ts` holds that `jobCaseVerdicts` gives less than half of the false decisions of the pooled rounds. It names the case in more than 90 benches.
+
+## The bias of the A/A arm
+
+One run cannot show a small bias. At a noise of 0.1 in 5 rounds, the A/A median of 20 cases has an sd of approximately 0.022. The option `bias` tests the pooled A/A records of earlier runs:
+
+```ts
+const v = timeVerdict(records, aaRecords, { bias: { records: earlierAaRecords } });
+
+v.bias;                                           // { outcome, cases, minimum, limit, shift, low, high }
+```
+
+- The limit is `biasShare` (default 0.5) times the margin of the verdict. The interval is the order-statistic interval of the pooled A/A median.
+- The pool is `biased` when the interval does not hold 0 and an end of it is past the limit. The verdict is then `cannot decide`.
+- The pool needs 400 cases (`BIAS_POOL_CASES`), for example 20 runs of 20 cases. A smaller pool gives `no bias verdict`, and the outcome does not change.
+- At this size, the test flags a shift of 0.6 of the margin in 0.8 or more of 200 seeded pools. It refuses an honest pool at most at the miss rate of the interval, also at the margin 0.
+
+`caseBias` tests each case over the jobs. A job is off when the interval of its A/A rounds is wholly out of `band` (default 0). A case is `biased` when more than half of 3 jobs or more are off. The two sides count together, because a bias can change its sign from job to job.
 
 ## The outcomes
 

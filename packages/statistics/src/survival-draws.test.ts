@@ -4,6 +4,7 @@ import { type GreenwoodRead, greenwoodRead, kaplanMeier, survivalCombination } f
 import { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
 import { normalCdf, normalQuantile } from "./normal.ts";
 import { Z95, wilson } from "./tests.ts";
+import { study } from "../test/study.ts";
 
 const last = (chances: readonly number[]): number => chances[chances.length - 1] ?? Number.NaN;
 
@@ -171,7 +172,7 @@ describe("survivalBootstrap", () => {
     return hits;
   }
 
-  it("holds the true value near 95% of the time for a maximum and a capped sum of two curves", { timeout: 120_000 }, () => {
+  study("holds the true value near 95% of the time for a maximum and a capped sum of two curves", { timeout: 120_000 }, () => {
     // The true chances at t are 0.607 and 0.407. The maximum is 0.607, and min(1, (1 - S1) + (1 - S2)) is 0.987, near the cap.
     const hits = coverage([0.5, 0.9], [Math.max, (s1, s2) => Math.min(1, 1 - s1 + (1 - s2))]);
     for (const k of hits) {
@@ -181,7 +182,7 @@ describe("survivalBootstrap", () => {
     }
   });
 
-  it("holds the maximum of two equal chances less than 95% of the time, as the doc comment tells", { timeout: 120_000 }, () => {
+  study("holds the maximum of two equal chances less than 95% of the time, as the doc comment tells", { timeout: 120_000 }, () => {
     // At the kink of the maximum, the percentile interval is too high. Thus its coverage is less than its level.
     const [k = 0] = coverage([0.4, 0.4], [Math.max]);
     expect(wilson(k, samples).high).toBeLessThan(0.95);
@@ -191,7 +192,7 @@ describe("survivalBootstrap", () => {
   // The bias-corrected interval on the same samples (M2-interval-kink). On 2026-11-30, a study in CI gave these counts of 300:
   // the maximum of two equal chances 277 (percentile 266), of two different chances 285 (286), and the capped sum 287 (288).
   // The same study found that the basic and the rescaled intervals (the numerical delta method) fail at the cap: 150 to 164 of 300.
-  it("holds the maximum of two equal chances closer to 95%, but less than 95%, with biasCorrected", { timeout: 120_000 }, () => {
+  study("holds the maximum of two equal chances closer to 95%, but less than 95%, with biasCorrected", { timeout: 120_000 }, () => {
     const [k = 0] = coverage([0.4, 0.4], [Math.max], true);
     const band = wilson(k, samples);
     console.info(`biasCorrected: the maximum of two equal chances is in ${k} of ${samples} intervals, Wilson ${band.low.toFixed(3)} to ${band.high.toFixed(3)}`);
@@ -199,7 +200,7 @@ describe("survivalBootstrap", () => {
     expect(band.low).toBeLessThanOrEqual(0.97);
   });
 
-  it("holds a maximum and a capped sum of two different curves near 95% of the time with biasCorrected", { timeout: 120_000 }, () => {
+  study("holds a maximum and a capped sum of two different curves near 95% of the time with biasCorrected", { timeout: 120_000 }, () => {
     const hits = coverage([0.5, 0.9], [Math.max, (s1, s2) => Math.min(1, 1 - s1 + (1 - s2))], true);
     console.info(`biasCorrected: the maximum is in ${hits[0]} and the capped sum in ${hits[1]} of ${samples} intervals`);
     for (const k of hits) {

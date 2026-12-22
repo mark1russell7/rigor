@@ -258,6 +258,8 @@ export {
   thinUnits,
   thinningHoldout,
 } from "./two-level-rates.ts";
+export { type CrossedEffects, type CrossedEffectsOptions, type CrossedPredictOptions, type CrossedPrediction, type CrossedValue, crossedEffects } from "./crossed-effects.ts";
+export { type NormalMode, type OneModeLaw, type TwoModesOptions, type TwoModesTest, type TwoNormals, type TwoNormalsOptions, twoModesTest, twoNormals } from "./two-modes.ts";
 export { type MeanInterval, meanInterval } from "./mean-interval.ts";
 export { normalCdf, normalQuantile } from "./normal.ts";
 export { type ModifiedZ, type ModifiedZOptions, type OutlierSide, MODIFIED_Z_CUT, modifiedZ, robustScale } from "./outlier.ts";

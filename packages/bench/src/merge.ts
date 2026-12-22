@@ -3,7 +3,7 @@
  * A pooled verdict uses all jobs together, and the verdict of each job alone guards it.
  */
 import { type LimitOptions, type LimitOutcome, type LimitVerdict, limitVerdict } from "./limit.ts";
-import { type Arm, type PairedTime } from "./paired.ts";
+import { type Arm, type JobRecords, type PairedTime } from "./paired.ts";
 import { type TimeOutcome, type TimeVerdict, type VerdictOptions, timeVerdict } from "./verdict.ts";
 
 /** The records of each case with a turned order, and the count of the records that the balance removed. */
@@ -33,16 +33,6 @@ export function balanceOrders<T extends PairedTime>(records: readonly T[]): Bala
     if (extra > 0) for (const index of more.toSorted(highFirst).slice(0, extra)) drop.add(index);
   }
   return { records: records.filter((_, index) => !drop.has(index)), trimmed: drop.size };
-}
-
-/** The records of one job: the candidate pair and the A/A pair. */
-export interface JobRecords {
-  /** The label of the job, for example the index of its CI job. A record with a field `job` has this label, or `poolRecords` refuses it. */
-  readonly job: string;
-  readonly candidate: readonly PairedTime[];
-  readonly aa: readonly PairedTime[];
-  /** The cases that the job skipped, as `freshRun` gives them. `poolRecords` removes each of these cases from all jobs. */
-  readonly skipped?: readonly { readonly case: string }[];
 }
 
 /** The records of one job in a pool: the cases that no job skipped, balanced with `balanceOrders`. */
