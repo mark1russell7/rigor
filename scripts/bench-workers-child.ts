@@ -1,15 +1,17 @@
-// One child of the bench of the test workers. It starts Vitest one time on the suite of one package with a count of workers, and
+// One child of the bench of the test workers. It starts the test runner one time on one suite with a count of workers, and
 // prints one JSON line for rigor-bench: the wall time, the count of the tests as the hash, and the memory peak of the process tree.
 //
-//   node scripts/bench-workers-child.ts --suite packages/statistics --pool forks --isolate true --case 4
+//   node scripts/bench-workers-child.ts --suite packages/statistics --vitest <vitest.mjs> --runner vitest --pool forks --isolate true --case 4
 //
+// The case `base` starts the default of Vitest on the same suite. A run of Jest gives --jest <jest.js> too.
 // The runner scripts/bench-workers.ts starts it in a fresh process for each arm and round. A failed test is an error of the child.
 
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { statusMemory } from "../packages/bench/src/fresh.ts";
+import { type TestRunner, type WorkerArm, runnerArgv, vitestDefault } from "./worker-suite.ts";
 
 const arg = (name: string): string => {
   const i = process.argv.indexOf(name);
@@ -20,6 +22,11 @@ const arg = (name: string): string => {
 const suite = resolve(arg("--suite"));
 const temp = mkdtempSync(join(tmpdir(), "bench-workers-"));
 const out = join(temp, "report.json");
+const base = arg("--case") === "base";
+const arm: WorkerArm = base
+  ? vitestDefault(availableParallelism())
+  : { runner: arg("--runner") as TestRunner, pool: arg("--pool"), isolate: arg("--isolate"), workers: Number(arg("--case")) };
+const module = resolve(arg(base || arm.runner === "vitest" ? "--vitest" : "--jest"));
 
 /** The private memory of the process `root` and of each process under it, in bytes. It is null on a system with no `/proc`. */
 function treeMemory(root: number): number | null {
@@ -47,7 +54,7 @@ function treeMemory(root: number): number | null {
 const start = performance.now();
 const child = spawn(
   process.execPath,
-  [join(suite, "node_modules/vitest/vitest.mjs"), "run", "--reporter=json", `--outputFile=${out}`, `--pool=${arg("--pool")}`, `--isolate=${arg("--isolate")}`, `--maxWorkers=${arg("--case")}`],
+  runnerArgv(arm, module, out, process.argv.includes("--generated")),
   { cwd: suite, stdio: ["ignore", "ignore", "inherit"] },
 );
 let peak: number | null = null;
@@ -58,7 +65,7 @@ const watch = setInterval(() => {
 const code = await new Promise<number | null>((done, fail) => child.once("error", fail).once("exit", done));
 const ms = performance.now() - start;
 clearInterval(watch);
-if (code !== 0) throw new Error(`Vitest ended with the code ${code}.`);
+if (code !== 0) throw new Error(`${arm.runner} ended with the code ${code}.`);
 
 interface Report {
   readonly numTotalTests: number;
