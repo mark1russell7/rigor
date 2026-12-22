@@ -1,5 +1,43 @@
 # @mark1russell7/rigor-bench
 
+## 0.4.0
+
+### Minor Changes
+
+- 79fa792: `modelTest` counts a case with exactly 2 models as one test in the Holm family. Before, each of the 2 rows was a test, but they were one split seen from each side, so the level was half of its right size. Both rows still print, with the same `p` and the same status. This changes verdicts: a case of 2 models can now read `differs` where it read `no read`. A case with 3 models or more is not changed.
+
+### Patch Changes
+
+- 79fa792: New functions `pairedCaseVerdicts` and `jobCaseVerdicts` give a verdict for each case of a bench. The first pairs the candidate and the A/A arm by round. The second has the variance between jobs in its interval, and it names each biased case. New functions `aaBias` and `caseBias` test the A/A records for a bias, over the pool of earlier runs and for each case. `timeVerdict` has the new option `bias`. PATCH: new exports and a new option that is off by default.
+- 79fa792: `falseFailLimit`, `falseFailLimits` and `falseFailReads`: the limit of a gate from a stated false-fail rate on A/A reads, with a bound on that rate. The limit is an order statistic, so it converges as the reads grow. `falseFailLimits` also tests each CPU model against the limit of the pool.
+- 79fa792: Three gates: `determinismGate` (one input gives one output in each process and on each platform), `promotionTest` (the win test as code) and `evidenceGate` (each speed claim of release notes has a measurement). Reason: new exports, compatible with the older versions.
+- 1a29271: A record can hold many measures. A child line has the optional field `measures`: names, each with a value and a unit. `watchProcess()` of the entry `/fresh` gives the CPU time, the GC time, the heap and the memory peak of a child. `measureFloors` gives the noise floor of each measure from the A/A records, and `measureReads` reads each measure of a candidate against its floor. `childLine` refuses a field `measures` that is not valid. PATCH: new exports and a new optional field, before 1.0.0.
+- bf68799: `pairedChart` gives the chart data of a paired bench as one JSON document (`paired-chart/1`): a row for each case with its interval and its rounds, the verdict, the A/A band, the `same` zone, a limit line and the range of the axis. The verdict comes from `timeVerdict` with the same options, so a chart agrees with its gate.
+- 79fa792: The new entry `/pinned` and the new bin `rigor-pinned` keep the input files of a gate in a release of its repository. A gate restores its files from the release and checks each SHA-256, so a mirror that is down does not stop it. `refresh` uploads the missing files, and `refresh --all` also names each mirror that no longer gives the pinned bytes. Reason: a new entry and a new command, compatible with the older versions.
+- 79fa792: `processLimits` takes a `group` of each job and a rule for the spread of a mixed entry. `processEntries` gives the limits of each group, and `heldOutCheck` reads the false fails of a limit rule on held-out groups or jobs. Reason: new exports and new optional options, compatible with the older versions.
+- 79fa792: `checkFixtures` and `freshArms` read each fixture file in chunks, so a file of 2 GiB or more does not fail. The option `read` can also give chunks. `codeStamp` reads the lock file line by line. `rigor-gate-line` reads its document in chunks, and `maxLength` sets its limit. PATCH: wider options and a new optional option, before 1.0.0.
+- 79fa792: The hash of a data file of `codeStamp` comes from `createSha256` of `@mark1russell7/rigor-generators`. Each stamp stays the same. PATCH: an internal change.
+- 79fa792: `freshRun` takes `stopAt`: the planned looks of a run and a rule. The run stops after the first look that decides each case, and `stop` of the result gives the look. `noiseModel` gives the A/A noise of a gate on a CPU model from the earlier runs, `startChoice` gives the rounds of the first run from its upper bound, and `noiseModelCheck` examines the model on held-out runs. Reason: new exports and a new optional option, compatible with the older versions.
+- 79fa792: `processLimits` takes the option `modes`, which searches the earlier jobs for two modes of quiet reads. With two modes, `processVerdict` decides each mode against its own limit and reports the share of each mode. Reason: a new optional option and new optional fields, compatible with the older versions.
+- bf68799: `placeNoise(candidate, base, options)` tells if the A/A noise of one place is less than the noise of another place, for example a quiet computer against the shared runners of a CI service. The unit is the job, and only the cases that each job has count. The outcome is `narrower`, `wider` or `no read`.
+- 7be8529: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+- 66cb853: `stalenessSample` and `stalenessVerdict` tell if a full run still stands after a new version of an engine. A small fixed grid of cases runs again, and the verdict compares the hash of each result with the full run.
+- 79fa792: The option `calibrated` of a time verdict gives the interval of the rule `difference`, and its `pSlower` and `pFaster`, the factor `medianDifferenceShrink` of rigor-statistics. The per-job interval of a median of 12 rounds is approximately 6 % too wide, and a side reads `slower` in approximately 2 % of the equal-arm cases against the nominal 2.5 %. The option is off by default, so each result stays the same. The README states the new power table of `familyPower`. PATCH: a new optional field, before 1.0.0.
+- Updated dependencies [c5cc743]
+- Updated dependencies [79fa792]
+- Updated dependencies [79fa792]
+- Updated dependencies [dbf46f6]
+- Updated dependencies [99dd050]
+- Updated dependencies [bf68799]
+- Updated dependencies [79fa792]
+- Updated dependencies [bf68799]
+- Updated dependencies [79fa792]
+- Updated dependencies [1a29271]
+- Updated dependencies [79fa792]
+- Updated dependencies [79fa792]
+  - @mark1russell7/rigor-statistics@0.2.46
+  - @mark1russell7/rigor-generators@0.2.11
+
 ## 0.3.38
 
 ### Patch Changes

@@ -1,5 +1,28 @@
 # @mark1russell7/rigor-mutation
 
+## 0.3.0
+
+### Minor Changes
+
+- 79fa792: `scores` reads `partial.jsonl` one line at a time. `load-check --collect` reads the output of Vitest as a stream, so an output of more than 64 MiB does not stop it. `readPartial` is a new export. **Breaking:** `runCli` gives a promise of the exit code. MINOR: a breaking change of the public API before 1.0.0.
+
+### Patch Changes
+
+- 1563195: `scores --test-files` expects only the test files that match the Vitest config of the lane. The Vitest of the package resolves the config, with its `include`, its `exclude` and its `root`. Before, a lane with an `include` list failed for each related test file that the list leaves out. A test file that matches the config and that the report does not read still fails. When the check cannot read the config, it expects each related test file as before, and the reason tells it. PATCH: a bug fix.
+- 7be8529: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+- Updated dependencies [c5cc743]
+- Updated dependencies [79fa792]
+- Updated dependencies [dbf46f6]
+- Updated dependencies [99dd050]
+- Updated dependencies [bf68799]
+- Updated dependencies [79fa792]
+- Updated dependencies [bf68799]
+- Updated dependencies [79fa792]
+- Updated dependencies [1a29271]
+- Updated dependencies [79fa792]
+- Updated dependencies [79fa792]
+  - @mark1russell7/rigor-statistics@0.2.46
+
 ## 0.2.34
 
 ### Patch Changes
