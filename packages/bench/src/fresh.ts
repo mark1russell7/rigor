@@ -13,7 +13,7 @@ import { limitStopOf } from "./child-stop.ts";
 import type { ChildEvents, ChildExit, ChildFields, ChildMeasures, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts";
 import { markedLines } from "./marker-count.ts";
-import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
+import { type BenchMachine, cpuInfoMachine, cpuName } from "./machine.ts";
 import { type Arm, type PairedTime, armOrder, balancedRounds, firstArm } from "./paired.ts";
 import { startProcess, stderrTail } from "./start.ts";
 import { processMeasures } from "./watch-process.ts";
@@ -41,10 +41,10 @@ export {
 } from "./container.ts";
 export { type FixtureFile, type FixtureHash, type FixtureOptions, checkFixtures, fixtureDifferences } from "./fixtures.ts";
 export { type CgroupSample, type IoOptions, type IoSample, type IoWatch, processIo, watchIo } from "./process-io.ts";
-export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
+export { type BenchMachine, cpuInfoMachine, cpuName } from "./machine.ts";
 export { startProcess } from "./start.ts";
 
-/** The computer of a run. The `cpu` is the model of the first CPU. */
+/** The computer of a run. The `cpu` is the name of the first CPU, from `cpuName`. */
 export interface BenchEnv {
   readonly cpu: string;
   readonly cores: number;
@@ -69,13 +69,13 @@ function readMachine(): BenchMachine | undefined {
 
 /**
  * This function gives the computer of this process. The runner comes from `BENCH_RUNNER`, or else from `RUNNER_NAME`.
- * On Linux, the field `machine` comes from `/proc/cpuinfo`.
+ * On Linux, the field `machine` comes from `/proc/cpuinfo`. The field `cpu` is the name from `cpuName`, so an ARM CPU has a name too.
  */
 export function benchEnv(): BenchEnv {
   const all = cpus();
-  const base: BenchEnv = { cpu: all[0]?.model.trim() || "unknown", cores: all.length, os: platform(), arch: arch(), node: process.version };
-  const runner = process.env["BENCH_RUNNER"] || process.env["RUNNER_NAME"];
   const machine = readMachine();
+  const base: BenchEnv = { cpu: cpuName(all[0]?.model, machine), cores: all.length, os: platform(), arch: arch(), node: process.version };
+  const runner = process.env["BENCH_RUNNER"] || process.env["RUNNER_NAME"];
   return { ...base, ...(runner === undefined || runner === "" ? {} : { runner }), ...(machine === undefined ? {} : { machine }) };
 }
 
