@@ -1231,6 +1231,35 @@ A row has four fields: `case`, `base`, `head` and `reason`. The fields `base` an
 
 **Time.** The verdict reads results only. An accepted result buys no time reading. Keep the accepted case in `freshRun`, so it gets its head and A/A pairs and its normal time verdict. The time of the new result counts. The hash rule of `freshRun` is per arm, so two arms with different hashes run. The test "refuses two hashes of one arm on one case, and permits other hashes for other arms" pins this rule.
 
+## The age of a full run
+
+A full run of a bench is expensive. After a new version of an engine, a small sample can tell if the full run still stands.
+
+`stalenessSample` gives the sample: one case for each row with each column, for example each packer with each router. A seed selects the input of each case across the families. A new row or a new column adds cases and changes no other case.
+
+Run each case two times on the new engine, and hash each result without its times. Then `stalenessVerdict` compares the hashes with the hashes of the full run.
+
+```ts
+import { stalenessSample, stalenessVerdict } from "@mark1russell7/rigor-bench";
+
+const sample = stalenessSample({ rows: ["rows", "shelf"], columns: ["corners"], families: { cards: ["cards/s1", "cards/s2"] }, seed: "staleness/1" });
+
+const verdict = stalenessVerdict(
+  sample,
+  sample.map((item) => ({ case: item.case, base: "h1", runs: ["h1", "h1"] })),
+);
+
+console.log(verdict.outcome); // "same"
+```
+
+- `same`: each compared case has the hash of the full run, so the full run stands for the sample.
+- `changed`: `moved` names the cases with another hash. `movedRows` and `movedColumns` give the count of each row and column.
+- `no read`: a case has two hashes on the same engine, a case has no result, or the full run lost a record. `lines` gives the reason.
+
+A case over your time limit has `over: true`. The verdict counts it and does not compare it. A row that the full run does not have is in `fresh`. Give the names of the engine as `axes`. Then `uncovered` has each name that the sample does not have.
+
+The grid is fixed, so it is not a random draw. The verdict gives no rate for the cases outside the sample. The last line of `lines` states this limit, and a page that shows the verdict also shows it.
+
 ## The stamp of the code of a run
 
 The entry `@mark1russell7/rigor-bench/code-stamp` is for Node only. It uses the optional peer `esbuild`. Add `esbuild` to the dependencies of the caller, so that its lock file pins the version.
