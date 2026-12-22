@@ -266,6 +266,31 @@ startsReport: build/process-starts.d.ts#startsReport
 GitFixtures: build/git-fixture.d.ts#GitFixtures
 gitFixtures: build/git-fixture.d.ts#gitFixtures
 
+## ./outcome-pins (build/outcome-pins.d.ts): names
+
+MEASURED_MARK: build/outcome-pins.d.ts#MEASURED_MARK
+OutcomePin: build/outcome-pins.d.ts#OutcomePin
+OutcomePinError: build/outcome-pins.d.ts#OutcomePinError
+OutcomePins: build/outcome-pins.d.ts#OutcomePins
+PinBuild: build/outcome-pins.d.ts#PinBuild
+PinProblem: build/outcome-pins.d.ts#PinProblem
+PinProblemKind: build/outcome-pins.d.ts#PinProblemKind
+PinReader: build/outcome-pins.d.ts#PinReader
+PinRecord: build/outcome-pins.d.ts#PinRecord
+PinRule: build/outcome-pins.d.ts#PinRule
+PinSkip: build/outcome-pins.d.ts#PinSkip
+PinSource: build/outcome-pins.d.ts#PinSource
+PinsFile: build/outcome-pins.d.ts#PinsFile
+RunReports: build/outcome-pins.d.ts#RunReports
+holdOutcomePins: build/outcome-pins.d.ts#holdOutcomePins
+measuredHolds: build/outcome-pins.d.ts#measuredHolds
+pinHolds: build/outcome-pins.d.ts#pinHolds
+pinProblemText: build/outcome-pins.d.ts#pinProblemText
+pinProblems: build/outcome-pins.d.ts#pinProblems
+pinSetProblems: build/outcome-pins.d.ts#pinSetProblems
+pinsFromRuns: build/outcome-pins.d.ts#pinsFromRuns
+pinsOf: build/outcome-pins.d.ts#pinsOf
+
 ## ./rigs (build/rigs.d.ts): names
 
 CELL_STATES: build/rigs.d.ts#CELL_STATES
@@ -1047,6 +1072,121 @@ export interface OtlpWaitOptions {
 
 ### build/otlp.d.ts#startOtlpCollector
 export declare function startOtlpCollector(): Promise<OtlpCollector>;
+
+### build/outcome-pins.d.ts#MEASURED_MARK
+export declare const MEASURED_MARK = "{ms}";
+
+### build/outcome-pins.d.ts#OutcomePin
+export interface OutcomePin {
+  readonly report: string;
+  readonly line: string;
+  readonly rule: PinRule;
+  readonly outcomes: readonly string[];
+  readonly reason?: string;
+}
+
+### build/outcome-pins.d.ts#OutcomePinError
+export declare class OutcomePinError extends Error {
+  override readonly name: string;
+  readonly report: string;
+  readonly problems: readonly PinProblem[];
+  constructor(report: string, problems: readonly PinProblem[]);
+}
+
+### build/outcome-pins.d.ts#OutcomePins
+export interface OutcomePins {
+  readonly sources: readonly PinSource[];
+  readonly skip: readonly PinSkip[];
+  readonly pins: readonly OutcomePin[];
+}
+
+### build/outcome-pins.d.ts#PinBuild
+export interface PinBuild<R> {
+  readonly runs: readonly RunReports<R>[];
+  readonly reader: PinReader<R>;
+  readonly before?: OutcomePins;
+  readonly skip?: readonly PinSkip[];
+}
+
+### build/outcome-pins.d.ts#PinProblem
+export interface PinProblem {
+  readonly kind: PinProblemKind;
+  readonly report: string;
+  readonly line: string;
+  readonly pin?: OutcomePin;
+  readonly observed?: string;
+}
+
+### build/outcome-pins.d.ts#PinProblemKind
+export type PinProblemKind = "changed" | "unpinned" | "gone";
+
+### build/outcome-pins.d.ts#PinReader
+export interface PinReader<R> {
+  readonly failed: (result: R) => boolean;
+  readonly line: (result: R) => string;
+  readonly observation: (result: R) => string;
+}
+
+### build/outcome-pins.d.ts#PinRecord
+export interface PinRecord {
+  readonly line: string;
+  readonly outcome?: string;
+  readonly oneOf?: readonly string[];
+  readonly measured?: string;
+  readonly reason?: string;
+}
+
+### build/outcome-pins.d.ts#PinRule
+export type PinRule = "exact" | "one-of" | "measured";
+
+### build/outcome-pins.d.ts#PinSkip
+export interface PinSkip {
+  readonly prefix: string;
+  readonly reason: string;
+}
+
+### build/outcome-pins.d.ts#PinSource
+export interface PinSource {
+  readonly run: number | string;
+  readonly date: string;
+}
+
+### build/outcome-pins.d.ts#PinsFile
+export interface PinsFile {
+  readonly sources: readonly PinSource[];
+  readonly skip: readonly PinSkip[];
+  readonly reports: Readonly<Record<string, readonly PinRecord[]>>;
+}
+
+### build/outcome-pins.d.ts#RunReports
+export interface RunReports<R> {
+  readonly source: PinSource;
+  readonly reports: ReadonlyMap<string, readonly R[]>;
+}
+
+### build/outcome-pins.d.ts#holdOutcomePins
+export declare function holdOutcomePins<R>(report: string, results: Iterable<R>, pins: OutcomePins, reader: PinReader<R>): void;
+
+### build/outcome-pins.d.ts#measuredHolds
+export declare function measuredHolds(template: string, observed: string): boolean;
+
+### build/outcome-pins.d.ts#pinHolds
+export declare function pinHolds(pin: OutcomePin, observed: string): boolean;
+
+### build/outcome-pins.d.ts#pinProblemText
+export declare function pinProblemText(problem: PinProblem): string;
+
+### build/outcome-pins.d.ts#pinProblems
+export declare function pinProblems<R>(report: string, results: Iterable<R>, pins: OutcomePins, reader: PinReader<R>): PinProblem[];
+
+### build/outcome-pins.d.ts#pinSetProblems
+export declare function pinSetProblems(pins: OutcomePins): string[];
+
+### build/outcome-pins.d.ts#pinsFromRuns
+export declare function pinsFromRuns<R>(build: PinBuild<R>): PinsFile;
+
+### build/outcome-pins.d.ts#pinsOf
+export declare function pinsOf(file: PinsFile): OutcomePins;
 
 ### build/process-starts.d.ts#FileStarts
 export interface FileStarts {

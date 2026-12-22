@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-testkit",
   "version": "0.2.17",
-  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, and a check of an operation that must give a rejected promise.",
+  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, a gate that pins the outcome of each known fail, and a check of an operation that must give a rejected promise.",
   "keywords": [
     "testing",
     "markdown",
@@ -22,6 +22,7 @@
     "crash",
     "stop-plan",
     "differential-testing",
+    "known-failures",
     "xmpp",
     "tls",
     "cpu-time",
@@ -140,6 +141,11 @@
         "import": "./build/git-fixture.js",
         "default": "./build/git-fixture.js"
       },
+      "./outcome-pins": {
+        "types": "./build/outcome-pins.d.ts",
+        "import": "./build/outcome-pins.js",
+        "default": "./build/outcome-pins.js"
+      },
       "./rigs": {
         "types": "./build/rigs.d.ts",
         "import": "./build/rigs.js",
@@ -212,6 +218,7 @@
     "./tls": "./src/tls.ts",
     "./process-starts": "./src/process-starts.ts",
     "./git-fixture": "./src/git-fixture.ts",
+    "./outcome-pins": "./src/outcome-pins.ts",
     "./rigs": "./src/rigs.ts",
     "./test-cpu": "./src/test-cpu.ts",
     "./test-cpu/setup": "./src/test-cpu-setup.ts",

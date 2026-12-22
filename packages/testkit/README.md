@@ -17,6 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
+- `holdOutcomePins` holds the outcome of each known fail of a suite, from the entry `@mark1russell7/rigor-testkit/outcome-pins`. `pinsFromRuns` makes the pins again from the reports of CI runs.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 
@@ -933,6 +934,41 @@ it("reads the files in the index", () => {
 
 - The git of the fixtures has a test identity, no signature and no hooks.
 - It removes `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables of a git hook. Thus a test in a hook writes to the fixture.
+
+## The outcome of each known fail
+
+A suite can have known fails, for example the faults of other packages. A gate that compares only the names of the failed cells stays green when a known fail gives a different outcome. The entry `@mark1russell7/rigor-testkit/outcome-pins` holds the outcome too. A pin is the outcome of one fail of one report:
+
+```ts
+import { holdOutcomePins, pinsFromRuns, pinsOf, type PinReader } from "@mark1russell7/rigor-testkit/outcome-pins";
+
+interface Row { readonly cell: string; readonly got: string; readonly ok: boolean }
+const reader: PinReader<Row> = { failed: (row) => !row.ok, line: (row) => row.cell, observation: (row) => row.got };
+const run = (id: number, ms: number) => ({
+  source: { run: id, date: "2026-12-22" },
+  reports: new Map([["cookies", [{ cell: "fetch", got: "no cookie", ok: false }, { cell: "close", got: `closed after ${ms} ms`, ok: false }]]]),
+});
+
+const file = pinsFromRuns({ runs: [run(1, 12), run(2, 87)], reader }); // Keep it as a JSON file.
+// file.reports.cookies[1].measured is "closed after {ms} ms".
+const pins = pinsOf(file);
+holdOutcomePins("cookies", [{ cell: "fetch", got: "no cookie", ok: false }, { cell: "close", got: "closed after 5 ms", ok: false }], pins, reader);
+// With the outcome "a cookie" for fetch, the call throws an OutcomePinError with the problem "changed".
+```
+
+A pin has one of three rules:
+
+- `exact`: the outcome is the text of the pin.
+- `measured`: the outcome is a template with a whole number at each mark `{ms}`.
+- `one-of`: the outcome is one of the texts of the pin.
+
+The rules `measured` and `one-of` need a reason. `pinSetProblems` gives each fault of the pins, for example two pins of one line.
+
+`pinProblems` gives the problems as records. `changed` is a different outcome, `unpinned` is a fail with no pin, and `gone` is a pin with no fail. A skip rule takes the reports with a prefix out of the gate, and it gives the reason.
+
+`pinsFromRuns` selects the rule of each line from the outcomes of the runs. It keeps an earlier `measured` or `one-of` pin, with its reason, when that pin agrees with the new outcomes. A report that no run has keeps its pins. It throws an error when two fails of one report have one line and different outcomes.
+
+The pins of a report are in memory, one record for each known fail. The entry reads no file and imports no module, so a procedure does not wrap it.
 
 ## The map of the rigs and its gap query
 
