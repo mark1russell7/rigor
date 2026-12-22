@@ -248,16 +248,41 @@ export function processMemory(options: MemoryOptions = {}): ProcessMemory {
  */
 export const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"] = ["--expose-gc", "--single-threaded"];
 
+/** The options of a heap read. A test gives its own collector and its own readings. */
+export interface HeapReadOptions {
+  /** The largest number of garbage collections of one read. The default is 10. The value 1 gives the read after one collection. */
+  readonly maxGcs?: number;
+  /** This function starts one full garbage collection. The default is the function `gc` of the Node flag `--expose-gc`. */
+  readonly gc?: () => void;
+  /** This function gives the used heap in bytes. The default reads `process.memoryUsage()`. */
+  readonly heapUsed?: () => number;
+}
+
 /**
- * This function starts a full garbage collection, and it gives the used heap of V8 after it, in bytes. Thus the value
- * is the live heap, with no garbage. The child needs the Node flag `--expose-gc`. With no such flag, the function throws.
- * For a value that repeats from child to child, start the child with each flag of `HEAP_READ_FLAGS`.
+ * This function starts full garbage collections until one of them frees nothing, and it gives the used heap of V8 in bytes.
+ * Thus the value is the live heap, with no garbage. The function stops at `maxGcs` collections.
+ *
+ * - One collection is not sufficient. The second one frees some KiB more, and the third one some bytes more.
+ * - That rest changes with the modules that the child loaded, so one collection adds noise to a memory gate.
+ * - The child needs the Node flag `--expose-gc`. With no such flag, the function throws.
+ * - For a value that repeats from child to child, start the child with each flag of `HEAP_READ_FLAGS`.
+ * - A watch that is open counts each of these collections in its GC time.
  */
-export function heapAfterGc(): number {
-  const gc = (globalThis as { gc?: () => void }).gc;
+export function heapAfterGc(options: HeapReadOptions = {}): number {
+  const gc = options.gc ?? (globalThis as { gc?: () => void }).gc;
   if (typeof gc !== "function") throw new Error("heapAfterGc: the child needs the Node flag --expose-gc.");
+  const maxGcs = options.maxGcs ?? 10;
+  if (!Number.isInteger(maxGcs) || maxGcs < 1) throw new RangeError(`heapAfterGc: maxGcs is an integer from 1, not ${maxGcs}.`);
+  const heapUsed = options.heapUsed ?? (() => process.memoryUsage().heapUsed);
   gc();
-  return process.memoryUsage().heapUsed;
+  let used = heapUsed();
+  for (let gcs = 1; gcs < maxGcs; gcs++) {
+    gc();
+    const next = heapUsed();
+    if (next >= used) break;
+    used = next;
+  }
+  return used;
 }
 
 /** This function gives the larger value of each field of two readings. A field that is `null` in one reading stays `null`. */

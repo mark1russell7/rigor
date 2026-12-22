@@ -578,6 +578,7 @@ HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
 type HalfCounts: build/paired.d.ts#HalfCounts
 type HalfTimes: build/paired.d.ts#HalfTimes
 HeapPeaks: build/fresh.d.ts#HeapPeaks
+HeapReadOptions: build/fresh.d.ts#HeapReadOptions
 HeapWatch: build/fresh.d.ts#HeapWatch
 HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
 type IoOptions: build/fresh.d.ts#IoOptions
@@ -1230,6 +1231,13 @@ export interface HeapPeaks {
   readonly limit: number;
 }
 
+### build/fresh.d.ts#HeapReadOptions
+export interface HeapReadOptions {
+  readonly maxGcs?: number;
+  readonly gc?: () => void;
+  readonly heapUsed?: () => number;
+}
+
 ### build/fresh.d.ts#HeapWatch
 export interface HeapWatch {
   readonly stop: () => HeapPeaks;
@@ -1407,7 +1415,7 @@ export declare function freshArms(options: FreshArmsOptions): Promise<FreshArms>
 export declare function freshRun(options: FreshOptions): Promise<FreshRun>;
 
 ### build/fresh.d.ts#heapAfterGc
-export declare function heapAfterGc(): number;
+export declare function heapAfterGc(options?: HeapReadOptions): number;
 
 ### build/fresh.d.ts#limitStopOf
 export declare function limitStopOf(exit: ChildExit): LimitStop | undefined;
