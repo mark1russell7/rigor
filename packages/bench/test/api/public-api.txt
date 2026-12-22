@@ -688,16 +688,16 @@ rigor-stamp: ./build/stamp-bin.js
 export declare function nodeLanes(source?: string): LaneFactory;
 
 ### build/bandwidth2.d.ts#BANDWIDTH_FORMAT
-export declare const BANDWIDTH_FORMAT = "bandwidth/1";
+declare const BANDWIDTH_FORMAT = "bandwidth/1";
 
 ### build/bandwidth2.d.ts#BandwidthLane
-export interface BandwidthLane {
+interface BandwidthLane {
   readonly round: () => Promise<number>;
   readonly close: () => Promise<void>;
 }
 
 ### build/bandwidth2.d.ts#BandwidthLevel
-export interface BandwidthLevel {
+interface BandwidthLevel {
   readonly threads: number;
   readonly bytesPerSecond: number;
   readonly low: number;
@@ -707,7 +707,7 @@ export interface BandwidthLevel {
 }
 
 ### build/bandwidth2.d.ts#BandwidthOptions
-export interface BandwidthOptions {
+interface BandwidthOptions {
   readonly bytes?: number;
   readonly threads?: readonly number[];
   readonly repeats?: number;
@@ -718,7 +718,7 @@ export interface BandwidthOptions {
 }
 
 ### build/bandwidth2.d.ts#BandwidthRecord
-export interface BandwidthRecord {
+interface BandwidthRecord {
   readonly format: typeof BANDWIDTH_FORMAT;
   readonly bytes: number;
   readonly passes: number;
@@ -728,7 +728,7 @@ export interface BandwidthRecord {
 }
 
 ### build/bandwidth2.d.ts#BrowserScope
-export interface BrowserScope {
+interface BrowserScope {
   readonly Worker: new (url: string) => BrowserWorker;
   readonly Blob: new (parts: string[], options: {
     readonly type: string;
@@ -740,7 +740,7 @@ export interface BrowserScope {
 }
 
 ### build/bandwidth2.d.ts#BrowserWorker
-export interface BrowserWorker {
+interface BrowserWorker {
   postMessage(message: unknown): void;
   terminate(): void;
   onmessage: ((event: {
@@ -752,48 +752,48 @@ export interface BrowserWorker {
 }
 
 ### build/bandwidth2.d.ts#LANE_SOURCE
-export declare const LANE_SOURCE: string;
+declare const LANE_SOURCE: string;
 
 ### build/bandwidth2.d.ts#LaneChannel
-export interface LaneChannel {
+interface LaneChannel {
   readonly send: (message: unknown) => void;
   readonly next: () => Promise<unknown>;
   readonly close: () => Promise<void>;
 }
 
 ### build/bandwidth2.d.ts#LaneFactory
-export type LaneFactory = (bytes: number, passes: number) => Promise<BandwidthLane>;
+type LaneFactory = (bytes: number, passes: number) => Promise<BandwidthLane>;
 
 ### build/bandwidth2.d.ts#bandwidthLevel
-export declare function bandwidthLevel(threads: number, bytes: number, passes: number, times: readonly (readonly number[])[], options?: Pick<BandwidthOptions, "level" | "seed">): BandwidthLevel;
+declare function bandwidthLevel(threads: number, bytes: number, passes: number, times: readonly (readonly number[])[], options?: Pick<BandwidthOptions, "level" | "seed">): BandwidthLevel;
 
 ### build/bandwidth2.d.ts#browserLanes
-export declare function browserLanes(scope?: BrowserScope, source?: string): LaneFactory;
+declare function browserLanes(scope?: BrowserScope, source?: string): LaneFactory;
 
 ### build/bandwidth2.d.ts#laneOver
-export declare function laneOver(channel: LaneChannel, bytes: number, passes: number): Promise<BandwidthLane>;
+declare function laneOver(channel: LaneChannel, bytes: number, passes: number): Promise<BandwidthLane>;
 
 ### build/bandwidth2.d.ts#laneRounds
-export declare function laneRounds(makeLane: LaneFactory, size: number, passes: number, threads: number, warmup: number, repeats: number): Promise<number[][]>;
+declare function laneRounds(makeLane: LaneFactory, size: number, passes: number, threads: number, warmup: number, repeats: number): Promise<number[][]>;
 
 ### build/bandwidth2.d.ts#measureBandwidth
-export declare function measureBandwidth(makeLane: LaneFactory, options?: BandwidthOptions): Promise<BandwidthRecord>;
+declare function measureBandwidth(makeLane: LaneFactory, options?: BandwidthOptions): Promise<BandwidthRecord>;
 
 ### build/bandwidth2.d.ts#messageQueue
-export declare function messageQueue(): {
+declare function messageQueue(): {
   readonly push: (message: unknown) => void;
   readonly fail: (error: unknown) => void;
   readonly next: () => Promise<unknown>;
 };
 
 ### build/bandwidth2.d.ts#roundRates
-export declare function roundRates(probe: string, work: number, threads: number, times: readonly (readonly number[])[]): number[];
+declare function roundRates(probe: string, work: number, threads: number, times: readonly (readonly number[])[]): number[];
 
 ### build/code-stamp2.d.ts#CODE_STAMP_READ_WORDS
-export declare const CODE_STAMP_READ_WORDS: readonly string[];
+declare const CODE_STAMP_READ_WORDS: readonly string[];
 
 ### build/code-stamp2.d.ts#CodeStamp
-export interface CodeStamp {
+interface CodeStamp {
   readonly hash: string;
   readonly parts: CodeStampParts;
   readonly inputs: readonly string[];
@@ -802,14 +802,14 @@ export interface CodeStamp {
 }
 
 ### build/code-stamp2.d.ts#CodeStampEngines
-export interface CodeStampEngines {
+interface CodeStampEngines {
   readonly names: readonly string[];
   readonly lockFile: string;
   readonly importer: string;
 }
 
 ### build/code-stamp2.d.ts#CodeStampOptions
-export interface CodeStampOptions {
+interface CodeStampOptions {
   readonly cwd: string;
   readonly entries: readonly string[];
   readonly engines?: CodeStampEngines;
@@ -819,7 +819,7 @@ export interface CodeStampOptions {
 }
 
 ### build/code-stamp2.d.ts#CodeStampParts
-export interface CodeStampParts {
+interface CodeStampParts {
   readonly code: string;
   readonly engines: string;
   readonly data: string;
@@ -828,17 +828,17 @@ export interface CodeStampParts {
 }
 
 ### build/code-stamp2.d.ts#EngineClosure
-export interface EngineClosure {
+interface EngineClosure {
   readonly name: string;
   readonly version: string;
   readonly closure: readonly string[];
 }
 
 ### build/code-stamp2.d.ts#codeStamp
-export declare function codeStamp(options: CodeStampOptions): Promise<CodeStamp>;
+declare function codeStamp(options: CodeStampOptions): Promise<CodeStamp>;
 
 ### build/code-stamp2.d.ts#lockClosure
-export declare function lockClosure(lockText: string, importer: string, names: readonly string[]): readonly EngineClosure[];
+declare function lockClosure(lockText: string, importer: string, names: readonly string[]): readonly EngineClosure[];
 
 ### build/compute.d.ts#COMPUTE_FORMAT
 export declare const COMPUTE_FORMAT = "compute/1";
@@ -890,26 +890,26 @@ export declare function computeLevel(threads: number, length: number, passes: nu
 export declare function measureCompute(makeLane: LaneFactory, options?: ComputeOptions): Promise<ComputeRecord>;
 
 ### build/fixtures.d.ts#FixtureFile
-export interface FixtureFile {
+interface FixtureFile {
   readonly file: string;
   readonly sha256: string;
 }
 
 ### build/fixtures.d.ts#FixtureHash
-export interface FixtureHash extends FixtureFile {
+interface FixtureHash extends FixtureFile {
   readonly bytes: number;
 }
 
 ### build/fixtures.d.ts#FixtureOptions
-export interface FixtureOptions {
+interface FixtureOptions {
   readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
 ### build/fixtures.d.ts#checkFixtures
-export declare function checkFixtures(folder: string, files: readonly FixtureFile[], options?: FixtureOptions): FixtureHash[];
+declare function checkFixtures(folder: string, files: readonly FixtureFile[], options?: FixtureOptions): FixtureHash[];
 
 ### build/fixtures.d.ts#fixtureDifferences
-export declare function fixtureDifferences(a: readonly FixtureFile[], b: readonly FixtureFile[]): string[];
+declare function fixtureDifferences(a: readonly FixtureFile[], b: readonly FixtureFile[]): string[];
 
 ### build/fresh.d.ts#ArmProcess
 interface ArmProcess {
@@ -4203,10 +4203,10 @@ export declare function writeGateRecord(record: GateRecord, dir?: string | undef
 export declare function writeGateVerdict(outcome: GateOutcome, file?: string | undefined): GateVerdictWord | undefined;
 
 ### build/paired.d.ts#Arm
-export type Arm = "a" | "b";
+type Arm = "a" | "b";
 
 ### build/paired.d.ts#BenchMachine
-export interface BenchMachine {
+interface BenchMachine {
   readonly family?: string;
   readonly model?: string;
   readonly stepping?: string;
@@ -4219,14 +4219,14 @@ export interface BenchMachine {
 }
 
 ### build/paired.d.ts#CaseRatio
-export interface CaseRatio {
+interface CaseRatio {
   readonly case: string;
   readonly ratio: number;
   readonly rounds: number;
 }
 
 ### build/paired.d.ts#ChildEvents
-export interface ChildEvents {
+interface ChildEvents {
   readonly gc: HalfCounts;
   readonly gcMs?: HalfTimes;
   readonly gcMaxMs?: HalfTimes;
@@ -4234,7 +4234,7 @@ export interface ChildEvents {
 }
 
 ### build/paired.d.ts#ChildExit
-export interface ChildExit {
+interface ChildExit {
   readonly stdout: string;
   readonly stderr: string;
   readonly code: number | null;
@@ -4247,7 +4247,7 @@ export interface ChildExit {
 }
 
 ### build/paired.d.ts#ChildFields
-export interface ChildFields {
+interface ChildFields {
   readonly peakRss?: number;
   readonly warm?: number;
   readonly events?: ChildEvents;
@@ -4256,16 +4256,16 @@ export interface ChildFields {
 }
 
 ### build/paired.d.ts#ChildMeasure
-export interface ChildMeasure {
+interface ChildMeasure {
   readonly value: number;
   readonly unit: string;
 }
 
 ### build/paired.d.ts#ChildMeasures
-export type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
+type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
 
 ### build/paired.d.ts#FreshArm
-export interface FreshArm {
+interface FreshArm {
   readonly id: string;
   readonly command: readonly string[];
   readonly cwd?: string;
@@ -4273,13 +4273,13 @@ export interface FreshArm {
 }
 
 ### build/paired.d.ts#HalfCounts
-export type HalfCounts = readonly [early: number, late: number];
+type HalfCounts = readonly [early: number, late: number];
 
 ### build/paired.d.ts#HalfTimes
-export type HalfTimes = readonly [early: number, late: number];
+type HalfTimes = readonly [early: number, late: number];
 
 ### build/paired.d.ts#JobRecords
-export interface JobRecords {
+interface JobRecords {
   readonly job: string;
   readonly candidate: readonly PairedTime[];
   readonly aa: readonly PairedTime[];
@@ -4289,7 +4289,7 @@ export interface JobRecords {
 }
 
 ### build/paired.d.ts#OrderSize
-export interface OrderSize {
+interface OrderSize {
   readonly aFirst: number;
   readonly bFirst: number;
   readonly cases: number;
@@ -4299,7 +4299,7 @@ export interface OrderSize {
 }
 
 ### build/paired.d.ts#PairedTime
-export interface PairedTime {
+interface PairedTime {
   readonly case: string;
   readonly round: number;
   readonly first: Arm;
@@ -4308,16 +4308,16 @@ export interface PairedTime {
 }
 
 ### build/paired.d.ts#SidecarEnd
-export interface SidecarEnd {
+interface SidecarEnd {
   readonly stdout: string;
   readonly stderr: string;
 }
 
 ### build/paired.d.ts#StartChild
-export type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
+type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
 
 ### build/paired.d.ts#StartOptions
-export interface StartOptions {
+interface StartOptions {
   readonly timeoutMs: number;
   readonly maxBuffer: number;
   readonly cwd?: string;
@@ -4325,25 +4325,25 @@ export interface StartOptions {
 }
 
 ### build/paired.d.ts#armOrder
-export declare function armOrder<T>(arms: readonly T[], round: number): readonly T[];
+declare function armOrder<T>(arms: readonly T[], round: number): readonly T[];
 
 ### build/paired.d.ts#balancedRounds
-export declare function balancedRounds(arms: number): number;
+declare function balancedRounds(arms: number): number;
 
 ### build/paired.d.ts#caseRatios
-export declare function caseRatios(records: readonly PairedTime[]): CaseRatio[];
+declare function caseRatios(records: readonly PairedTime[]): CaseRatio[];
 
 ### build/paired.d.ts#checkPairedTime
-export declare function checkPairedTime(record: PairedTime): PairedTime;
+declare function checkPairedTime(record: PairedTime): PairedTime;
 
 ### build/paired.d.ts#cpuInfoMachine
-export declare function cpuInfoMachine(text: string): BenchMachine | undefined;
+declare function cpuInfoMachine(text: string): BenchMachine | undefined;
 
 ### build/paired.d.ts#firstArm
-export declare function firstArm(round: number, offset?: number): Arm;
+declare function firstArm(round: number, offset?: number): Arm;
 
 ### build/paired.d.ts#orderSize
-export declare function orderSize(records: readonly PairedTime[]): OrderSize;
+declare function orderSize(records: readonly PairedTime[]): OrderSize;
 
 ### build/pinned-entry.d.ts#MirrorFault
 export interface MirrorFault {
