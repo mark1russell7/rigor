@@ -120,6 +120,7 @@ type JobEnv: build/index.d.ts#JobEnv
 type JobLimitVerdict: build/index.d.ts#JobLimitVerdict
 type JobModel: build/index.d.ts#JobModel
 type JobModelsOptions: build/index.d.ts#JobModelsOptions
+type JobNoise: build/index.d.ts#JobNoise
 type JobReads: build/index.d.ts#JobReads
 type JobRecords: build/index.d.ts#JobRecords
 type JobVerdict: build/index.d.ts#JobVerdict
@@ -187,6 +188,9 @@ type PairedChild: build/index.d.ts#PairedChild
 type PairedChildOptions: build/index.d.ts#PairedChildOptions
 type PairedTime: build/paired.d.ts#PairedTime
 type PartnerRead: build/index.d.ts#PartnerRead
+type PlaceNoise: build/index.d.ts#PlaceNoise
+type PlaceNoiseOptions: build/index.d.ts#PlaceNoiseOptions
+type PlaceNoiseOutcome: build/index.d.ts#PlaceNoiseOutcome
 type PoolFacts: build/index.d.ts#PoolFacts
 type PoolOptions: build/index.d.ts#PoolOptions
 type PooledJob: build/index.d.ts#PooledJob
@@ -337,6 +341,7 @@ orderSize: build/paired.d.ts#orderSize
 overLimit: build/index.d.ts#overLimit
 pairedChild: build/index.d.ts#pairedChild
 pairedChildOrder: build/index.d.ts#pairedChildOrder
+placeNoise: build/index.d.ts#placeNoise
 poolRecords: build/index.d.ts#poolRecords
 pooledBand: build/index.d.ts#pooledBand
 pooledLimitVerdict: build/index.d.ts#pooledLimitVerdict
@@ -2121,6 +2126,12 @@ interface JobModelsOptions {
   readonly cores?: boolean;
 }
 
+### build/index.d.ts#JobNoise
+interface JobNoise {
+  readonly job: string;
+  readonly noise: number;
+}
+
 ### build/index.d.ts#JobReads
 interface JobReads {
   readonly job: string;
@@ -2620,6 +2631,26 @@ interface PartnerRead {
   readonly excluded: number;
   readonly caught: boolean;
 }
+
+### build/index.d.ts#PlaceNoise
+interface PlaceNoise {
+  readonly outcome: PlaceNoiseOutcome;
+  readonly reason: "too few jobs" | "no noise in the base" | "the interval holds 1" | null;
+  readonly ratio: Interval | null;
+  readonly cases: readonly string[];
+  readonly candidate: readonly JobNoise[];
+  readonly base: readonly JobNoise[];
+}
+
+### build/index.d.ts#PlaceNoiseOptions
+interface PlaceNoiseOptions {
+  readonly minimum?: number;
+  readonly level?: number;
+  readonly seed?: number | string;
+}
+
+### build/index.d.ts#PlaceNoiseOutcome
+type PlaceNoiseOutcome = "narrower" | "wider" | "no read";
 
 ### build/index.d.ts#PoolFacts
 interface PoolFacts {
@@ -3459,6 +3490,9 @@ export declare function pairedChild(options: PairedChildOptions): Promise<Paired
 
 ### build/index.d.ts#pairedChildOrder
 export declare function pairedChildOrder(round: number, offset: number, steps: number): ChildStep[];
+
+### build/index.d.ts#placeNoise
+export declare function placeNoise(candidate: readonly JobAaStats[], base: readonly JobAaStats[], options?: PlaceNoiseOptions): PlaceNoise;
 
 ### build/index.d.ts#poolRecords
 export declare function poolRecords(jobs: readonly JobRecords[]): PooledRecords;

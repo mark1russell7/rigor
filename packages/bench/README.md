@@ -71,6 +71,7 @@ v.comparison;                                     // the cases that gain and dro
 | `freezeLimits(measure, candidates, stamp, rule)` | A file of frozen limits, with the values, the commit and the date of each limit. |
 | `runLimit(values, options)` | The limit of the rule of the gate limits: the worst value of 5 runs or more plus their spread, rounded away from the values. |
 | `aaStats(aa, level)` | The A/A statistics of each case of one job: the median log ratio and the spread of the rounds. |
+| `placeNoise(candidate, base, options)` | The A/A noise of one place against another place, over their jobs: `narrower`, `wider` or `no read`. |
 | `aaOrders(aa, level)` | The A/A ratio of each case over all rounds and over the rounds of each order, with the interval of each median. |
 | `aaLimits(jobs, options)` | The margin and the noise cap of each family of cases from the A/A statistics of the jobs, and the jobs that went out. |
 | `aaLimitOf(limits, family)` | The options `margin` and `noiseCap` of `timeVerdict` for a family, or the fallback limits. |
@@ -361,6 +362,26 @@ const verdict = timeVerdict(candidate, aa, { margin, noiseCap });
 - A job whose worst spread is far above the other jobs goes out. The test is the robust z-score of `rigor-statistics` above 3.5, on the high side. The result names each job that went out.
 - A family with fewer than 5 jobs uses the fallback limits of all cases. Fewer than 5 jobs for the fallback limits is an error.
 - Keep the A/A statistics of the jobs next to the limits. A later run then gives the limits again and compares them.
+
+## The noise of two places
+
+A speed gate can go from the shared runners of a CI service to one quiet computer. The move helps only when the A/A noise is less there. `placeNoise` gives that answer from the A/A statistics of the jobs of each place:
+
+```ts
+import { aaStats, placeNoise } from "@mark1russell7/rigor-bench";
+
+const stats = (jobs) => jobs.map((job) => ({ job: job.job, cases: aaStats(job.aa) }));
+const read = placeNoise(stats(quietJobs), stats(sharedJobs));
+
+read.outcome; // "narrower", "wider" or "no read"
+read.ratio;   // the median noise of the quiet place over the noise of the shared place, with its interval
+```
+
+- The unit is the job. The rounds of one job share one computer and one load, so more rounds do not replace more jobs.
+- The noise of a job is the median of the spreads of its cases. Only the cases that each job of the two places has count.
+- The outcome is `narrower` when the full interval of the ratio is below 1, and `wider` when it is above 1. Each other result is `no read`, with its reason.
+- Each place needs 5 jobs or more. Start the jobs of the two places on the same commits and at different hours. The load of a shared runner changes over the day.
+- The test of the function has 200 pairs of equal places with 8 jobs each. The share of false answers stays below 0.096: the level 0.05 plus 3 standard errors.
 
 ## A gate that can fail
 
