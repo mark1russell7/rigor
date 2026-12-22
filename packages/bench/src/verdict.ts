@@ -4,7 +4,6 @@
  * when its interval is out of that band.
  */
 import { type BootstrapOptions, type Comparison, type Interval, bootstrapMedian, bootstrapMedianDifference, bootstrapTwo, compareRatios, median, quantile } from "@mark1russell7/rigor-statistics";
-import { type BootstrapOptions, type Comparison, type Interval, bootstrapMedian, bootstrapTwo, compareRatios, median, quantile } from "@mark1russell7/rigor-statistics";
 import { type AaBias, type AaBiasOptions, aaBias } from "./bias.ts";
 import { type CaseRatio, type PairedTime, caseRatios } from "./paired.ts";
 
