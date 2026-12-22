@@ -1,4 +1,4 @@
-export { type QuantileMethod, type QuantileSummary, type Summary, mean, median, quantile, quantileSorted, quantileSummary, sd, sorted, summarize, timeWeightedMean } from "./describe.ts";
+export { type QuantileMethod, type QuantileOptions, type QuantileSummary, type Summary, mean, median, quantile, quantileSorted, quantileSummary, sd, sorted, summarize, timeWeightedMean, type NanPolicy } from "./describe.ts";
 export { type GapReading, gapReading } from "./gaps.ts";
 export { type RunningSummary, EMPTY_RUNNING, addToRunning, mergeRunning, runningMean, runningOf, runningSd } from "./running.ts";
 export {

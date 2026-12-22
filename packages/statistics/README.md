@@ -326,7 +326,7 @@ The option `shrink` of each bootstrap moves each run toward the estimate by a fa
 | `runningOf`, `addToRunning`, `mergeRunning`, `runningMean`, `runningSd` | A running summary of a stream: the count, the sum, the extremes and the spread, one value at a time. `mergeRunning` joins the summaries of two parts. `runningMean` gives exactly `mean` of the values. |
 | `histogramOf`, `addToHistogram`, `addAllToHistogram`, `mergeHistograms`, `histogramQuantile`, `emptyHistogram` | A histogram of a stream (DDSketch). It gives each quantile within a relative error, by the nearest-rank rule of `quantile`. The count of buckets grows with the logarithm of the range. `mergeHistograms` joins the histograms of two parts. |
 | `linearHistogram(values, { lo, hi, bins, clamp })` | The counts of the values in `bins` equal parts from `lo` to `hi`. The last part holds `hi` too. A value outside the range counts in `below` or `above`, or in the end part with `clamp`. A chart draws the shape of a sample with it. |
-| `quantile(values, p, method)`, `quantileSorted` | The `p` quantile, with the `"linear"` method (type 7, the default), the `"nearest-rank"` method (type 1) or the `"higher"` method (`sorted[Math.ceil(p * (n - 1))]`, as NumPy). |
+| `quantile(values, p, method)`, `quantileSorted` | The `p` quantile, with the `"linear"` method (type 7, the default), the `"nearest-rank"` method (type 1) or the `"higher"` method (`sorted[Math.ceil(p * (n - 1))]`, as NumPy). A NaN throws. The option `quantile(values, p, method, { nan })` changes that: `"propagate"` gives NaN, and `"omit"` uses only the other values. |
 | `bootstrap(data, statistic, options)` | A percentile bootstrap interval of any statistic. The options are `runs`, `level` or `ends`, `seed`, `method` and `against`. |
 | The option `against` | The interval also gives `pAbove` and `pBelow`, the bootstrap p of each side of the value, from the same draws. The smallest p is 1 / (`finite` + 1). Give `holm` enough runs: with m tests at level a, `runs` is more than m / a. |
 | `bootstrapMedian`, `bootstrapClusters` | The interval of the median, and a bootstrap that draws whole clusters (boards, seeds, sites). |
@@ -530,6 +530,8 @@ The tests prove that these functions give the same numbers as the copies in the 
 | `summarizingNumber` of collections (`count`, `sum`, `min`, `max`, `average`) | `addToRunning` in the accumulator, then `n`, `sum`, `min`, `max` and `runningMean`. The average was `sum / count`, so the bits stay. |
 
 A copy that gives NaN, 0 or `undefined` for an empty list must test the list at the call, because these functions throw.
+
+A copy with no test for NaN sorts the list with `(a, b) => a - b`. A NaN then has no fixed place, so the result depends on the order of the list. Give `{ nan: "propagate" }` to keep a NaN in sight, or `{ nan: "omit" }` to leave it out.
 
 `median(values)` gives the midpoint `(a + b) / 2` of the two middle values. `quantile(values, 0.5)` gives `a + 0.5 * (b - a)`. These two can differ in the last bit (at most 1 ulp). Use the function that the copy used.
 
