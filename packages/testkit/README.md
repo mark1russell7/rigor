@@ -293,6 +293,7 @@ For each transport, the gate sets the value of `key` on the client side and make
 
 - The program under test registers the context manager, the propagator and the processors. The option `capture` gives its records, for example from the in-memory exporters of the SDK.
 - A transport with `noRead` gets a "no read" line. That line is not a failure, but it is not a pass.
+- A server that takes no caller baggage: give `baggage: "none"`. The gate then sends no value and checks only the `traceparent`. The span and the log record of the handler are in the trace of the client. A call to a third party has a `traceparent` with the same trace id. The check that this call has no `baggage` header stays.
 - The flip: the gate also runs a broken copy of each transport that passes, and the copy must fail. The default copy, `losingContext`, runs the handler in the root context. Give your own function in `flip`, for example a copy that removes a header.
 - `withValue` and `readValue` set and read the value. The default uses the baggage. Give `withContext` and `contextValue` of the program when it keeps the value in a different way.
 - `localTransport(internalCall)` sends the context through a carrier in the same process. `internalCall` marks the call as internal, for a propagator that sends the baggage only on internal calls.

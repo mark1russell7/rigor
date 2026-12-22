@@ -1138,6 +1138,7 @@ export interface PropagationGateOptions {
   readonly withValue?: <T>(key: string, value: string, fn: () => T) => T;
   readonly readValue?: (key: string) => string | undefined;
   readonly cardinality?: "low" | "high";
+  readonly baggage?: "carried" | "none";
   readonly flip?: false | ((transport: PropagationTransport) => PropagationTransport);
 }
 
