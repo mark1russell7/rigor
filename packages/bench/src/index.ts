@@ -239,6 +239,7 @@ export {
   falseFailLimits,
   falseFailReads,
 } from "./false-fail-limit.ts";
+export { type JobNoise, type PlaceNoise, type PlaceNoiseOptions, type PlaceNoiseOutcome, placeNoise } from "./place-noise.ts";
 export { type JobDecide, type JobReads, type NoiseCap, type NoiseCapJobs, type NoiseCapOptions, processNoiseCap } from "./noise-cap.ts";
 export { type ProcessEntries, type ProcessEntriesOptions, type ProcessLimitsFit, type ProcessLimitsOptions, processEntries, processLimits } from "./process-limits.ts";
 export type { MixedRule } from "./mixed-limit.ts";
