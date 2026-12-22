@@ -28,7 +28,8 @@
   "main": "./src/index.ts",
   "bin": {
     "rigor-gate-line": "./src/cli.ts",
-    "rigor-stamp": "./src/stamp-bin.ts"
+    "rigor-stamp": "./src/stamp-bin.ts",
+    "rigor-pinned": "./src/pinned-bin.ts"
   },
   "exports": {
     ".": "./src/index.ts",
@@ -39,6 +40,7 @@
     "./fresh": "./src/fresh.ts",
     "./supervise": "./src/supervise.ts",
     "./stamp-gate": "./src/stamp-gate.ts",
+    "./pinned": "./src/pinned-entry.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -89,11 +91,17 @@
         "import": "./build/stamp-gate.js",
         "default": "./build/stamp-gate.js"
       },
+      "./pinned": {
+        "types": "./build/pinned-entry.d.ts",
+        "import": "./build/pinned-entry.js",
+        "default": "./build/pinned-entry.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
       "rigor-gate-line": "./build/cli.js",
-      "rigor-stamp": "./build/stamp-bin.js"
+      "rigor-stamp": "./build/stamp-bin.js",
+      "rigor-pinned": "./build/pinned-bin.js"
     }
   },
   "engines": {

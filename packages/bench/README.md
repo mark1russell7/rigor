@@ -159,6 +159,12 @@ v.comparison;                                     // the cases that gain and dro
 | `configStamp(root, config)` | From `/stamp-gate`: the stamp of the timed code of a bench in a checkout, from a config file. |
 | `stampChanges(base, head)` | From `/stamp-gate`: the parts of two stamp records that differ. No part means the same timed code. |
 | `stampCli(argv, io)` | From `/stamp-gate`: the command of the bin `rigor-stamp`. |
+| `readPinnedManifest(text)` | From `/pinned`: the checked manifest of the pinned input files of a repository. |
+| `restorePinned(manifest, groups, folder, store)` | From `/pinned`: the files of the groups from the store, each with a checked hash. It reads no mirror. |
+| `refreshPinned(manifest, folder, store, options)` | From `/pinned`: the upload of each missing file, and the mirrors that do not give the pinned bytes. |
+| `pinnedAsset(file)`, `pinnedGroups(manifest, groups)` | From `/pinned`: the name of the asset of a file, and the files of some groups. |
+| `ghReleaseStore({ repository, store })` | From `/pinned`: the store of a GitHub release, through the command `gh`. |
+| `pinnedCli(argv, io)` | From `/pinned`: the command of the bin `rigor-pinned`. |
 | `superviseCases(options)` | From `/supervise`: each case in a child process, held to a time budget, with a hard stop and a resume. |
 | `caseProgress(file)` | From `/supervise`: the writer of the progress file of a child. |
 | `startSupervisedProcess(argv, options)` | From `/supervise`: a child process that `superviseCases` can stop with its tree. |
@@ -1302,6 +1308,52 @@ rigor-stamp changed --base base.json --head head.json                         # 
 ```
 
 A record that `changed` cannot read gives `match=true`, so the bench runs. A stamp that fails gives the exit code 1. The workflow then runs the bench too. Thus a fault can skip no bench. The action `stamp-gate` of the shared CI actions runs these steps for a pull request.
+
+## The pinned input files of a gate
+
+A gate that fetches a font or a word list from a mirror fails when the mirror is down. The entry `@mark1russell7/rigor-bench/pinned` and the bin `rigor-pinned` keep a copy of each file in a release of the repository. They are for Node only.
+
+A manifest, for example `pinned.json`, lists the files:
+
+```json
+{
+  "schema": "pinned/1",
+  "repository": "owner/name",
+  "store": "pinned-files",
+  "files": [
+    { "name": "words.txt", "url": "https://example.org/words.txt", "sha256": "<64 hex characters>", "bytes": 51200, "group": "words" }
+  ]
+}
+```
+
+```sh
+rigor-pinned restore --group words --folder inputs     # in a gate: from the release, with no read of a mirror
+rigor-pinned refresh --folder .pinned                  # after a change of the manifest: uploads the missing files
+rigor-pinned refresh --folder .pinned --all            # each week: also checks each mirror
+```
+
+- `restore` checks the SHA-256 and the size of each file. A changed or missing asset is an error.
+- The name of an asset starts with the hash of its bytes. Thus a new version of a file is a new asset, and an old commit restores its old file.
+- `refresh` uploads only bytes with the hash of the manifest. Each bad mirror gives one error annotation and one row in the step summary, and the exit code is 1.
+- `restorePinned` gives the hash and the size of each file. Keep them in the record of the run, and compare two runs with `fixtureDifferences`.
+- A cache of the folder, with the hash of the manifest in its key, saves the download in the next run.
+
+A workflow for the refresh starts on a change of the manifest and each week. The job needs `contents: write`, and only the refresh needs it:
+
+```yaml
+on:
+  push: { branches: [main], paths: [pinned.json] }
+  schedule: [{ cron: "17 5 * * 1" }]
+  workflow_dispatch:
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    permissions: { contents: write }
+    steps:
+      # The checkout and the install of the repository come first.
+      - run: pnpm exec rigor-pinned refresh --folder .pinned --all
+        env: { GH_TOKEN: "${{ github.token }}" }
+```
 
 ## Run cases with a time budget
 

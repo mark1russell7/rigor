@@ -20,7 +20,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | T6 | done | P1 | A gate on the coverage of the labs: the gate `rig-map.yml` compares the coverage with `docs/rig-baseline.json`. A worse pair, a lost pair or a new gap fails CI (`compareCoverage` of testkit `/rigs`). Done on 2026-12-01 (#414) |
 | T8 | in progress | P2 | The gap query of netdiag (ND-17) and the layer facts of harness move onto the core of `/rigs`. The harness part is done: `RIG_TERMS` and a test hold the rig records of systems equal to its cells (systems SYS-153). The ladder of netdiag goes to `rigMatrix` |
 | R14 | in progress | P2 | bench: the verdicts that coeval asked for. These are a verdict for each case from its rounds, a slope verdict and the bias of a case between jobs. Done: the timed samples in a fresh child (#218), limits from A/A records (#225) the slope verdict of a log-log ladder with the A/A check of each run (`slopeVerdict`, 0.2.48), the verdict of each case from its rounds and over the jobs (`pairedCaseVerdicts`, `jobCaseVerdicts`), and the bias tests of the A/A arm (`aaBias`, `caseBias`) |
-| R16 | next | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115) |
+| R16 | done | P2 | bench: several case modules in one run, and fixture files with a pinned hash (#115, 0.2.49). The pinned files have a store: the entry `/pinned` and the bin `rigor-pinned` restore them from a release of the repository and check the mirrors (#187) |
 
 ## Later
 
