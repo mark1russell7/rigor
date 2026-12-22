@@ -15,6 +15,7 @@ import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts
 import { markedLines } from "./marker-count.ts";
 import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
 import { type Arm, type PairedTime, armOrder, balancedRounds, firstArm } from "./paired.ts";
+import { type SpeedProbe, type SpeedProbeOptions, speedProbe } from "./speed-probe.ts";
 import { startProcess, stderrTail } from "./start.ts";
 import { processMeasures } from "./watch-process.ts";
 
@@ -55,6 +56,14 @@ export interface BenchEnv {
   readonly runner?: string;
   /** The kind of the machine inside its CPU model, from `/proc/cpuinfo`. It is absent on a system with no such file. */
   readonly machine?: BenchMachine;
+  /** The time of a small fixed job on this computer. Two computers with one CPU name can have two speeds. It is absent without the option `speed`. */
+  readonly speed?: SpeedProbe;
+}
+
+/** The options of `benchEnv`. */
+export interface BenchEnvOptions {
+  /** With `true` or with options, the result has the time of the speed probe. The probe takes some tens of milliseconds. The default is `false`. */
+  readonly speed?: boolean | SpeedProbeOptions;
 }
 
 /** This function gives the kind of the machine on Linux, or `undefined`. A read that fails gives `undefined`. */
@@ -69,14 +78,16 @@ function readMachine(): BenchMachine | undefined {
 
 /**
  * This function gives the computer of this process. The runner comes from `BENCH_RUNNER`, or else from `RUNNER_NAME`.
- * On Linux, the field `machine` comes from `/proc/cpuinfo`.
+ * On Linux, the field `machine` comes from `/proc/cpuinfo`. With the option `speed`, the field `speed` has the time of the speed probe.
  */
-export function benchEnv(): BenchEnv {
+export function benchEnv(options: BenchEnvOptions = {}): BenchEnv {
   const all = cpus();
   const base: BenchEnv = { cpu: all[0]?.model.trim() || "unknown", cores: all.length, os: platform(), arch: arch(), node: process.version };
   const runner = process.env["BENCH_RUNNER"] || process.env["RUNNER_NAME"];
   const machine = readMachine();
-  return { ...base, ...(runner === undefined || runner === "" ? {} : { runner }), ...(machine === undefined ? {} : { machine }) };
+  const { speed = false } = options;
+  const probe = speed === false ? undefined : speedProbe(speed === true ? {} : speed);
+  return { ...base, ...(runner === undefined || runner === "" ? {} : { runner }), ...(machine === undefined ? {} : { machine }), ...(probe === undefined ? {} : { speed: probe }) };
 }
 
 /** The JSON line of a child: its time in milliseconds, the hash of its output, and the reason of a skip. */

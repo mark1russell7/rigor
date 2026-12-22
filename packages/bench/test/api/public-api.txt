@@ -12,7 +12,7 @@ type AaBiasOutcome: build/index.d.ts#AaBiasOutcome
 type AaLimitOptions: build/index.d.ts#AaLimitOptions
 type AaLimits: build/index.d.ts#AaLimits
 type AaOrders: build/index.d.ts#AaOrders
-type Arm: build/paired.d.ts#Arm
+type Arm: build/fresh2.d.ts#Arm
 type ArmModels: build/index.d.ts#ArmModels
 type ArmOptions: build/index.d.ts#ArmOptions
 type ArmPair: build/index.d.ts#ArmPair
@@ -26,7 +26,7 @@ type Band: build/index.d.ts#Band
 type BandKind: build/index.d.ts#BandKind
 type BandOptions: build/index.d.ts#BandOptions
 type BatchSpan: build/index.d.ts#BatchSpan
-type BenchMachine: build/paired.d.ts#BenchMachine
+type BenchMachine: build/fresh2.d.ts#BenchMachine
 type Better: build/index.d.ts#Better
 type BudgetLook: build/index.d.ts#BudgetLook
 type BudgetLooksOptions: build/index.d.ts#BudgetLooksOptions
@@ -51,7 +51,7 @@ type CaseInterval: build/index.d.ts#CaseInterval
 type CaseLimit: build/index.d.ts#CaseLimit
 type CaseModes: build/index.d.ts#CaseModes
 type CaseProcesses: build/index.d.ts#CaseProcesses
-type CaseRatio: build/paired.d.ts#CaseRatio
+type CaseRatio: build/fresh2.d.ts#CaseRatio
 type CaseRead: build/index.d.ts#CaseRead
 type CaseResults: build/index.d.ts#CaseResults
 type CaseTail: build/index.d.ts#CaseTail
@@ -60,8 +60,8 @@ type CaseTimeVerdict: build/index.d.ts#CaseTimeVerdict
 type CaseVerdictOptions: build/index.d.ts#CaseVerdictOptions
 type CaseWarm: build/index.d.ts#CaseWarm
 type CellBudget: build/index.d.ts#CellBudget
-type ChildMeasure: build/paired.d.ts#ChildMeasure
-type ChildMeasures: build/paired.d.ts#ChildMeasures
+type ChildMeasure: build/fresh2.d.ts#ChildMeasure
+type ChildMeasures: build/fresh2.d.ts#ChildMeasures
 type ChildPair: build/index.d.ts#ChildPair
 type ChildRecords: build/index.d.ts#ChildRecords
 type ChildSource: build/index.d.ts#ChildSource
@@ -149,7 +149,7 @@ type JobModel: build/index.d.ts#JobModel
 type JobModelsOptions: build/index.d.ts#JobModelsOptions
 type JobNoise: build/index.d.ts#JobNoise
 type JobReads: build/index.d.ts#JobReads
-type JobRecords: build/paired.d.ts#JobRecords
+type JobRecords: build/fresh2.d.ts#JobRecords
 type JobVerdict: build/index.d.ts#JobVerdict
 type JointClaim: build/index.d.ts#JointClaim
 type JointControl: build/index.d.ts#JointControl
@@ -222,7 +222,7 @@ type NotSlowerRead: build/index.d.ts#NotSlowerRead
 type NotSlowerVerdict: build/index.d.ts#NotSlowerVerdict
 OUTPUT_HASHES_SCHEMA: build/index.d.ts#OUTPUT_HASHES_SCHEMA
 type OrderRatio: build/index.d.ts#OrderRatio
-type OrderSize: build/paired.d.ts#OrderSize
+type OrderSize: build/fresh2.d.ts#OrderSize
 type OutputHashes: build/index.d.ts#OutputHashes
 type OutputHashesOptions: build/index.d.ts#OutputHashesOptions
 PAIRED_CHART_SCHEMA: build/index.d.ts#PAIRED_CHART_SCHEMA
@@ -233,7 +233,7 @@ type PairedChartRow: build/index.d.ts#PairedChartRow
 type PairedChartVerdict: build/index.d.ts#PairedChartVerdict
 type PairedChild: build/index.d.ts#PairedChild
 type PairedChildOptions: build/index.d.ts#PairedChildOptions
-type PairedTime: build/paired.d.ts#PairedTime
+type PairedTime: build/fresh2.d.ts#PairedTime
 type PartnerRead: build/index.d.ts#PartnerRead
 type PlaceNoise: build/index.d.ts#PlaceNoise
 type PlaceNoiseOptions: build/index.d.ts#PlaceNoiseOptions
@@ -289,6 +289,8 @@ type RungEvidence: build/index.d.ts#RungEvidence
 type RungRecord: build/index.d.ts#RungRecord
 type RungVerdict: build/index.d.ts#RungVerdict
 SPEED_EVIDENCE_SCHEMA: build/index.d.ts#SPEED_EVIDENCE_SCHEMA
+SPEED_PROBE_FORMAT: build/fresh2.d.ts#SPEED_PROBE_FORMAT
+SPEED_PROBE_SUM: build/fresh2.d.ts#SPEED_PROBE_SUM
 STALENESS_LIMIT: build/index.d.ts#STALENESS_LIMIT
 type SampleCase: build/index.d.ts#SampleCase
 type SampleGrid: build/index.d.ts#SampleGrid
@@ -301,6 +303,8 @@ type SlopeRung: build/index.d.ts#SlopeRung
 type SlopeVerdict: build/index.d.ts#SlopeVerdict
 type SlowCount: build/index.d.ts#SlowCount
 type SpeedEvidence: build/index.d.ts#SpeedEvidence
+type SpeedProbe: build/fresh2.d.ts#SpeedProbe
+type SpeedProbeOptions: build/fresh2.d.ts#SpeedProbeOptions
 type SpreadRead: build/index.d.ts#SpreadRead
 type StalenessAxes: build/index.d.ts#StalenessAxes
 type StalenessRead: build/index.d.ts#StalenessRead
@@ -337,10 +341,10 @@ aaOrders: build/index.d.ts#aaOrders
 aaSpread: build/index.d.ts#aaSpread
 aaStats: build/index.d.ts#aaStats
 armModels: build/index.d.ts#armModels
-armOrder: build/paired.d.ts#armOrder
+armOrder: build/fresh2.d.ts#armOrder
 armVerdicts: build/index.d.ts#armVerdicts
 balanceOrders: build/index.d.ts#balanceOrders
-balancedRounds: build/paired.d.ts#balancedRounds
+balancedRounds: build/fresh2.d.ts#balancedRounds
 budgetLookSpend: build/index.d.ts#budgetLookSpend
 budgetLooksVerdict: build/index.d.ts#budgetLooksVerdict
 budgetRecordCases: build/index.d.ts#budgetRecordCases
@@ -348,18 +352,18 @@ budgetVerdict: build/index.d.ts#budgetVerdict
 candidateLimits: build/index.d.ts#candidateLimits
 caseBias: build/index.d.ts#caseBias
 caseIntervals: build/index.d.ts#caseIntervals
-caseRatios: build/paired.d.ts#caseRatios
+caseRatios: build/fresh2.d.ts#caseRatios
 caseTails: build/index.d.ts#caseTails
 caseWarms: build/index.d.ts#caseWarms
 checkLadder: build/index.d.ts#checkLadder
 checkMeasures: build/index.d.ts#checkMeasures
 checkModelLimits: build/index.d.ts#checkModelLimits
-checkPairedTime: build/paired.d.ts#checkPairedTime
+checkPairedTime: build/fresh2.d.ts#checkPairedTime
 childRecords: build/index.d.ts#childRecords
 childTimes: build/index.d.ts#childTimes
 controlFactor: build/index.d.ts#controlFactor
 cpuEntry: build/index.d.ts#cpuEntry
-cpuInfoMachine: build/paired.d.ts#cpuInfoMachine
+cpuInfoMachine: build/fresh2.d.ts#cpuInfoMachine
 determinismCaseLine: build/index.d.ts#determinismCaseLine
 determinismGate: build/index.d.ts#determinismGate
 evidenceGate: build/index.d.ts#evidenceGate
@@ -370,7 +374,7 @@ familyPower: build/index.d.ts#familyPower
 familyRead: build/index.d.ts#familyRead
 firstAgainstSecond: build/index.d.ts#firstAgainstSecond
 firstAgainstSecondLine: build/index.d.ts#firstAgainstSecondLine
-firstArm: build/paired.d.ts#firstArm
+firstArm: build/fresh2.d.ts#firstArm
 freezeLimits: build/index.d.ts#freezeLimits
 gateCaseMargin: build/index.d.ts#gateCaseMargin
 gateLine: build/index.d.ts#gateLine
@@ -413,7 +417,7 @@ moduleListGaps: build/index.d.ts#moduleListGaps
 noiseModel: build/index.d.ts#noiseModel
 noiseModelCheck: build/index.d.ts#noiseModelCheck
 notSlowerVerdict: build/index.d.ts#notSlowerVerdict
-orderSize: build/paired.d.ts#orderSize
+orderSize: build/fresh2.d.ts#orderSize
 outputHash: build/index.d.ts#outputHash
 outputHashes: build/index.d.ts#outputHashes
 overLimit: build/index.d.ts#overLimit
@@ -451,6 +455,8 @@ sameResult: build/index.d.ts#sameResult
 sentinelCases: build/index.d.ts#sentinelCases
 slopeVerdict: build/index.d.ts#slopeVerdict
 speedClaims: build/index.d.ts#speedClaims
+speedProbe: build/fresh2.d.ts#speedProbe
+speedProbeWork: build/fresh2.d.ts#speedProbeWork
 stalenessSample: build/index.d.ts#stalenessSample
 stalenessVerdict: build/index.d.ts#stalenessVerdict
 startChoice: build/index.d.ts#startChoice
@@ -535,108 +541,109 @@ lockClosure: build/code-stamp2.d.ts#lockClosure
 
 ## ./fresh (build/fresh.d.ts): names
 
-type ArmProcess: build/fresh.d.ts#ArmProcess
-type ArmTimes: build/fresh.d.ts#ArmTimes
-ArmsFixtures: build/fresh.d.ts#ArmsFixtures
-type Ballast: build/fresh.d.ts#Ballast
-type BallastOptions: build/fresh.d.ts#BallastOptions
-BeforeChild: build/fresh.d.ts#BeforeChild
-BenchEnv: build/fresh.d.ts#BenchEnv
-type BenchMachine: build/paired.d.ts#BenchMachine
-CaseArm: build/fresh.d.ts#CaseArm
-CaseOrder: build/fresh.d.ts#CaseOrder
-type CgroupSample: build/fresh.d.ts#CgroupSample
-type CheckoutArm: build/fresh.d.ts#CheckoutArm
-type CheckoutArmOptions: build/fresh.d.ts#CheckoutArmOptions
-type ChildEvents: build/paired.d.ts#ChildEvents
-type ChildExit: build/paired.d.ts#ChildExit
-type ChildFields: build/paired.d.ts#ChildFields
-ChildLine: build/fresh.d.ts#ChildLine
-type ChildMeasure: build/paired.d.ts#ChildMeasure
-type ChildMeasures: build/paired.d.ts#ChildMeasures
-ChildSkip: build/fresh.d.ts#ChildSkip
-ChildTime: build/fresh.d.ts#ChildTime
-ChildTurn: build/fresh.d.ts#ChildTurn
-type ContainerOptions: build/fresh.d.ts#ContainerOptions
-type DiskLimit: build/fresh.d.ts#DiskLimit
-type DiskReads: build/fresh.d.ts#DiskReads
-EventProbe: build/fresh.d.ts#EventProbe
+type ArmProcess: build/fresh2.d.ts#ArmProcess
+type ArmTimes: build/fresh2.d.ts#ArmTimes
+ArmsFixtures: build/fresh2.d.ts#ArmsFixtures
+type Ballast: build/fresh2.d.ts#Ballast
+type BallastOptions: build/fresh2.d.ts#BallastOptions
+BeforeChild: build/fresh2.d.ts#BeforeChild
+BenchEnv: build/fresh2.d.ts#BenchEnv
+BenchEnvOptions: build/fresh2.d.ts#BenchEnvOptions
+type BenchMachine: build/fresh2.d.ts#BenchMachine
+CaseArm: build/fresh2.d.ts#CaseArm
+CaseOrder: build/fresh2.d.ts#CaseOrder
+type CgroupSample: build/fresh2.d.ts#CgroupSample
+type CheckoutArm: build/fresh2.d.ts#CheckoutArm
+type CheckoutArmOptions: build/fresh2.d.ts#CheckoutArmOptions
+type ChildEvents: build/fresh2.d.ts#ChildEvents
+type ChildExit: build/fresh2.d.ts#ChildExit
+type ChildFields: build/fresh2.d.ts#ChildFields
+ChildLine: build/fresh2.d.ts#ChildLine
+type ChildMeasure: build/fresh2.d.ts#ChildMeasure
+type ChildMeasures: build/fresh2.d.ts#ChildMeasures
+ChildSkip: build/fresh2.d.ts#ChildSkip
+ChildTime: build/fresh2.d.ts#ChildTime
+ChildTurn: build/fresh2.d.ts#ChildTurn
+type ContainerOptions: build/fresh2.d.ts#ContainerOptions
+type DiskLimit: build/fresh2.d.ts#DiskLimit
+type DiskReads: build/fresh2.d.ts#DiskReads
+EventProbe: build/fresh2.d.ts#EventProbe
 type FixtureFile: build/fixtures.d.ts#FixtureFile
 type FixtureHash: build/fixtures.d.ts#FixtureHash
 type FixtureOptions: build/fixtures.d.ts#FixtureOptions
-type FreshArm: build/paired.d.ts#FreshArm
-FreshArms: build/fresh.d.ts#FreshArms
-FreshArmsOptions: build/fresh.d.ts#FreshArmsOptions
-FreshOptions: build/fresh.d.ts#FreshOptions
-FreshRecord: build/fresh.d.ts#FreshRecord
-FreshRun: build/fresh.d.ts#FreshRun
-FreshSkip: build/fresh.d.ts#FreshSkip
-FreshStop: build/fresh.d.ts#FreshStop
-FreshStopRule: build/fresh.d.ts#FreshStopRule
-GcProfile: build/fresh.d.ts#GcProfile
-GcSide: build/fresh.d.ts#GcSide
-HEAP_OUT: build/fresh.d.ts#HEAP_OUT
-HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
-type HalfCounts: build/paired.d.ts#HalfCounts
-type HalfTimes: build/paired.d.ts#HalfTimes
-HeapPeaks: build/fresh.d.ts#HeapPeaks
-HeapReadOptions: build/fresh.d.ts#HeapReadOptions
-HeapWatch: build/fresh.d.ts#HeapWatch
-HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
-type IoOptions: build/fresh.d.ts#IoOptions
-type IoSample: build/fresh.d.ts#IoSample
-type IoWatch: build/fresh.d.ts#IoWatch
-type LimitStop: build/fresh.d.ts#LimitStop
-MIN_CONTAINER_MEMORY: build/fresh.d.ts#MIN_CONTAINER_MEMORY
-MemoryOptions: build/fresh.d.ts#MemoryOptions
-MemoryWatch: build/fresh.d.ts#MemoryWatch
-PAGE_CACHE_DROP: build/fresh.d.ts#PAGE_CACHE_DROP
-PEAK_SCRIPT: build/fresh.d.ts#PEAK_SCRIPT
-PairSlot: build/fresh.d.ts#PairSlot
-ProbeOptions: build/fresh.d.ts#ProbeOptions
-ProcessMemory: build/fresh.d.ts#ProcessMemory
-ProcessWatch: build/fresh.d.ts#ProcessWatch
-type RepoCommitOptions: build/fresh.d.ts#RepoCommitOptions
-SAMPLE_MS: build/fresh.d.ts#SAMPLE_MS
-SAMPLE_SCRIPT: build/fresh.d.ts#SAMPLE_SCRIPT
-type Sidecar: build/fresh.d.ts#Sidecar
-type SidecarEnd: build/paired.d.ts#SidecarEnd
-SkipKind: build/fresh.d.ts#SkipKind
-type StartChild: build/paired.d.ts#StartChild
-type StartOptions: build/paired.d.ts#StartOptions
-StatusMemory: build/fresh.d.ts#StatusMemory
-TimedChild: build/fresh.d.ts#TimedChild
-WarmUpChild: build/fresh.d.ts#WarmUpChild
-WatchOptions: build/fresh.d.ts#WatchOptions
-armTimes: build/fresh.d.ts#armTimes
-benchEnv: build/fresh.d.ts#benchEnv
+type FreshArm: build/fresh2.d.ts#FreshArm
+FreshArms: build/fresh2.d.ts#FreshArms
+FreshArmsOptions: build/fresh2.d.ts#FreshArmsOptions
+FreshOptions: build/fresh2.d.ts#FreshOptions
+FreshRecord: build/fresh2.d.ts#FreshRecord
+FreshRun: build/fresh2.d.ts#FreshRun
+FreshSkip: build/fresh2.d.ts#FreshSkip
+FreshStop: build/fresh2.d.ts#FreshStop
+FreshStopRule: build/fresh2.d.ts#FreshStopRule
+GcProfile: build/fresh2.d.ts#GcProfile
+GcSide: build/fresh2.d.ts#GcSide
+HEAP_OUT: build/fresh2.d.ts#HEAP_OUT
+HEAP_READ_FLAGS: build/fresh2.d.ts#HEAP_READ_FLAGS
+type HalfCounts: build/fresh2.d.ts#HalfCounts
+type HalfTimes: build/fresh2.d.ts#HalfTimes
+HeapPeaks: build/fresh2.d.ts#HeapPeaks
+HeapReadOptions: build/fresh2.d.ts#HeapReadOptions
+HeapWatch: build/fresh2.d.ts#HeapWatch
+HeapWatchOptions: build/fresh2.d.ts#HeapWatchOptions
+type IoOptions: build/fresh2.d.ts#IoOptions
+type IoSample: build/fresh2.d.ts#IoSample
+type IoWatch: build/fresh2.d.ts#IoWatch
+type LimitStop: build/fresh2.d.ts#LimitStop
+MIN_CONTAINER_MEMORY: build/fresh2.d.ts#MIN_CONTAINER_MEMORY
+MemoryOptions: build/fresh2.d.ts#MemoryOptions
+MemoryWatch: build/fresh2.d.ts#MemoryWatch
+PAGE_CACHE_DROP: build/fresh2.d.ts#PAGE_CACHE_DROP
+PEAK_SCRIPT: build/fresh2.d.ts#PEAK_SCRIPT
+PairSlot: build/fresh2.d.ts#PairSlot
+ProbeOptions: build/fresh2.d.ts#ProbeOptions
+ProcessMemory: build/fresh2.d.ts#ProcessMemory
+ProcessWatch: build/fresh2.d.ts#ProcessWatch
+type RepoCommitOptions: build/fresh2.d.ts#RepoCommitOptions
+SAMPLE_MS: build/fresh2.d.ts#SAMPLE_MS
+SAMPLE_SCRIPT: build/fresh2.d.ts#SAMPLE_SCRIPT
+type Sidecar: build/fresh2.d.ts#Sidecar
+type SidecarEnd: build/fresh2.d.ts#SidecarEnd
+SkipKind: build/fresh2.d.ts#SkipKind
+type StartChild: build/fresh2.d.ts#StartChild
+type StartOptions: build/fresh2.d.ts#StartOptions
+StatusMemory: build/fresh2.d.ts#StatusMemory
+TimedChild: build/fresh2.d.ts#TimedChild
+WarmUpChild: build/fresh2.d.ts#WarmUpChild
+WatchOptions: build/fresh2.d.ts#WatchOptions
+armTimes: build/fresh2.d.ts#armTimes
+benchEnv: build/fresh2.d.ts#benchEnv
 checkFixtures: build/fixtures.d.ts#checkFixtures
-checkoutArm: build/fresh.d.ts#checkoutArm
-childLine: build/fresh.d.ts#childLine
-containerArgv: build/fresh.d.ts#containerArgv
-containerStart: build/fresh.d.ts#containerStart
-cpuInfoMachine: build/paired.d.ts#cpuInfoMachine
-diskOf: build/fresh.d.ts#diskOf
-dropPageCache: build/fresh.d.ts#dropPageCache
-eventProbe: build/fresh.d.ts#eventProbe
+checkoutArm: build/fresh2.d.ts#checkoutArm
+childLine: build/fresh2.d.ts#childLine
+containerArgv: build/fresh2.d.ts#containerArgv
+containerStart: build/fresh2.d.ts#containerStart
+cpuInfoMachine: build/fresh2.d.ts#cpuInfoMachine
+diskOf: build/fresh2.d.ts#diskOf
+dropPageCache: build/fresh2.d.ts#dropPageCache
+eventProbe: build/fresh2.d.ts#eventProbe
 fixtureDifferences: build/fixtures.d.ts#fixtureDifferences
-freshArms: build/fresh.d.ts#freshArms
-freshRun: build/fresh.d.ts#freshRun
-heapAfterGc: build/fresh.d.ts#heapAfterGc
-limitStopOf: build/fresh.d.ts#limitStopOf
-memoryPeak: build/fresh.d.ts#memoryPeak
-pairOrder: build/fresh.d.ts#pairOrder
-peakRss: build/fresh.d.ts#peakRss
-processIo: build/fresh.d.ts#processIo
-processMemory: build/fresh.d.ts#processMemory
-repoCommit: build/fresh.d.ts#repoCommit
-startBallast: build/fresh.d.ts#startBallast
-startProcess: build/fresh.d.ts#startProcess
-statusMemory: build/fresh.d.ts#statusMemory
-watchHeap: build/fresh.d.ts#watchHeap
-watchIo: build/fresh.d.ts#watchIo
-watchMemory: build/fresh.d.ts#watchMemory
-watchProcess: build/fresh.d.ts#watchProcess
+freshArms: build/fresh2.d.ts#freshArms
+freshRun: build/fresh2.d.ts#freshRun
+heapAfterGc: build/fresh2.d.ts#heapAfterGc
+limitStopOf: build/fresh2.d.ts#limitStopOf
+memoryPeak: build/fresh2.d.ts#memoryPeak
+pairOrder: build/fresh2.d.ts#pairOrder
+peakRss: build/fresh2.d.ts#peakRss
+processIo: build/fresh2.d.ts#processIo
+processMemory: build/fresh2.d.ts#processMemory
+repoCommit: build/fresh2.d.ts#repoCommit
+startBallast: build/fresh2.d.ts#startBallast
+startProcess: build/fresh2.d.ts#startProcess
+statusMemory: build/fresh2.d.ts#statusMemory
+watchHeap: build/fresh2.d.ts#watchHeap
+watchIo: build/fresh2.d.ts#watchIo
+watchMemory: build/fresh2.d.ts#watchMemory
+watchProcess: build/fresh2.d.ts#watchProcess
 
 ## ./supervise (build/supervise.d.ts): names
 
@@ -927,7 +934,10 @@ declare function checkFixtures(folder: string, files: readonly FixtureFile[], op
 ### build/fixtures.d.ts#fixtureDifferences
 declare function fixtureDifferences(a: readonly FixtureFile[], b: readonly FixtureFile[]): string[];
 
-### build/fresh.d.ts#ArmProcess
+### build/fresh2.d.ts#Arm
+type Arm = "a" | "b";
+
+### build/fresh2.d.ts#ArmProcess
 interface ArmProcess {
   readonly arm: string;
   readonly case: string;
@@ -937,7 +947,7 @@ interface ArmProcess {
   readonly fields?: ChildFields;
 }
 
-### build/fresh.d.ts#ArmTimes
+### build/fresh2.d.ts#ArmTimes
 interface ArmTimes {
   readonly arm: string;
   readonly case: string;
@@ -950,14 +960,14 @@ interface ArmTimes {
   readonly max: number;
 }
 
-### build/fresh.d.ts#ArmsFixtures
-export interface ArmsFixtures {
+### build/fresh2.d.ts#ArmsFixtures
+interface ArmsFixtures {
   readonly folder: string;
   readonly files: readonly FixtureFile[];
   readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
-### build/fresh.d.ts#Ballast
+### build/fresh2.d.ts#Ballast
 interface Ballast {
   readonly pid: number;
   readonly rss: number;
@@ -965,16 +975,16 @@ interface Ballast {
   readonly stop: () => Promise<void>;
 }
 
-### build/fresh.d.ts#BallastOptions
+### build/fresh2.d.ts#BallastOptions
 interface BallastOptions {
   readonly execPath?: string;
 }
 
-### build/fresh.d.ts#BeforeChild
-export type BeforeChild = (turn: ChildTurn) => Promise<void>;
+### build/fresh2.d.ts#BeforeChild
+type BeforeChild = (turn: ChildTurn) => Promise<void>;
 
-### build/fresh.d.ts#BenchEnv
-export interface BenchEnv {
+### build/fresh2.d.ts#BenchEnv
+interface BenchEnv {
   readonly cpu: string;
   readonly cores: number;
   readonly os: string;
@@ -982,24 +992,50 @@ export interface BenchEnv {
   readonly node: string;
   readonly runner?: string;
   readonly machine?: BenchMachine;
+  readonly speed?: SpeedProbe;
 }
 
-### build/fresh.d.ts#CaseArm
-export interface CaseArm {
+### build/fresh2.d.ts#BenchEnvOptions
+interface BenchEnvOptions {
+  readonly speed?: boolean | SpeedProbeOptions;
+}
+
+### build/fresh2.d.ts#BenchMachine
+interface BenchMachine {
+  readonly family?: string;
+  readonly model?: string;
+  readonly stepping?: string;
+  readonly microcode?: string;
+  readonly cacheKb?: number;
+  readonly implementer?: string;
+  readonly part?: string;
+  readonly variant?: string;
+  readonly revision?: string;
+}
+
+### build/fresh2.d.ts#CaseArm
+interface CaseArm {
   readonly id: string;
   readonly case: string;
   readonly command?: readonly string[];
   readonly cwd?: string;
 }
 
-### build/fresh.d.ts#CaseOrder
-export interface CaseOrder {
+### build/fresh2.d.ts#CaseOrder
+interface CaseOrder {
   readonly case: string;
   readonly round: number;
   readonly arms: readonly string[];
 }
 
-### build/fresh.d.ts#CgroupSample
+### build/fresh2.d.ts#CaseRatio
+interface CaseRatio {
+  readonly case: string;
+  readonly ratio: number;
+  readonly rounds: number;
+}
+
+### build/fresh2.d.ts#CgroupSample
 interface CgroupSample {
   readonly memory: number | null;
   readonly swap: number | null;
@@ -1009,14 +1045,14 @@ interface CgroupSample {
   readonly writes: number | null;
 }
 
-### build/fresh.d.ts#CheckoutArm
+### build/fresh2.d.ts#CheckoutArm
 interface CheckoutArm extends FreshArm {
   readonly cwd: string;
   readonly commit: string;
   readonly remove: () => Promise<void>;
 }
 
-### build/fresh.d.ts#CheckoutArmOptions
+### build/fresh2.d.ts#CheckoutArmOptions
 interface CheckoutArmOptions {
   readonly id: string;
   readonly commit: string;
@@ -1028,32 +1064,71 @@ interface CheckoutArmOptions {
   readonly start?: StartChild;
 }
 
-### build/fresh.d.ts#ChildLine
-export type ChildLine = ChildTime | ChildSkip;
+### build/fresh2.d.ts#ChildEvents
+interface ChildEvents {
+  readonly gc: HalfCounts;
+  readonly gcMs?: HalfTimes;
+  readonly gcMaxMs?: HalfTimes;
+  readonly deopt?: HalfCounts;
+}
 
-### build/fresh.d.ts#ChildSkip
-export interface ChildSkip {
+### build/fresh2.d.ts#ChildExit
+interface ChildExit {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly code: number | null;
+  readonly timedOut?: boolean;
+  readonly error?: string;
+  readonly oomKilled?: boolean;
+  readonly cgroupPeak?: number;
+  readonly cgroupWorkingSet?: number;
+  readonly sidecars?: readonly SidecarEnd[];
+}
+
+### build/fresh2.d.ts#ChildFields
+interface ChildFields {
+  readonly peakRss?: number;
+  readonly warm?: number;
+  readonly events?: ChildEvents;
+  readonly measures?: ChildMeasures;
+  readonly extra?: Readonly<Record<string, unknown>>;
+}
+
+### build/fresh2.d.ts#ChildLine
+type ChildLine = ChildTime | ChildSkip;
+
+### build/fresh2.d.ts#ChildMeasure
+interface ChildMeasure {
+  readonly value: number;
+  readonly unit: string;
+}
+
+### build/fresh2.d.ts#ChildMeasures
+type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
+
+### build/fresh2.d.ts#ChildSkip
+interface ChildSkip {
   readonly skipped: string;
   readonly ms?: number;
   readonly hash?: string;
 }
 
-### build/fresh.d.ts#ChildTime
-export interface ChildTime extends ChildFields {
+### build/fresh2.d.ts#ChildTime
+interface ChildTime extends ChildFields {
   readonly ms: number;
   readonly hash?: string;
   readonly skipped?: undefined;
 }
 
-### build/fresh.d.ts#ChildTurn
-export interface ChildTurn {
+### build/fresh2.d.ts#ChildTurn
+interface ChildTurn {
   readonly arm: string;
   readonly case: string;
   readonly round: number;
   readonly warmUp: boolean;
 }
 
-### build/fresh.d.ts#ContainerOptions
+### build/fresh2.d.ts#ContainerOptions
 interface ContainerOptions {
   readonly image: string;
   readonly memory: number;
@@ -1071,7 +1146,7 @@ interface ContainerOptions {
   readonly start?: StartChild;
 }
 
-### build/fresh.d.ts#DiskLimit
+### build/fresh2.d.ts#DiskLimit
 interface DiskLimit {
   readonly device: string;
   readonly readBytes?: number;
@@ -1080,7 +1155,7 @@ interface DiskLimit {
   readonly writeOps?: number;
 }
 
-### build/fresh.d.ts#DiskReads
+### build/fresh2.d.ts#DiskReads
 interface DiskReads {
   readonly stat: (path: string) => {
     readonly dev: bigint | number;
@@ -1090,14 +1165,22 @@ interface DiskReads {
   readonly exists: (path: string) => boolean;
 }
 
-### build/fresh.d.ts#EventProbe
-export interface EventProbe {
+### build/fresh2.d.ts#EventProbe
+interface EventProbe {
   readonly mark: (sample: number) => void;
   readonly events: (samples: number) => Promise<ChildEvents>;
 }
 
-### build/fresh.d.ts#FreshArms
-export interface FreshArms {
+### build/fresh2.d.ts#FreshArm
+interface FreshArm {
+  readonly id: string;
+  readonly command: readonly string[];
+  readonly cwd?: string;
+  readonly commit?: string;
+}
+
+### build/fresh2.d.ts#FreshArms
+interface FreshArms {
   readonly env: BenchEnv;
   readonly job: string;
   readonly rounds: number;
@@ -1109,8 +1192,8 @@ export interface FreshArms {
   readonly warmUp?: readonly WarmUpChild[];
 }
 
-### build/fresh.d.ts#FreshArmsOptions
-export interface FreshArmsOptions {
+### build/fresh2.d.ts#FreshArmsOptions
+interface FreshArmsOptions {
   readonly arms: readonly CaseArm[];
   readonly command?: readonly string[];
   readonly args?: (caseId: string) => readonly string[];
@@ -1128,8 +1211,8 @@ export interface FreshArmsOptions {
   readonly warmUp?: number;
 }
 
-### build/fresh.d.ts#FreshOptions
-export interface FreshOptions {
+### build/fresh2.d.ts#FreshOptions
+interface FreshOptions {
   readonly base: FreshArm;
   readonly candidates: readonly FreshArm[];
   readonly cases: readonly string[];
@@ -1151,8 +1234,8 @@ export interface FreshOptions {
   readonly warmUp?: number;
 }
 
-### build/fresh.d.ts#FreshRecord
-export interface FreshRecord extends PairedTime {
+### build/fresh2.d.ts#FreshRecord
+interface FreshRecord extends PairedTime {
   readonly job: string;
   readonly env: BenchEnv;
   readonly fields?: {
@@ -1165,8 +1248,8 @@ export interface FreshRecord extends PairedTime {
   };
 }
 
-### build/fresh.d.ts#FreshRun
-export interface FreshRun {
+### build/fresh2.d.ts#FreshRun
+interface FreshRun {
   readonly env: BenchEnv;
   readonly job: string;
   readonly pairs: Record<string, FreshRecord[]>;
@@ -1177,8 +1260,8 @@ export interface FreshRun {
   readonly stop?: FreshStop;
 }
 
-### build/fresh.d.ts#FreshSkip
-export interface FreshSkip {
+### build/fresh2.d.ts#FreshSkip
+interface FreshSkip {
   readonly arm: string;
   readonly case: string;
   readonly round: number;
@@ -1186,22 +1269,22 @@ export interface FreshSkip {
   readonly kind: SkipKind;
 }
 
-### build/fresh.d.ts#FreshStop
-export interface FreshStop {
+### build/fresh2.d.ts#FreshStop
+interface FreshStop {
   readonly looks: readonly number[];
   readonly planned: number;
   readonly rounds: number;
   readonly look?: number;
 }
 
-### build/fresh.d.ts#FreshStopRule
-export interface FreshStopRule {
+### build/fresh2.d.ts#FreshStopRule
+interface FreshStopRule {
   readonly looks: readonly number[];
   readonly decide: (pairs: Readonly<Record<string, readonly FreshRecord[]>>, look: number) => boolean;
 }
 
-### build/fresh.d.ts#GcProfile
-export interface GcProfile {
+### build/fresh2.d.ts#GcProfile
+interface GcProfile {
   readonly statistics: readonly {
     readonly gcType: string;
     readonly cost: number;
@@ -1210,21 +1293,27 @@ export interface GcProfile {
   }[];
 }
 
-### build/fresh.d.ts#GcSide
-export interface GcSide {
+### build/fresh2.d.ts#GcSide
+interface GcSide {
   readonly heapStatistics: {
     readonly usedHeapSize: number;
   };
 }
 
-### build/fresh.d.ts#HEAP_OUT
-export declare const HEAP_OUT: RegExp;
+### build/fresh2.d.ts#HEAP_OUT
+declare const HEAP_OUT: RegExp;
 
-### build/fresh.d.ts#HEAP_READ_FLAGS
-export declare const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"];
+### build/fresh2.d.ts#HEAP_READ_FLAGS
+declare const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"];
 
-### build/fresh.d.ts#HeapPeaks
-export interface HeapPeaks {
+### build/fresh2.d.ts#HalfCounts
+type HalfCounts = readonly [early: number, late: number];
+
+### build/fresh2.d.ts#HalfTimes
+type HalfTimes = readonly [early: number, late: number];
+
+### build/fresh2.d.ts#HeapPeaks
+interface HeapPeaks {
   readonly used: number;
   readonly live: number | null;
   readonly gc: number;
@@ -1233,20 +1322,20 @@ export interface HeapPeaks {
   readonly limit: number;
 }
 
-### build/fresh.d.ts#HeapReadOptions
-export interface HeapReadOptions {
+### build/fresh2.d.ts#HeapReadOptions
+interface HeapReadOptions {
   readonly maxGcs?: number;
   readonly gc?: () => void;
   readonly heapUsed?: () => number;
 }
 
-### build/fresh.d.ts#HeapWatch
-export interface HeapWatch {
+### build/fresh2.d.ts#HeapWatch
+interface HeapWatch {
   readonly stop: () => HeapPeaks;
 }
 
-### build/fresh.d.ts#HeapWatchOptions
-export interface HeapWatchOptions {
+### build/fresh2.d.ts#HeapWatchOptions
+interface HeapWatchOptions {
   readonly profile?: () => () => GcProfile | undefined;
   readonly heap?: () => {
     readonly used: number;
@@ -1254,13 +1343,13 @@ export interface HeapWatchOptions {
   };
 }
 
-### build/fresh.d.ts#IoOptions
+### build/fresh2.d.ts#IoOptions
 interface IoOptions {
   readonly proc?: string;
   readonly cgroup?: string;
 }
 
-### build/fresh.d.ts#IoSample
+### build/fresh2.d.ts#IoSample
 interface IoSample {
   readonly at: number;
   readonly readBytes: number | null;
@@ -1270,48 +1359,77 @@ interface IoSample {
   readonly cgroup: CgroupSample;
 }
 
-### build/fresh.d.ts#IoWatch
+### build/fresh2.d.ts#IoWatch
 interface IoWatch {
   readonly stop: () => Promise<readonly IoSample[]>;
 }
 
-### build/fresh.d.ts#LimitStop
+### build/fresh2.d.ts#JobRecords
+interface JobRecords {
+  readonly job: string;
+  readonly candidate: readonly PairedTime[];
+  readonly aa: readonly PairedTime[];
+  readonly skipped?: readonly {
+    readonly case: string;
+  }[];
+}
+
+### build/fresh2.d.ts#LimitStop
 type LimitStop = "time" | "memory" | "heap";
 
-### build/fresh.d.ts#MIN_CONTAINER_MEMORY
-export declare const MIN_CONTAINER_MEMORY: number;
+### build/fresh2.d.ts#MIN_CONTAINER_MEMORY
+declare const MIN_CONTAINER_MEMORY: number;
 
-### build/fresh.d.ts#MemoryOptions
-export interface MemoryOptions {
+### build/fresh2.d.ts#MemoryOptions
+interface MemoryOptions {
   readonly status?: () => string;
 }
 
-### build/fresh.d.ts#MemoryWatch
-export interface MemoryWatch {
+### build/fresh2.d.ts#MemoryWatch
+interface MemoryWatch {
   readonly peak: () => ProcessMemory;
   readonly stop: () => void;
 }
 
-### build/fresh.d.ts#PAGE_CACHE_DROP
-export declare const PAGE_CACHE_DROP: readonly string[];
+### build/fresh2.d.ts#OrderSize
+interface OrderSize {
+  readonly aFirst: number;
+  readonly bFirst: number;
+  readonly cases: number;
+  readonly effect: number | null;
+  readonly split: number;
+  readonly size: number | null;
+}
 
-### build/fresh.d.ts#PEAK_SCRIPT
-export declare const PEAK_SCRIPT: string;
+### build/fresh2.d.ts#PAGE_CACHE_DROP
+declare const PAGE_CACHE_DROP: readonly string[];
 
-### build/fresh.d.ts#PairSlot
-export interface PairSlot {
+### build/fresh2.d.ts#PEAK_SCRIPT
+declare const PEAK_SCRIPT: string;
+
+### build/fresh2.d.ts#PairSlot
+interface PairSlot {
   readonly pair: number;
   readonly first: Arm;
 }
 
-### build/fresh.d.ts#ProbeOptions
-export interface ProbeOptions {
+### build/fresh2.d.ts#PairedTime
+interface PairedTime {
+  readonly case: string;
+  readonly round: number;
+  readonly first: Arm;
+  readonly a: number;
+  readonly b: number;
+}
+
+### build/fresh2.d.ts#ProbeOptions
+interface ProbeOptions {
   readonly deopt?: boolean;
   readonly dir?: string;
 }
 
-### build/fresh.d.ts#ProcessMemory
-export interface ProcessMemory {
+### build/fresh2.d.ts#ProcessMemory
+interface ProcessMemory {
   readonly rss: number;
   readonly peakRss: number;
   readonly anon: number | null;
@@ -1320,28 +1438,34 @@ export interface ProcessMemory {
   readonly external: number;
 }
 
-### build/fresh.d.ts#ProcessWatch
-export interface ProcessWatch {
+### build/fresh2.d.ts#ProcessWatch
+interface ProcessWatch {
   readonly stop: () => ChildMeasures;
 }
 
-### build/fresh.d.ts#RepoCommitOptions
+### build/fresh2.d.ts#RepoCommitOptions
 interface RepoCommitOptions {
   readonly repo?: string;
   readonly timeoutMs?: number;
   readonly start?: StartChild;
 }
 
-### build/fresh.d.ts#SAMPLE_MS
-export declare const SAMPLE_MS: {
+### build/fresh2.d.ts#SAMPLE_MS
+declare const SAMPLE_MS: {
   readonly min: number;
   readonly max: number;
 };
 
-### build/fresh.d.ts#SAMPLE_SCRIPT
-export declare const SAMPLE_SCRIPT: string;
+### build/fresh2.d.ts#SAMPLE_SCRIPT
+declare const SAMPLE_SCRIPT: string;
 
-### build/fresh.d.ts#Sidecar
+### build/fresh2.d.ts#SPEED_PROBE_FORMAT
+declare const SPEED_PROBE_FORMAT = "speed-probe/1";
+
+### build/fresh2.d.ts#SPEED_PROBE_SUM
+declare const SPEED_PROBE_SUM = 0xf31f417;
+
+### build/fresh2.d.ts#Sidecar
 interface Sidecar {
   readonly argv: readonly string[];
   readonly image?: string;
@@ -1354,14 +1478,46 @@ interface Sidecar {
   readonly readyMs?: number;
 }
 
-### build/fresh.d.ts#SkipKind
-export type SkipKind = "line" | "time" | "memory" | "heap";
+### build/fresh2.d.ts#SidecarEnd
+interface SidecarEnd {
+  readonly stdout: string;
+  readonly stderr: string;
+}
 
-### build/fresh.d.ts#StatusMemory
-export type StatusMemory = Pick<ProcessMemory, "rss" | "peakRss" | "anon" | "file">;
+### build/fresh2.d.ts#SkipKind
+type SkipKind = "line" | "time" | "memory" | "heap";
 
-### build/fresh.d.ts#TimedChild
-export interface TimedChild {
+### build/fresh2.d.ts#SpeedProbe
+interface SpeedProbe {
+  readonly format: typeof SPEED_PROBE_FORMAT;
+  readonly ms: number;
+  readonly fastest: number;
+  readonly rounds: readonly number[];
+}
+
+### build/fresh2.d.ts#SpeedProbeOptions
+interface SpeedProbeOptions {
+  readonly rounds?: number;
+  readonly warmup?: number;
+  readonly now?: () => number;
+}
+
+### build/fresh2.d.ts#StartChild
+type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
+
+### build/fresh2.d.ts#StartOptions
+interface StartOptions {
+  readonly timeoutMs: number;
+  readonly maxBuffer: number;
+  readonly cwd?: string;
+  readonly input?: string | Uint8Array;
+}
+
+### build/fresh2.d.ts#StatusMemory
+type StatusMemory = Pick<ProcessMemory, "rss" | "peakRss" | "anon" | "file">;
+
+### build/fresh2.d.ts#TimedChild
+interface TimedChild {
   readonly arm: string;
   readonly case: string;
   readonly round: number;
@@ -1370,96 +1526,123 @@ export interface TimedChild {
   readonly fields?: ChildFields;
 }
 
-### build/fresh.d.ts#WarmUpChild
-export interface WarmUpChild {
+### build/fresh2.d.ts#WarmUpChild
+interface WarmUpChild {
   readonly arm: string;
   readonly case: string;
   readonly ms?: number;
   readonly skipped?: string;
 }
 
-### build/fresh.d.ts#WatchOptions
-export interface WatchOptions extends MemoryOptions {
+### build/fresh2.d.ts#WatchOptions
+interface WatchOptions extends MemoryOptions {
   readonly every?: number;
 }
 
-### build/fresh.d.ts#armTimes
-export declare function armTimes(processes: readonly ArmProcess[]): ArmTimes[];
+### build/fresh2.d.ts#armOrder
+declare function armOrder<T>(arms: readonly T[], round: number): readonly T[];
 
-### build/fresh.d.ts#benchEnv
-export declare function benchEnv(): BenchEnv;
+### build/fresh2.d.ts#armTimes
+declare function armTimes(processes: readonly ArmProcess[]): ArmTimes[];
 
-### build/fresh.d.ts#checkoutArm
-export declare function checkoutArm(options: CheckoutArmOptions): Promise<CheckoutArm>;
+### build/fresh2.d.ts#balancedRounds
+declare function balancedRounds(arms: number): number;
 
-### build/fresh.d.ts#childLine
-export declare function childLine(stdout: string): ChildLine;
+### build/fresh2.d.ts#benchEnv
+declare function benchEnv(options?: BenchEnvOptions): BenchEnv;
 
-### build/fresh.d.ts#containerArgv
-export declare function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string, interactive?: boolean): string[];
+### build/fresh2.d.ts#caseRatios
+declare function caseRatios(records: readonly PairedTime[]): CaseRatio[];
 
-### build/fresh.d.ts#containerStart
-export declare function containerStart(options: ContainerOptions): StartChild;
+### build/fresh2.d.ts#checkPairedTime
+declare function checkPairedTime(record: PairedTime): PairedTime;
 
-### build/fresh.d.ts#diskOf
-export declare function diskOf(path: string, read?: DiskReads): string;
+### build/fresh2.d.ts#checkoutArm
+declare function checkoutArm(options: CheckoutArmOptions): Promise<CheckoutArm>;
 
-### build/fresh.d.ts#dropPageCache
-export declare function dropPageCache(start?: StartChild): Promise<void>;
+### build/fresh2.d.ts#childLine
+declare function childLine(stdout: string): ChildLine;
 
-### build/fresh.d.ts#eventProbe
-export declare function eventProbe(options?: ProbeOptions): EventProbe;
+### build/fresh2.d.ts#containerArgv
+declare function containerArgv(options: ContainerOptions, name: string, argv: readonly string[], cwd?: string, interactive?: boolean): string[];
 
-### build/fresh.d.ts#freshArms
-export declare function freshArms(options: FreshArmsOptions): Promise<FreshArms>;
+### build/fresh2.d.ts#containerStart
+declare function containerStart(options: ContainerOptions): StartChild;
 
-### build/fresh.d.ts#freshRun
-export declare function freshRun(options: FreshOptions): Promise<FreshRun>;
+### build/fresh2.d.ts#cpuInfoMachine
+declare function cpuInfoMachine(text: string): BenchMachine | undefined;
 
-### build/fresh.d.ts#heapAfterGc
-export declare function heapAfterGc(options?: HeapReadOptions): number;
+### build/fresh2.d.ts#diskOf
+declare function diskOf(path: string, read?: DiskReads): string;
 
-### build/fresh.d.ts#limitStopOf
-export declare function limitStopOf(exit: ChildExit): LimitStop | undefined;
+### build/fresh2.d.ts#dropPageCache
+declare function dropPageCache(start?: StartChild): Promise<void>;
 
-### build/fresh.d.ts#memoryPeak
-export declare function memoryPeak(a: ProcessMemory, b: ProcessMemory): ProcessMemory;
+### build/fresh2.d.ts#eventProbe
+declare function eventProbe(options?: ProbeOptions): EventProbe;
 
-### build/fresh.d.ts#pairOrder
-export declare function pairOrder(pairs: number, round: number, caseIndex: number): PairSlot[];
+### build/fresh2.d.ts#firstArm
+declare function firstArm(round: number, offset?: number): Arm;
 
-### build/fresh.d.ts#peakRss
-export declare function peakRss(): number;
+### build/fresh2.d.ts#freshArms
+declare function freshArms(options: FreshArmsOptions): Promise<FreshArms>;
 
-### build/fresh.d.ts#processIo
-export declare function processIo(options?: IoOptions): IoSample;
+### build/fresh2.d.ts#freshRun
+declare function freshRun(options: FreshOptions): Promise<FreshRun>;
 
-### build/fresh.d.ts#processMemory
-export declare function processMemory(options?: MemoryOptions): ProcessMemory;
+### build/fresh2.d.ts#heapAfterGc
+declare function heapAfterGc(options?: HeapReadOptions): number;
 
-### build/fresh.d.ts#repoCommit
-export declare function repoCommit(ref: string, options?: RepoCommitOptions): Promise<string>;
+### build/fresh2.d.ts#limitStopOf
+declare function limitStopOf(exit: ChildExit): LimitStop | undefined;
 
-### build/fresh.d.ts#startBallast
-export declare function startBallast(bytes: number, options?: BallastOptions): Promise<Ballast>;
+### build/fresh2.d.ts#memoryPeak
+declare function memoryPeak(a: ProcessMemory, b: ProcessMemory): ProcessMemory;
 
-### build/fresh.d.ts#startProcess
-export declare function startProcess(argv: readonly string[], options: StartOptions): Promise<ChildExit>;
+### build/fresh2.d.ts#orderSize
+declare function orderSize(records: readonly PairedTime[]): OrderSize;
 
-### build/fresh.d.ts#statusMemory
-export declare function statusMemory(text: string): StatusMemory | null;
+### build/fresh2.d.ts#pairOrder
+declare function pairOrder(pairs: number, round: number, caseIndex: number): PairSlot[];
 
-### build/fresh.d.ts#watchHeap
-export declare function watchHeap(options?: HeapWatchOptions): HeapWatch;
+### build/fresh2.d.ts#peakRss
+declare function peakRss(): number;
 
-### build/fresh.d.ts#watchIo
-export declare function watchIo(intervalMs: number, options?: IoOptions): IoWatch;
+### build/fresh2.d.ts#processIo
+declare function processIo(options?: IoOptions): IoSample;
 
-### build/fresh.d.ts#watchMemory
-export declare function watchMemory(options?: WatchOptions): MemoryWatch;
+### build/fresh2.d.ts#processMemory
+declare function processMemory(options?: MemoryOptions): ProcessMemory;
 
-### build/fresh.d.ts#watchProcess
-export declare function watchProcess(): ProcessWatch;
+### build/fresh2.d.ts#repoCommit
+declare function repoCommit(ref: string, options?: RepoCommitOptions): Promise<string>;
+
+### build/fresh2.d.ts#speedProbe
+declare function speedProbe(options?: SpeedProbeOptions): SpeedProbe;
+
+### build/fresh2.d.ts#speedProbeWork
+declare function speedProbeWork(): number;
+
+### build/fresh2.d.ts#startBallast
+declare function startBallast(bytes: number, options?: BallastOptions): Promise<Ballast>;
+
+### build/fresh2.d.ts#startProcess
+declare function startProcess(argv: readonly string[], options: StartOptions): Promise<ChildExit>;
+
+### build/fresh2.d.ts#statusMemory
+declare function statusMemory(text: string): StatusMemory | null;
+
+### build/fresh2.d.ts#watchHeap
+declare function watchHeap(options?: HeapWatchOptions): HeapWatch;
+
+### build/fresh2.d.ts#watchIo
+declare function watchIo(intervalMs: number, options?: IoOptions): IoWatch;
+
+### build/fresh2.d.ts#watchMemory
+declare function watchMemory(options?: WatchOptions): MemoryWatch;
+
+### build/fresh2.d.ts#watchProcess
+declare function watchProcess(): ProcessWatch;
 
 ### build/index.d.ts#AaBias
 interface AaBias {
@@ -2225,6 +2408,7 @@ interface GateRecord {
   readonly repo?: string;
   readonly commit?: string;
   readonly run?: string;
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -2249,6 +2433,7 @@ interface GateRecordInput {
   readonly repo?: string;
   readonly commit?: string;
   readonly run?: string;
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -4321,149 +4506,6 @@ export declare function writeGateRecord(record: GateRecord, dir?: string | undef
 
 ### build/index.d.ts#writeGateVerdict
 export declare function writeGateVerdict(outcome: GateOutcome, file?: string | undefined): GateVerdictWord | undefined;
-
-### build/paired.d.ts#Arm
-type Arm = "a" | "b";
-
-### build/paired.d.ts#BenchMachine
-interface BenchMachine {
-  readonly family?: string;
-  readonly model?: string;
-  readonly stepping?: string;
-  readonly microcode?: string;
-  readonly cacheKb?: number;
-  readonly implementer?: string;
-  readonly part?: string;
-  readonly variant?: string;
-  readonly revision?: string;
-}
-
-### build/paired.d.ts#CaseRatio
-interface CaseRatio {
-  readonly case: string;
-  readonly ratio: number;
-  readonly rounds: number;
-}
-
-### build/paired.d.ts#ChildEvents
-interface ChildEvents {
-  readonly gc: HalfCounts;
-  readonly gcMs?: HalfTimes;
-  readonly gcMaxMs?: HalfTimes;
-  readonly deopt?: HalfCounts;
-}
-
-### build/paired.d.ts#ChildExit
-interface ChildExit {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly code: number | null;
-  readonly timedOut?: boolean;
-  readonly error?: string;
-  readonly oomKilled?: boolean;
-  readonly cgroupPeak?: number;
-  readonly cgroupWorkingSet?: number;
-  readonly sidecars?: readonly SidecarEnd[];
-}
-
-### build/paired.d.ts#ChildFields
-interface ChildFields {
-  readonly peakRss?: number;
-  readonly warm?: number;
-  readonly events?: ChildEvents;
-  readonly measures?: ChildMeasures;
-  readonly extra?: Readonly<Record<string, unknown>>;
-}
-
-### build/paired.d.ts#ChildMeasure
-interface ChildMeasure {
-  readonly value: number;
-  readonly unit: string;
-}
-
-### build/paired.d.ts#ChildMeasures
-type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
-
-### build/paired.d.ts#FreshArm
-interface FreshArm {
-  readonly id: string;
-  readonly command: readonly string[];
-  readonly cwd?: string;
-  readonly commit?: string;
-}
-
-### build/paired.d.ts#HalfCounts
-type HalfCounts = readonly [early: number, late: number];
-
-### build/paired.d.ts#HalfTimes
-type HalfTimes = readonly [early: number, late: number];
-
-### build/paired.d.ts#JobRecords
-interface JobRecords {
-  readonly job: string;
-  readonly candidate: readonly PairedTime[];
-  readonly aa: readonly PairedTime[];
-  readonly skipped?: readonly {
-    readonly case: string;
-  }[];
-}
-
-### build/paired.d.ts#OrderSize
-interface OrderSize {
-  readonly aFirst: number;
-  readonly bFirst: number;
-  readonly cases: number;
-  readonly effect: number | null;
-  readonly split: number;
-  readonly size: number | null;
-}
-
-### build/paired.d.ts#PairedTime
-interface PairedTime {
-  readonly case: string;
-  readonly round: number;
-  readonly first: Arm;
-  readonly a: number;
-  readonly b: number;
-}
-
-### build/paired.d.ts#SidecarEnd
-interface SidecarEnd {
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
-### build/paired.d.ts#StartChild
-type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
-
-### build/paired.d.ts#StartOptions
-interface StartOptions {
-  readonly timeoutMs: number;
-  readonly maxBuffer: number;
-  readonly cwd?: string;
-  readonly input?: string | Uint8Array;
-}
-
-### build/paired.d.ts#armOrder
-declare function armOrder<T>(arms: readonly T[], round: number): readonly T[];
-
-### build/paired.d.ts#balancedRounds
-declare function balancedRounds(arms: number): number;
-
-### build/paired.d.ts#caseRatios
-declare function caseRatios(records: readonly PairedTime[]): CaseRatio[];
-
-### build/paired.d.ts#checkPairedTime
-declare function checkPairedTime(record: PairedTime): PairedTime;
-
-### build/paired.d.ts#cpuInfoMachine
-declare function cpuInfoMachine(text: string): BenchMachine | undefined;
-
-### build/paired.d.ts#firstArm
-declare function firstArm(round: number, offset?: number): Arm;
-
-### build/paired.d.ts#orderSize
-declare function orderSize(records: readonly PairedTime[]): OrderSize;
 
 ### build/pinned-entry.d.ts#MirrorFault
 export interface MirrorFault {

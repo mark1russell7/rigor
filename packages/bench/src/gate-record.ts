@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BudgetVerdict } from "./budget.ts";
+import type { BenchEnv } from "./fresh.ts";
 import type { GateOutcome } from "./gate.ts";
 import { isBlock, isNoRead } from "./gate-line.ts";
 import type { LimitVerdict } from "./limit.ts";
@@ -64,6 +65,8 @@ export interface GateRecord {
   readonly commit?: string;
   /** The address of the run. */
   readonly run?: string;
+  /** The computer of the run, as `benchEnv({ speed: true })` of the entry `/fresh` gives it. */
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -78,6 +81,7 @@ export interface GateRecordInput {
   readonly repo?: string;
   readonly commit?: string;
   readonly run?: string;
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -91,7 +95,7 @@ export interface GateRunPlace {
 const NUMBER_FIELDS = ["value", "low", "high", "limit"] as const;
 const CASE_FIELDS: ReadonlySet<string> = new Set(["case", "outcome", ...NUMBER_FIELDS, "unit", "kind"]);
 const ROW_KINDS: ReadonlySet<unknown> = new Set<GateRowKind>(["gate", "catch"]);
-const RECORD_FIELDS: ReadonlySet<string> = new Set(["schema", "gate", "title", "outcome", "enforced", "at", "repo", "commit", "run", "cases"]);
+const RECORD_FIELDS: ReadonlySet<string> = new Set(["schema", "gate", "title", "outcome", "enforced", "at", "repo", "commit", "run", "env", "cases"]);
 const OUTCOMES: ReadonlySet<string> = new Set<GateOutcome>(["pass", "block", "no read"]);
 
 /** This function tells if a value is the kind of a row. */
@@ -154,6 +158,7 @@ export function gateRecord(input: GateRecordInput): GateRecord {
     ...(input.repo === undefined ? {} : { repo: input.repo }),
     ...(input.commit === undefined ? {} : { commit: input.commit }),
     ...(input.run === undefined ? {} : { run: input.run }),
+    ...(input.env === undefined ? {} : { env: input.env }),
     cases: input.cases.map((c) => ({ ...c })),
   };
   return readGateRecord(record);
@@ -213,6 +218,14 @@ export function readGateRecord(value: unknown): GateRecord {
   if (Number.isNaN(Date.parse(value["at"] as string))) fail("the field at is not a time");
   if (typeof value["enforced"] !== "boolean") fail("the field enforced is not a boolean");
   if (typeof value["outcome"] !== "string" || !OUTCOMES.has(value["outcome"])) fail("the field outcome is not pass, block or no read");
+  const env = value["env"];
+  if (env !== undefined) {
+    if (!isObject(env)) return fail("the field env is not an object");
+    for (const name of ["cpu", "os", "arch", "node"]) text(env[name], `env.${name}`, false);
+    if (!Number.isSafeInteger(env["cores"]) || (env["cores"] as number) < 0) fail("the field env.cores is not a count");
+    const speed = env["speed"];
+    if (speed !== undefined && !(isObject(speed) && typeof speed["format"] === "string" && Number.isFinite(speed["ms"]))) fail("the field env.speed is not a speed probe");
+  }
   const cases = value["cases"];
   if (!Array.isArray(cases)) return fail("the field cases is not a list");
   cases.forEach((c: unknown, i) => {
