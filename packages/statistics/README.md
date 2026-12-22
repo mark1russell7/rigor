@@ -251,6 +251,7 @@ rankSeparable({ line, hinge }, xs, y, { groups: loads }); // best first, by the 
 - First, the fit examines each combination of the candidates. The limit is `SEPARABLE_MAX_COMBINATIONS` (10 000).
 - Then, a golden-section search refines each shape in turn, between the candidates next to its best candidate. At an end of the list, the bracket is symmetric.
 - The bounds `min` and `max` of a shape clip the bracket.
+- The field `edges` tells each shape at an end of its search: `"low"`, `"high"` or null. A shape at an edge is a limit of the search, not a measured value. `bootstrapSeparable` gives the edges of each replicate.
 - The cycles stop when one cycle decreases the sum of squares by the share `SEPARABLE_RSS_TOLERANCE` or less, or after `SEPARABLE_MAX_CYCLES` (200).
 - A design gives null when the model has no value at a point, for example at a pole. The fit skips that combination.
 - The option `weights` gives a weighted fit. The weights `1 / y^2` fit the relative residuals.

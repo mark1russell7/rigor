@@ -40,12 +40,23 @@ export interface SeparableModel<X> {
   design(shapes: readonly number[], xs: readonly X[]): readonly (readonly number[])[] | null;
 }
 
+/**
+ * The end of the search where a shape value stays: `"low"` or `"high"`. A value inside its search has null. A shape with
+ * one candidate has no search, thus it has null too.
+ */
+export type SeparableEdge = "low" | "high" | null;
+
 /** The best fit of a separable model. */
 export interface SeparableFit {
   /** The linear coefficients, in the order of the terms. */
   readonly coefficients: number[];
   /** The shape values, in the order of the shapes. */
   readonly shapes: number[];
+  /**
+   * The edge of each shape, in the order of the shapes. At an edge, the data asks for a value past the search, or it does not
+   * fix the shape. Thus the shape is a limit of the search, not a measured value.
+   */
+  readonly edges: SeparableEdge[];
   /** The sum of the squared residuals. With weights, each squared residual gets the weight of its point. */
   readonly rss: number;
   /** The value of the fit at each point, in the order of the points. */
@@ -81,6 +92,8 @@ export interface SeparableReplicates {
   readonly estimate: SeparableFit;
   /** One row for each run with a fit: the coefficients, then the shapes. A run with no fit is not a row. */
   readonly replicates: number[][];
+  /** The edges of the shapes of each replicate (`SeparableFit.edges`), one row for each row of `replicates`. */
+  readonly edges: SeparableEdge[][];
   /** The percentile interval of each column of the replicates, in the same order. */
   readonly intervals: Interval[];
   /** The number of runs, with the runs that have no fit. */
@@ -144,6 +157,9 @@ export const SEPARABLE_MAX_COMBINATIONS = 10_000;
  * search does approximately 48 steps.
  */
 export const SEPARABLE_SEARCH_TOLERANCE = 1e-10;
+
+/** This share of the width of a bracket is the largest distance from its end for a shape at an edge. */
+export const SEPARABLE_EDGE_TOLERANCE = 1e-6;
 
 /** The refine stops when one cycle over the shapes decreases the sum of the squared residuals by this share or less. */
 export const SEPARABLE_RSS_TOLERANCE = 1e-12;
@@ -220,15 +236,18 @@ export function bootstrapSeparable<X>(
   const r = random(options.seed ?? 1);
   const count = groups.length;
   const replicates: number[][] = [];
+  const edges: SeparableEdge[][] = [];
   for (let run = 0; run < s.runs; run++) {
     const drawn: number[] = [];
     for (let g = 0; g < count; g++) drawn.push(...(groups[r.below(count)] as number[]));
     const fit = search(problem, pick(xs, y, roots, drawn));
-    if (fit !== null) replicates.push([...fit.coefficients, ...fit.shapes]);
+    if (fit === null) continue;
+    replicates.push([...fit.coefficients, ...fit.shapes]);
+    edges.push(fit.edges);
   }
   const point = [...estimate.coefficients, ...estimate.shapes];
   const intervals = point.map((value, j) => ends(replicates.map((row) => row[j] as number), value, s, r.seed));
-  return { estimate, replicates, intervals, runs: s.runs, seed: r.seed };
+  return { estimate, replicates, edges, intervals, runs: s.runs, seed: r.seed };
 }
 
 /**
@@ -391,8 +410,9 @@ function search<X>(problem: Problem<X>, sample: Sample<X>): SeparableFit | null 
     }
     if (!(start - best.rss > SEPARABLE_RSS_TOLERANCE * start)) break;
   }
-  const { coefficients } = best;
-  return { coefficients, shapes: best.shapes, rss: best.rss, fitted: best.rows.map((row) => dot(row, coefficients)), evaluations };
+  const { coefficients, shapes } = best;
+  const edges = brackets.map((ends, s) => edgeOf(ends, shapes[s] as number));
+  return { coefficients, shapes, edges, rss: best.rss, fitted: best.rows.map((row) => dot(row, coefficients)), evaluations };
 }
 
 /**
@@ -405,6 +425,14 @@ function bracket(list: readonly number[], i: number, shape: ShapeParameter): rea
   const below = i > 0 ? (list[i - 1] as number) : 2 * value - (list[i + 1] as number);
   const above = i < list.length - 1 ? (list[i + 1] as number) : 2 * value - (list[i - 1] as number);
   return [Math.max(below, shape.min ?? Number.NEGATIVE_INFINITY), Math.min(above, shape.max ?? Number.POSITIVE_INFINITY)];
+}
+
+/** This function gives the end of a bracket where a value stays, or null for a value inside it. A bracket with no width has no end. */
+function edgeOf([low, high]: readonly [number, number], value: number): SeparableEdge {
+  const near = SEPARABLE_EDGE_TOLERANCE * (high - low);
+  if (!(near > 0)) return null;
+  if (value - low <= near) return "low";
+  return high - value <= near ? "high" : null;
 }
 
 /**
