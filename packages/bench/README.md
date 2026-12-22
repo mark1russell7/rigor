@@ -130,6 +130,9 @@ v.comparison;                                     // the cases that gain and dro
 | `heapAfterGc()` | From `/fresh`: the used heap after a full garbage collection, in a child with the Node flag `--expose-gc`. |
 | `HEAP_READ_FLAGS` | From `/fresh`: the Node flags of a child that reads its heap, `--expose-gc` and `--single-threaded`. With background threads, the heap of equal children can differ by some KiB. `freshArms` warns on an arm with `--expose-gc` only. |
 | `memoryPeak(a, b)` | From `/fresh`: the larger value of each field of two memory readings. |
+| `watchProcess()` | From `/fresh`: the CPU time, the GC time, the peak and live heap, and the memory peak of this process, for the field `measures` of the child line. |
+| `measureFloors(aa, k)` | The noise floor of each measure on each case, from the A/A records of one job: `k` standard deviations of the differences. |
+| `measureReads(records, floors)` | The read of each measure of a candidate pair: the two medians, their difference, and the state against the floor. |
 | `watchMemory(options)` | From `/fresh`: a reading of the memory at an interval, with the peak of each field. |
 | `watchHeap(options)` | From `/fresh`: the peaks of the used heap and of the live heap, and the GC time, over the GC events of a watch. |
 | `containerStart(options)` | From `/fresh`: a start of each child in a Docker container with the image, the memory, the swap and the CPUs of a target machine, and its sidecars. |
@@ -726,6 +729,31 @@ console.log(JSON.stringify({ ms: time.ms, warm: time.warm, peakRss: peakRss(), e
 - The probe counts the deopts only with `deopt: true`. Then the V8 flag `--trace-deopt` writes them to a temporary file.
 - `childLine` refuses a field that is not valid. A record has `fields` only when a child of the record gives a field.
 - A time line keeps each other field in `fields.extra`, with its JSON value. An example is the samples of a child, or its batch. The runner does not examine them.
+
+### Many measures of one child
+
+A child line can give a list of named values with units in its field `measures`. `watchProcess` of the entry `/fresh` gives the measures of the process:
+
+```ts
+import { measureFloors, measureReads, timeArm } from "@mark1russell7/rigor-bench";
+import { watchProcess } from "@mark1russell7/rigor-bench/fresh";
+
+// The child: the watch is around the work.
+const watch = watchProcess();
+const time = timeArm(() => kernel(input), { samples: 16 });
+console.log(JSON.stringify({ ms: time.ms, measures: { ...watch.stop(), "cache.misses": { value: misses, unit: "{miss}" } } }));
+
+// The report: the A/A pair gives the floor of each measure, and the candidate pair reads against it.
+const floors = measureFloors(run.pairs["base~aa"]!);
+measureReads(run.pairs["candidate"]!, floors); // [{ case, measure: "cpu.time", unit: "ms", a, b, difference, floor, state: "less" }, ...]
+```
+
+- `watchProcess` gives `cpu.time`, `gc.time`, `heap.peak`, `heap.live` and `memory.peak`. With no full garbage collection, `heap.live` is absent.
+- A floor is 2 standard deviations of the differences `b - a` of the A/A rounds. It needs 5 rounds or more. With fewer rounds, the state is `"no-floor"`.
+- A state is `"less"` or `"more"` only when the median difference is past the floor. The other differences are `"noise"`.
+- A measure can be 0, thus a read uses differences and not ratios. For a claim on a time, use `timeVerdict`, because it gives an interval.
+- Give the records of one job. Two jobs can run on two CPU models, and then their levels differ.
+- `childLine` refuses a measure with no finite value or no unit. Two units of one measure are an error.
 
 ### The warm rule
 

@@ -257,6 +257,9 @@ rankSeparable({ line, hinge }, xs, y, { groups: loads }); // best first, by the 
 - The cycles stop when one cycle decreases the sum of squares by the share `SEPARABLE_RSS_TOLERANCE` or less, or after `SEPARABLE_MAX_CYCLES` (200).
 - A design gives null when the model has no value at a point, for example at a pole. The fit skips that combination.
 - The option `weights` gives a weighted fit. The weights `1 / y^2` fit the relative residuals.
+- The option `atLeast` tells which values are lower bounds. An example is the memory of a process that stopped at its memory limit: the true value is at the limit or above it.
+- With a bound, the fit is the maximum likelihood of normal errors with one standard deviation (a Tobit fit). A fit that drops such points gives a law that is too low near the limit.
+- A held-out prediction at a bound or above it agrees with the bound, so its residual is 0. The measured points alone must fix the coefficients, else the fit is null.
 - A group is a set of replicates of one load. `bootstrapSeparable` draws whole groups, and `heldOutSeparable` holds out each group together.
 - `fitError` gives the mean absolute residual and the RMSE of the finite residuals. It counts each NaN as missing.
 
@@ -315,6 +318,7 @@ At a kink of the statistic, for example the maximum of two equal chances, the pe
 | Function | What it gives |
 | --- | --- |
 | `mean`, `sd`, `median`, `summarize` | The descriptive statistics. `sd` is the sample standard deviation. |
+| `timeWeightedMean(times, values)` | The mean over time of a level that was read at some times, for example a gauge of memory. The level goes on a straight line between two readings, so each reading has the weight of the time around it. |
 | `runningOf`, `addToRunning`, `mergeRunning`, `runningMean`, `runningSd` | A running summary of a stream: the count, the sum, the extremes and the spread, one value at a time. `mergeRunning` joins the summaries of two parts. `runningMean` gives exactly `mean` of the values. |
 | `histogramOf`, `addToHistogram`, `addAllToHistogram`, `mergeHistograms`, `histogramQuantile`, `emptyHistogram` | A histogram of a stream (DDSketch). It gives each quantile within a relative error, by the nearest-rank rule of `quantile`. The count of buckets grows with the logarithm of the range. `mergeHistograms` joins the histograms of two parts. |
 | `linearHistogram(values, { lo, hi, bins, clamp })` | The counts of the values in `bins` equal parts from `lo` to `hi`. The last part holds `hi` too. A value outside the range counts in `below` or `above`, or in the end part with `clamp`. A chart draws the shape of a sample with it. |

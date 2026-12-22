@@ -1,4 +1,14 @@
 export {
+  MEASURE_FLOOR_ROUNDS,
+  type MeasureFloor,
+  type MeasureRead,
+  type MeasureState,
+  type MeasuredRecord,
+  measureFloors,
+  measureReads,
+} from "./child-measures.ts";
+export type { ChildMeasure, ChildMeasures } from "./child-types.ts";
+export {
   BUDGET_LOOKS,
   type BudgetLook,
   type BudgetLooksOptions,
