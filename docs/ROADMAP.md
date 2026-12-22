@@ -40,6 +40,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | R6 | later, after R13 | P2 | gates: the determinism gate (one input gives one hash), the promotion test and the performance evidence |
 | R17 | done | P2 | bench: gate rules for holds and early stops. Done: two commits as paired arms in one job (#226), the hold that a record accepts (`holdGate`), the stop of a job at the first look that decides each case (`stopAt` of `freshRun`, #106), and the noise of each gate and CPU model with the rounds of the first run (`noiseModel`, `startChoice`) |
 | R33 | done | P2 | bench: a case with two modes of quiet reads. A held-out test tells two modes from one wide law (`twoModesTest` of statistics). With two modes, `processLimits` gives a limit for each mode, and `processVerdict` decides each mode and reports its share |
+| R34 | done | P2 | bench: limits for each CPU model. `processEntries` gives a model with few jobs its own entry, and one mixed entry for the other models. `heldOutCheck` reads the false fails of a rule on a held-out model, and it chose the rule of the mixed entry |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

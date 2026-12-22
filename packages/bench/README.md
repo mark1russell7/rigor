@@ -62,6 +62,9 @@ v.comparison;                                     // the cases that gain and dro
 | `readNoise(read)` | The A/A noise of a process read on a log scale: the larger distance from 0 of the logs of the ends of its band. |
 | `processNoiseCap(jobs, options)` | The noise cap of one case from the reads of earlier quiet jobs: a quantile of the read noise, its interval and the decide rate at the cap. |
 | `processLimits(jobs, options)` | The limits of `processVerdict` for one case from the reads of earlier jobs: the limit, the slow line and `maxSlow`, with their derivation. With `modes`, a case with two modes gets a limit for each mode. |
+| `processEntries(jobs, { k, group, own, mixed })` | The entries of one case: the limits of each group with enough jobs, for example of each CPU model, and one mixed entry for the other groups. |
+| `heldOutCheck(jobs, groupOf, rule, { k, hold })` | The false fails of a limit rule on held-out groups or jobs, and the smallest change that the limits catch. |
+| `heldOutRowText(row)` | One line of a held-out group of `heldOutCheck`. |
 | `modelTest(reads, options)` | The read of each CPU model against the rest, for each case: `differs`, `no read`, `too-few` or `not asked`. |
 | `visibleShift(values, rest, level, direction, options)` | The smallest shift in one direction that a test can see at this count and level, and the smallest p of this count. |
 | `modelRowText(row, family)` | The words of one row. No word says that a model is the same as the rest. |
@@ -319,6 +322,41 @@ if (fit.source === "jobs") {
 - The slow rate is the upper end of the Wilson interval of the share of the used reads above the limit.
 - `maxSlow` is the smallest count with P(Binomial(k, slow rate) > count) under `risk`. The default `risk` is 0.01.
 - With fewer than 5 jobs, the result has no limits: its `source` is `too few`.
+
+### An entry for each CPU model
+
+The ratio of a case changes with the CPU model, so a gate has one entry for each model. `processEntries` gives them from the jobs of all the models:
+
+```ts
+const e = processEntries(jobs, { k: 11, digits: 2, group: (job) => cpuOfJob.get(job.job) });
+e.groups;                                              // the limits of each model with 3 jobs or more
+e.few;                                                 // the models with fewer jobs: they use e.other
+e.other;                                               // the mixed entry, for each other model
+```
+
+- A model with `minimum` jobs or more (default 5) has the limits of its own jobs.
+- A model with `own` jobs or more (default 3) has the worst of its own medians plus the largest range within one model. Its own range is too narrow.
+- The mixed entry has the worst median of all jobs plus a spread. The option `mixed` gives the rule of that spread.
+
+`heldOutCheck` compares the rules on jobs that they did not see. It holds out each model in turn. Each held-out job is a good run, so each fail is a false fail:
+
+```ts
+const check = heldOutCheck(jobs, cpuOf, (rest) => limitsOf(processLimits(rest, { k: 11, group: cpuOf, mixed: "within" })), { k: 11 });
+check.falseFails;                                      // choose the rule with the fewest false fails first
+check.caught;                                          // then the rule that catches the smallest change
+```
+
+The table has the read of 7 cases of a real gate: 20 jobs on 5 CPU models. The change caught is the median over the cases and the models.
+
+| Entry | Held out | False fails | Change caught |
+| --- | --- | --- | --- |
+| mixed, `range` | each model | 2 of 140 | 13.2% |
+| mixed, `within` | each model | 13 of 140 | 8.6% |
+| mixed, `between` | each model | 4 of 140 | 11.7% |
+| mixed, `between-and-within` | each model | 1 of 140 | 15.4% |
+| own entry from 2 jobs | each job | 1 of 133 | 3.4% |
+
+No mixed rule passes each held-out job. The one false fail of the default is a model with one job. An own entry catches much smaller changes. For one case on a model with 3 jobs, the smallest change caught went from 42% to 3.5%. So get 3 jobs of a model before you make its mixed entry tighter.
 
 ### A case with two modes
 

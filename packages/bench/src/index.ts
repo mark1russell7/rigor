@@ -200,7 +200,9 @@ export {
   runLimit,
 } from "./run-limit.ts";
 export { type JobDecide, type JobReads, type NoiseCap, type NoiseCapJobs, type NoiseCapOptions, processNoiseCap } from "./noise-cap.ts";
-export { type ProcessLimitsFit, type ProcessLimitsOptions, processLimits } from "./process-limits.ts";
+export { type ProcessEntries, type ProcessEntriesOptions, type ProcessLimitsFit, type ProcessLimitsOptions, processEntries, processLimits } from "./process-limits.ts";
+export type { MixedRule } from "./mixed-limit.ts";
+export { type HeldOutCheck, type HeldOutOptions, type HeldOutRow, heldOutCheck, heldOutRowText } from "./held-out.ts";
 export type { SlowCount } from "./count-limit.ts";
 export type { CaseModes, ModeLimits, ModeReads, ModesFit } from "./process-modes.ts";
 export { type CaseWarm, type WarmArm, type WarmBand, type WarmCheck, type WarmOptions, type WarmRecord, type WarmVerdict, caseWarms, warmVerdict } from "./warm.ts";
