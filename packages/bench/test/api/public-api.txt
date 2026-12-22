@@ -3223,6 +3223,7 @@ interface VerdictOptions extends BandOptions {
   readonly spreadLevel?: number;
   readonly pool?: PoolOptions;
   readonly pValues?: boolean;
+  readonly calibrated?: boolean;
 }
 
 ### build/index.d.ts#VerdictRule

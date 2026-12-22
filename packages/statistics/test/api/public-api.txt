@@ -255,6 +255,7 @@ bootstrapClusters: build/index.d.ts#bootstrapClusters
 bootstrapLeastSquares: build/index.d.ts#bootstrapLeastSquares
 bootstrapLeastSquaresReplicates: build/index.d.ts#bootstrapLeastSquaresReplicates
 bootstrapMedian: build/index.d.ts#bootstrapMedian
+bootstrapMedianDifference: build/index.d.ts#bootstrapMedianDifference
 bootstrapMedianRatio: build/index.d.ts#bootstrapMedianRatio
 bootstrapMovingBlock: build/index.d.ts#bootstrapMovingBlock
 bootstrapMovingBlockLeastSquares: build/index.d.ts#bootstrapMovingBlockLeastSquares
@@ -321,6 +322,7 @@ logNormalQuantile: build/index.d.ts#logNormalQuantile
 mean: build/index.d.ts#mean
 meanInterval: build/index.d.ts#meanInterval
 median: build/index.d.ts#median
+medianDifferenceShrink: build/index.d.ts#medianDifferenceShrink
 medianInterval: build/index.d.ts#medianInterval
 mergeHistograms: build/index.d.ts#mergeHistograms
 mergeRunning: build/index.d.ts#mergeRunning
@@ -437,6 +439,7 @@ interface BootstrapOptions {
   readonly ends?: readonly [number, number];
   readonly against?: number;
   readonly biasCorrected?: boolean;
+  readonly shrink?: number;
 }
 
 ### build/index.d.ts#BradleyTerryFit
@@ -2001,6 +2004,9 @@ export declare function bootstrapLeastSquaresReplicates(x: readonly (readonly nu
 ### build/index.d.ts#bootstrapMedian
 export declare function bootstrapMedian(values: readonly number[], options?: BootstrapOptions): Interval;
 
+### build/index.d.ts#bootstrapMedianDifference
+export declare function bootstrapMedianDifference(a: readonly number[], b: readonly number[], options?: BootstrapOptions): Interval;
+
 ### build/index.d.ts#bootstrapMedianRatio
 export declare function bootstrapMedianRatio(numerator: readonly number[], denominator: readonly number[], options?: BootstrapOptions): Interval;
 
@@ -2198,6 +2204,9 @@ export declare function meanInterval(values: readonly number[], level?: number):
 
 ### build/index.d.ts#median
 export declare function median(values: readonly number[]): number;
+
+### build/index.d.ts#medianDifferenceShrink
+export declare const medianDifferenceShrink = .93;
 
 ### build/index.d.ts#medianInterval
 export declare function medianInterval(values: readonly number[], level?: number): MedianInterval;

@@ -1547,6 +1547,23 @@ A run reads many cases, and each case has its own interval. With no correction, 
 - **Each job** keeps a `slower` case of a pooled verdict only when each job gives `slower` alone.
 - **Each job and Holm** keeps a case only when both reads keep it.
 
+The per-job interval of the rule `difference` is a percentile bootstrap of the difference of two medians. On equal arms with 12 rounds, it holds the true value in 0.96 to 0.97 of the samples at the level 0.95. A side reads `slower` in approximately 2 % of the cases, not the nominal 2.5 %. The interval is approximately 6 % too wide. The option `calibrated` of a time verdict applies `medianDifferenceShrink` (0.93) of rigor-statistics to the interval and to `pSlower` and `pFaster`. The option is off by default, so each result stays the same. It does not change the rule `band`. The A/A coverage flip is in `median-difference-coverage.test.ts` of rigor-statistics.
+
+`familyPower` with `calibrated: true` and the settings of the table below (100 families for each row, 2000 runs) gave these shares. The first case read `slower`:
+
+| Ratio of the first case | Read | No `calibrated` | `calibrated` |
+| --- | --- | --- | --- |
+| 1.015 | no correction | 0.8 | 0.84 |
+| 1.015 | Holm | 0.34 | 0.44 |
+| 1.015 | each job | 0.28 | 0.34 |
+| 1.02 | no correction | 0.97 | 0.99 |
+| 1.02 | Holm | 0.77 | 0.85 |
+| 1.02 | each job | 0.59 | 0.66 |
+| 1.025 | Holm | 0.95 | 0.97 |
+| 1.025 | each job | 0.87 | 0.91 |
+
+At the ratio 1, the shares of families with a false `slower` are 0.29 with no correction and 0.05 with Holm. They are 0.02 with each job and 0.01 with each job and Holm. Without `calibrated`, the four shares are 0.28, 0.01, 0 and 0. Each share comes from 100 families, so its standard error is near 0.05. With Holm, the smallest slowdown read in 80 % or more of the families is 2 % with `calibrated`. Without it, the value is 2.5 %. A run with more families belongs in CI.
+
 The smallest p of a bootstrap is 1 / (finite + 1). The first step of Holm is `level` over the count of cases. With too few runs, no case can pass that step, and `familyRead` prints a line that says so. At 16 cases, the first step is approximately 0.0016, so give the bootstrap more than 640 runs. The default is 10 000.
 
 `familyPower` drew 100 seeded families for each row. Each family had 16 cases, with 12 rounds in each of 2 jobs. The log time of each arm had a normal noise of 0.01. The margin was log(1.015), and the bootstrap had 2000 runs. The first case had the ratio of the row, and the other cases had the ratio 1.
