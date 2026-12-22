@@ -7,10 +7,13 @@ import { tQuantile } from "./power.ts";
 
 /** The interval of a mean: `mean` plus or minus `half`. */
 export interface MeanInterval {
+  /** The mean of the values. */
   readonly mean: number;
   /** The half width: `t * sd / sqrt(n)`. */
   readonly half: number;
+  /** The low end of the interval. */
   readonly low: number;
+  /** The high end of the interval. */
   readonly high: number;
   /** The two-sided level of the interval. */
   readonly level: number;

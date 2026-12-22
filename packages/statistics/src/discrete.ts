@@ -32,7 +32,9 @@ function binomialTerms(n: number, p: number): number[] {
 
 /** The distribution-free interval of a median, from two order statistics of the sample. */
 export interface MedianInterval {
+  /** The low end of the interval. */
   readonly low: number;
+  /** The high end of the interval. */
   readonly high: number;
   /** The rank k of `low`, from 1. The interval is from x_(k) to x_(n + 1 - k) of the sorted values. */
   readonly rank: number;
@@ -70,7 +72,9 @@ export function medianInterval(values: readonly number[], level = 0.95): MedianI
 
 /** The distribution-free interval of one new value of the population of a sample. */
 export interface PredictionInterval {
+  /** The low end of the interval. */
   readonly low: number;
+  /** The high end of the interval. */
   readonly high: number;
   /** The rank of `low`, from 1. The rank of `high` is n + 1 - rank. */
   readonly rank: number;
@@ -170,7 +174,9 @@ export function quantileSamples(p: number, level = 0.95): number {
 
 /** A central interval of a count, from `low` to `high`, both included. */
 export interface CountInterval {
+  /** The smallest count of the interval. */
   readonly low: number;
+  /** The largest count of the interval. */
   readonly high: number;
   /** The chance of a count from `low` to `high`. It is `level` or more. */
   readonly coverage: number;
@@ -376,7 +382,9 @@ export function proportionMean(k: number, n: number, prior: ProportionPrior = "j
 
 /** An interval of a rate: a count of events in an exposure, for example a count of events in 10 years. */
 export interface RateInterval {
+  /** The low end of the interval. */
   readonly low: number;
+  /** The high end of the interval. */
   readonly high: number;
 }
 

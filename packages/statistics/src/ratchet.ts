@@ -51,6 +51,7 @@ export type RatchetState = "gain" | "hold" | "loss" | "too-few";
 export interface RatchetStep {
   /** The index of the newest reading of the window that set the level */
   readonly at: number;
+  /** The level from that reading. */
   readonly level: number;
   /** The band at that reading */
   readonly band: number;
@@ -60,6 +61,7 @@ export interface RatchetStep {
 export interface Ratchet {
   /** The count of readings */
   readonly n: number;
+  /** The verdict on the newest readings. */
   readonly state: RatchetState;
   /** The median of the `recent` newest readings, or of each reading when the record has fewer */
   readonly value: number;

@@ -9,7 +9,9 @@ import { ONE_LAWS, type LogDensity, backgroundOf, logSumOf, normalLogDensity, no
 export interface NormalMode {
   /** The share of the values in the mode, from 0 to 1. */
   readonly share: number;
+  /** The mean of the mode. */
   readonly mean: number;
+  /** The standard deviation of the mode. */
   readonly sd: number;
 }
 
@@ -23,6 +25,7 @@ export interface TwoNormals {
   readonly cut: number;
   /** The distance of the means over the root of the mean of the two variances. The sum of two equal modes has two peaks above 2. */
   readonly separation: number;
+  /** The log-likelihood of the values under the fit. */
   readonly logLikelihood: number;
 }
 

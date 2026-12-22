@@ -49,14 +49,17 @@ export type NoiseState = "gain" | "loss" | "noise" | "no-spread";
 export interface NoiseVerdict {
   /** The number of values. */
   readonly n: number;
+  /** The mean of the values. */
   readonly mean: number;
   /** The sample standard deviation of the values. */
   readonly sd: number;
   /** k times the standard deviation. */
   readonly spread: number;
+  /** The smallest difference that counts, from the options. */
   readonly margin: number;
   /** The larger of `spread` and `margin`. The absolute mean must be above it. */
   readonly threshold: number;
+  /** The verdict: a gain, a loss, noise, or values with no spread. */
   readonly state: NoiseState;
 }
 
@@ -88,7 +91,9 @@ export interface CompareOptions {
 
 /** The effect on the inputs that are not ties. */
 export interface Effect {
+  /** The number of inputs that are not ties. */
   readonly n: number;
+  /** The median ratio. */
   readonly median: number;
   /** The 0.1 quantile (linear). */
   readonly p10: number;
@@ -99,6 +104,7 @@ export interface Effect {
 export interface Comparison {
   /** The number of inputs. */
   readonly n: number;
+  /** The inputs whose ratio is 1, within the option `tie`. */
   readonly ties: number;
   /** The inputs where the candidate is better, by any amount. */
   readonly wins: number;
@@ -114,9 +120,11 @@ export interface Comparison {
   readonly drops: number;
   /** gains / n, with its Wilson interval. */
   readonly gainShare: number;
+  /** The Wilson interval of `gainShare`. */
   readonly gainInterval: Proportion;
   /** drops / n, with its Wilson interval. */
   readonly dropShare: number;
+  /** The Wilson interval of `dropShare`. */
   readonly dropInterval: Proportion;
 }
 
@@ -203,8 +211,11 @@ export function logLoss(forecasts: readonly Forecast[]): number {
 
 /** The predictions of one stated level. */
 export interface CalibrationLevel {
+  /** The stated probability of the level. */
   readonly stated: number;
+  /** The number of predictions of the level. */
   readonly n: number;
+  /** The number of predictions that came true. */
   readonly hits: number;
   /** hits / n. A calibrated level has a rate near `stated`. */
   readonly rate: number;
