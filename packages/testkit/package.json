@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-testkit",
   "version": "0.2.17",
-  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, a folder fixture that copies a tree one time and undoes the writes of each test, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, a gate that pins the outcome of each known fail, a check of an operation that must give a rejected promise, and a time limit for property tests.",
+  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, a folder fixture that copies a tree one time and undoes the writes of each test, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, a gate that pins the outcome of each known fail, a check of an operation that must give a rejected promise, a time limit for property tests, and a trace of the files that each test reads.",
   "keywords": [
     "testing",
     "markdown",
@@ -46,7 +46,11 @@
     "./src/test-cpu-setup.ts",
     "./build/test-cpu-setup.js",
     "./src/property-limit-setup.ts",
-    "./build/property-limit-setup.js"
+    "./build/property-limit-setup.js",
+    "./src/test-inputs-setup.ts",
+    "./build/test-inputs-setup.js",
+    "./src/test-inputs-child.ts",
+    "./build/test-inputs-child.js"
   ],
   "main": "./src/index.ts",
   "bin": {
@@ -180,6 +184,21 @@
         "import": "./build/property-limit-setup.js",
         "default": "./build/property-limit-setup.js"
       },
+      "./test-inputs": {
+        "types": "./build/test-inputs.d.ts",
+        "import": "./build/test-inputs.js",
+        "default": "./build/test-inputs.js"
+      },
+      "./test-inputs/setup": {
+        "types": "./build/test-inputs-setup.d.ts",
+        "import": "./build/test-inputs-setup.js",
+        "default": "./build/test-inputs-setup.js"
+      },
+      "./test-inputs/child": {
+        "types": "./build/test-inputs-child.d.ts",
+        "import": "./build/test-inputs-child.js",
+        "default": "./build/test-inputs-child.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
@@ -244,6 +263,9 @@
     "./test-cpu/setup": "./src/test-cpu-setup.ts",
     "./property-limit": "./src/property-limit.ts",
     "./property-limit/setup": "./src/property-limit-setup.ts",
+    "./test-inputs": "./src/test-inputs.ts",
+    "./test-inputs/setup": "./src/test-inputs-setup.ts",
+    "./test-inputs/child": "./src/test-inputs-child.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {

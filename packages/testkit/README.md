@@ -22,6 +22,7 @@ Test helpers:
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 - `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
+- `traceInputs` records the files that each test reads, also in its child processes. The setup file of the entry `@mark1russell7/rigor-testkit/test-inputs/setup` does it for a vitest project.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -907,6 +908,34 @@ afterAll((_context, suite) => {
 - The wrappers also apply to the named imports of `node:child_process`, through `syncBuiltinESMExports`.
 - `startsOf(name)` gives the count since the last clear. A test of a helper compares two reads of it.
 - `startsReport(rows)` gives one line for each file, the most starts first, and a line of the sums. A global setup prints it at the end of a CI run.
+
+## The files that a test reads
+
+A CI can select the tests of a change from the import graph. The graph does not have the files that a test reads at run time, for example a fixture with a computed name. The entry `@mark1russell7/rigor-testkit/test-inputs` records these files.
+
+- **vitest:** add `@mark1russell7/rigor-testkit/test-inputs/setup` to `setupFiles`, as the first file.
+- **`node --test`:** set `NODE_OPTIONS=--import=@mark1russell7/rigor-testkit/test-inputs/child`.
+
+The trace is on only when `CI_TEST_INPUTS` names a folder. Each process of a test then writes one record to that folder:
+
+```json
+{ "format": "test-inputs/1", "test": "packages/a/src/a.test.ts", "files": ["packages/a/data/one.json"], "folders": ["packages/a/data"] }
+```
+
+- Each path starts at the root of the repository. `CI_TEST_INPUTS_ROOT` sets the root, and its default is `GITHUB_WORKSPACE`.
+- `files` has each file that the process read or looked for. A file that does not exist is in the list too, because a new file changes the result.
+- `folders` has each folder that the process listed. The root is an empty text.
+- A record has no path outside of the root, in `.git` or of an installed package. A linked package of the workspace has its true path.
+- A Node.js child of a test writes a record too, with the modules that it loads. A child that a signal stops loses only the reads of its last 200 ms.
+
+The trace does not see these reads:
+
+- the reads of a program that is not Node.js, for example `git` or a shell
+- the reads of a child that starts with an environment of its own without `NODE_OPTIONS`
+- a module that the test imports in the process of vitest. The import graph has it
+- a file that a shared module read for an earlier test file, when `isolate` is `false`. Set `isolate` to `true` for the traced run
+
+Thus a selection adds the trace to the import graph, and it does not replace the graph.
 
 ## Git repositories with few git starts
 

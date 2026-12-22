@@ -390,6 +390,26 @@ propertyTimeLimitMs: build/property-limit.d.ts#propertyTimeLimitMs
 ## ./property-limit/setup (build/property-limit-setup.d.ts): names
 
 
+## ./test-inputs (build/test-inputs.d.ts): names
+
+InputTrace: build/test-inputs.d.ts#InputTrace
+TEST_INPUTS_ENV: build/test-inputs.d.ts#TEST_INPUTS_ENV
+TEST_INPUTS_FORMAT: build/test-inputs.d.ts#TEST_INPUTS_FORMAT
+TestInputs: build/test-inputs.d.ts#TestInputs
+TestInputsSettings: build/test-inputs.d.ts#TestInputsSettings
+pathFromRoot: build/test-inputs.d.ts#pathFromRoot
+testInputsSettings: build/test-inputs.d.ts#testInputsSettings
+traceChild: build/test-inputs.d.ts#traceChild
+traceChildren: build/test-inputs.d.ts#traceChildren
+traceInputs: build/test-inputs.d.ts#traceInputs
+writeTestInputs: build/test-inputs.d.ts#writeTestInputs
+
+## ./test-inputs/setup (build/test-inputs-setup.d.ts): names
+
+
+## ./test-inputs/child (build/test-inputs-child.d.ts): names
+
+
 ## bin: 1 commands
 
 rigor-rigs: ./build/rigs-cli.js
@@ -1865,6 +1885,56 @@ export declare function wallReport(verdicts: readonly TestWallVerdict[], options
 
 ### build/test-cpu.d.ts#wallVerdicts
 export declare function wallVerdicts(records: readonly TestWallRecord[], limitShare: number): TestWallVerdict[];
+
+### build/test-inputs.d.ts#InputTrace
+export interface InputTrace {
+  readonly files: ReadonlySet<string>;
+  readonly folders: ReadonlySet<string>;
+  addFile(path: string): void;
+  clear(): void;
+}
+
+### build/test-inputs.d.ts#TEST_INPUTS_ENV
+export declare const TEST_INPUTS_ENV: {
+  readonly folder: "CI_TEST_INPUTS";
+  readonly root: "CI_TEST_INPUTS_ROOT";
+  readonly test: "CI_TEST_INPUTS_TEST";
+};
+
+### build/test-inputs.d.ts#TEST_INPUTS_FORMAT
+export declare const TEST_INPUTS_FORMAT = "test-inputs/1";
+
+### build/test-inputs.d.ts#TestInputs
+export interface TestInputs {
+  readonly format: typeof TEST_INPUTS_FORMAT;
+  readonly test: string;
+  readonly files: readonly string[];
+  readonly folders: readonly string[];
+}
+
+### build/test-inputs.d.ts#TestInputsSettings
+export interface TestInputsSettings {
+  readonly folder: string;
+  readonly root: string;
+}
+
+### build/test-inputs.d.ts#pathFromRoot
+export declare function pathFromRoot(root: string, path: string): string | undefined;
+
+### build/test-inputs.d.ts#testInputsSettings
+export declare function testInputsSettings(env?: Readonly<Record<string, string | undefined>>): TestInputsSettings | undefined;
+
+### build/test-inputs.d.ts#traceChild
+export declare function traceChild(child: string, env?: Record<string, string | undefined>, main?: string | undefined): void;
+
+### build/test-inputs.d.ts#traceChildren
+export declare function traceChildren(env: Record<string, string | undefined>, settings: TestInputsSettings, test: string, child: string): void;
+
+### build/test-inputs.d.ts#traceInputs
+export declare function traceInputs(root: string): InputTrace;
+
+### build/test-inputs.d.ts#writeTestInputs
+export declare function writeTestInputs(folder: string, test: string, trace: Pick<InputTrace, "files" | "folders">, path?: string): string;
 
 ### build/tls.d.ts#TestCertificateOptions
 export interface TestCertificateOptions {
