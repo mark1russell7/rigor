@@ -24,6 +24,15 @@ export interface ChildEvents {
   readonly deopt?: HalfCounts;
 }
 
+/** The value of one measure of a child, with its unit, for example `{ value: 12.5, unit: "ms" }`. */
+export interface ChildMeasure {
+  readonly value: number;
+  readonly unit: string;
+}
+
+/** The measures of a child by name, for example its CPU time and its heap. */
+export type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
+
 /** The fields of a child line in addition to its time. Each field is optional. */
 export interface ChildFields {
   /** The memory peak of the child process in bytes. `peakRss()` gives it. */
@@ -32,6 +41,8 @@ export interface ChildFields {
   readonly warm?: number;
   /** The events of the counted samples. */
   readonly events?: ChildEvents;
+  /** The other measures of the child. `watchProcess` gives the measures of its process. `measureFloors` and `measureReads` read them. */
+  readonly measures?: ChildMeasures;
   /**
    * The other fields of the child line, with their JSON values, for example the samples of a child.
    * The runner keeps them in the record, and it does not examine them. Only a line with another field has `extra`.

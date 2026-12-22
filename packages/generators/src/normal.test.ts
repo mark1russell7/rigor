@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { normalCdf, normalQuantile } from "./normal.ts";
+import { millsRatio, normalCdf, normalQuantile } from "./index.ts";
 
 const relative = (got: number, want: number): number => (got === want ? 0 : Math.abs(got - want) / Math.abs(want));
 
@@ -44,6 +44,16 @@ const QUANTILE: readonly (readonly [number, number])[] = [
   [0.99, 2.3263478740408408],
   [0.9999999999, 6.361340889697422],
 ];
+
+describe("millsRatio", () => {
+  it("is the tail over the density, and it has no underflow", () => {
+    for (const z of [0, 0.5, 0.75, 1, 3, 8, 30]) {
+      expect(relative(millsRatio(z) * Math.exp((-z * z) / 2) / Math.sqrt(2 * Math.PI), normalCdf(-z)), String(z)).toBeLessThan(1e-12);
+    }
+    // For a large z, the ratio is 1 / z - 1 / z^3 + 3 / z^5.
+    expect(relative(millsRatio(1000), 1e-3 - 1e-9 + 3e-15)).toBeLessThan(1e-14);
+  });
+});
 
 describe("normalCdf", () => {
   it("gives the values of the tables within 2 epsilon, also in the tails", () => {

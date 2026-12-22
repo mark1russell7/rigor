@@ -59,6 +59,8 @@ type CaseTimeVerdict: build/index.d.ts#CaseTimeVerdict
 type CaseVerdictOptions: build/index.d.ts#CaseVerdictOptions
 type CaseWarm: build/index.d.ts#CaseWarm
 type CellBudget: build/index.d.ts#CellBudget
+type ChildMeasure: build/paired.d.ts#ChildMeasure
+type ChildMeasures: build/paired.d.ts#ChildMeasures
 type ChildPair: build/index.d.ts#ChildPair
 type ChildRecords: build/index.d.ts#ChildRecords
 type ChildSource: build/index.d.ts#ChildSource
@@ -158,6 +160,7 @@ type LimitOnModel: build/index.d.ts#LimitOnModel
 type LimitOptions: build/index.d.ts#LimitOptions
 type LimitOutcome: build/index.d.ts#LimitOutcome
 type LimitVerdict: build/index.d.ts#LimitVerdict
+MEASURE_FLOOR_ROUNDS: build/index.d.ts#MEASURE_FLOOR_ROUNDS
 MODEL_LIMITS_FORMAT: build/index.d.ts#MODEL_LIMITS_FORMAT
 MODEL_LIMIT_RULE: build/index.d.ts#MODEL_LIMIT_RULE
 type MeasureCheck: build/index.d.ts#MeasureCheck
@@ -165,9 +168,13 @@ type MeasureCheckOptions: build/index.d.ts#MeasureCheckOptions
 type MeasureChecks: build/index.d.ts#MeasureChecks
 type MeasureFinding: build/index.d.ts#MeasureFinding
 type MeasureFindingKind: build/index.d.ts#MeasureFindingKind
+type MeasureFloor: build/index.d.ts#MeasureFloor
+type MeasureRead: build/index.d.ts#MeasureRead
 type MeasureRow: build/index.d.ts#MeasureRow
 type MeasureRule: build/index.d.ts#MeasureRule
+type MeasureState: build/index.d.ts#MeasureState
 type MeasuredFactor: build/index.d.ts#MeasuredFactor
+type MeasuredRecord: build/index.d.ts#MeasuredRecord
 type MedianBudget: build/index.d.ts#MedianBudget
 type MergedCases: build/index.d.ts#MergedCases
 type MixedRule: build/index.d.ts#MixedRule
@@ -371,6 +378,8 @@ limitChanges: build/index.d.ts#limitChanges
 limitOnModel: build/index.d.ts#limitOnModel
 limitRecordCases: build/index.d.ts#limitRecordCases
 limitVerdict: build/index.d.ts#limitVerdict
+measureFloors: build/index.d.ts#measureFloors
+measureReads: build/index.d.ts#measureReads
 mergeCaseModules: build/index.d.ts#mergeCaseModules
 modelLimitRead: build/index.d.ts#modelLimitRead
 modelRowText: build/index.d.ts#modelRowText
@@ -514,10 +523,12 @@ CaseOrder: build/fresh.d.ts#CaseOrder
 type CgroupSample: build/fresh.d.ts#CgroupSample
 type CheckoutArm: build/fresh.d.ts#CheckoutArm
 type CheckoutArmOptions: build/fresh.d.ts#CheckoutArmOptions
-type ChildEvents: build/fresh.d.ts#ChildEvents
-type ChildExit: build/fresh.d.ts#ChildExit
-type ChildFields: build/fresh.d.ts#ChildFields
+type ChildEvents: build/paired.d.ts#ChildEvents
+type ChildExit: build/paired.d.ts#ChildExit
+type ChildFields: build/paired.d.ts#ChildFields
 ChildLine: build/fresh.d.ts#ChildLine
+type ChildMeasure: build/paired.d.ts#ChildMeasure
+type ChildMeasures: build/paired.d.ts#ChildMeasures
 ChildSkip: build/fresh.d.ts#ChildSkip
 ChildTime: build/fresh.d.ts#ChildTime
 ChildTurn: build/fresh.d.ts#ChildTurn
@@ -528,7 +539,7 @@ EventProbe: build/fresh.d.ts#EventProbe
 type FixtureFile: build/fixtures.d.ts#FixtureFile
 type FixtureHash: build/fixtures.d.ts#FixtureHash
 type FixtureOptions: build/fixtures.d.ts#FixtureOptions
-type FreshArm: build/fresh.d.ts#FreshArm
+type FreshArm: build/paired.d.ts#FreshArm
 FreshArms: build/fresh.d.ts#FreshArms
 FreshArmsOptions: build/fresh.d.ts#FreshArmsOptions
 FreshOptions: build/fresh.d.ts#FreshOptions
@@ -541,8 +552,8 @@ GcProfile: build/fresh.d.ts#GcProfile
 GcSide: build/fresh.d.ts#GcSide
 HEAP_OUT: build/fresh.d.ts#HEAP_OUT
 HEAP_READ_FLAGS: build/fresh.d.ts#HEAP_READ_FLAGS
-type HalfCounts: build/fresh.d.ts#HalfCounts
-type HalfTimes: build/fresh.d.ts#HalfTimes
+type HalfCounts: build/paired.d.ts#HalfCounts
+type HalfTimes: build/paired.d.ts#HalfTimes
 HeapPeaks: build/fresh.d.ts#HeapPeaks
 HeapWatch: build/fresh.d.ts#HeapWatch
 HeapWatchOptions: build/fresh.d.ts#HeapWatchOptions
@@ -558,14 +569,15 @@ PEAK_SCRIPT: build/fresh.d.ts#PEAK_SCRIPT
 PairSlot: build/fresh.d.ts#PairSlot
 ProbeOptions: build/fresh.d.ts#ProbeOptions
 ProcessMemory: build/fresh.d.ts#ProcessMemory
+ProcessWatch: build/fresh.d.ts#ProcessWatch
 type RepoCommitOptions: build/fresh.d.ts#RepoCommitOptions
 SAMPLE_MS: build/fresh.d.ts#SAMPLE_MS
 SAMPLE_SCRIPT: build/fresh.d.ts#SAMPLE_SCRIPT
 type Sidecar: build/fresh.d.ts#Sidecar
-type SidecarEnd: build/fresh.d.ts#SidecarEnd
+type SidecarEnd: build/paired.d.ts#SidecarEnd
 SkipKind: build/fresh.d.ts#SkipKind
-type StartChild: build/fresh.d.ts#StartChild
-type StartOptions: build/fresh.d.ts#StartOptions
+type StartChild: build/paired.d.ts#StartChild
+type StartOptions: build/paired.d.ts#StartOptions
 StatusMemory: build/fresh.d.ts#StatusMemory
 TimedChild: build/fresh.d.ts#TimedChild
 WarmUpChild: build/fresh.d.ts#WarmUpChild
@@ -598,6 +610,7 @@ statusMemory: build/fresh.d.ts#statusMemory
 watchHeap: build/fresh.d.ts#watchHeap
 watchIo: build/fresh.d.ts#watchIo
 watchMemory: build/fresh.d.ts#watchMemory
+watchProcess: build/fresh.d.ts#watchProcess
 
 ## ./supervise (build/supervise.d.ts): names
 
@@ -989,35 +1002,6 @@ interface CheckoutArmOptions {
   readonly start?: StartChild;
 }
 
-### build/fresh.d.ts#ChildEvents
-interface ChildEvents {
-  readonly gc: HalfCounts;
-  readonly gcMs?: HalfTimes;
-  readonly gcMaxMs?: HalfTimes;
-  readonly deopt?: HalfCounts;
-}
-
-### build/fresh.d.ts#ChildExit
-interface ChildExit {
-  readonly stdout: string;
-  readonly stderr: string;
-  readonly code: number | null;
-  readonly timedOut?: boolean;
-  readonly error?: string;
-  readonly oomKilled?: boolean;
-  readonly cgroupPeak?: number;
-  readonly cgroupWorkingSet?: number;
-  readonly sidecars?: readonly SidecarEnd[];
-}
-
-### build/fresh.d.ts#ChildFields
-interface ChildFields {
-  readonly peakRss?: number;
-  readonly warm?: number;
-  readonly events?: ChildEvents;
-  readonly extra?: Readonly<Record<string, unknown>>;
-}
-
 ### build/fresh.d.ts#ChildLine
 export type ChildLine = ChildTime | ChildSkip;
 
@@ -1084,14 +1068,6 @@ interface DiskReads {
 export interface EventProbe {
   readonly mark: (sample: number) => void;
   readonly events: (samples: number) => Promise<ChildEvents>;
-}
-
-### build/fresh.d.ts#FreshArm
-interface FreshArm {
-  readonly id: string;
-  readonly command: readonly string[];
-  readonly cwd?: string;
-  readonly commit?: string;
 }
 
 ### build/fresh.d.ts#FreshArms
@@ -1221,12 +1197,6 @@ export declare const HEAP_OUT: RegExp;
 ### build/fresh.d.ts#HEAP_READ_FLAGS
 export declare const HEAP_READ_FLAGS: readonly ["--expose-gc", "--single-threaded"];
 
-### build/fresh.d.ts#HalfCounts
-type HalfCounts = readonly [early: number, late: number];
-
-### build/fresh.d.ts#HalfTimes
-type HalfTimes = readonly [early: number, late: number];
-
 ### build/fresh.d.ts#HeapPeaks
 export interface HeapPeaks {
   readonly used: number;
@@ -1317,6 +1287,11 @@ export interface ProcessMemory {
   readonly external: number;
 }
 
+### build/fresh.d.ts#ProcessWatch
+export interface ProcessWatch {
+  readonly stop: () => ChildMeasures;
+}
+
 ### build/fresh.d.ts#RepoCommitOptions
 interface RepoCommitOptions {
   readonly repo?: string;
@@ -1346,25 +1321,8 @@ interface Sidecar {
   readonly readyMs?: number;
 }
 
-### build/fresh.d.ts#SidecarEnd
-interface SidecarEnd {
-  readonly stdout: string;
-  readonly stderr: string;
-}
-
 ### build/fresh.d.ts#SkipKind
 export type SkipKind = "line" | "time" | "memory" | "heap";
-
-### build/fresh.d.ts#StartChild
-type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
-
-### build/fresh.d.ts#StartOptions
-interface StartOptions {
-  readonly timeoutMs: number;
-  readonly maxBuffer: number;
-  readonly cwd?: string;
-  readonly input?: string | Uint8Array;
-}
 
 ### build/fresh.d.ts#StatusMemory
 export type StatusMemory = Pick<ProcessMemory, "rss" | "peakRss" | "anon" | "file">;
@@ -1466,6 +1424,9 @@ export declare function watchIo(intervalMs: number, options?: IoOptions): IoWatc
 
 ### build/fresh.d.ts#watchMemory
 export declare function watchMemory(options?: WatchOptions): MemoryWatch;
+
+### build/fresh.d.ts#watchProcess
+export declare function watchProcess(): ProcessWatch;
 
 ### build/index.d.ts#AaBias
 interface AaBias {
@@ -2553,6 +2514,9 @@ interface LimitVerdict {
   readonly allowed: number;
 }
 
+### build/index.d.ts#MEASURE_FLOOR_ROUNDS
+export declare const MEASURE_FLOOR_ROUNDS = 5;
+
 ### build/index.d.ts#MODEL_LIMITS_FORMAT
 export declare const MODEL_LIMITS_FORMAT = "rigor-model-limits/1";
 
@@ -2603,6 +2567,30 @@ interface MeasureFinding {
 ### build/index.d.ts#MeasureFindingKind
 type MeasureFindingKind = "uncaught" | "weak-control" | "censored-win" | "no-spread" | "too-few" | "mixed-method" | "no-rule" | "no-rows" | "no-control" | "control-late";
 
+### build/index.d.ts#MeasureFloor
+interface MeasureFloor {
+  readonly case: string;
+  readonly measure: string;
+  readonly unit: string;
+  readonly rounds: number;
+  readonly level: number;
+  readonly bias: number;
+  readonly floor: number | null;
+}
+
+### build/index.d.ts#MeasureRead
+interface MeasureRead {
+  readonly case: string;
+  readonly measure: string;
+  readonly unit: string;
+  readonly rounds: number;
+  readonly a: number;
+  readonly b: number;
+  readonly difference: number;
+  readonly floor: number | null;
+  readonly state: MeasureState;
+}
+
 ### build/index.d.ts#MeasureRow
 interface MeasureRow {
   readonly measure: string;
@@ -2625,11 +2613,24 @@ interface MeasureRule {
   readonly noControl?: NoControl;
 }
 
+### build/index.d.ts#MeasureState
+type MeasureState = "less" | "more" | "noise" | "no-floor";
+
 ### build/index.d.ts#MeasuredFactor
 interface MeasuredFactor extends GroupCounts {
   readonly factor: number;
   readonly low: number;
   readonly high: number;
+}
+
+### build/index.d.ts#MeasuredRecord
+interface MeasuredRecord {
+  readonly case: string;
+  readonly round: number;
+  readonly fields?: {
+    readonly a: ChildFields;
+    readonly b: ChildFields;
+  };
 }
 
 ### build/index.d.ts#MedianBudget
@@ -3925,6 +3926,12 @@ export declare function limitRecordCases(verdict: Pick<LimitVerdict, "limit" | "
 ### build/index.d.ts#limitVerdict
 export declare function limitVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options: LimitOptions): LimitVerdict;
 
+### build/index.d.ts#measureFloors
+export declare function measureFloors(aa: readonly MeasuredRecord[], k?: number): MeasureFloor[];
+
+### build/index.d.ts#measureReads
+export declare function measureReads(records: readonly MeasuredRecord[], floors: readonly MeasureFloor[]): MeasureRead[];
+
 ### build/index.d.ts#mergeCaseModules
 export declare function mergeCaseModules<T>(modules: Readonly<Record<string, Readonly<Record<string, T>>>>): MergedCases<T>;
 
@@ -4145,6 +4152,59 @@ interface CaseRatio {
   readonly rounds: number;
 }
 
+### build/paired.d.ts#ChildEvents
+interface ChildEvents {
+  readonly gc: HalfCounts;
+  readonly gcMs?: HalfTimes;
+  readonly gcMaxMs?: HalfTimes;
+  readonly deopt?: HalfCounts;
+}
+
+### build/paired.d.ts#ChildExit
+interface ChildExit {
+  readonly stdout: string;
+  readonly stderr: string;
+  readonly code: number | null;
+  readonly timedOut?: boolean;
+  readonly error?: string;
+  readonly oomKilled?: boolean;
+  readonly cgroupPeak?: number;
+  readonly cgroupWorkingSet?: number;
+  readonly sidecars?: readonly SidecarEnd[];
+}
+
+### build/paired.d.ts#ChildFields
+interface ChildFields {
+  readonly peakRss?: number;
+  readonly warm?: number;
+  readonly events?: ChildEvents;
+  readonly measures?: ChildMeasures;
+  readonly extra?: Readonly<Record<string, unknown>>;
+}
+
+### build/paired.d.ts#ChildMeasure
+interface ChildMeasure {
+  readonly value: number;
+  readonly unit: string;
+}
+
+### build/paired.d.ts#ChildMeasures
+type ChildMeasures = Readonly<Record<string, ChildMeasure>>;
+
+### build/paired.d.ts#FreshArm
+interface FreshArm {
+  readonly id: string;
+  readonly command: readonly string[];
+  readonly cwd?: string;
+  readonly commit?: string;
+}
+
+### build/paired.d.ts#HalfCounts
+type HalfCounts = readonly [early: number, late: number];
+
+### build/paired.d.ts#HalfTimes
+type HalfTimes = readonly [early: number, late: number];
+
 ### build/paired.d.ts#JobRecords
 interface JobRecords {
   readonly job: string;
@@ -4172,6 +4232,23 @@ interface PairedTime {
   readonly first: Arm;
   readonly a: number;
   readonly b: number;
+}
+
+### build/paired.d.ts#SidecarEnd
+interface SidecarEnd {
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+### build/paired.d.ts#StartChild
+type StartChild = (argv: readonly string[], options: StartOptions) => Promise<ChildExit>;
+
+### build/paired.d.ts#StartOptions
+interface StartOptions {
+  readonly timeoutMs: number;
+  readonly maxBuffer: number;
+  readonly cwd?: string;
+  readonly input?: string | Uint8Array;
 }
 
 ### build/paired.d.ts#armOrder

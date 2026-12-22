@@ -12,6 +12,7 @@
 import { random, type Random } from "@mark1russell7/rigor-generators";
 import { type BootstrapOptions, type Interval, percentiles } from "./bootstrap.ts";
 import { type ResponseDimension, type ResponseInputValue, type ResponseRecord, predictScaled, predictResponse, whenHolds } from "./response.ts";
+import { type Outputs, estimate } from "./saltelli.ts";
 
 /** The options of `sobolIndices`. */
 export interface SobolOptions {
@@ -88,50 +89,6 @@ function inputsOf(dimensions: readonly ResponseDimension[], row: readonly (numbe
   const inputs: Record<string, ResponseInputValue> = {};
   for (const d of dimensions) inputs[d.id] = whenHolds(d, drawn) ? (drawn[d.id] as ResponseInputValue) : null;
   return inputs;
-}
-
-/** The outputs of the matrices, as the model gives them. The estimators subtract the mean where they use it. */
-interface Outputs {
-  readonly a: Float64Array;
-  readonly b: Float64Array;
-  /** The outputs of `AB_i` for each dimension `i`. */
-  readonly ab: readonly Float64Array[];
-}
-
-/**
- * This function gives the variance and the indices from the rows `rows`. A variance of 0 gives each index as 0.
- * The value `constant` is true when each output is equal to the first output.
- */
-function estimate(outputs: Outputs, rows: readonly number[] | null, n: number, constant: boolean): { mean: number; variance: number; first: number[]; total: number[] } {
-  const d = outputs.ab.length;
-  const at = (j: number): number => (rows === null ? j : (rows[j] as number));
-  let sum = 0;
-  for (let j = 0; j < n; j++) sum += (outputs.a[at(j)] as number) + (outputs.b[at(j)] as number);
-  const mean = sum / (2 * n);
-  let square = 0;
-  for (let j = 0; j < n; j++) {
-    const ea = (outputs.a[at(j)] as number) - mean;
-    const eb = (outputs.b[at(j)] as number) - mean;
-    square += ea * ea + eb * eb;
-  }
-  const variance = constant ? 0 : square / (2 * n);
-  const first: number[] = [];
-  const total: number[] = [];
-  for (let i = 0; i < d; i++) {
-    const abi = outputs.ab[i] as Float64Array;
-    let s = 0;
-    let t = 0;
-    for (let j = 0; j < n; j++) {
-      const fa = outputs.a[at(j)] as number;
-      const fb = outputs.b[at(j)] as number;
-      const fab = abi[at(j)] as number;
-      s += (fb - mean) * (fab - fa);
-      t += (fa - fab) * (fa - fab);
-    }
-    first.push(variance > 0 ? s / n / variance : 0);
-    total.push(variance > 0 ? t / (2 * n) / variance : 0);
-  }
-  return { mean, variance, first, total };
 }
 
 /**

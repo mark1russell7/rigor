@@ -8,16 +8,18 @@ import { join } from "node:path";
 import { PerformanceObserver } from "node:perf_hooks";
 import { GCProfiler, getHeapStatistics, setFlagsFromString } from "node:v8";
 import type { ArmProcess } from "./arm-times.ts";
+import { checkedMeasures } from "./child-measures.ts";
 import { limitStopOf } from "./child-stop.ts";
-import type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
+import type { ChildEvents, ChildExit, ChildFields, ChildMeasures, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 import { type FixtureFile, type FixtureHash, checkFixtures } from "./fixtures.ts";
 import { markedLines } from "./marker-count.ts";
 import { type BenchMachine, cpuInfoMachine } from "./machine.ts";
 import { type Arm, type PairedTime, armOrder, balancedRounds, firstArm } from "./paired.ts";
 import { startProcess, stderrTail } from "./start.ts";
+import { processMeasures } from "./watch-process.ts";
 
 export { type ArmProcess, type ArmTimes, armTimes } from "./arm-times.ts";
-export type { ChildEvents, ChildExit, ChildFields, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
+export type { ChildEvents, ChildExit, ChildFields, ChildMeasure, ChildMeasures, FreshArm, HalfCounts, HalfTimes, StartChild, StartOptions } from "./child-types.ts";
 export { HEAP_OUT, type LimitStop, limitStopOf } from "./child-stop.ts";
 export { type Ballast, type BallastOptions, startBallast } from "./ballast.ts";
 export { type CheckoutArm, type CheckoutArmOptions, type RepoCommitOptions, checkoutArm, repoCommit } from "./checkout.ts";
@@ -81,7 +83,7 @@ export function benchEnv(): BenchEnv {
 export type ChildLine = ChildTime | ChildSkip;
 
 /** The fields of a child line that `childLine` reads. Each other field of a time line goes into `extra`. */
-const KNOWN_FIELDS: ReadonlySet<string> = new Set(["ms", "hash", "skipped", "peakRss", "warm", "events"]);
+const KNOWN_FIELDS: ReadonlySet<string> = new Set(["ms", "hash", "skipped", "peakRss", "warm", "events", "measures"]);
 
 /** The result line of a child that timed the arm. */
 export interface ChildTime extends ChildFields {
@@ -102,7 +104,7 @@ export interface ChildSkip {
 /**
  * This function reads the last line of `stdout` that starts with `{`. The time `ms` is a finite number above 0.
  * A skip line has the reason `skipped` and does not need a time. No such line, bad JSON or a bad field is an error.
- * The fields `peakRss`, `warm` and `events` are optional. When a line has one of them, the field must be valid.
+ * The fields `peakRss`, `warm`, `events` and `measures` are optional. When a line has one of them, the field must be valid.
  *
  * A time line keeps each other field in `extra`. A skip line keeps only its reason, its time and its hash.
  */
@@ -131,7 +133,7 @@ export function childLine(stdout: string): ChildLine {
 
 /** This function reads the optional fields of a child line. A field that is not valid is an error. */
 function childFields(value: Record<string, unknown>): ChildFields {
-  const { peakRss, warm, events } = value;
+  const { peakRss, warm, events, measures } = value;
   if (peakRss !== undefined && !(typeof peakRss === "number" && Number.isFinite(peakRss) && peakRss >= 0)) {
     throw new Error(`childLine: the memory peak peakRss is a finite number of bytes of 0 or more, not ${JSON.stringify(peakRss)}.`);
   }
@@ -161,6 +163,7 @@ function childFields(value: Record<string, unknown>): ChildFields {
     ...(peakRss === undefined ? {} : { peakRss }),
     ...(warm === undefined ? {} : { warm }),
     ...(read === undefined ? {} : { events: read }),
+    ...(measures === undefined ? {} : { measures: checkedMeasures(measures) }),
     ...(others.length === 0 ? {} : { extra: Object.fromEntries(others) }),
   };
 }
@@ -388,6 +391,25 @@ export function watchHeap(options: HeapWatchOptions = {}): HeapWatch {
       return { used, live, gc: events.length, fullGc, gcMs: cost / 1000, limit: now.limit };
     },
   };
+}
+
+/** A watch of the measures of this process. `watchProcess` gives it. */
+export interface ProcessWatch {
+  /** This function stops the watch and gives its measures. Print them in the child line as `measures`. A second call is an error. */
+  readonly stop: () => ChildMeasures;
+}
+
+/**
+ * This function starts a watch of this process. Start it before the work of the arm, and stop it after the work.
+ *
+ * - `cpu.time` is the CPU time of all the threads in the watch, in the user mode and in the system mode.
+ * - `gc.time` is the time of the garbage collections in the watch.
+ * - `heap.peak` is the largest used heap in the watch, with its garbage.
+ * - `heap.live` is the largest used heap after a full garbage collection. It is absent when no full collection ran.
+ * - `memory.peak` is the peak of the resident set from the start of the process.
+ */
+export function watchProcess(): ProcessWatch {
+  return processMeasures({ cpu: () => process.cpuUsage(), heap: watchHeap(), peak: peakRss });
 }
 
 /** The options of an event probe. */

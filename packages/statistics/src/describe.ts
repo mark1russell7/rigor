@@ -35,6 +35,37 @@ export function mean(values: readonly number[]): number {
   return sum / values.length;
 }
 
+/**
+ * This function gives the mean over time of a level from its readings, for example a gauge of memory. The level goes on a
+ * straight line between two readings. Thus each reading has the weight of the time around it. Many readings in a short
+ * time do not pull the mean. A missing reading does not move the mean of a steady level.
+ *
+ * - The times are in any unit, and no time is before the time in front of it.
+ * - One reading gives its value. Readings that are all at one time give their plain mean.
+ *
+ * @param times - The time of each reading, in time order.
+ * @param values - The value of each reading, in the same order.
+ */
+export function timeWeightedMean(times: readonly number[], values: readonly number[]): number {
+  const n = values.length;
+  if (n === 0) throw new RangeError("timeWeightedMean: the list is empty.");
+  if (times.length !== n) throw new RangeError(`timeWeightedMean: the list has ${times.length} times and ${n} values. The two lengths must be equal.`);
+  for (let i = 0; i < n; i++) {
+    if (!Number.isFinite(times[i]) || !Number.isFinite(values[i])) throw new RangeError(`timeWeightedMean: reading ${i} has a time or a value that is not finite.`);
+    if (i > 0 && (times[i] as number) < (times[i - 1] as number)) throw new RangeError(`timeWeightedMean: the time of reading ${i} is before the time of reading ${i - 1}.`);
+  }
+  const span = (times[n - 1] as number) - (times[0] as number);
+  if (span === 0) return mean(values);
+  // The sum is of the differences from the first value. Thus equal values give exactly that value.
+  const first = values[0] as number;
+  let sum = 0;
+  for (let i = 1; i < n; i++) {
+    const step = (times[i] as number) - (times[i - 1] as number);
+    sum += (step / span) * (((values[i - 1] as number) - first + ((values[i] as number) - first)) / 2);
+  }
+  return first + sum;
+}
+
 /** This function tells if each value is equal to the first value. An empty list gives true. */
 export function allEqual(values: readonly number[]): boolean {
   return values.every((v) => v === values[0]);
