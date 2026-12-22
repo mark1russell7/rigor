@@ -1,7 +1,7 @@
 /**
  * The descriptive statistics: the mean, the standard deviation, the median, the quantiles and a summary of a list.
  * Each function throws a RangeError for an empty list or for a value that is NaN. Thus a missing value cannot make a
- * quiet NaN in a record.
+ * quiet NaN in a record. Only `quantile` accepts a NaN, when its caller gives a policy for it.
  */
 
 /** The definitions of a quantile that the engines use (Hyndman and Fan, 1996, and the names of NumPy). */
@@ -18,9 +18,28 @@ export type QuantileMethod =
    */
   | "higher";
 
+/** The policies for the NaN values of a list, with the names of the `nan_policy` of SciPy. */
+export type NanPolicy =
+  /** A NaN throws a RangeError. The default. */
+  | "raise"
+  /** A NaN in the list gives the result NaN. */
+  | "propagate"
+  /** The function uses only the values that are not NaN. A list with no such value throws a RangeError. */
+  | "omit";
+
+/** The options of `quantile`. */
+export interface QuantileOptions {
+  /** This policy tells what a NaN in the list does. The default is `"raise"`. */
+  readonly nan?: NanPolicy | undefined;
+}
+
 function checked(name: string, values: readonly number[]): void {
   if (values.length === 0) throw new RangeError(`${name}: the list is empty.`);
   for (const v of values) if (Number.isNaN(v)) throw new RangeError(`${name}: the list has a NaN.`);
+}
+
+function checkedShare(p: number): void {
+  if (!(p >= 0 && p <= 1)) throw new RangeError(`quantile: p is from 0 to 1, not ${p}.`);
 }
 
 /** A new list with the values from the smallest to the largest. */
@@ -93,7 +112,7 @@ export function sd(values: readonly number[]): number {
  */
 export function quantileSorted(sortedValues: readonly number[], p: number, method: QuantileMethod = "linear"): number {
   checked("quantile", sortedValues);
-  if (!(p >= 0 && p <= 1)) throw new RangeError(`quantile: p is from 0 to 1, not ${p}.`);
+  checkedShare(p);
   const n = sortedValues.length;
   if (method === "nearest-rank") return sortedValues[Math.min(n - 1, Math.max(0, Math.ceil(p * n) - 1))] as number;
   // The rank on a grid of 1e-9, so that a float error above a whole rank does not give the next rank.
@@ -108,10 +127,21 @@ export function quantileSorted(sortedValues: readonly number[], p: number, metho
   return a + part * (b - a);
 }
 
-/** The `p` quantile of a list. */
-export function quantile(values: readonly number[], p: number, method: QuantileMethod = "linear"): number {
-  checked("quantile", values);
-  return quantileSorted(sorted(values), p, method);
+/**
+ * The `p` quantile of a list. A NaN in the list throws a RangeError, or the option `nan` gives its policy. An empty
+ * list and a `p` outside 0 to 1 throw with each policy.
+ */
+export function quantile(values: readonly number[], p: number, method: QuantileMethod = "linear", options: QuantileOptions = {}): number {
+  const { nan = "raise" } = options;
+  const numbers = nan === "raise" ? values : values.filter((v) => !Number.isNaN(v));
+  const missing = values.length - numbers.length;
+  if (nan === "propagate" && missing > 0) {
+    checkedShare(p);
+    return Number.NaN;
+  }
+  if (missing > 0 && numbers.length === 0) throw new RangeError("quantile: each value of the list is NaN.");
+  checked("quantile", numbers);
+  return quantileSorted(sorted(numbers), p, method);
 }
 
 /**

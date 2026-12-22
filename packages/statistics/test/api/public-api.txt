@@ -86,6 +86,7 @@ type MinimumTerm: build/index.d.ts#MinimumTerm
 type ModeOptions: build/index.d.ts#ModeOptions
 type ModifiedZ: build/index.d.ts#ModifiedZ
 type ModifiedZOptions: build/index.d.ts#ModifiedZOptions
+type NanPolicy: build/index.d.ts#NanPolicy
 type NoiseOptions: build/index.d.ts#NoiseOptions
 type NoiseState: build/index.d.ts#NoiseState
 type NoiseVerdict: build/index.d.ts#NoiseVerdict
@@ -107,6 +108,7 @@ type Proportion: build/index.d.ts#Proportion
 type ProportionPrior: build/index.d.ts#ProportionPrior
 type QuantileInterval: build/index.d.ts#QuantileInterval
 type QuantileMethod: build/index.d.ts#QuantileMethod
+type QuantileOptions: build/index.d.ts#QuantileOptions
 type Question: build/index.d.ts#Question
 type QuestionValue: build/index.d.ts#QuestionValue
 RATCHET_K: build/index.d.ts#RATCHET_K
@@ -943,6 +945,9 @@ interface ModifiedZOptions {
   readonly side?: OutlierSide;
 }
 
+### build/index.d.ts#NanPolicy
+type NanPolicy = "raise" | "propagate" | "omit";
+
 ### build/index.d.ts#NoiseOptions
 interface NoiseOptions {
   readonly k?: number;
@@ -1076,6 +1081,11 @@ interface QuantileInterval {
 
 ### build/index.d.ts#QuantileMethod
 type QuantileMethod = "linear" | "nearest-rank" | "higher";
+
+### build/index.d.ts#QuantileOptions
+interface QuantileOptions {
+  readonly nan?: NanPolicy | undefined;
+}
 
 ### build/index.d.ts#Question
 interface Question {
@@ -2259,7 +2269,7 @@ export declare function predictionInterval(values: readonly number[], level?: nu
 export declare function proportionMean(k: number, n: number, prior?: ProportionPrior): number;
 
 ### build/index.d.ts#quantile
-export declare function quantile(values: readonly number[], p: number, method?: QuantileMethod): number;
+export declare function quantile(values: readonly number[], p: number, method?: QuantileMethod, options?: QuantileOptions): number;
 
 ### build/index.d.ts#quantileInterval
 export declare function quantileInterval(values: readonly number[], p: number, level?: number): QuantileInterval;
