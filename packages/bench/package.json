@@ -39,6 +39,7 @@
     "./code-stamp": "./src/code-stamp.ts",
     "./fresh": "./src/fresh.ts",
     "./supervise": "./src/supervise.ts",
+    "./speed-gate": "./src/speed-gate.ts",
     "./stamp-gate": "./src/stamp-gate.ts",
     "./pinned": "./src/pinned-entry.ts",
     "./package.json": "./package.json"
@@ -85,6 +86,11 @@
         "types": "./build/supervise.d.ts",
         "import": "./build/supervise.js",
         "default": "./build/supervise.js"
+      },
+      "./speed-gate": {
+        "types": "./build/speed-gate.d.ts",
+        "import": "./build/speed-gate.js",
+        "default": "./build/speed-gate.js"
       },
       "./stamp-gate": {
         "types": "./build/stamp-gate.d.ts",

@@ -165,6 +165,10 @@ v.comparison;                                     // the cases that gain and dro
 | `startBallast(bytes, options)` | From `/fresh`: a second Node process that holds a resident set of a given size, and stops with its parent. |
 | `processIo(options)` | From `/fresh`: one read of the disk counters, the major faults, the resident set and the cgroup counters of this process. |
 | `watchIo(intervalMs, options)` | From `/fresh`: the samples of `processIo` at an interval, from a worker thread. |
+| `speedGate(options)` | From `/speed-gate`: the base commit against the head, each child in a fresh process, with a flip arm and a limit for each case. |
+| `speedGateRead(pairs, options)` | From `/speed-gate`: the gate of the pairs of a run, with the outcome and the ratio of each case. |
+| `speedGateCli(argv, gate, io)` | From `/speed-gate`: the command of a speed gate, for a script of a repository. |
+| `speedChild(argv, cases, options)` | From `/speed-gate`: the child of a speed gate. It times one case with the code of its checkout. |
 | `checkoutArm(options)` | From `/fresh`: an arm on a git worktree of a commit, built by its setup commands. |
 | `repoCommit(ref, options)` | From `/fresh`: the full hash of the commit of a ref, for the arm of the job. |
 | `eventProbe(options)` | From `/fresh`: the GC events, the GC time and the deopts of a child in each half of its counted samples. |
@@ -1335,6 +1339,53 @@ try {
 - Each record names the commits of its arms in the field `commits`.
 - With `aa: "each"`, the run has an A/A pair of each build, because the two builds can have different noise. A gate gives `timeVerdict` the A/A records of each build. When one of the two verdicts is noisy, the run cannot decide.
 - A checkout in CI needs the history of the base commit, for example `fetch-depth: 0` of `actions/checkout`.
+
+### The speed gate of a repository
+
+The entry `@mark1russell7/rigor-bench/speed-gate` has the whole speed gate of a repository: the arms, the read, the command and the child. It is for Node only. A repository gives its cases in two small scripts. The child times one case:
+
+```ts
+// scripts/speed-child.ts
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { speedChild } from "@mark1russell7/rigor-bench/speed-gate";
+import { CASES } from "./speed-cases.ts";
+
+process.stdout.write(`${await speedChild(process.argv.slice(2), CASES)}\n`);
+
+// scripts/speed-cases.ts
+export const CASES = {
+  "wrap of 100 lines": async (root: string) => {
+    const { wrap } = await import(pathToFileURL(join(root, "src/index.ts")).href);
+    if (wrap === undefined) return undefined;    // the base commit does not have the function yet
+    return { run: () => wrap(TEXT, 80), hash: sha256Hex(wrap(TEXT, 80)) };
+  },
+};
+```
+
+The runner starts it in the two checkouts:
+
+```ts
+// scripts/speed-gate.ts: node scripts/speed-gate.ts --base "$BASE" --dir "$RUNNER_TEMP/speed-base"
+import { fileURLToPath } from "node:url";
+import { speedGateCli } from "@mark1russell7/rigor-bench/speed-gate";
+import { CASES } from "./speed-cases.ts";
+
+process.exitCode = await speedGateCli(process.argv.slice(2), {
+  gate: "speed",                                 // the id of the record
+  title: "Speed gate",
+  cases: Object.keys(CASES),
+  command: [process.execPath, fileURLToPath(new URL("speed-child.ts", import.meta.url))],
+});
+```
+
+- The base arm runs the code of the base commit in its own git worktree. The two arms start the script of the head, so the base commit does not need the script.
+- The head passes when it takes at most `limit` times the time of the base. The default is 1.5.
+- The flip arm is the base with each sample `slow` times slower, by default 2. The gate must read it beyond the limit. Else the run cannot see such a slowdown, and the case is a no read.
+- The flip uses the base, not the head. Thus a head that is much faster than the base still passes.
+- A case that only the head has goes out of the gate, with a line in the log. A case that the head does not have is a no read.
+- The command writes the gate line, the verdict file and the gate record. The exit code is 0 for a pass, 1 for a block or a no read, and 2 for an error.
+- A job in CI needs the history of the base commit, for example `fetch-depth: 0` of `actions/checkout`. The default setup of the base is `pnpm install --frozen-lockfile`.
 
 ### Many arms, one child each
 
