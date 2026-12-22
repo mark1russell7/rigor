@@ -157,16 +157,21 @@ export function median(values: readonly number[]): number {
 
 /** The summary of a list. The quartiles use the linear method. */
 export interface Summary {
+  /** The number of values. */
   readonly n: number;
+  /** The mean of the values. */
   readonly mean: number;
   /** The sample standard deviation, or NaN for one value. */
   readonly sd: number;
+  /** The smallest value. */
   readonly min: number;
   /** The 0.25 quantile. */
   readonly q1: number;
+  /** The median: the 0.5 quantile. */
   readonly median: number;
   /** The 0.75 quantile. */
   readonly q3: number;
+  /** The largest value. */
   readonly max: number;
   /** The interquartile range: q3 - q1. */
   readonly iqr: number;
@@ -193,6 +198,7 @@ export function summarize(values: readonly number[]): Summary {
 
 /** The quantile summary of a list: the extremes, the quartiles and the 0.9 quantile. */
 export interface QuantileSummary {
+  /** The smallest value. */
   readonly min: number;
   /** The 0.25 quantile. */
   readonly p25: number;
@@ -202,6 +208,7 @@ export interface QuantileSummary {
   readonly p75: number;
   /** The 0.9 quantile. */
   readonly p90: number;
+  /** The largest value. */
   readonly max: number;
 }
 

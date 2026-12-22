@@ -81,6 +81,7 @@ export type DiskFault = LoseUnsyncedFault | TornWriteFault | FsyncErrorFault | D
 
 /** A disk plan is data, thus a record can keep the faults that a harness applied. Each fault is one run of the process. */
 export interface DiskPlan {
+  /** The name and the version of the format. */
   readonly format: typeof DISK_PLAN_FORMAT;
   /** The seed of a plan from a spec, or `null` for a plan that a person wrote. */
   readonly seed: number | string | null;

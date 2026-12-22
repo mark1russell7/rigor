@@ -120,8 +120,11 @@ export function survivalQuantile(curve: SurvivalCurve, p: number): number | unde
 
 /** A pointwise interval of the chance of a survival curve at one time. */
 export interface SurvivalBand {
+  /** The low end of the interval. */
   readonly low: number;
+  /** The chance of the curve at the time. */
   readonly chance: number;
+  /** The high end of the interval. */
   readonly high: number;
 }
 
@@ -193,13 +196,17 @@ export function survivalQuantileInterval(curve: SurvivalCurve, p: number, z: num
 
 /** The change of the chance of a survival curve between two times, with its Greenwood standard error and its interval. */
 export interface SurvivalDifference {
+  /** The first time. */
   readonly from: number;
+  /** The second time. */
   readonly to: number;
   /** The chance at `from` minus the chance at `to`. If `from` is not after `to`, it is the chance of an event after `from` and not after `to`. */
   readonly difference: number;
   /** The Greenwood standard error of `difference`. It includes the covariance of the two chances. */
   readonly se: number;
+  /** The low end of the interval of `difference`. */
   readonly low: number;
+  /** The high end of the interval of `difference`. */
   readonly high: number;
 }
 

@@ -33,7 +33,9 @@ export interface WindowResponse {
    * of the window, the time counts from the detection. It is absent when no such sample is up.
    */
   readonly recoverMs?: number;
+  /** The verdict of the detection time. */
   readonly detected: WindowVerdict;
+  /** The verdict of the recovery time. */
   readonly recovered: WindowVerdict;
   /** The reasons of each verdict that is not a pass. */
   readonly problems: readonly string[];
