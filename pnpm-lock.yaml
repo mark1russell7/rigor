@@ -461,8 +461,8 @@ importers:
         specifier: workspace:^
         version: link:../generators
       '@mark1russell7/text':
-        specifier: ^0.0.40
-        version: 0.0.40
+        specifier: ^0.0.41
+        version: 0.0.41
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
