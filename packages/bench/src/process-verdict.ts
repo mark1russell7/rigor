@@ -11,12 +11,16 @@
  * worst ratio is at most the limit". Thus a read can also be the median ratio of one job, and the verdict reads k jobs.
  * The limits come from earlier runs, for example with `runLimit`.
  *
+ * A case with two modes of quiet reads has the field `modes` in its limits. Then check (a) reads the median of each mode against
+ * the limit of that mode, and check (c) is: the count of processes in the upper mode is at most `maxUpper`.
+ *
  * A noisy process cannot decide a case. With the limit `noiseCap`, a process counts only when the A/A noise of its band
  * is at most the cap. Thus a case with too many noisy processes is `cannot decide`, and a gate fails on it.
  */
 import { median } from "@mark1russell7/rigor-statistics";
 import { type Gate, gateOf } from "./gate.ts";
 import type { LimitOutcome } from "./limit.ts";
+import { type CaseModes, type ModeLimits, type ModeReads, caseModes, checkModes } from "./process-modes.ts";
 
 /** One ratio of one case in one process. */
 export interface ProcessRead {
@@ -47,6 +51,8 @@ export interface ProcessLimits {
    * does not use it. Without it, each band that contains 1 is valid. Take it from the A/A noise of earlier quiet runs.
    */
   readonly noiseCap?: number;
+  /** The two modes of the case, from `processLimits`. With them, `limit` is the limit of the upper mode. The default is one mode. */
+  readonly modes?: ModeLimits;
 }
 
 /** The options of `processVerdict`. */
@@ -79,6 +85,8 @@ export interface CaseProcesses {
   readonly median: number | undefined;
   /** The count of `ratios` above the slow line. */
   readonly slowCount: number;
+  /** The two modes of `ratios`, with the share, the median and the limit of each mode, when the limits have two modes. */
+  readonly modes?: CaseModes;
   /** The processes with a read whose A/A band does not contain 1. */
   readonly invalid: readonly string[];
   /** The processes with a noisy read: its band contains 1, but its noise is above the noise cap or not known. */
@@ -129,6 +137,7 @@ function containsOne(band: readonly [number, number]): boolean {
  * - The case reads its first k valid processes, in the order of the processes. Each other valid process is not used.
  * - A process is valid when its A/A band contains 1, and its noise is at most the noise cap of the case.
  * - The case is `beyond` when check (a) or check (b) fails, and else `within`.
+ * - With two modes, each mode decides its own median. A mode with no read does not decide. A case with too many reads in the upper mode is `beyond`.
  * - With fewer than k valid processes, the case is `cannot decide`, and `more` tells the count that it still needs.
  * - A case is `beyond` before k valid processes when the reads already fail a check for each value of the other processes.
  *   This occurs when more than `maxSlow` ratios are above the slow line, or when more than half of k ratios are above the limit.
@@ -159,7 +168,13 @@ export function processCaseLine(c: CaseProcesses): string {
   const most = c.maxSlow === undefined ? "a record only" : `at most ${c.maxSlow}`;
   const ratios = c.ratios.length === 0 ? "" : `, ratios ${c.ratios.map((r) => round(r)).join(", ")}`;
   const cap = c.noiseCap === undefined ? "" : `, noise cap ${c.noiseCap}, ${c.noisy.length} noisy`;
-  return `${c.outcome} ${c.case}: ${median} of ${c.ratios.length} valid processes (limit ${c.limit}${cap}), ${c.slowCount} above the slow line ${c.slow} (${most})${ratios}. ${c.reason}`;
+  const modes = c.modes === undefined ? "" : `, two modes at the cut ${c.modes.cut}: ${modeText(c.modes.lower)} below and ${modeText(c.modes.upper)} above`;
+  return `${c.outcome} ${c.case}: ${median} of ${c.ratios.length} valid processes (limit ${c.limit}${cap})${modes}, ${c.slowCount} above the slow line ${c.slow} (${most})${ratios}. ${c.reason}`;
+}
+
+/** This function gives the count, the share, the median and the limit of one mode. */
+function modeText(m: ModeReads): string {
+  return m.median === undefined ? "0 reads" : `${m.count} reads (${Math.round(100 * m.share)}%, median ${round(m.median)}, limit ${m.limit})`;
 }
 
 /** This function examines one read. */
@@ -179,6 +194,7 @@ interface CaseLimits {
   readonly slow: number;
   readonly maxSlow: number | undefined;
   readonly noiseCap: number | undefined;
+  readonly modes: ModeLimits | undefined;
 }
 
 /** This function gives the limits of one case, with the default slow line, and examines them. */
@@ -189,7 +205,8 @@ function limitsOf(limits: ProcessOptions["limits"], name: string): CaseLimits {
   if (!(Number.isFinite(slow) && slow > 0)) throw new RangeError(`processVerdict: the slow line of the case ${JSON.stringify(name)} is a finite number above 0, not ${slow}.`);
   if (l.maxSlow !== undefined && !(Number.isInteger(l.maxSlow) && l.maxSlow >= 0)) throw new RangeError(`processVerdict: maxSlow of the case ${JSON.stringify(name)} is a whole number of 0 or more, not ${l.maxSlow}.`);
   if (l.noiseCap !== undefined && !(Number.isFinite(l.noiseCap) && l.noiseCap >= 0)) throw new RangeError(`processVerdict: the noise cap of the case ${JSON.stringify(name)} is a finite number of 0 or more, not ${l.noiseCap}.`);
-  return { limit: l.limit, slow, maxSlow: l.maxSlow, noiseCap: l.noiseCap };
+  if (l.modes !== undefined) checkModes(l.modes, l.limit, name);
+  return { limit: l.limit, slow, maxSlow: l.maxSlow, noiseCap: l.noiseCap, modes: l.modes };
 }
 
 /** This function gives the verdict of one case. */
@@ -213,7 +230,10 @@ function caseVerdict(
   const m = ratios.length === 0 ? undefined : median(ratios);
   const slowCount = ratios.filter((r) => r > slow).length;
   const aboveLimit = ratios.filter((r) => r > limit).length;
-  const facts = { case: name, limit, slow, maxSlow, noiseCap, ratios, used: usedReads.map((r) => r.process), median: m, slowCount, invalid, noisy, missing, faults };
+  const modes = limits.modes === undefined ? undefined : caseModes(ratios, limits.modes, limit);
+  const upperFails = modes !== undefined && modes.upper.count > modes.maxUpper;
+  const upperText = `${modes?.upper.count} valid processes are in the upper mode, and the limit is ${modes?.maxUpper}`;
+  const facts = { ...(modes === undefined ? {} : { modes }), case: name, limit, slow, maxSlow, noiseCap, ratios, used: usedReads.map((r) => r.process), median: m, slowCount, invalid, noisy, missing, faults };
   const slowFails = maxSlow !== undefined && slowCount > maxSlow;
   const slowText = `${slowCount} valid processes are above the slow line ${slow}, and the limit is ${maxSlow}`;
   if (faults.length > 0) return { ...facts, outcome: "beyond", more: 0, reason: `${faults.length} processes have a fault. The first is ${JSON.stringify(faults[0])}.` };
@@ -222,12 +242,23 @@ function caseVerdict(
   }
   if (ratios.length < k) {
     // More than half of k ratios above the limit put the median of each set of k ratios above the limit.
-    if (aboveLimit > Math.floor(k / 2)) return { ...facts, outcome: "beyond", more: 0, reason: `${aboveLimit} of the ${k} processes are above the limit ${limit}, so the median is above it. The run has ${ratios.length} valid processes.` };
+    // With two modes, later reads can still move the median of a mode, so only the counts decide early.
+    if (modes === undefined && aboveLimit > Math.floor(k / 2)) return { ...facts, outcome: "beyond", more: 0, reason: `${aboveLimit} of the ${k} processes are above the limit ${limit}, so the median is above it. The run has ${ratios.length} valid processes.` };
     if (slowFails) return { ...facts, outcome: "beyond", more: 0, reason: `${slowText}. The run has ${ratios.length} valid processes of ${k}.` };
+    if (upperFails) return { ...facts, outcome: "beyond", more: 0, reason: `${upperText}. The run has ${ratios.length} valid processes of ${k}.` };
     const more = k - ratios.length;
     const without = `${invalid.length} processes have an A/A band without 1`;
     const why = noiseCap === undefined ? `and ${without}` : `${without}, and ${noisy.length} processes are noisy for the noise cap ${noiseCap}`;
     return { ...facts, outcome: "cannot decide", more, reason: `The case has ${ratios.length} valid processes of ${k}, ${why}. It needs ${more} more.` };
+  }
+  if (modes !== undefined) {
+    const named = [["lower", modes.lower], ["upper", modes.upper]] as const;
+    const parts = named.flatMap(([mode, r]) => (r.median !== undefined && r.median > r.limit ? [`the median ${round(r.median)} of the ${mode} mode is above its limit ${r.limit}`] : []));
+    if (slowFails) parts.push(slowText);
+    if (upperFails) parts.push(upperText);
+    if (parts.length > 0) return { ...facts, outcome: "beyond", more: 0, reason: `${capital(parts.join(", and "))}.` };
+    const read = named.flatMap(([mode, r]) => (r.median === undefined ? [] : [`${r.count} reads of the ${mode} mode have the median ${round(r.median)}, at most ${r.limit}`]));
+    return { ...facts, outcome: "within", more: 0, reason: `The case has two modes: ${read.join(", and ")}.` };
   }
   const medianFails = m! > limit;
   if (medianFails || slowFails) {

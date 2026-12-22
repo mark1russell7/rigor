@@ -61,7 +61,7 @@ v.comparison;                                     // the cases that gain and dro
 | `isValidRead(read, noiseCap?)` | True when the A/A band of a process read contains 1 and its noise is at most `noiseCap`. Without a cap, a read with no band is valid. |
 | `readNoise(read)` | The A/A noise of a process read on a log scale: the larger distance from 0 of the logs of the ends of its band. |
 | `processNoiseCap(jobs, options)` | The noise cap of one case from the reads of earlier quiet jobs: a quantile of the read noise, its interval and the decide rate at the cap. |
-| `processLimits(jobs, options)` | The limits of `processVerdict` for one case from the reads of earlier jobs: the limit, the slow line and `maxSlow`, with their derivation. |
+| `processLimits(jobs, options)` | The limits of `processVerdict` for one case from the reads of earlier jobs: the limit, the slow line and `maxSlow`, with their derivation. With `modes`, a case with two modes gets a limit for each mode. |
 | `modelTest(reads, options)` | The read of each CPU model against the rest, for each case: `differs`, `no read`, `too-few` or `not asked`. |
 | `visibleShift(values, rest, level, direction, options)` | The smallest shift in one direction that a test can see at this count and level, and the smallest p of this count. |
 | `modelRowText(row, family)` | The words of one row. No word says that a model is the same as the rest. |
@@ -319,6 +319,27 @@ if (fit.source === "jobs") {
 - The slow rate is the upper end of the Wilson interval of the share of the used reads above the limit.
 - `maxSlow` is the smallest count with P(Binomial(k, slow rate) > count) under `risk`. The default `risk` is 0.01.
 - With fewer than 5 jobs, the result has no limits: its `source` is `too few`.
+
+### A case with two modes
+
+In some cases, the engine takes one of two paths in each process. The quiet reads then show two groups. The median goes from one group to the other by chance, so one limit on the median must hold the distance of the groups. The option `modes` searches the earlier jobs for two groups:
+
+```ts
+const fit = processLimits(jobs, { k: 11, digits: 2, modes: true });
+if (fit.source === "jobs") {
+  fit.modes.reason;                                    // why the reads show two modes, or why not
+  fit.limits.modes;                                    // { cut, lower, maxUpper }, only with two modes
+}
+```
+
+- The search is `twoModesTest` of rigor-statistics over the logs of the ratios, with one group for each job. A wide or skew law is not two modes.
+- With two modes, each mode has its own limit: `runLimit` of the job medians in the mode. The field `limit` is the limit of the upper mode.
+- `processVerdict` then reads the median of each mode against its own limit. The field `modes` of a case has the count, the share and the median of each mode.
+- The count of reads in the upper mode is at most `maxUpper`. A change that moves reads from the lower mode to the upper mode fails this check.
+- A mode with no read does not decide.
+- Without two modes, the limits are the limits of one mode.
+
+The search ran over 7 cases of a real gate on 4 CPU models. It found two modes in 1 of these 28 groups, with medians near 1.72 and 1.82. With one limit, a change of 7.5% failed in each of the 5 jobs. With two limits, a change of 5.5% was enough. The unchanged jobs all passed.
 
 ## A read of each CPU model
 

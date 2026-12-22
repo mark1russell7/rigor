@@ -9,8 +9,10 @@
  *
  * Give the reads of one case on one CPU model, because the ratio of a case changes with the model.
  */
-import { type Proportion, Z95, binomialTest, median, wilson } from "@mark1russell7/rigor-statistics";
+import { type TwoModesOptions, Z95, median } from "@mark1russell7/rigor-statistics";
+import { type SlowCount, countLimit } from "./count-limit.ts";
 import type { JobReads } from "./noise-cap.ts";
+import { type ModesFit, modesFit } from "./process-modes.ts";
 import { type ProcessLimits, isValidRead } from "./process-verdict.ts";
 import { type RunLimit, runLimit } from "./run-limit.ts";
 
@@ -28,19 +30,11 @@ export interface ProcessLimitsOptions {
   readonly risk?: number;
   /** The noise cap of the case. A read with a noise above it is not valid, as in `processVerdict`. The default is no cap. */
   readonly noiseCap?: number;
-}
-
-/** The derivation of the largest count of slow processes. */
-export interface SlowCount {
-  /** The count of used reads above the limit, in all jobs. */
-  readonly above: number;
-  /** The count of used reads in all jobs. */
-  readonly reads: number;
-  /** The Wilson interval of the share of used reads above the limit. Its upper end is the slow rate. */
-  readonly rate: Proportion;
-  readonly maxSlow: number;
-  /** P(Binomial(k, slow rate) > maxSlow): the chance that a job at the slow rate fails check (b). It is under `risk`. */
-  readonly chance: number;
+  /**
+   * The search for two modes of quiet reads. With `true` or the options of `twoModesTest`, a held-out test reads the logs of the
+   * used ratios. When it shows two modes, the limits have the field `modes`, and each mode has its own limit. The default is no search.
+   */
+  readonly modes?: boolean | TwoModesOptions;
 }
 
 /** The limits of one case from its jobs, with their derivation, or too few jobs for limits. */
@@ -54,6 +48,8 @@ export type ProcessLimitsFit =
       /** The limit from the job medians, in the order of the jobs. */
       readonly median: RunLimit;
       readonly slow: SlowCount;
+      /** The search for two modes, with the option `modes`. */
+      readonly modes?: ModesFit;
     }
   | { readonly source: "too few"; readonly jobs: readonly string[] };
 
@@ -93,20 +89,18 @@ export function processLimits(jobs: readonly JobReads[], options: ProcessLimitsO
     used.map((ratios) => median(ratios)),
     { minimum, digits },
   );
+  const test = options.modes === true ? {} : options.modes;
+  const modes = test === undefined || test === false ? undefined : modesFit(used, { k, minimum, digits, z, risk, test });
+  // With two modes, the slow line is the limit of the upper mode.
+  const limit = modes?.found?.upper.limit ?? run.limit;
   const all = used.flat();
-  const above = all.filter((ratio) => ratio > run.limit).length;
-  const rate = wilson(above, all.length, z);
-  // P(X > count) is P(X >= count + 1). The count k always passes, because no job has more than k used reads.
-  let maxSlow = k;
-  let chance = 0;
-  for (let count = 0; count < k; count++) {
-    const p = binomialTest(count + 1, k, rate.high, "greater");
-    if (p < risk) {
-      maxSlow = count;
-      chance = p;
-      break;
-    }
-  }
-  const limits: ProcessLimits = { limit: run.limit, slow: run.limit, maxSlow, ...(noiseCap === undefined ? {} : { noiseCap }) };
-  return { source: "jobs", jobs: names, limits, median: run, slow: { above, reads: all.length, rate, maxSlow, chance } };
+  const slow = countLimit(all.filter((ratio) => ratio > limit).length, all.length, { k, z, risk });
+  const limits: ProcessLimits = {
+    limit,
+    slow: limit,
+    maxSlow: slow.maxSlow,
+    ...(noiseCap === undefined ? {} : { noiseCap }),
+    ...(modes?.found === undefined ? {} : { modes: modes.found.limits }),
+  };
+  return { source: "jobs", jobs: names, limits, median: run, slow, ...(modes === undefined ? {} : { modes }) };
 }
