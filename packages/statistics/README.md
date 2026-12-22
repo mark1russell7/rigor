@@ -144,6 +144,8 @@ sobol.evaluations; // n * (dimensions + 2) evaluations of the model
 
 A test examines models with known indices. At N = 16384, the root mean square error of an index is approximately 0.01.
 
+`saltelliIndices(rows)` uses the same estimators on outputs that you measured, with no fitted model. Give the rows to `bootstrap` for an interval of an index.
+
 ### The fold rule
 
 The fold rule tells if a fitted model counts. The model counts when it beats the mean on each held-out fold, and its mean skill is at the bar or above it.
@@ -372,6 +374,7 @@ At a kink of the statistic, for example the maximum of two equal chances, the pe
 | `coverageMinSample(cells, { level, alpha, pooledLow })` | The smallest sample size `m` from which an interval method keeps its level, from the hits of seeded cells. A size qualifies when the cells with a sample of that size or more pass two tests. No cell rejects `level` in `binomialTest` after `holm` at `alpha`, and the `wilson` lower end of the pooled hits is `pooledLow` or more. The set is closed upward: the result is the smallest `m` such that each size of `m` or more qualifies. `blocking` gives the largest size that fails. When the largest size fails, the result is `Infinity`. Fix the bar before the run. |
 | `partialConjunction(pValues, need)` | The p of the claim that at least `need` of these tests have a real effect. |
 | `pearson(a, b)` | The Pearson correlation of two lists of finite numbers. A list with no spread gives 0. It keeps its value at the ends of the range of a double. |
+| `correlationRatio(values, labels)` | The correlation ratio `eta2` of values in groups: the part of their variance that the groups explain. `eps2` is its bias-corrected form, which is approximately 0 when the groups have no effect. Equal values give 0. |
 | `spearman`, `kendallTau`, `ranks` | The rank correlations, with mean ranks for ties. `spearman` is equal to `pearson` of the ranks, to the bit. |
 | `compareRatios`, `noiseFloor`, `noiseVerdict` | The comparison with a baseline, the noise floor of the 5-seed rule with a margin of practical effect, and the state of a difference over the seeds. |
 | `optionFloor({ sigma, delta, tests, alpha, power })`, `tQuantile(p, df)` | The fewest values for each of two options, so that one test of a Bonferroni family finds a difference of `delta` with the stated power, from the Student t law. It assumes unpaired groups of equal size and equal `sigma`. The quantile of the Student t law: below 1e5 degrees of freedom a bisection of the shares of the law, from 1e5 the Cornish-Fisher series. The tests hold a relative error below 1e-10 from `p` of 0.5 + 1e-9 to 1 - 1e-12. |
@@ -414,6 +417,7 @@ At a kink of the statistic, for example the maximum of two equal chances, the pe
 | `predictResponse(model, inputs)`, `heldOutError(record, measure)` | The value of a model at one set of inputs, and the error of the folds of a measure. |
 | `heldOutErrorAt(record, measure, ids)` | The held-out error of a chosen set of points, from the predictions of the option `outOfFold`. |
 | `sobolIndices(record, measure, options)` | The first-order and the total Sobol index of each dimension, for the model of a measure. The default N is 4096. |
+| `saltelliIndices(rows)` | The first-order and the total Sobol index of each factor from the outputs of a Saltelli design. Each row is `{ a, b, ab }`. It uses the estimators of `sobolIndices` and needs no model. |
 | `foldSkills(record, measure)`, `foldRule(skills, options)` | The held-out skill of each fold of a measure, and the verdict of the fold rule: `pass`, `fail` or `no read`. |
 | `responseCells(record, vary, steps)` | The number of fitted places of a view, level axes included. It lets a caller bound the time of a view before the view starts. |
 | `whenHolds(dimension, values)` | True when a place has the condition of a dimension. A dimension with no `when` is always present. |
@@ -509,6 +513,7 @@ The tests prove that these functions give the same numbers as the copies in the 
 | The binomial band of `targetConnections` and `negativeBinomial` of the cells of systems | `binomialInterval(n, p, cover)` and `negativeBinomialInterval(successes, p, cover)` |
 | `foldSkills` of the highways space fits | `foldSkills(record, measure)` |
 | The fold part of `fitCounts` of highways | `foldRule(skills).verdict === "pass"`. A skill that is not finite throws. The checks of the Sobol indices stay in highways. |
+| `correlationRatio` and `saltelliIndices` of the joint bench of layout-contract | `correlationRatio(values, labels)` and `saltelliIndices(rows)`. No values, no rows and a value that is not finite throw. The last digit can differ. |
 | `summarizingNumber` of collections (`count`, `sum`, `min`, `max`, `average`) | `addToRunning` in the accumulator, then `n`, `sum`, `min`, `max` and `runningMean`. The average was `sum / count`, so the bits stay. |
 
 A copy that gives NaN, 0 or `undefined` for an empty list must test the list at the call, because these functions throw.
