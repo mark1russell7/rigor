@@ -1,8 +1,9 @@
+import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sampler, type DistributionSpec } from "./distributions.ts";
 import { normalQuantile } from "./normal.ts";
-import { betaCdf, betaShares, type BetaShares, distributionOf, logBeta, logGamma } from "./quantiles.ts";
-import { random } from "./random.ts";
+import { betaCdf, betaShares, type BetaShares, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
+import { random, seedOf } from "./random.ts";
 
 const relative = (got: number, want: number): number => Math.abs(got - want) / Math.abs(want);
 const grid = Array.from({ length: 999 }, (_, i) => (i + 1) / 1000);
@@ -249,5 +250,64 @@ describe("the discrete families", () => {
     const d = distributionOf({ family: "beta", a: 2, b: 2 }, random(1));
     expect(() => d.quantile(-0.1)).toThrow(RangeError);
     expect(() => d.quantile(Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("the quantile of the remainder after a done part", () => {
+  it("gives the closed form of a pareto law: the rest above t is a pareto law with the scale t", () => {
+    const shape = 1.5;
+    const d = distributionOf({ family: "pareto", scale: 2, shape }, random(1));
+    // Far in the tail, 1 - cdf(done) has few digits. So the done parts stay where it is 1e-3 or more.
+    for (const done of [2, 3, 10, 100]) {
+      for (const p of [0, 0.1, 0.5, 0.9, 0.999]) {
+        const want = done / Math.pow(1 - p, 1 / shape) - done;
+        const got = remainderQuantile(d, done, p);
+        // The rest is a difference of two values near done. So its error is relative to done.
+        expect(Math.abs(got - want) / (done + want), `${done} ${p}`).toBeLessThan(1e-9);
+      }
+    }
+  });
+
+  it("gives the values of a recorded law above the done part, less that part", () => {
+    const d = distributionOf({ family: "recorded", values: [1, 2, 3, 4, 5] }, random(1));
+    expect([0, 0.5, 1].map((p) => remainderQuantile(d, 2.5, p))).toEqual([0.5, 1.5, 2.5]);
+    expect([0, 0.5, 1].map((p) => remainderQuantile(d, 0, p))).toEqual([0, 0.5, 1].map((p) => d.quantile(p)));
+    expect(remainderQuantile(d, 4.5, 0.5)).toBe(0.5);
+    expect(remainderQuantile(d, 5, 0.5)).toBe(0);
+    expect(remainderQuantile(d, 50, 0.9)).toBe(0);
+  });
+
+  it("keeps the probability of the rest: cdf(done + rest) is the share p of the probability above done", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...CONTINUOUS), fc.double({ min: 0, max: 0.95, noNaN: true }), fc.double({ min: 0, max: 0.999, noNaN: true }), (spec, q, p) => {
+        const d = distributionOf(spec, random(1));
+        const done = d.quantile(q);
+        const below = d.cdf(done);
+        const rest = remainderQuantile(d, done, p);
+        if (!(rest >= 0)) return false;
+        return Math.abs(d.cdf(done + rest) - (below + p * (1 - below))) < 1e-9 || rest === 0;
+      }),
+      { seed: seedOf("remainderQuantile probability"), numRuns: 300 },
+    );
+  });
+
+  it("grows with p and does not go below 0", () => {
+    fc.assert(
+      fc.property(fc.constantFrom(...CONTINUOUS), fc.double({ min: -1, max: 20, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (spec, done, a, b) => {
+        const d = distributionOf(spec, random(1));
+        const low = remainderQuantile(d, done, Math.min(a, b));
+        const high = remainderQuantile(d, done, Math.max(a, b));
+        return low >= 0 && low <= high;
+      }),
+      { seed: seedOf("remainderQuantile order"), numRuns: 300 },
+    );
+  });
+
+  it("refuses a done part that is not finite, and p outside 0 to 1", () => {
+    const d = distributionOf({ family: "lognormal", mu: 0, sigma: 1 }, random(1));
+    expect(() => remainderQuantile(d, Number.NaN, 0.5)).toThrow(RangeError);
+    expect(() => remainderQuantile(d, Number.POSITIVE_INFINITY, 0.5)).toThrow(RangeError);
+    expect(() => remainderQuantile(d, 1, 1.5)).toThrow(RangeError);
+    expect(() => remainderQuantile(d, 1, Number.NaN)).toThrow(RangeError);
   });
 });

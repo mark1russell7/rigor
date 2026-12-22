@@ -70,6 +70,7 @@ random: build/random.d.ts#random
 randomDesign: build/designs.d.ts#randomDesign
 randomOf: build/random.d.ts#randomOf
 recordedSpec: build/recorded.d.ts#recordedSpec
+remainderQuantile: build/quantiles.d.ts#remainderQuantile
 saltelliDesign: build/designs.d.ts#saltelliDesign
 sampler: build/distributions.d.ts#sampler
 seedOf: build/random.d.ts#seedOf
@@ -310,6 +311,9 @@ export declare function logBeta(a: number, b: number): number;
 
 ### build/quantiles.d.ts#logGamma
 export declare function logGamma(x: number): number;
+
+### build/quantiles.d.ts#remainderQuantile
+export declare function remainderQuantile(d: Distribution, done: number, p: number): number;
 
 ### build/random.d.ts#Random
 export interface Random {

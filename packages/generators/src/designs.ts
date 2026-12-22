@@ -1,7 +1,7 @@
 // Input families and the designs that draw their points (R5). A design gives points of the unit cube. `familyMap`
 // takes each point to a point of the family: a value from the range of each dimension.
 import type { DistributionSpec } from "./distributions.ts";
-import { distributionOf } from "./quantiles.ts";
+import { distributionOf, nextDown, nextUp } from "./quantiles.ts";
 import type { Random } from "./random.ts";
 
 /** One dimension of an input family. */
@@ -38,20 +38,6 @@ export interface SaltelliDesign {
 }
 
 const BELOW_ONE = 1 - Number.EPSILON / 2;
-
-/** This function gives the next double toward minus infinity. */
-function nextDown(x: number): number {
-  if (x === 0) return -Number.MIN_VALUE;
-  const f = new Float64Array([x]);
-  const bits = new BigInt64Array(f.buffer);
-  bits[0] = x > 0 ? bits[0]! - 1n : bits[0]! + 1n;
-  return f[0]!;
-}
-
-/** This function gives the next double toward plus infinity. */
-function nextUp(x: number): number {
-  return -nextDown(-x);
-}
 
 /** This function keeps a value below 1. A sum of a stratum and a draw can round up to 1. */
 function belowOne(x: number): number {

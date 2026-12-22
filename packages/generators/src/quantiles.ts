@@ -315,6 +315,20 @@ function bisect(cdf: (x: number) => number, u: number, lo: number, hi: number): 
   return cdf(lo) >= u ? lo : hi;
 }
 
+/** This function gives the next double toward minus infinity. */
+export function nextDown(x: number): number {
+  if (x === 0) return -Number.MIN_VALUE;
+  const f = new Float64Array([x]);
+  const bits = new BigInt64Array(f.buffer);
+  bits[0] = x > 0 ? bits[0]! - 1n : bits[0]! + 1n;
+  return f[0]!;
+}
+
+/** This function gives the next double toward plus infinity. */
+export function nextUp(x: number): number {
+  return -nextDown(-x);
+}
+
 /** This function examines a parameter, as `sampler` does. Both ends of a range must pass `valid`. */
 function checked(family: string, name: string, param: Param, valid: (value: number) => boolean, rule: string): void {
   const ends = typeof param === "number" ? [param] : param;
@@ -461,4 +475,34 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
       };
     }
   }
+}
+
+/**
+ * This function gives a quantile of the remainder of a value after a done part: the quantile of `X - done`, given `X > done`.
+ * An example is the rest of the size of a job that did a part of its work.
+ *
+ * - The function maps `p` onto the probabilities above `cdf(done)`, and it gives the quantile there, less `done`.
+ * - When no value of the law is above `done`, the remainder is 0.
+ * - At `p` 0, the remainder of a discrete law is the distance from `done` to the next value of the law.
+ * - The remainder is not below 0.
+ * - The function works on probabilities. So when `cdf(done)` is near 1, the remainder has fewer digits.
+ *
+ * @param d - The law, from `distributionOf`.
+ * @param done - The done part. It is a finite number.
+ * @param p - The probability, from 0 to 1. The value 0.5 gives the median of the remainder.
+ * @throws RangeError when `done` is not finite or `p` is not from 0 to 1
+ */
+export function remainderQuantile(d: Distribution, done: number, p: number): number {
+  if (!Number.isFinite(done)) throw new RangeError(`remainderQuantile: done is ${done}, and it must be a finite number.`);
+  unit(p);
+  const below = d.cdf(done);
+  if (below >= 1) return 0;
+  let u = Math.min(1, below + p * (1 - below));
+  let value = d.quantile(u);
+  // At p 0, u is cdf(done), and the quantile there is done or a value below it. The values above done start just above u.
+  for (let step = 0; value <= done && u < 1 && step < 8; step++) {
+    u = nextUp(u);
+    value = d.quantile(u);
+  }
+  return Math.max(0, value - done);
 }
