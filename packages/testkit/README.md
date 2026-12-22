@@ -17,6 +17,7 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
+- `folderFixture` copies a folder tree one time for a test file, and undoes the writes of each test. It is in the entry `@mark1russell7/rigor-testkit/folder-fixture`.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 - `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
@@ -935,6 +936,40 @@ it("reads the files in the index", () => {
 
 - The git of the fixtures has a test identity, no signature and no hooks.
 - It removes `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables of a git hook. Thus a test in a hook writes to the fixture.
+
+## A folder tree with an undo
+
+The entry `@mark1russell7/rigor-testkit/folder-fixture` copies a folder tree one time for a test file. After each test, `undo` puts the tree back to the base. Thus each test starts from the base, and the file copies the tree only one time.
+
+```ts no-run
+import { afterAll, afterEach, it } from "vitest";
+import { folderFixture } from "@mark1russell7/rigor-testkit/folder-fixture";
+
+const tree = folderFixture("fixtures/repo", { filter: (path) => path !== "node_modules" });
+afterEach(() => tree.undo());
+afterAll(() => tree.close());
+
+it("writes a file", () => {
+  // The test reads and changes the files in tree.root.
+});
+```
+
+| Function | It does |
+|---|---|
+| `folderFixture(source, options)` | It copies the tree one time to a new temporary folder, with the modes and the times of the source files. It keeps a base record of each entry. |
+| `undo()` | It puts back each file that a test changed or removed, and each removed folder or link. It removes each new entry. It gives the paths and the counts of the work. |
+| `counts()` | It gives the counts of the copies, the base entries, the undo calls and the paths that they changed. |
+| `close()` | It removes the temporary folder. |
+
+### The rules
+
+- The undo walks the tree, and compares the kind, the size, the modification time and the mode of each entry with the base record.
+- A write can keep the size and the time of a file when the base time is less than 2 s before the copy. The base record has a hash of each such file, and the undo compares it.
+- With the option `hash: "all"`, the undo compares the hash of each file. Then an undo reads each file of the tree.
+- The undo copies only the changed entries from the source. Thus its copy grows with the writes of a test, not with the size of the tree.
+- The undo reads the base files from the source. When a source file changed after the copy, the undo throws a `FolderFixtureError` with the fault `source-changed`.
+- The tests of one file share the copy. Thus they must not operate in parallel.
+- The entry sends the spans `rigor.folder_fixture.copy`, `rigor.folder_fixture.undo` and `rigor.folder_fixture.close`, with metrics and log records. It uses the global OpenTelemetry API when the program has the package `@opentelemetry/api`.
 
 ## The map of the rigs and its gap query
 
