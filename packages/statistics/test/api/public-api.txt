@@ -198,6 +198,10 @@ type SeparableOptions: build/index.d.ts#SeparableOptions
 type SeparableRank: build/index.d.ts#SeparableRank
 type SeparableReplicates: build/index.d.ts#SeparableReplicates
 type SeparableResidual: build/index.d.ts#SeparableResidual
+type SetsReliability: build/index.d.ts#SetsReliability
+type SetsReliabilityOptions: build/index.d.ts#SetsReliabilityOptions
+type SetsReliabilityOverBudget: build/index.d.ts#SetsReliabilityOverBudget
+type SetsReliabilityRing: build/index.d.ts#SetsReliabilityRing
 type ShapeParameter: build/index.d.ts#ShapeParameter
 type SideP: build/index.d.ts#SideP
 type SignFlipOptions: build/index.d.ts#SignFlipOptions
@@ -372,6 +376,7 @@ sampleTotalInterval: build/index.d.ts#sampleTotalInterval
 scaledProbabilities: build/index.d.ts#scaledProbabilities
 sd: build/index.d.ts#sd
 selectRatingModel: build/index.d.ts#selectRatingModel
+setsReliability: build/index.d.ts#setsReliability
 signFlipTest: build/index.d.ts#signFlipTest
 signTest: build/index.d.ts#signTest
 signTestPower: build/index.d.ts#signTestPower
@@ -1646,6 +1651,37 @@ interface SeparableReplicates {
 ### build/index.d.ts#SeparableResidual
 type SeparableResidual = "absolute" | "relative";
 
+### build/index.d.ts#SetsReliability
+interface SetsReliability<N> {
+  readonly value: N;
+  readonly importance: readonly N[];
+  readonly steps: number;
+}
+
+### build/index.d.ts#SetsReliabilityOptions
+interface SetsReliabilityOptions {
+  readonly atLeast?: number | undefined;
+  readonly maxSteps?: number | undefined;
+}
+
+### build/index.d.ts#SetsReliabilityOverBudget
+interface SetsReliabilityOverBudget<N> {
+  readonly low: N;
+  readonly high: N;
+  readonly open: number;
+  readonly steps: number;
+}
+
+### build/index.d.ts#SetsReliabilityRing
+interface SetsReliabilityRing<N> {
+  readonly zero: N;
+  readonly one: N;
+  readonly add: (a: N, b: N) => N;
+  readonly sub: (a: N, b: N) => N;
+  readonly mul: (a: N, b: N) => N;
+  readonly compare: (a: N, b: N) => number;
+}
+
 ### build/index.d.ts#ShapeParameter
 interface ShapeParameter {
   readonly id: string;
@@ -2339,6 +2375,9 @@ export declare function sd(values: readonly number[]): number;
 
 ### build/index.d.ts#selectRatingModel
 export declare function selectRatingModel(items: number, comparisons: readonly PairComparison[], options?: RatingModelOptions): RatingModelChoice;
+
+### build/index.d.ts#setsReliability
+export declare function setsReliability<N>(sets: readonly (readonly number[])[], chances: readonly N[], ring: SetsReliabilityRing<N>, options?: SetsReliabilityOptions): Result<SetsReliability<N>, SetsReliabilityOverBudget<N>>;
 
 ### build/index.d.ts#signFlipTest
 export declare function signFlipTest(terms: readonly number[], options?: SignFlipOptions): SignFlipResult;
