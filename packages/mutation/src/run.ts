@@ -11,7 +11,7 @@ import { parseArgs } from "node:util";
 import { escapeWorkflowData, escapeWorkflowProperty } from "@mark1russell7/text";
 import { REPORT_DIR, rewritesTsconfig, strykerConfig } from "./config.ts";
 import { compareDisables, findDisables, type Disable } from "./disables.ts";
-import { collectFaults, computedImports, leavingPaths, relatedTestFiles, type Collected, type CollectRequest, type PackageFile } from "./load.ts";
+import { collectFaults, computedImports, leavingPaths, relatedTestFiles, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
 import { costMapOf, cutByCost, parseCostMaps, plannedMs, weightedFiles, type CostMap, type CostMaps, type WeightedFile } from "./cut.ts";
 import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partErrors, runSelections, select, selectionNames, type CutOf, type Lane, type Selection } from "./lane.ts";
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
@@ -52,7 +52,8 @@ export const HELP: string = `rigor-mutation: the mutation tests of a repository,
                                                maxTestFall % (default 20) against the file fails. With
                                                --write-last, the counts of the passed selections go in
                                                the file. With --test-files, a test file that the run
-                                               starts and that the report does not read fails. With no
+                                               starts and that the report does not read fails. The run
+                                               starts no test file that the Vitest config leaves out. With no
                                                --alone, a package with all its selections named also
                                                fails for a test file that no report reads, and for an
                                                entry of "notRead" that is not true.
@@ -148,6 +149,77 @@ function collectIn(dir: string, vitestConfig: string | undefined, selections: Re
   } finally {
     rmSync(tmp, { recursive: true, force: true });
   }
+}
+
+/** The script that reads the Vitest config for `scores --test-files`. It is beside this file, in the source and in the build. */
+const MATCHED_SCRIPT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "./matched.ts" : "./matched.js", import.meta.url));
+
+/** The limit of the read of a Vitest config, in milliseconds. */
+const MATCHED_TIMEOUT_MS = 120_000;
+
+/** The test files that match the Vitest config of a package, from its folder, or the reason of a failed read. */
+type Matched = ReadonlySet<string> | string;
+
+/**
+ * This function gives the test files that match the Vitest config of a selection. The Vitest of the package reads the
+ * config in a new process, with the options that Stryker gives its Vitest runner. A config that matches no test file is
+ * a failed read, because the run then starts no test.
+ */
+function matchedIn(dir: string, s: Selection): Matched {
+  const options = strykerConfig(s).vitest as { readonly configFile?: unknown; readonly dir?: unknown } | undefined;
+  const request: MatchedRequest = {
+    ...(typeof options?.configFile === "string" ? { configFile: options.configFile } : {}),
+    ...(typeof options?.dir === "string" ? { dir: options.dir } : {}),
+  };
+  const tmp = mkdtempSync(join(tmpdir(), "rigor-mutation-matched-"));
+  try {
+    const out = join(tmp, "matched.json");
+    writeFileSync(join(tmp, "request.json"), JSON.stringify(request));
+    const r = spawnSync(process.execPath, [MATCHED_SCRIPT, join(tmp, "request.json"), out], { cwd: dir, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: MATCHED_TIMEOUT_MS });
+    if (!existsSync(out)) return r.error?.message ?? `the read of the config exited with ${String(r.status)}`;
+    const result = JSON.parse(readFileSync(out, "utf8")) as MatchedResult;
+    if ("error" in result) return result.error.split("\n")[0] ?? "";
+    return result.files.length === 0 ? "the config matches no test file" : new Set(result.files);
+  } finally {
+    rmSync(tmp, { recursive: true, force: true });
+  }
+}
+
+/** This function gives the test files that match the Vitest config of the package of a selection. */
+type MatchedOf = (s: Selection) => Matched;
+
+/** This function gives a `MatchedOf` that reads the config of each package one time, at its first use. */
+function matchedOf(laneDir: string): MatchedOf {
+  const known = new Map<string, Matched>();
+  return (s) => {
+    const matched = known.get(s.pkg) ?? matchedIn(resolve(laneDir, s.dir), s);
+    known.set(s.pkg, matched);
+    return matched;
+  };
+}
+
+/** The end of the reason of a fault when the Vitest config gives no list of its test files. */
+const NO_CONFIG = `. The check cannot read the Vitest config, so it also expects the test files that the config leaves out`;
+
+/**
+ * This function takes the test files that the Vitest config leaves out from the unread test files. The run does not
+ * start them. It reads the config only when there is an unread test file. When the config gives no list, each unread
+ * test file stays, and `reason` tells it.
+ *
+ * @param by - who does not read the files: the selection, or all the selections of the package
+ * @param note - this function gets a line for the files that the config leaves out, or for the failed read
+ */
+function expectedOf(s: Selection, unread: readonly string[], matchedFor: MatchedOf, by: "the selection" | "the package", note: (line: string) => void): { readonly unread: readonly string[]; readonly reason: string } {
+  if (unread.length === 0) return { unread, reason: "" };
+  const matched = matchedFor(s);
+  if (typeof matched === "string") {
+    note(`  the Vitest config of ${s.pkg} is not read: ${matched}`);
+    return { unread, reason: NO_CONFIG };
+  }
+  const expected = unread.filter((f) => matched.has(f));
+  const left = unread.length - expected.length;
+  if (left > 0) note(`  not expected of ${by}: ${String(left)} test files that the Vitest config of ${s.pkg} leaves out`);
+  return { unread: expected, reason: "" };
 }
 
 /** The options of `load-check`. */
@@ -369,9 +441,13 @@ function scores(lane: Lane, laneDir: string, names: readonly string[], o: Scores
   if (lastFile !== undefined && !existsSync(lastFile)) io.stdout(`scores: the file ${o.last ?? ""} does not exist, so no count is compared
 `);
   const notes = new Map<string, string[]>(names.map((n) => [n, []]));
-  const note = (name: string, line: string): void => void notes.set(name, [...(notes.get(name) ?? []), line]);
+  const note = (name: string, line: string): void => {
+    const lines = notes.get(name) ?? [];
+    if (!lines.includes(line)) notes.set(name, [...lines, line]);
+  };
   const reports = new Map<string, MutationReport>();
   const falls: PlannedFall[] = [];
+  const matchedFor = matchedOf(laneDir);
   // The gate of a package with "gateOver": "package" reads the sum of its parts, so a part has no gate of its own.
   const byPackage = (s: Selection): boolean => s.name !== s.pkg && lane.packages[s.pkg]?.gateOver === "package";
   const results: Score[] = names.map((name) => {
@@ -408,10 +484,10 @@ function scores(lane: Lane, laneDir: string, names: readonly string[], o: Scores
         }
       }
     }
-    if (o.testFiles) score = checkTestFiles(lane, laneDir, s, report, score, (line) => note(name, line));
+    if (o.testFiles) score = checkTestFiles(lane, laneDir, s, report, score, matchedFor, (line) => note(name, line));
     return score;
   });
-  const faults = o.testFiles && o.alone !== true ? testFileReasons(lane, laneDir, names, reports, note) : new Map<string, string>();
+  const faults = o.testFiles && o.alone !== true ? testFileReasons(lane, laneDir, names, reports, matchedFor, note) : new Map<string, string>();
   const packages = o.alone === true ? [] : names.map((n) => select(lane, n)).filter(byPackage).map((s) => s.pkg);
   const totals = [...new Set(packages)].map((pkg) => {
     const p = lane.packages[pkg];
@@ -461,9 +537,10 @@ ${summaryMarkdown(shown)}
 /**
  * This function examines the test files of each package whose selections the command names in full, over all their
  * reports (LANE.FILES). A part starts only its related test files, so one part does not show a test file that no part
- * reads. The function gives the reason of the fault of each package, and notes each file.
+ * reads. No selection starts a test file that the Vitest config leaves out, so such a file is not a fault. The function
+ * gives the reason of the fault of each package, and notes each file.
  */
-function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, note: (name: string, line: string) => void): Map<string, string> {
+function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, matchedFor: MatchedOf, note: (name: string, line: string) => void): Map<string, string> {
   const reasons = new Map<string, string>();
   for (const [pkg, p] of Object.entries(lane.packages)) {
     const own = packageRuns(lane, pkg);
@@ -480,11 +557,12 @@ function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], 
     }
     const dir = resolve(laneDir, p.dir);
     const onDisk = sourcesOf(dir, dir, true).filter((f) => TEST.test(f) && !f.endsWith(".d.ts"));
-    const { unread, stale } = testFileFaults(read, onDisk, p.notRead, dir);
+    const { unread: notRead, stale } = testFileFaults(read, onDisk, p.notRead, dir);
+    const { unread, reason } = expectedOf(select(lane, pkg), notRead, matchedFor, "the package", (line) => note(at, line));
     for (const f of unread) note(at, `  read by no selection: ${p.dir}/${f}`);
     for (const f of stale) note(at, `  "notRead" is not true: ${p.dir}/${f}`);
     const parts: string[] = [];
-    if (unread.length > 0) parts.push(`no selection reads ${String(unread.length)} test files, and "notRead" does not give their reason`);
+    if (unread.length > 0) parts.push(`no selection reads ${String(unread.length)} test files, and "notRead" does not give their reason${reason}`);
     if (stale.length > 0) parts.push(`${String(stale.length)} entries of "notRead" name a file that is not on the disk or that a report reads`);
     if (parts.length > 0) reasons.set(pkg, `the test files of ${pkg}: ${parts.join(". Also, ")}`);
   }
@@ -663,9 +741,10 @@ function runsAllTests(s: Selection): boolean {
 /**
  * This function fails a score when the report does not read a test file that the run starts. The related mode of the
  * Vitest runner starts each test file that loads a file of the selection (LANE.FILES). So a part does not start the
- * test files of the other parts. With `vitest.related` false, the run starts each test file on the disk.
+ * test files of the other parts. With `vitest.related` false, the run starts each test file on the disk. A test file
+ * that the Vitest config of the package leaves out does not start, so the check does not expect it.
  */
-function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, note: (line: string) => void): Score {
+function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, matchedFor: MatchedOf, note: (line: string) => void): Score {
   const p = lane.packages[s.pkg];
   if (p === undefined) return score;
   const dir = resolve(laneDir, p.dir);
@@ -678,10 +757,10 @@ function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: Mutat
         files.map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") })),
         (file) => globsSelect(s.mutate, file),
       );
-  const unread = unreadTestFiles(report, started, p.notRead, dir);
+  const { unread, reason } = expectedOf(s, unreadTestFiles(report, started, p.notRead, dir), matchedFor, "the selection", note);
   for (const f of unread) note(`  not read: ${p.dir}/${f}`);
   if (unread.length === 0) return score;
-  return failScore(score, `the report does not read ${String(unread.length)} test files that the run starts. Each one is no read, unless "notRead" of the package gives its reason`);
+  return failScore(score, `the report does not read ${String(unread.length)} test files that the run starts. Each one is no read, unless "notRead" of the package gives its reason${reason}`);
 }
 
 /** This function starts the CLI with its arguments and gives the exit code. */

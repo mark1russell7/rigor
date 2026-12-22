@@ -1,4 +1,5 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -466,7 +467,7 @@ describe("rigor-mutation", () => {
     expect(run("scores", ...all)).toBe(0);
     out = "";
     expect(run("scores", ...all, "--test-files")).toBe(1);
-    expect(out).toMatch(/^lib\.core: .*FAIL: the test files of lib: no selection reads 1 test files, and "notRead" does not give their reason$/m);
+    expect(out).toMatch(/^lib\.core: .*FAIL: the test files of lib: no selection reads 1 test files, and "notRead" does not give their reason(?:\. The check cannot read the Vitest config, .*)?$/m);
     expect(out).toMatch(/^lib\.rest: .*FAIL: the test files of lib/m);
     expect(out).toContain("lib.rest: 90.00 % (9 of 10, 1 survived, 1 tests), gate 80 %: FAIL");
     expect(out).toContain("  read by no selection: packages/lib/test/docs.test.ts\n");
@@ -501,6 +502,102 @@ describe("rigor-mutation", () => {
     expect(out).toContain('lib.rest: 90.00 % (9 of 10, 1 survived), no gate: FAIL: the report has no "testFiles", so the test files that it read are not known');
     expect(out).toMatch(/^lib: .*FAIL: the parts lib\.rest fail, so the sum of the parts has no meaning$/m);
     expect(out).toContain('  the test files of lib over all its selections are not known: the reports of lib.rest have no "testFiles"\n');
+  });
+
+  describe("with a Vitest config", () => {
+    const five = ["a", "b", "c", "d", "e"].map((n) => `packages/site/src/${n}.test.ts`);
+    const config = "packages/site/vitest.mutation.config.ts";
+    /** This function writes a lane with the folder "." and five test files that load its mutated file. */
+    const site = (lane: Record<string, unknown> = {}): void => {
+      put("mutation.json", JSON.stringify({ packages: { site: { dir: ".", mutate: ["packages/site/src/m.ts"], vitestConfig: config, gate: 80, ...lane } } }));
+      put("package.json", "{}");
+      put("packages/site/src/m.ts", "export const m = 1;\n");
+      for (const file of five) put(file, 'import { m } from "./m.ts";\n');
+      const vitest = dirname(createRequire(import.meta.url).resolve("vitest/package.json"));
+      mkdirSync(join(root, "node_modules"), { recursive: true });
+      symlinkSync(realpathSync(vitest), join(root, "node_modules", "vitest"), "junction");
+    };
+    /** This function writes a report that reads the given test files. */
+    const reads = (...files: string[]): void =>
+      put("reports/mutation/mutation.json", JSON.stringify({ ...mutants(9, 1), testFiles: Object.fromEntries(files.map((f) => [f, { tests: [{ name: "t" }] }])) }));
+    const two = 'include: ["src/a.test.ts", "src/b.test.ts"]';
+
+    beforeEach(() => {
+      rmSync(join(root, "packages"), { recursive: true, force: true });
+    });
+
+    it("expects only the related test files that the include list of the config names, from a root below the folder", () => {
+      site();
+      put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+      reads(...five.slice(0, 2));
+      expect(run("scores", "site", "--test-files")).toBe(0);
+      expect(out).toContain("  not expected of the selection: 3 test files that the Vitest config of site leaves out\n  not expected of the package: 3 test files that the Vitest config of site leaves out\n");
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(0);
+    });
+
+    it("fails a test file of the include list that the report does not read", () => {
+      site();
+      put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+      reads(...five.slice(0, 1));
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(1);
+      expect(out).toContain("FAIL: the report does not read 1 test files that the run starts");
+      expect(out).toContain("  not read: ./packages/site/src/b.test.ts\n");
+      expect(out).not.toContain("c.test.ts");
+      out = "";
+      expect(run("scores", "site", "--test-files")).toBe(1);
+      expect(out).toContain('the test files of site: no selection reads 1 test files, and "notRead" does not give their reason');
+    });
+
+    it("reads an include list from the folder of the lane, and the exclude list", () => {
+      site();
+      put(config, 'export default { test: { include: ["packages/site/src/*.test.ts"], exclude: ["**/{c,d,e}.test.ts"] } };\n');
+      reads(...five.slice(0, 2));
+      expect(run("scores", "site", "--test-files")).toBe(0);
+      reads(...five.slice(1, 2));
+      expect(run("scores", "site", "--test-files")).toBe(1);
+      expect(out).toContain("  not read: ./packages/site/src/a.test.ts\n");
+    });
+
+    it("reads the config that the stryker field names, and each test file that it matches with related false", () => {
+      site({ vitestConfig: undefined, stryker: { vitest: { configFile: config, related: false } } });
+      put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+      put(five[1] ?? "", "");
+      reads(...five.slice(0, 1));
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(1);
+      expect(out).toContain("FAIL: the report does not read 1 test files that the run starts");
+      reads(...five.slice(0, 2));
+      expect(run("scores", "site", "--test-files")).toBe(0);
+    });
+
+    it("expects each related test file with a config that has no include list", () => {
+      site();
+      put(config, "export default { root: import.meta.dirname, test: {} };\n");
+      reads(...five.slice(0, 2));
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(1);
+      expect(out).toContain("FAIL: the report does not read 3 test files that the run starts");
+      expect(out).not.toContain("cannot read the Vitest config");
+      expect(out).not.toContain("not expected");
+      reads(...five);
+      expect(run("scores", "site", "--test-files")).toBe(0);
+    });
+
+    it("expects each related test file, and tells it, when the config gives no list of test files", () => {
+      const told = "The check cannot read the Vitest config, so it also expects the test files that the config leaves out";
+      site();
+      reads(...five.slice(0, 2));
+      put(config, 'throw new Error("no config here");\n');
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(1);
+      expect(out).toContain("FAIL: the report does not read 3 test files that the run starts");
+      expect(out).toContain(told);
+      expect(out).toMatch(/^ {2}the Vitest config of site is not read: .*no config here/m);
+
+      // A list with no test file is not the list of the run that read two of them.
+      put(config, 'export default { test: { include: ["src/none.test.ts"] } };\n');
+      out = "";
+      expect(run("scores", "site", "--test-files", "--alone")).toBe(1);
+      expect(out).toContain("FAIL: the report does not read 3 test files that the run starts");
+      expect(out).toContain("  the Vitest config of site is not read: the config matches no test file\n");
+    });
   });
 
   it("gives the help, and refuses an unknown command", () => {
