@@ -184,6 +184,9 @@ v.comparison;                                     // the cases that gain and dro
 | `pinnedAsset(file)`, `pinnedGroups(manifest, groups)` | From `/pinned`: the name of the asset of a file, and the files of some groups. |
 | `ghReleaseStore({ repository, store })` | From `/pinned`: the store of a GitHub release, through the command `gh`. |
 | `pinnedCli(argv, io)` | From `/pinned`: the command of the bin `rigor-pinned`. |
+| `FileBudgetReporter` | From `/file-budget`: a reporter of vitest that holds each test file to a time budget. |
+| `readFileBudgets(text)`, `staleFileBudgets(budgets, files)` | From `/file-budget`: the checked budgets of a package, and the entries with no test file. |
+| `fileReadings(log, prefix)`, `fileBudgetsOf(runs, defaultSeconds)` | From `/file-budget`: the time of each passed file in the log of a run, and the budgets of the logs of some runs. |
 | `superviseCases(options)` | From `/supervise`: each case in a child process, held to a time budget, with a hard stop and a resume. |
 | `caseProgress(file)` | From `/supervise`: the writer of the progress file of a child. |
 | `startSupervisedProcess(argv, options)` | From `/supervise`: a child process that `superviseCases` can stop with its tree. |
@@ -1637,6 +1640,53 @@ jobs:
       - run: pnpm exec rigor-pinned refresh --folder .pinned --all
         env: { GH_TOKEN: "${{ github.token }}" }
 ```
+
+## A time budget for each test file
+
+A slow test file adds minutes to each CI run, and no test fails. The entry `@mark1russell7/rigor-bench/file-budget` holds each test file of a package to a budget in seconds. It is for Node only.
+
+The file `test-budgets.json` of a package has the budgets. Each path is relative to the package:
+
+```json
+{
+  "defaultSeconds": 60,
+  "files": {
+    "src/editor-browser.test.ts": { "seconds": 80, "basis": "5 CI runs: 40.0 to 60.0 s" }
+  }
+}
+```
+
+```ts
+// vitest.config.ts
+import { readFileSync } from "node:fs";
+import { FileBudgetReporter, readFileBudgets } from "@mark1russell7/rigor-bench/file-budget";
+import { defineConfig } from "vitest/config";
+
+const root = import.meta.dirname;
+const budgets = readFileBudgets(readFileSync(`${root}/test-budgets.json`, "utf8"));
+
+export default defineConfig({
+  test: { reporters: ["default", new FileBudgetReporter({ root, budgets, fail: process.env["CI"] === "true" })] },
+});
+```
+
+- The time of a file is the time of its tests and hooks. The time of its import is in the line too, but the budget does not hold it.
+- A file with no entry has the budget `defaultSeconds`. Thus a new slow file fails in the run that adds it.
+- A file with a failed test is not over its budget. Its failure stops the run, and its time holds the time limits of its tests.
+- Give `fail` only in CI. The load of a shared computer makes a local time unreliable.
+
+`fileReadings` reads the times from the log of an old run, and `fileBudgetsOf` makes the budgets. A budget is the worst reading plus the spread of the readings. A budget from fewer than 5 runs has `provisional: true`.
+
+```ts
+import { fileBudgetsOf, fileReadings } from "@mark1russell7/rigor-bench/file-budget";
+
+declare const logs: readonly string[]; // the log of each CI run
+
+// The second argument keeps one package of a log of `pnpm -r run test`.
+const budgets = fileBudgetsOf(logs.map((log) => fileReadings(log, "packages/web test:")), 60);
+```
+
+`staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
 
 ## Run cases with a time budget
 
