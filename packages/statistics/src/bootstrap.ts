@@ -85,9 +85,13 @@ export interface SideP {
 export interface Interval extends Partial<SideP> {
   /** The statistic of all the data. */
   readonly estimate: number;
+  /** The low end of the interval. */
   readonly low: number;
+  /** The high end of the interval. */
   readonly high: number;
+  /** The two-sided level of the interval, for example 0.95. */
   readonly level: number;
+  /** The number of bootstrap runs. */
   readonly runs: number;
   /** The number of runs whose statistic is a finite number. Only these runs make the interval. */
   readonly finite: number;
@@ -366,7 +370,12 @@ export interface MinimumTerm {
  * @returns The low and the high end of the interval of the minimum
  * @throws RangeError for no term or an end that is not finite. It also throws when low, high and wideHigh of a term are not in order
  */
-export function minimumInterval(terms: readonly MinimumTerm[]): { readonly low: number; readonly high: number } {
+export function minimumInterval(terms: readonly MinimumTerm[]): {
+  /** The low end of the interval of the minimum. */
+  readonly low: number;
+  /** The high end of the interval of the minimum. */
+  readonly high: number;
+} {
   if (terms.length === 0) throw new RangeError("minimumInterval: there is no term.");
   for (const term of terms) {
     if (![term.low, term.high, term.wideHigh].every(Number.isFinite)) throw new RangeError("minimumInterval: an end is not finite.");

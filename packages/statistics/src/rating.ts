@@ -75,6 +75,7 @@ export function eloUpdate(ra: number, rb: number, score: number, options: EloOpt
 
 /** A Glicko-2 rating on the Glicko scale: the rating, the rating deviation (RD) and the volatility. */
 export interface Glicko2Rating {
+  /** The rating, in rating points. */
   readonly rating: number;
   /** The rating deviation, in rating points. It is above 0. */
   readonly rd: number;
@@ -84,7 +85,9 @@ export interface Glicko2Rating {
 
 /** One game of a rating period: the rating and the RD of the opponent, and the score of the player. */
 export interface Glicko2Game {
+  /** The rating of the opponent. */
   readonly rating: number;
+  /** The rating deviation of the opponent. */
   readonly rd: number;
   /** The score of the player: 1 for a win, 0.5 for a tie and 0 for a loss. */
   readonly score: number;

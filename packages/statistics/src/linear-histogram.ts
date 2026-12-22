@@ -23,7 +23,9 @@ export interface LinearHistogramOptions {
 
 /** The counts of a linear histogram. */
 export interface LinearHistogram {
+  /** The low end of the range. */
   readonly lo: number;
+  /** The high end of the range. */
   readonly hi: number;
   /** The width of each part: `(hi - lo) / bins`. */
   readonly width: number;

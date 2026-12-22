@@ -33,7 +33,9 @@ export interface UStatisticOptions {
 export interface UStatisticMean {
   /** The U-statistic: the mean of the kernel over the sets of `r` units of the sample. */
   readonly estimate: number;
+  /** The low end of the interval of the mean. */
   readonly low: number;
+  /** The high end of the interval of the mean. */
   readonly high: number;
 }
 
@@ -41,8 +43,11 @@ export interface UStatisticMean {
 export interface UStatisticInterval {
   /** The estimate of the total of the population: `S * C(n, r) / C(m, r)`, with `S` the total of the sample. */
   readonly estimate: number;
+  /** The low end of the interval of the total. */
   readonly low: number;
+  /** The high end of the interval of the total. */
   readonly high: number;
+  /** The two-sided level of the interval, for example 0.95. */
   readonly level: number;
   /** The method that made the interval. It is not `requested` after a fallback or a choice of the method `"auto"`. */
   readonly method: "conservative" | "tight";

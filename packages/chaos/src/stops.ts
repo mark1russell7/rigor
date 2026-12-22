@@ -33,6 +33,7 @@ export interface Stop {
 
 /** A stop plan is data, thus a record can keep the stops that a harness applied. Each stop is one run of the process. */
 export interface StopPlan {
+  /** The name and the version of the format. */
   readonly format: typeof STOP_PLAN_FORMAT;
   /** The seed of a plan from a spec, or `null` for a plan that a person wrote. */
   readonly seed: number | string | null;

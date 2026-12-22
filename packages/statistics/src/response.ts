@@ -176,10 +176,13 @@ export interface ResponseTableCell {
 
 /** The mean of each measured combination of levels. */
 export interface TableResponseModel extends ResponseModelBase {
+  /** The kind of the model. */
   readonly kind: "table";
+  /** The ids of the dimensions of the table. */
   readonly dimensions: readonly string[];
   /** The ids of the dimensions of the table with a condition. Only these dimensions take `null`. */
   readonly conditional?: readonly string[];
+  /** The measured combinations, each with its mean. */
   readonly cells: readonly ResponseTableCell[];
   /** The value of a combination with no cell: the mean of all the fitted points, on the scale of the model. */
   readonly fallback: number;
@@ -215,18 +218,25 @@ export interface ResponseFold {
 
 /** The data of a record, before a fit. */
 export interface ResponseData {
+  /** The name and the version of the format. */
   readonly schema: typeof RESPONSE_RECORDS_SCHEMA;
+  /** The name of the record. */
   readonly name: string;
+  /** The dimensions that the points vary. */
   readonly dimensions: readonly ResponseDimension[];
+  /** The measures that the points have. */
   readonly measures: readonly ResponseMeasure[];
   /** The reasons that a measure of a point can be absent. Each id in the field `absent` of a point is in this list. */
   readonly reasons?: readonly ResponseReason[];
+  /** The measured points. */
   readonly points: readonly ResponsePoint[];
 }
 
 /** A record: the data, one model for each measure, and the folds. */
 export interface ResponseRecord extends ResponseData {
+  /** The fitted models, one for each measure. */
   readonly models: readonly ResponseModel[];
+  /** The folds of the cross-validation, each with its held-out points and its errors. */
   readonly folds: readonly ResponseFold[];
 }
 
@@ -278,8 +288,11 @@ export interface ResponseSurfaceOptions extends ResponseViewOptions {
  * the place is from a measurement.
  */
 export interface ResponseBand {
+  /** The fitted value. */
   readonly value: number;
+  /** The low end of the band. */
   readonly low: number;
+  /** The high end of the band. */
   readonly high: number;
   /**
    * The distance from this place to the nearest measured point with a value of the measure, from 0 to 1. The value 0
@@ -300,15 +313,18 @@ export interface ResponseCurvePoint extends ResponseBand {
 
 /** A measured point of a slice. */
 export interface ResponseSlicePoint {
+  /** The id of the point. */
   readonly id: string;
   /** The value of the varied dimension. */
   readonly at: ResponseValue;
+  /** The measured value. */
   readonly value: number;
   readonly group?: string;
 }
 
 /** A point of a slice that matches the held values and has no value of the measure. */
 export interface ResponseAbsentPoint {
+  /** The id of the point. */
   readonly id: string;
   /** The value of the varied dimension. */
   readonly at: ResponseValue;
@@ -319,14 +335,19 @@ export interface ResponseAbsentPoint {
 
 /** The fitted curve over one dimension, and the measured points that match the held values. */
 export interface ResponseSlice {
+  /** The id of the measure. */
   readonly measure: string;
+  /** The id of the dimension that changes. */
   readonly vary: string;
   /** The value of each other dimension. */
   readonly held: Readonly<Record<string, ResponseInputValue>>;
+  /** The fitted places of the curve, in the order of the dimension. */
   readonly curve: readonly ResponseCurvePoint[];
+  /** The measured points that match the held values. */
   readonly points: readonly ResponseSlicePoint[];
   /** The points that match the held values and have no value of the measure, each with its reason. */
   readonly absent: readonly ResponseAbsentPoint[];
+  /** The held-out error of the model of the measure. */
   readonly error: ResponseHeldOutError;
   /** The number of places of `curve` with the field `clipped`. */
   readonly clipped: number;
@@ -353,17 +374,23 @@ export interface ResponseSurfaceAbsentPoint {
 
 /** The fitted surface over two dimensions, and the measured points that match the held values. */
 export interface ResponseSurface {
+  /** The id of the measure. */
   readonly measure: string;
+  /** The ids of the two dimensions that change: first the dimension of `x`, then the dimension of `y`. */
   readonly vary: readonly [string, string];
   /** The value of each other dimension. */
   readonly held: Readonly<Record<string, ResponseInputValue>>;
+  /** The values of the first dimension. */
   readonly x: readonly ResponseValue[];
+  /** The values of the second dimension. */
   readonly y: readonly ResponseValue[];
   /** One row for each value of `y`. Each row has one cell for each value of `x`. */
   readonly cells: readonly (readonly ResponseBand[])[];
+  /** The measured points that match the held values. */
   readonly points: readonly ResponseSurfacePoint[];
   /** The points that match the held values and have no value of the measure, each with its reason. */
   readonly absent: readonly ResponseSurfaceAbsentPoint[];
+  /** The held-out error of the model of the measure. */
   readonly error: ResponseHeldOutError;
   /** The number of places of `cells` with the field `clipped`. */
   readonly clipped: number;

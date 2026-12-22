@@ -26,6 +26,7 @@ export interface ModifiedZOptions {
 
 /** The robust z-scores of a sample, and its outliers. */
 export interface ModifiedZ {
+  /** The median of the sample. */
   readonly median: number;
   /** The median absolute deviation from the median. */
   readonly mad: number;

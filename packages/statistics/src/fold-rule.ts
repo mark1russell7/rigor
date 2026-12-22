@@ -24,6 +24,7 @@ export type FoldVerdictKind = "pass" | "fail" | "no read";
 
 /** The result of `foldRule`. */
 export interface FoldVerdict {
+  /** The verdict: `pass`, `fail` or `no read`. */
   readonly verdict: FoldVerdictKind;
   /** The count of folds. */
   readonly folds: number;

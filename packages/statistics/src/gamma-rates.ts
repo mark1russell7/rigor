@@ -21,7 +21,9 @@ export interface RateUnit {
 
 /** The gamma law of the rates of the units: its shape, and its mean. The shape `Infinity` gives one rate for each unit. */
 export interface GammaRates {
+  /** The shape of the law, above 0. */
   readonly shape: number;
+  /** The mean of the rates. */
   readonly mean: number;
 }
 

@@ -31,7 +31,9 @@ export type Point = Readonly<Record<string, number>>;
 
 /** The Saltelli design: the matrices `a` and `b`, and for each dimension `i` the matrix `ab[i]`. */
 export interface SaltelliDesign {
+  /** The first matrix: one row for each point, and one column for each dimension. */
   readonly a: number[][];
+  /** The second matrix, with its own draws and the same shape as `a`. */
   readonly b: number[][];
   /** `ab[i]` is `a` with the column `i` of `b`. */
   readonly ab: number[][][];

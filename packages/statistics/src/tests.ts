@@ -109,7 +109,9 @@ export const Z95 = 1.959963984540054;
 
 /** An interval of a proportion. */
 export interface Proportion {
+  /** The low end of the interval, from 0 to 1. */
   readonly low: number;
+  /** The high end of the interval, from 0 to 1. */
   readonly high: number;
 }
 
@@ -186,6 +188,7 @@ export interface PermutationResult {
   readonly observed: number;
   /** The two-sided p: (1 + the flips with a statistic as far from 0 or farther) / (1 + runs). */
   readonly p: number;
+  /** The number of sign flips or shuffles. */
   readonly runs: number;
 }
 

@@ -7,8 +7,11 @@ import { mean, sd } from "./describe.ts";
 
 /** A log-normal law: the logs of its values have the mean `meanLog` and the SD `sdLog`. `n` is the count of the fit. */
 export interface LogNormalLaw {
+  /** The mean of the logs of the values. */
   readonly meanLog: number;
+  /** The standard deviation of the logs of the values. */
   readonly sdLog: number;
+  /** The number of values of the fit. */
   readonly n: number;
 }
 

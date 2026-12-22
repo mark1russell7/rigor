@@ -36,6 +36,7 @@ export interface SecondSample {
 
 /** This is the measure of one run of a schedule. Each list is in the order of the schedule. */
 export interface LoadMeasure {
+  /** This count is the number of arrivals in the schedule. */
   readonly planned: number;
   /** This count is the number of arrivals that the driver did not send. */
   readonly unsent: number;
@@ -116,11 +117,13 @@ export function latencyQuantile(measure: LoadMeasure, p: number): number {
 
 /** This is the check of a driver: the schedule held, or the reason that it did not. */
 export interface ScheduleCheck {
+  /** This flag is true when the driver sent each arrival within the limit. */
   readonly held: boolean;
   /** This time is the largest size of a lag, or null with no send. */
   readonly worst: number | null;
   /** This count is the number of sends past the limit. */
   readonly late: number;
+  /** This sentence gives the result with its counts. */
   readonly reason: string;
 }
 

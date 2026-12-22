@@ -31,9 +31,13 @@ export type ScheduleOptions = { readonly arrivals: "uniform" } | { readonly arri
 
 /** A schedule is data, thus a record can keep the plan that a driver followed. */
 export interface Schedule {
+  /** The name and the version of the format. */
   readonly format: typeof SCHEDULE_FORMAT;
+  /** This word names the arrival process. */
   readonly arrivals: Arrivals;
+  /** The seed of the gaps, or `null` for a schedule with no seed. */
   readonly seed: number | string | null;
+  /** The phases of the load, in order. */
   readonly profile: Profile;
   /** These are the planned times, in ms from the start, in order. */
   readonly times: readonly number[];
