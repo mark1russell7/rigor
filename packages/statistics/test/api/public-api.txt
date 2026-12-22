@@ -398,6 +398,7 @@ smoothLawScores: build/distribution.d.ts#smoothLawScores
 sobolIndices: build/response-sobol.d.ts#sobolIndices
 sorted: build/describe.d.ts#sorted
 spearman: build/rank.d.ts#spearman
+splitAtSteps: build/clusters.d.ts#splitAtSteps
 splitHoldout: build/two-level-rates.d.ts#splitHoldout
 strengthToRating: build/rating.d.ts#strengthToRating
 summarize: build/describe.d.ts#summarize
@@ -411,6 +412,7 @@ survivalDifference: build/survival.d.ts#survivalDifference
 survivalDifferenceOf: build/survival.d.ts#survivalDifferenceOf
 survivalDraw: build/survival-draws.d.ts#survivalDraw
 survivalQuantile: build/survival.d.ts#survivalQuantile
+survivalQuantileInterval: build/survival.d.ts#survivalQuantileInterval
 tQuantile: build/power.d.ts#tQuantile
 thinUnits: build/two-level-rates.d.ts#thinUnits
 thinningHoldout: build/two-level-rates.d.ts#thinningHoldout
@@ -608,6 +610,9 @@ export type TieModel = "davidson" | "half";
 
 ### build/bradley-terry.d.ts#bradleyTerry
 export declare function bradleyTerry(items: number, comparisons: readonly PairComparison[], options?: BradleyTerryOptions): BradleyTerryFit;
+
+### build/clusters.d.ts#splitAtSteps
+export declare function splitAtSteps(values: readonly number[], step: number): number[][];
 
 ### build/compare.d.ts#CalibrationLevel
 export interface CalibrationLevel {
@@ -2298,6 +2303,9 @@ export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodR
 
 ### build/survival.d.ts#survivalQuantile
 export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
+
+### build/survival.d.ts#survivalQuantileInterval
+export declare function survivalQuantileInterval(curve: SurvivalCurve, p: number, z?: number): SurvivalQuantileInterval;
 
 ### build/tests.d.ts#Corrected
 export interface Corrected {
