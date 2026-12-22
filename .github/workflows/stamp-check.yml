@@ -57,7 +57,7 @@ jobs:
             exit 0
           fi
           files="$(git diff --name-only "$BASE" "$GITHUB_SHA")"
-          if echo "$files" | grep -qxE 'packages/bench/src/(code-stamp|stamp-os|read-words)(\.test)?\.ts|scripts/stamp-os\.ts|pnpm-lock\.yaml|\.github/workflows/stamp-check\.yml'; then
+          if echo "$files" | grep -qxE 'packages/bench/src/(code-stamp|data-hash|lock-closure|stamp-os|stamp-os-compare|read-words)(\.test)?\.ts|scripts/stamp-os\.ts|pnpm-lock\.yaml|\.github/workflows/stamp-check\.yml'; then
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
