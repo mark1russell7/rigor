@@ -4086,7 +4086,7 @@ export declare function freezeLimits(measure: string, candidates: readonly Candi
 export declare function gateLine(reads: readonly CaseRead[], options: GateLineOptions): GateLine | undefined;
 
 ### build/index.d.ts#gateLineCli
-export declare function gateLineCli(argv: readonly string[], io: GateLineCliIo): number;
+export declare function gateLineCli(argv: readonly string[], io: GateLineCliIo): Promise<number>;
 
 ### build/index.d.ts#gateVerdictWord
 export declare function gateVerdictWord(outcome: GateOutcome): GateVerdictWord;

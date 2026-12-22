@@ -98,7 +98,7 @@ v.comparison;                                     // the cases that gain and dro
 | `gateLine(cases, options)` | The check line of a read: the blocks and the no-reads with each case, the reason and the CPU models, or undefined when each case passed. |
 | `jobModels(envs, options)` | The count of the jobs on each CPU model, sorted by model, for the job form of the models of `gateLine`. The option `cores` keeps the cores. |
 | `writeGateLine(line, outputs)` | The line as an annotation of GitHub Actions, an error for an enforced gate or a warning, and as a line of the step summary. |
-| `gateLineCli(argv, io)` | The command of the bin `rigor-gate-line`: a gate line from a JSON document of a shell step. |
+| `gateLineCli(argv, io)` | The command of the bin `rigor-gate-line`: a gate line from a JSON document of a shell step. It gives a promise of the exit code. |
 | `gateVerdictWord(outcome)` | The word of a gate outcome in the verdict file of a gate job: `pass`, `block` or `no-read`. |
 | `writeGateVerdict(outcome, file)` | The word of a gate outcome as one line of the verdict file. The default file is the variable `GATE_VERDICT_FILE`. |
 | `gateRecord(input)`, `readGateRecord(value)` | The record of one gate run (`gate-run/1`): the outcome, the value, the interval and the limit of each case. The reader refuses a bad record. |
@@ -592,6 +592,7 @@ The bin `rigor-gate-line` writes a gate line from a JSON document. A shell step 
 rigor-gate-line --from gate.json                  # the annotation on stdout, and a line of GITHUB_STEP_SUMMARY
 rigor-gate-line --stream stderr < gate.json        # the document from stdin, the annotation on stderr
 rigor-gate-line --from gate.json --summary own.md  # a summary file that is not GITHUB_STEP_SUMMARY
+rigor-gate-line --from gate.json --reads reads.ndjson  # the reads from a file with one JSON object on each line
 ```
 
 ```json
@@ -604,12 +605,14 @@ rigor-gate-line --from gate.json --summary own.md  # a summary file that is not 
 ```
 
 - `reads` and `options` are the two arguments of `gateLine`. `options.models` takes the two forms of `models`.
+- With `--reads <file>`, each line of the file is one read, and the document has no `reads`. The command reads this file line by line, so its size has no limit.
+- An error in this file names its line. An empty file is a no read.
 - `jobs` gives the models with `jobModels` when `options` has no `models`. With `"cores": true`, the line names the cores.
 - The exit code is 0 for a line and for no line. The line informs, and the step decides its own exit.
 - An enforced read adds its verdict to the verdict file of the job: `--verdict <file>`, or the variable `GATE_VERDICT_FILE`. A read that only reports adds no verdict.
 - A bad argument or a bad document gives the exit code 2, with the reason on stderr.
 - With `--record-dir <dir>` or the variable `GATE_RECORD_DIR`, each read writes its gate record. A read with no line also writes it.
-- `gateLineCli(argv, io)` is the same command as a function, for a test or a script of its own.
+- `await gateLineCli(argv, io)` is the same command as a function, for a test or a script of its own.
 
 ### The verdict file of a gate job
 
@@ -1733,6 +1736,7 @@ A reader of an output that grows reads it in chunks. Thus the size of the output
 | `codeStamp` and `rigor-stamp` | The lock file | Chunks of 65,536 bytes, one line at a time | A line of more than 1,048,576 code units. The size of the file has no limit. | The chunks of the reader |
 | `checkFixtures`, and `freshArms` with `fixtures` | Each fixture file | Chunks of 65,536 bytes into an incremental SHA-256 | The size of a file has no limit. | The option `read`, which can give chunks of any size |
 | `rigor-gate-line` | The JSON document of the reads | Chunks of 65,536 bytes, then one text for `JSON.parse` | More than `GATE_LINE_MAX_LENGTH` UTF-16 code units, the string limit of V8: 536,870,888. The exit code is 2, and the reason tells the limit. | `maxLength` |
+| `rigor-gate-line --reads` | The reads, one JSON object on each line | One line as text, and each read as an object | A line of more than 1,048,576 UTF-16 code units. The exit code is 2, and the reason tells the limit. | None. The record file is still one JSON text. |
 
 The tests feed each chunked reader chunks that end inside a character and inside a line. A procedure does not wrap these readers. They are plain functions and bins.
 
