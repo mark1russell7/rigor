@@ -5,12 +5,14 @@
 //
 // The compare also takes a copy of the second read with an injected fault. That copy must fail, so a compare that cannot fail ends with an error.
 import { readFileSync, writeFileSync } from "node:fs";
-import { readStampOs, type StampOsRead, stampOsFindings, withInjectedFault } from "../packages/bench/src/stamp-os.ts";
+import { type StampOsRead, stampOsFindings, withInjectedFault } from "../packages/bench/src/stamp-os-compare.ts";
 
 const [command, first, second] = process.argv.slice(2);
 if (first === undefined || second === undefined) throw new Error("Give read <repository> <out.json>, or compare <a.json> <b.json>.");
 
 if (command === "read") {
+  // The read needs the installed packages. The compare runs in a job with no install, so it does not load this module.
+  const { readStampOs } = await import("../packages/bench/src/stamp-os.ts");
   const read = await readStampOs(first);
   writeFileSync(second, `${JSON.stringify(read, null, 2)}\n`);
   console.log(`${read.platform}: ${Object.entries(read.rows).map(([name, row]) => `${name} ${row.hash.slice(0, 12)}`).join(", ")}`);

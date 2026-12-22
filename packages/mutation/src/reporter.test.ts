@@ -4,7 +4,8 @@ import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { PLAN_FILE, type PlanOfMutant } from "./plan.ts";
 import { PARTIAL_FILE, PartialReporter, strykerPlugins, strykerValidationSchema } from "./reporter.ts";
-import { formatScore, parsePartial, partialScore } from "./score.ts";
+import { textLines } from "@mark1russell7/text/lines";
+import { formatScore, parsePartial, partialScore, readPartial } from "./score.ts";
 
 let root = "";
 beforeEach(() => {
@@ -128,5 +129,34 @@ describe("PartialReporter", () => {
     stopped.onMutationTestingPlanReady({ mutantPlans: [plan("Run", "1")] });
     expect(exits).toEqual([0]);
     expect(JSON.parse(readFileSync(stopped.planFile, "utf8"))).toMatchObject({ files: { "src/a.ts": { runs: 1 } } });
+  });
+});
+
+describe("readPartial", () => {
+  const line = (l: object): string => JSON.stringify(l);
+  const whole = [
+    line({ event: "start", at: 0 }),
+    line({ event: "plan", at: 60_000, mutants: 3, run: 3 }),
+    line({ event: "mutant", at: 120_000, file: "src/größe.ts", line: 4, mutatorName: "StringLiteral", status: "Killed", statusReason: "中 is not 𝄞" }),
+    line({ event: "mutant", at: 180_000, file: "src/größe.ts", line: 5, mutatorName: "StringLiteral", status: "Survived" }),
+  ].join("\n");
+  // Each size from 1 byte ends a chunk inside a character, and inside each line.
+  const chunksOf = (text: string, size: number): Uint8Array[] => {
+    const bytes = new TextEncoder().encode(text);
+    return Array.from({ length: Math.ceil(bytes.length / size) }, (_, i) => bytes.subarray(i * size, (i + 1) * size));
+  };
+
+  it("gives the result of parsePartial for each size of the chunks", async () => {
+    for (const text of [whole, `${whole}\n`, `${whole}\n{"event":"mutant","file":"src/grö`]) {
+      const expected = parsePartial(text);
+      expect(expected).toMatchObject({ tested: 2, planned: 3, minutes: 3, estimate: 4 });
+      expect(expected.report.files["src/größe.ts"]?.mutants[0]?.statusReason).toBe("中 is not 𝄞");
+      for (let size = 1; size <= 64; size++) expect(await readPartial(textLines(chunksOf(text, size)))).toEqual(expected);
+    }
+  });
+
+  it("names the line that is not JSON, and refuses a file with no start line", async () => {
+    await expect(readPartial(textLines(chunksOf(`${line({ event: "start", at: 0 })}\n\n{"event"\n${line({ event: "done", at: 1 })}\n`, 7)))).rejects.toThrow(/the line 2 of the partial file is not JSON/);
+    await expect(readPartial([])).rejects.toThrow(/no start line/);
   });
 });

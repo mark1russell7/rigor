@@ -5,8 +5,7 @@
 import { holm, median, partialConjunction, signTest } from "@mark1russell7/rigor-statistics";
 import type { BudgetMore } from "./budget.ts";
 import type { LimitOutcome } from "./limit.ts";
-import type { JobRecords } from "./merge.ts";
-import { type Arm, type PairedTime, checkPairedTime } from "./paired.ts";
+import { type Arm, type PairedTime, checkPairedTime, type JobRecords } from "./paired.ts";
 
 /** The three results of a gate. */
 export type GateOutcome = "pass" | "block" | "no read";

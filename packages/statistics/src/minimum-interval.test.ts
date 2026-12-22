@@ -1,6 +1,7 @@
 import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { bootstrap, mean, minimumInterval, wilson } from "./index.ts";
+import { study } from "../test/study.ts";
 
 describe("minimumInterval", () => {
   it("gives the interval of a term that is the minimum alone", () => {
@@ -20,7 +21,7 @@ describe("minimumInterval", () => {
     expect(() => minimumInterval([{ low: Number.NaN, high: 2, wideHigh: 3 }])).toThrow(RangeError);
   });
 
-  it("holds the smaller of two equal means near 95% of the time, where the percentile interval of the minimum is too low", { timeout: 120_000 }, () => {
+  study("holds the smaller of two equal means near 95% of the time, where the percentile interval of the minimum is too low", { timeout: 120_000 }, () => {
     // Each sample: 40 pairs of two independent normal values with the mean 0, so the true minimum of the two means is 0.
     const samples = 200;
     const r = random("minimum interval coverage");

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { dispersionTest } from "./dispersion.ts";
 import { logGamma } from "@mark1russell7/rigor-generators";
+import { study } from "../test/study.ts";
 
 /** The exact p value of the Pearson statistic: a sum over each split of the total into the cells, with its multinomial chance. */
 function exactP(counts: readonly number[], shares: readonly number[]): number {
@@ -24,7 +25,7 @@ function exactP(counts: readonly number[], shares: readonly number[]): number {
 }
 
 describe("dispersionTest", () => {
-  it("gives a p value near the exact p value of the multinomial law, within 4 standard errors of the draws", () => {
+  study("gives a p value near the exact p value of the multinomial law, within 4 standard errors of the draws", () => {
     const draws = 20_000;
     for (const [counts, exposures] of [
       [[0, 3], [1, 1]],

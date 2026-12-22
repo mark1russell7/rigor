@@ -33,12 +33,17 @@ export const GATE_LINE_HELP: string = `rigor-gate-line: the check line of a gate
   The exit code is 0 for a line and for no line. The step decides its own exit. A bad input gives the exit code 2.
 `;
 
+/** The longest JSON document of `rigor-gate-line`: the string limit of V8 on 64-bit platforms, in UTF-16 code units. */
+export const GATE_LINE_MAX_LENGTH = 536_870_888;
+
 /** The inputs and outputs of `gateLineCli`. The bin gives the files and the streams of the process. */
 export interface GateLineCliIo {
-  /** This function gives the text of a file. */
-  readonly readFile: (path: string) => string;
-  /** This function gives the text of the standard input. */
-  readonly readStdin: () => string;
+  /** This function gives the content of a file: its text, or its UTF-8 bytes in chunks of any size. */
+  readonly readFile: (path: string) => string | Iterable<Uint8Array>;
+  /** This function gives the content of the standard input, in the same two forms. */
+  readonly readStdin: () => string | Iterable<Uint8Array>;
+  /** The longest JSON document, in UTF-16 code units. A longer document gives the exit code 2, and the rest of its chunks is not read. The default is `GATE_LINE_MAX_LENGTH`. */
+  readonly maxLength?: number;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
   /** The environment. The command reads `GITHUB_STEP_SUMMARY`, `GATE_VERDICT_FILE`, `GATE_RECORD_DIR` and the variables of the run from it. */
@@ -143,6 +148,24 @@ function jobEnvs(value: unknown): JobEnv[] {
   });
 }
 
+/** This function joins the text of the document. A chunk can end inside a character. It stops at the first chunk after the limit. */
+function documentText(content: string | Iterable<Uint8Array>, maxLength: number): string {
+  const parts: string[] = [];
+  let length = 0;
+  const add = (text: string): void => {
+    length += text.length;
+    if (length > maxLength) throw new Error(`the input is longer than ${maxLength} UTF-16 code units`);
+    parts.push(text);
+  };
+  if (typeof content === "string") add(content);
+  else {
+    const decoder = new TextDecoder();
+    for (const chunk of content) add(decoder.decode(chunk, { stream: true }));
+    add(decoder.decode());
+  }
+  return parts.join("");
+}
+
 /** This function reads the JSON document of the command: the reads and the options of `gateLine`. */
 function document(text: string): { gate: string; reads: GateRecordCase[]; options: GateLineOptions } {
   let value: unknown;
@@ -188,7 +211,7 @@ export function gateLineCli(argv: readonly string[], io: GateLineCliIo): number 
       io.stdout(GATE_LINE_HELP);
       return 0;
     }
-    const { gate, reads, options } = document(f.from === undefined ? io.readStdin() : io.readFile(f.from));
+    const { gate, reads, options } = document(documentText(f.from === undefined ? io.readStdin() : io.readFile(f.from), io.maxLength ?? GATE_LINE_MAX_LENGTH));
     const write = f.stream === "stderr" ? io.stderr : io.stdout;
     const caseList: CaseRead[] = reads.map((r) => ({ case: r.case, outcome: r.outcome }));
     const line = gateLine(caseList, options);

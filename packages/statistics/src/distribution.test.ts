@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { random, type Random } from "@mark1russell7/rigor-generators";
 import { bestSmoothLaw, modeCount, smoothLawScores, type SmoothLaw } from "./distribution.ts";
+import { study } from "../test/study.ts";
 
 /** This function gives one draw of a Poisson law. */
 function poisson(r: Random, mean: number): number {
@@ -152,7 +153,7 @@ describe("the count of the modes", () => {
     }
   });
 
-  it("holds the table of the README for discrete laws with one mode", () => {
+  study("holds the table of the README for discrete laws with one mode", () => {
     for (const [law, draw, table] of ONE_MODE) {
       const shares = [100, 300, 1000].map((n) => {
         const r = random(`false count ${law} ${n}`);
@@ -164,7 +165,7 @@ describe("the count of the modes", () => {
     }
   }, 60_000);
 
-  it("holds the table of the README for smooth samples", () => {
+  study("holds the table of the README for smooth samples", () => {
     const SIZES = [10, 30, 100, 300, 1000];
     const TABLE: Readonly<Record<SmoothLaw, readonly number[]>> = {
       uniform: [0.538, 0.804, 0.992, 1, 1],
@@ -271,7 +272,7 @@ describe("the smooth law of a sample", () => {
     expect(scores[3]?.meanLogDensity).toBeCloseTo(exact(logs) - logs.reduce((sum, x) => sum + x, 0) / logs.length, 12);
   });
 
-  it("holds the table of the README for random samples", () => {
+  study("holds the table of the README for random samples", () => {
     const SIZES = [10, 30, 100, 300, 1000];
     const TABLE: Readonly<Record<SmoothLaw, readonly number[]>> = {
       uniform: [0.96, 0.996, 1, 1, 1],

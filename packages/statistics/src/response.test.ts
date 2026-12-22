@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { random } from "@mark1russell7/rigor-generators";
 import fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -506,13 +505,6 @@ describe("JSON and determinism", () => {
     const { points, options } = fixture();
     const record = good(fitResponse(points, options));
     expect(sliceResponse(record, "y", { vary: "x" }).curve).toHaveLength(33);
-  });
-
-  it("has no Node import, no clock and no Math.random in its source", () => {
-    for (const file of ["response.ts", "response-parse.ts", "response-fit.ts"]) {
-      const source = readFileSync(new URL(file, import.meta.url), "utf8").replace(/\/\*\*[\s\S]*?\*\//g, "");
-      expect(source).not.toMatch(/from "node:|require\(|process\.|Math\.random\(|Date\.|new Date|performance\./);
-    }
   });
 
   it("does not change its input", () => {

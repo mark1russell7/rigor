@@ -7,11 +7,14 @@
  * The computer is no part of the stamp. Each record keeps it as a field.
  * The bundler is the optional peer `esbuild`, so a caller that only reads verdicts installs no native binary.
  */
-import { createHash } from "node:crypto";
-import { readFileSync } from "node:fs";
+import { createReadStream } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
+import { sha256Hex } from "@mark1russell7/rigor-generators";
 import { dataFileHash } from "./data-hash.ts";
+import { type EngineClosure, lockChunksClosure } from "./lock-closure.ts";
 import { hasWord } from "./read-words.ts";
+
+export { type EngineClosure, lockClosure } from "./lock-closure.ts";
 
 /** The engines of a run, which stay outside the bundle. The lock file gives what each engine pulls in. */
 export interface CodeStampEngines {
@@ -38,13 +41,6 @@ export interface CodeStampOptions {
   readonly reads?: readonly string[];
   /** The Node major of the stamp. The default is the major of this process. */
   readonly node?: string;
-}
-
-/** One engine of a stamp: the version in the lock file, and each package of its closure with its peers. */
-export interface EngineClosure {
-  readonly name: string;
-  readonly version: string;
-  readonly closure: readonly string[];
 }
 
 /** The hash of each part of a stamp, so that a change of the stamp names its cause. */
@@ -83,109 +79,6 @@ export const CODE_STAMP_READ_WORDS: readonly string[] = [
   "import.meta.url",
   "import(",
 ];
-
-const sha256 = (text: string | Uint8Array): string => createHash("sha256").update(text).digest("hex");
-
-/** A lock document, read to the three maps that a closure needs. */
-interface LockDocument {
-  /** The key of each importer, then the name and the version of each of its packages. */
-  readonly importers: Map<string, Map<string, string>>;
-  /** The resolution line of each package, with no peers in the key. */
-  readonly packages: Map<string, string>;
-  /** The key of each snapshot, with the keys of its dependencies. */
-  readonly snapshots: Map<string, string[]>;
-}
-
-const unquote = (text: string): string => text.trim().replace(/^'(.*)'$/, "$1").replace(/^"(.*)"$/, "$1");
-
-/** The first colon outside quotes ends a key. For example, the key `'@a/b@1.0.0'` holds no colon outside its quotes. */
-function splitKey(line: string): readonly [string, string] {
-  const body = line.trim();
-  if (body.startsWith("'") || body.startsWith('"')) {
-    const end = body.indexOf(body[0]!, 1);
-    return [body.slice(1, end), body.slice(end + 1).replace(/^:/, "").trim()];
-  }
-  const colon = body.indexOf(":");
-  return colon < 0 ? [body, ""] : [body.slice(0, colon), body.slice(colon + 1).trim()];
-}
-
-const indentOf = (line: string): number => line.length - line.trimStart().length;
-
-/** A value in `dependencies` of a snapshot is a version with peers, or a whole key when the name is an alias. */
-function keyOfDependency(name: string, value: string): string {
-  return /^[^\d(].*@\d/.test(value) ? value : `${name}@${value}`;
-}
-
-/** This function reads one document of a pnpm lock file. It reads only lines that the closure needs. */
-function readLockDocument(lines: readonly string[]): LockDocument {
-  const doc: LockDocument = { importers: new Map(), packages: new Map(), snapshots: new Map() };
-  let section = "";
-  let top = "";
-  let group = "";
-  let name = "";
-  for (const line of lines) {
-    if (line.trim() === "") continue;
-    const indent = indentOf(line);
-    const [key, value] = splitKey(line);
-    if (indent === 0) {
-      section = key;
-      continue;
-    }
-    if (indent === 2) {
-      top = key;
-      group = "";
-      if (section === "importers") doc.importers.set(top, new Map());
-      if (section === "snapshots") doc.snapshots.set(top, []);
-      continue;
-    }
-    if (section === "packages" && indent === 4 && key === "resolution") doc.packages.set(top, value);
-    if (section === "snapshots") {
-      if (indent === 4) group = key;
-      else if (indent === 6 && (group === "dependencies" || group === "optionalDependencies")) doc.snapshots.get(top)!.push(keyOfDependency(key, unquote(value)));
-    }
-    if (section === "importers") {
-      if (indent === 4) group = key;
-      else if (indent === 6) name = key;
-      else if (indent === 8 && key === "version") doc.importers.get(top)!.set(name, unquote(value));
-    }
-  }
-  return doc;
-}
-
-const withoutPeers = (key: string): string => key.replace(/\(.*$/, "");
-
-/**
- * This function gives the closure of each engine from the text of a pnpm lock file of version 9, in the order of `names`.
- * A closure holds each package that the engine pulls in, with its peers, in sorted order.
- * It refuses another lock version, an unknown importer or name, and a workspace package, which belongs in the bundle.
- */
-export function lockClosure(lockText: string, importer: string, names: readonly string[]): readonly EngineClosure[] {
-  const documents = lockText.split(/\r?\n---\r?\n|^---\r?\n/).filter((text) => text.includes("importers:"));
-  const lines = (documents.at(-1) ?? "").split(/\r?\n/);
-  const version = lines.find((line) => line.startsWith("lockfileVersion:"));
-  if (version === undefined || !/^9\./.test(unquote(version.slice("lockfileVersion:".length)))) throw new Error(`The lock file has the version line ${version ?? "(none)"}. This reader knows only lock version 9.`);
-  const doc = readLockDocument(lines);
-  const packages = doc.importers.get(importer);
-  if (packages === undefined) throw new Error(`The lock file has no importer ${importer}.`);
-  return names.map((name) => {
-    const resolved = packages.get(name);
-    if (resolved === undefined) throw new Error(`The importer ${importer} has no package ${name} in the lock file.`);
-    if (resolved.startsWith("link:")) throw new Error(`The engine ${name} is a workspace package (${resolved}). It has no lock closure, so leave it out of the engines and let it enter the bundle.`);
-    const start = keyOfDependency(name, resolved);
-    const seen = new Set<string>();
-    const stack = [start];
-    while (stack.length > 0) {
-      const key = stack.pop()!;
-      if (seen.has(key)) continue;
-      const dependencies = doc.snapshots.get(key);
-      if (dependencies === undefined) throw new Error(`The lock file has no snapshot ${key}, which ${name} pulls in.`);
-      seen.add(key);
-      stack.push(...dependencies);
-    }
-    const closure = [...seen].sort().map((key) => `${key} ${doc.packages.get(withoutPeers(key)) ?? ""}`);
-    return { name, version: withoutPeers(resolved), closure };
-  });
-}
 
 /** The part of a bundler that this entry uses. */
 interface Bundler {
@@ -252,17 +145,18 @@ export async function codeStamp(options: CodeStampOptions): Promise<CodeStamp> {
   for (const output of Object.values(result.metafile?.outputs ?? {})) {
     for (const [input, facts] of Object.entries(output.inputs)) if (facts.bytesInOutput > 0 && input !== "<stdin>") inputs.add(forwardSlashes(input));
   }
-  const engines = options.engines === undefined ? [] : lockClosure(readFileSync(resolve(cwd, options.engines.lockFile), "utf8"), options.engines.importer, options.engines.names);
+  // The lock file is read line by line, so a large lock file does not make one string.
+  const engines = options.engines === undefined ? [] : await lockChunksClosure(createReadStream(resolve(cwd, options.engines.lockFile)) as AsyncIterable<Uint8Array>, options.engines.importer, options.engines.names);
   const data: string[] = [];
   // Each data file is read in chunks, so a large corpus does not make one string.
   for (const file of [...new Set((options.dataFiles ?? []).map((path) => fromCwd(cwd, path)))].sort()) data.push(`${file} ${await dataFileHash(resolve(cwd, file))}`);
   const parts: CodeStampParts = {
-    code: sha256(text),
-    engines: sha256(JSON.stringify(engines)),
-    data: sha256(JSON.stringify(data)),
+    code: sha256Hex(text),
+    engines: sha256Hex(JSON.stringify(engines)),
+    data: sha256Hex(JSON.stringify(data)),
     bundler: `esbuild@${bundler.version}`,
     node: options.node ?? process.versions.node.split(".")[0]!,
   };
   const { bundler: _version, ...hashed } = parts;
-  return { hash: sha256(JSON.stringify(hashed)), parts, inputs: [...inputs].sort(), reads, engines };
+  return { hash: sha256Hex(JSON.stringify(hashed)), parts, inputs: [...inputs].sort(), reads, engines };
 }

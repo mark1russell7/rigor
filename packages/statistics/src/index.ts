@@ -1,4 +1,5 @@
-export { type NanPolicy, type QuantileMethod, type QuantileOptions, type Summary, mean, median, quantile, quantileSorted, sd, sorted, summarize, timeWeightedMean } from "./describe.ts";
+export { type QuantileMethod, type QuantileOptions, type QuantileSummary, type Summary, mean, median, quantile, quantileSorted, quantileSummary, sd, sorted, summarize, timeWeightedMean, type NanPolicy } from "./describe.ts";
+export { type GapReading, gapReading } from "./gaps.ts";
 export { type RunningSummary, EMPTY_RUNNING, addToRunning, mergeRunning, runningMean, runningOf, runningSd } from "./running.ts";
 export {
   type Histogram,
@@ -22,9 +23,11 @@ export {
   bootstrapLeastSquares,
   bootstrapLeastSquaresReplicates,
   bootstrapMedian,
+  bootstrapMedianDifference,
   bootstrapMedianRatio,
   bootstrapStrata,
   bootstrapTwo,
+  medianDifferenceShrink,
   minimumInterval,
   type MinimumTerm,
   sampleTotalInterval,
@@ -255,6 +258,8 @@ export {
   thinUnits,
   thinningHoldout,
 } from "./two-level-rates.ts";
+export { type CrossedEffects, type CrossedEffectsOptions, type CrossedPredictOptions, type CrossedPrediction, type CrossedValue, crossedEffects } from "./crossed-effects.ts";
+export { type NormalMode, type OneModeLaw, type TwoModesOptions, type TwoModesTest, type TwoNormals, type TwoNormalsOptions, twoModesTest, twoNormals } from "./two-modes.ts";
 export { type MeanInterval, meanInterval } from "./mean-interval.ts";
 export { normalCdf, normalQuantile } from "./normal.ts";
 export { type ModifiedZ, type ModifiedZOptions, type OutlierSide, MODIFIED_Z_CUT, modifiedZ, robustScale } from "./outlier.ts";

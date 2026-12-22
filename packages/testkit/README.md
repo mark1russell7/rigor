@@ -17,8 +17,11 @@ Test helpers:
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
 - `countProcessStarts` counts the process starts of each test file and holds each file under a budget. It is in the entry `@mark1russell7/rigor-testkit/process-starts`.
 - `gitFixtures` makes the git repositories of a test file with few git starts, from the entry `@mark1russell7/rigor-testkit/git-fixture`.
+- `folderFixture` copies a folder tree one time for a test file, and undoes the writes of each test. It is in the entry `@mark1russell7/rigor-testkit/folder-fixture`.
+- `holdOutcomePins` holds the outcome of each known fail of a suite, from the entry `@mark1russell7/rigor-testkit/outcome-pins`. `pinsFromRuns` makes the pins again from the reports of CI runs.
 - `rigCoverage` gives the gap query of a map of the rigs of a test program, from the entry `@mark1russell7/rigor-testkit/rigs`. `rigPlan` gives few runs that hold each combination that the rigs hold. `joinRigs` adds the rig records of other repositories to a map. `compareCoverage` compares a coverage with a baseline for a gate. `checkRigSource` and the bin `rigor-rigs` check the rig records of one repository.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
+- `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -293,6 +296,7 @@ For each transport, the gate sets the value of `key` on the client side and make
 
 - The program under test registers the context manager, the propagator and the processors. The option `capture` gives its records, for example from the in-memory exporters of the SDK.
 - A transport with `noRead` gets a "no read" line. That line is not a failure, but it is not a pass.
+- A server that takes no caller baggage: give `baggage: "none"`. The gate then sends no value and checks only the `traceparent`. The span and the log record of the handler are in the trace of the client. A call to a third party has a `traceparent` with the same trace id. The check that this call has no `baggage` header stays.
 - The flip: the gate also runs a broken copy of each transport that passes, and the copy must fail. The default copy, `losingContext`, runs the handler in the root context. Give your own function in `flip`, for example a copy that removes a header.
 - `withValue` and `readValue` set and read the value. The default uses the baggage. Give `withContext` and `contextValue` of the program when it keeps the value in a different way.
 - `localTransport(internalCall)` sends the context through a carrier in the same process. `internalCall` marks the call as internal, for a propagator that sends the baggage only on internal calls.
@@ -765,7 +769,7 @@ stopPoint("before the fsync");
 - Only a power cut or a crash of the kernel loses the writes that are not on the disk. A test of a process stop does not examine that case.
 - On Windows, `SIGTERM` and `SIGKILL` both end the process at once. The process cannot catch `SIGTERM`. Do the tests of `SIGTERM` on Linux or macOS.
 - The signal goes only to the child. A child of the program continues after the stop.
-- The harness keeps only the last 2,000 characters of each output of the child. It reads the progress file one time, after the end of the child, as one text. Thus a run fails at the string limit of V8, 536,870,888 UTF-16 code units of progress lines. A progress line with a label of 25 characters is approximately 50 bytes, so the limit is approximately 10 million stop points. A procedure does not wrap the harness.
+- The harness keeps only the last 2,000 characters of each output of the child. It reads the progress file one time, after the end of the child, line by line. It keeps only the count, the last line and the line of the stop, so the count of the stop points has no limit. One progress line can have 67,108,864 UTF-16 code units. `parseProgress` takes one text, so the string limit of V8 stays for its callers. A procedure does not wrap the harness.
 ## A behavior check
 
 The entry `@mark1russell7/rigor-testkit/behavior` gives two functions the same seeded inputs, and compares their outputs. The result is evidence on the draws only. It is not a proof that the two functions are equal. The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list.
@@ -934,6 +938,75 @@ it("reads the files in the index", () => {
 - The git of the fixtures has a test identity, no signature and no hooks.
 - It removes `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables of a git hook. Thus a test in a hook writes to the fixture.
 
+## A folder tree with an undo
+
+The entry `@mark1russell7/rigor-testkit/folder-fixture` copies a folder tree one time for a test file. After each test, `undo` puts the tree back to the base. Thus each test starts from the base, and the file copies the tree only one time.
+
+```ts no-run
+import { afterAll, afterEach, it } from "vitest";
+import { folderFixture } from "@mark1russell7/rigor-testkit/folder-fixture";
+
+const tree = folderFixture("fixtures/repo", { filter: (path) => path !== "node_modules" });
+afterEach(() => tree.undo());
+afterAll(() => tree.close());
+
+it("writes a file", () => {
+  // The test reads and changes the files in tree.root.
+});
+```
+
+| Function | It does |
+|---|---|
+| `folderFixture(source, options)` | It copies the tree one time to a new temporary folder, with the modes and the times of the source files. It keeps a base record of each entry. |
+| `undo()` | It puts back each file that a test changed or removed, and each removed folder or link. It removes each new entry. It gives the paths and the counts of the work. |
+| `counts()` | It gives the counts of the copies, the base entries, the undo calls and the paths that they changed. |
+| `close()` | It removes the temporary folder. |
+
+### The rules
+
+- The undo walks the tree, and compares the kind, the size, the modification time and the mode of each entry with the base record.
+- A write can keep the size and the time of a file when the base time is less than 2 s before the copy. The base record has a hash of each such file, and the undo compares it.
+- With the option `hash: "all"`, the undo compares the hash of each file. Then an undo reads each file of the tree.
+- The undo copies only the changed entries from the source. Thus its copy grows with the writes of a test, not with the size of the tree.
+- The undo reads the base files from the source. When a source file changed after the copy, the undo throws a `FolderFixtureError` with the fault `source-changed`.
+- The tests of one file share the copy. Thus they must not operate in parallel.
+- The entry sends the spans `rigor.folder_fixture.copy`, `rigor.folder_fixture.undo` and `rigor.folder_fixture.close`, with metrics and log records. It uses the global OpenTelemetry API when the program has the package `@opentelemetry/api`.
+
+## The outcome of each known fail
+
+A suite can have known fails, for example the faults of other packages. A gate that compares only the names of the failed cells stays green when a known fail gives a different outcome. The entry `@mark1russell7/rigor-testkit/outcome-pins` holds the outcome too. A pin is the outcome of one fail of one report:
+
+```ts
+import { holdOutcomePins, pinsFromRuns, pinsOf, type PinReader } from "@mark1russell7/rigor-testkit/outcome-pins";
+
+interface Row { readonly cell: string; readonly got: string; readonly ok: boolean }
+const reader: PinReader<Row> = { failed: (row) => !row.ok, line: (row) => row.cell, observation: (row) => row.got };
+const run = (id: number, ms: number) => ({
+  source: { run: id, date: "2026-12-22" },
+  reports: new Map([["cookies", [{ cell: "fetch", got: "no cookie", ok: false }, { cell: "close", got: `closed after ${ms} ms`, ok: false }]]]),
+});
+
+const file = pinsFromRuns({ runs: [run(1, 12), run(2, 87)], reader }); // Keep it as a JSON file.
+// file.reports.cookies[1].measured is "closed after {ms} ms".
+const pins = pinsOf(file);
+holdOutcomePins("cookies", [{ cell: "fetch", got: "no cookie", ok: false }, { cell: "close", got: "closed after 5 ms", ok: false }], pins, reader);
+// With the outcome "a cookie" for fetch, the call throws an OutcomePinError with the problem "changed".
+```
+
+A pin has one of three rules:
+
+- `exact`: the outcome is the text of the pin.
+- `measured`: the outcome is a template with a whole number at each mark `{ms}`.
+- `one-of`: the outcome is one of the texts of the pin.
+
+The rules `measured` and `one-of` need a reason. `pinSetProblems` gives each fault of the pins, for example two pins of one line.
+
+`pinProblems` gives the problems as records. `changed` is a different outcome, `unpinned` is a fail with no pin, and `gone` is a pin with no fail. A skip rule takes the reports with a prefix out of the gate, and it gives the reason.
+
+`pinsFromRuns` selects the rule of each line from the outcomes of the runs. It keeps an earlier `measured` or `one-of` pin, with its reason, when that pin agrees with the new outcomes. A report that no run has keeps its pins. It throws an error when two fails of one report have one line and different outcomes.
+
+The pins of a report are in memory, one record for each known fail. The entry reads no file and imports no module, so a procedure does not wrap it.
+
 ## The map of the rigs and its gap query
 
 The entry `@mark1russell7/rigor-testkit/rigs` holds the map of the rigs of a test program as data. A rig is one tool or suite that runs checks in some cells of a space. The space has named dimensions, for example the environment, the fault and the load.
@@ -990,7 +1063,7 @@ The bin `rigor-rigs` does the same check in CI. It reads the map and the sources
 npx -p @mark1russell7/rigor-testkit rigor-rigs check --file docs/rigs.json
 ```
 
-The map and each source are JSON documents, not outputs that grow. The bin reads each one as one text of at most 16 MiB, the output limit of its `gh` call. A larger file stops the check with exit code 1. On 2026-12-12, the map of this repository was 4,510 bytes, approximately 3,700 times smaller. A procedure does not wrap the bin. A test gives the reads through `runRigs`.
+The map and each source are JSON documents, not outputs that grow. The bin reads each one as one text of at most 128 MiB, the output limit of its `gh` call. The raw read of GitHub has a limit of 100 MB, so GitHub refuses a larger file first. An output over the limit stops the check with exit code 1, and the message names the limit. On 2026-12-12, the map of this repository was 4,510 bytes. A procedure does not wrap the bin. A test gives the reads through `runRigs`.
 
 ### A second map
 
@@ -1004,6 +1077,35 @@ const problems = sharedWordProblems(probeMap, mainMap, "env");
 ```
 
 In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` gives the report of a second map, and it does this check.
+
+## A time limit for property tests
+
+A failing property of fast-check shrinks its failure in the same thread. The time-out of vitest cannot stop that loop, so a shrink of a slow property can run until the CI job times out. On 2026-11-08 this made the CI of this repository time out two times, after 15 minutes each.
+
+The option `interruptAfterTimeLimit` of fast-check stops a property between two runs, also in the shrink. With `markInterruptAsFailure: true`, a stop is a failed test. Without it, a stop is a pass.
+
+Add the setup file to the config of vitest:
+
+```ts no-run
+// vitest.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    setupFiles: ["@mark1russell7/rigor-testkit/property-limit/setup"],
+  },
+});
+```
+
+Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gives a failed test with the message `Property interrupted after N tests`. The setup file keeps the other global parameters of fast-check, for example `numRuns`. A call of `fc.assert` with its own `interruptAfterTimeLimit` keeps it.
+
+| Name | What it does |
+| --- | --- |
+| `RIGOR_PROPERTY_TIME_LIMIT_MS` | The environment variable that sets the limit in milliseconds. The default is 10000. A value that is not a positive integer is an error. |
+| `applyPropertyTimeLimit({ limitMs, env })` | Sets the global configuration of fast-check, and gives the limit. The option `limitMs` wins over the environment variable. |
+| `propertyTimeLimitMs({ limitMs, env })` | Gives the limit with no side effect. |
+
+A call of `fc.resetConfigureGlobal()` in a test file removes the limit. Call `applyPropertyTimeLimit()` after it.
 
 ## The CPU time of each test
 

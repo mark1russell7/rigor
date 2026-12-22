@@ -1,7 +1,9 @@
 import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
+import { random } from "@mark1russell7/rigor-generators";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { lockChunksClosure } from "./lock-closure.ts";
 import { CODE_STAMP_READ_WORDS, type CodeStamp, type CodeStampOptions, codeStamp, lockClosure } from "./code-stamp.ts";
 
 /** A lock file with the two documents of pnpm: the first holds the package manager, the second holds the packages. */
@@ -415,6 +417,21 @@ describe("the closure of an engine in a lock file", () => {
 
   it("reads a lock file with Windows line ends", () => {
     expect(lockClosure(LOCK.replaceAll("\n", "\r\n"), "packages/joint", ["@x/engine"])).toEqual(lockClosure(LOCK, "packages/joint", ["@x/engine"]));
+  });
+
+  it("gives the same closure from chunks that end inside a character and inside a line, for each seed", async () => {
+    // The first document is the one of the pnpm version. Its lines, and the lines of the last document, have characters of more than one byte.
+    const text = `---\nlockfileVersion: '9.0'\n\nnote: é中𝄞\n\n---\n${LOCK.replaceAll("sha512-below", "sha512-é中𝄞")}`;
+    const whole = lockClosure(text, "packages/joint", ["@x/engine", "other"]);
+    expect(whole[0]!.closure).toContain("below@4.0.0 {integrity: sha512-é中𝄞}");
+    for (let seed = 1; seed <= 30; seed++) {
+      const r = random(seed);
+      const bytes = new TextEncoder().encode(r.chance(0.5) ? text : text.replaceAll("\n", "\r\n"));
+      const chunks: Uint8Array[] = [];
+      for (let at = 0; at < bytes.length; at += chunks.at(-1)!.length) chunks.push(bytes.subarray(at, at + r.int(1, 40)));
+      expect(await lockChunksClosure(chunks, "packages/joint", ["@x/engine", "other"]), `seed ${seed}`).toEqual(whole);
+    }
+    await expect(lockChunksClosure([], "packages/joint", ["other"])).rejects.toThrow(/lock version 9/);
   });
 
   it("gives one closure for each name, in the order of the names", () => {

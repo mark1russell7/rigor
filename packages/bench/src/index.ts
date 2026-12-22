@@ -23,6 +23,8 @@ export {
   budgetLooksVerdict,
   budgetVerdict,
 } from "./budget.ts";
+export { type AaBias, type AaBiasOptions, type AaBiasOutcome, BIAS_POOL_CASES, type CaseBias, type CaseBiasOptions, aaBias, caseBias } from "./bias.ts";
+export { type CaseTimeVerdict, type CaseVerdictOptions, type JobCaseVerdict, type JobCaseVerdicts, jobCaseVerdicts, pairedCaseVerdicts } from "./case-verdicts.ts";
 export { type GrowthOptions, type GrowthOutcome, type GrowthRound, type GrowthStep, type GrowthVerdict, growthVerdict } from "./growth.ts";
 export { type CellBudget, type CostCells, type CostProbe, type JobCost, type ModelCost, type RunCost, type RunCostOptions, runCost } from "./run-cost.ts";
 export {
@@ -62,8 +64,9 @@ export {
   writeGateVerdict,
 } from "./gate-line.ts";
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
+export { type NoiseCheckRead, type NoiseEstimate, type NoiseModel, type NoiseModelOptions, type NoiseRead, type StartChoice, type StartOptions, noiseModel, noiseModelCheck, startChoice } from "./noise-model.ts";
 export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
-export { GATE_LINE_HELP, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
+export { GATE_LINE_HELP, GATE_LINE_MAX_LENGTH, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
 export {
   GATE_RECORD_ARTIFACT,
   GATE_RECORD_SCHEMA,
@@ -132,7 +135,6 @@ export { type CaseTail, type CaseTailLimit, type TailLimit, type TailLimitOption
 export {
   type Balanced,
   type JobLimitVerdict,
-  type JobRecords,
   type JobVerdict,
   type PooledJob,
   type PooledLimitVerdict,
@@ -172,7 +174,7 @@ export {
 } from "./measures.ts";
 export { type AaOrders, type OrderRatio, aaOrders } from "./aa-orders.ts";
 export { type MergedCases, type ModuleListGaps, mergeCaseModules, moduleListGaps } from "./case-modules.ts";
-export { type Arm, type CaseRatio, type OrderSize, type PairedTime, armOrder, balancedRounds, caseRatios, checkPairedTime, firstArm, orderSize } from "./paired.ts";
+export { type Arm, type CaseRatio, type JobRecords, type OrderSize, type PairedTime, armOrder, balancedRounds, caseRatios, checkPairedTime, firstArm, orderSize } from "./paired.ts";
 export {
   CHILD_SOURCES,
   type ChildPair,
@@ -216,8 +218,60 @@ export {
   aaStats,
   runLimit,
 } from "./run-limit.ts";
+export {
+  type CaseFalseFailLimit,
+  type FalseFailLimit,
+  type FalseFailOptions,
+  type FalseFailStatus,
+  type ModelFalseFail,
+  type ModelFalseFailStatus,
+  falseFailLimit,
+  falseFailLimits,
+  falseFailReads,
+} from "./false-fail-limit.ts";
 export { type JobDecide, type JobReads, type NoiseCap, type NoiseCapJobs, type NoiseCapOptions, processNoiseCap } from "./noise-cap.ts";
-export { type ProcessLimitsFit, type ProcessLimitsOptions, type SlowCount, processLimits } from "./process-limits.ts";
+export { type ProcessEntries, type ProcessEntriesOptions, type ProcessLimitsFit, type ProcessLimitsOptions, processEntries, processLimits } from "./process-limits.ts";
+export type { MixedRule } from "./mixed-limit.ts";
+export {
+  type DeterminismCase,
+  type DeterminismGate,
+  type DeterminismOptions,
+  type HashRuns,
+  OUTPUT_HASHES_SCHEMA,
+  type OutputHashes,
+  type OutputHashesOptions,
+  determinismCaseLine,
+  determinismGate,
+  outputHash,
+  outputHashes,
+  platformName,
+  readOutputHashes,
+} from "./determinism.ts";
+export {
+  type PromotionFacts,
+  type PromotionGain,
+  type PromotionLine,
+  type PromotionMeasure,
+  type PromotionRow,
+  type PromotionRules,
+  type PromotionTest,
+  promotionLineText,
+  promotionTest,
+} from "./promotion.ts";
+export {
+  type EvidenceCase,
+  type EvidenceGate,
+  type EvidenceOptions,
+  type ReleaseNotes,
+  SPEED_EVIDENCE_SCHEMA,
+  type SpeedEvidence,
+  evidenceGate,
+  readSpeedEvidence,
+  speedClaims,
+} from "./evidence.ts";
+export { type HeldOutCheck, type HeldOutOptions, type HeldOutRow, heldOutCheck, heldOutRowText } from "./held-out.ts";
+export type { SlowCount } from "./count-limit.ts";
+export type { CaseModes, ModeLimits, ModeReads, ModesFit } from "./process-modes.ts";
 export { type CaseWarm, type WarmArm, type WarmBand, type WarmCheck, type WarmOptions, type WarmRecord, type WarmVerdict, caseWarms, warmVerdict } from "./warm.ts";
 export { type Rounds, type RoundsOptions, timeRounds } from "./rounds.ts";
 export { type ArmRounds, type ArmRoundsOptions, type BatchSpan, type ProcessArm, timeArmRounds } from "./arm-rounds.ts";

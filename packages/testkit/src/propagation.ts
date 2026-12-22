@@ -54,7 +54,10 @@ export interface PropagationCapture {
 
 /** The options of `propagationGate` */
 export interface PropagationGateOptions {
-  /** The context key that the gate sends, for example `request.id`. */
+  /**
+   * The context key that the gate sends, for example `request.id`. With `baggage: "none"` the gate sends no
+   * value, and `key` is only the name in the report.
+   */
   readonly key: string;
   readonly transports: readonly PropagationTransport[];
   readonly capture: PropagationCapture;
@@ -67,6 +70,13 @@ export interface PropagationGateOptions {
   readonly readValue?: (key: string) => string | undefined;
   /** The cardinality of `key`. A metric has no attribute of a key with `high`. Default: `high`. */
   readonly cardinality?: "low" | "high";
+  /**
+   * This option tells if the server takes caller baggage. Default: `carried`. With `none`, the gate sends no
+   * value and checks only the `traceparent`. The span and the log record of the handler are in the trace of
+   * the client. A call to a third party has a `traceparent` with the same trace id. The check of the baggage
+   * header on that call stays.
+   */
+  readonly baggage?: "carried" | "none";
   /**
    * This function makes a broken copy of each transport. The gate runs the copy too, and the copy must fail.
    * Default: `losingContext`. Give `false` to run no copy.
@@ -142,7 +152,8 @@ interface Observed {
 
 async function runOne(transport: PropagationTransport, call: NonNullable<PropagationTransport["call"]>, value: string, options: PropagationGateOptions): Promise<string[]> {
   const { key, capture } = options;
-  const withValue = options.withValue ?? baggageWith;
+  const traceOnly = options.baggage === "none";
+  const withValue = traceOnly ? <T>(_key: string, _value: string, fn: () => T): T => fn() : (options.withValue ?? baggageWith);
   const readValue = options.readValue ?? baggageRead;
   const tracer = trace.getTracer(GATE_NAMES.tracer);
   const counter = metrics.getMeter(GATE_NAMES.tracer).createCounter(GATE_NAMES.counter);
@@ -183,26 +194,31 @@ async function runOne(transport: PropagationTransport, call: NonNullable<Propaga
   }
   if (observed === undefined) return ["the handler did not run"];
 
-  if (observed.seen !== value) faults.push(`the handler read ${JSON.stringify(observed.seen)} for ${key}, not ${JSON.stringify(value)}`);
+  if (!traceOnly && observed.seen !== value) faults.push(`the handler read ${JSON.stringify(observed.seen)} for ${key}, not ${JSON.stringify(value)}`);
   const handlerSpan = (await capture.spans()).find((span) => span.name === GATE_NAMES.handlerSpan);
   if (handlerSpan === undefined) {
     faults.push("no span of the handler was recorded");
   } else {
     if (handlerSpan.spanContext().traceId !== clientTrace) faults.push("the span of the handler is not in the trace of the client");
-    if (handlerSpan.attributes[key] !== value) faults.push(`the span of the handler has no attribute ${key}=${value}`);
+    if (!traceOnly && handlerSpan.attributes[key] !== value) faults.push(`the span of the handler has no attribute ${key}=${value}`);
   }
   const record = (await capture.logRecords()).find((log) => log.body === GATE_NAMES.logBody);
   if (record === undefined) {
     faults.push("no log record of the handler was recorded");
   } else {
     if (record.spanContext?.traceId !== clientTrace) faults.push("the log record of the handler is not in the trace of the client");
-    if (record.attributes[key] !== value) faults.push(`the log record of the handler has no attribute ${key}=${value}`);
+    if (!traceOnly && record.attributes[key] !== value) faults.push(`the log record of the handler has no attribute ${key}=${value}`);
   }
   const points = (await capture.metricPoints()).filter((point) => point.name === GATE_NAMES.counter && point.attributes[GATE_NAMES.transportAttribute] === transport.name);
   if (points.length === 0) {
     faults.push("no metric point of the handler was recorded");
-  } else if ((options.cardinality ?? "high") === "high" && points.some((point) => key in point.attributes)) {
+  } else if (!traceOnly && (options.cardinality ?? "high") === "high" && points.some((point) => key in point.attributes)) {
     faults.push(`a metric point has the attribute ${key}, a key of high cardinality`);
+  }
+  if (traceOnly) {
+    const parent = observed.thirdParty["traceparent"];
+    if (parent === undefined) faults.push("a call to a third party from the handler has no header traceparent");
+    else if (parent.split("-")[1] !== clientTrace) faults.push(`a call to a third party from the handler has the header traceparent ${parent}, not in the trace of the client`);
   }
   if ("baggage" in observed.thirdParty) faults.push(`a call to a third party from the handler has the header baggage: ${observed.thirdParty["baggage"]}`);
   return faults;

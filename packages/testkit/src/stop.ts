@@ -1,12 +1,14 @@
 import { spawn } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
+import { createReadStream } from "node:fs";
+import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { Stop } from "@mark1russell7/rigor-chaos";
 import type { ChildExit } from "./child.ts";
 import { importPeer } from "./peer.ts";
+import { progressSummary, type ProgressSummary } from "./progress.ts";
 import { describeExit, outputTail, within } from "./process.ts";
-import { STOP_ENV, parseProgress, type ProgressLine, type StopOrder } from "./stop-point.ts";
+import { STOP_ENV, type ProgressLine, type StopOrder } from "./stop-point.ts";
 
 // rigor-chaos is an optional peer dependency. Without it, the import of this entry throws an error with the install.
 const { checkStop, stopTriggerOf } = await importPeer(
@@ -187,10 +189,9 @@ export async function runToStop(options: StopRunOptions): Promise<StopRun> {
     await within(closed, CLOSE_WAIT_MS);
     if (late) throw new Error(`runToStop: the child did not end in ${timeoutMs} ms.${lastOutput(`${stdout}${stderr}`)}`);
 
-    const lines = await progressLines(progress);
-    const last = lines.at(-1);
-    const stopped = stopOccurred({ stop, lines, sent, exit });
-    return { stop, exit, stopped, steps: lines.length, lastStep: last?.step, lastLabel: last?.label, stdout, stderr, ms };
+    const { steps, last, stop: stopLine } = await progressOf(progress);
+    const stopped = stopOccurred({ stop, lines: stopLine === undefined ? [] : [stopLine], sent, exit });
+    return { stop, exit, stopped, steps, lastStep: last?.step, lastLabel: last?.label, stdout, stderr, ms };
   } finally {
     // On Windows, a file that a process held a moment ago can refuse a removal
     await rm(folder, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 });
@@ -214,11 +215,12 @@ export async function countStops(options: Omit<StopRunOptions, "stop">): Promise
   return run.steps;
 }
 
-async function progressLines(path: string): Promise<readonly ProgressLine[]> {
+/** This function reads the progress file of a child. A child that got to no point made no file. */
+async function progressOf(path: string): Promise<ProgressSummary> {
   try {
-    return parseProgress(await readFile(path, "utf8"));
+    return await progressSummary(createReadStream(path) as AsyncIterable<Uint8Array>);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return { steps: 0, last: undefined, stop: undefined };
     throw error;
   }
 }

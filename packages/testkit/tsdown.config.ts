@@ -18,13 +18,17 @@ import { defineConfig } from "tsdown";
 // optional peer dependency), so the other entries do not load it. The entry tls makes the certificates of a TLS server
 // of a test with node:crypto, and it has no peer. The entry process-starts counts the starts of node:child_process, and
 // the entry git-fixture makes the git repositories of a test with few git starts. They have no dependency.
+// The entry folder-fixture copies a folder tree of a test file one time and undoes the writes of each test. It hashes
+// with rigor-generators, and it loads the OpenTelemetry API (an optional peer dependency) only when the program has it.
+// The entry outcome-pins holds the outcome of each known fail of a suite. It has no import, so it also runs in a browser.
 // The entry rigs is the map of the rigs of a test program and its gap query. It uses the constrained coverage of
 // rigor-generators (an optional peer dependency, 0.2.10 or later), so the other entries do not load it.
 // The bin rigor-rigs (src/rigs-cli.ts) checks the rig records of a repository. It reads GitHub with the GitHub CLI gh.
 // The entry test-cpu compares the CPU time and the wall time of each test with its timeout. It imports only types of vitest (an optional
 // peer dependency), so a config file can import its reporter. The entry test-cpu/setup is a setup file that imports vitest.
+// The entry property-limit sets the time limit of fast-check (an optional peer dependency). The entry property-limit/setup is a setup file for it.
 export default defineConfig({
-  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts"],
+  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts"],
   outDir: "build",
   format: "esm",
   platform: "node",
