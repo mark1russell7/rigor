@@ -145,7 +145,7 @@ v.comparison;                                     // the cases that gain and dro
 | `peakRss()` | From `/fresh`: the memory peak of this process in bytes, for the child line. |
 | `processMemory(options)` | From `/fresh`: the memory of this process at the time of the call: the resident set, its peak, its anonymous part and its file part from `/proc/self/status`, and the heap. |
 | `statusMemory(text)` | From `/fresh`: the fields of the resident set in bytes from the text of `/proc/<pid>/status`, or `null`. |
-| `heapAfterGc()` | From `/fresh`: the used heap after a full garbage collection, in a child with the Node flag `--expose-gc`. |
+| `heapAfterGc(options)` | From `/fresh`: the used heap after full garbage collections, in a child with the Node flag `--expose-gc`. The collections stop when one frees nothing, or at `maxGcs` (10). |
 | `HEAP_READ_FLAGS` | From `/fresh`: the Node flags of a child that reads its heap, `--expose-gc` and `--single-threaded`. With background threads, the heap of equal children can differ by some KiB. `freshArms` warns on an arm with `--expose-gc` only. |
 | `memoryPeak(a, b)` | From `/fresh`: the larger value of each field of two memory readings. |
 | `watchProcess()` | From `/fresh`: the CPU time, the GC time, the peak and live heap, and the memory peak of this process, for the field `measures` of the child line. |
