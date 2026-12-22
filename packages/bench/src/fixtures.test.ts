@@ -2,6 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
+import { random, sha256Hex } from "@mark1russell7/rigor-generators";
+import { fileChunks } from "./file-chunks.ts";
 import { checkFixtures, fixtureDifferences } from "./fresh.ts";
 
 /** The SHA-256 of "abc" and of no bytes, from FIPS 180-2. */
@@ -34,6 +36,31 @@ describe("checkFixtures", () => {
     expect(() => checkFixtures("f", files, { read })).toThrow(/2 of 2 fixture files .*a\.ttf: its SHA-256 is [0-9a-f]{64}, not the pinned ba7816.*b\.ttf: it cannot be read \(ENOENT/);
   });
 
+  it("gives the same hash and size for a read in chunks as for one array, for each seed", () => {
+    const text = "font-é中𝄞\r\nend";
+    const whole = new TextEncoder().encode(text);
+    const files = [{ file: "a.txt", sha256: sha256Hex(text) }];
+    for (let seed = 1; seed <= 40; seed++) {
+      const r = random(seed);
+      const read = function* (): Generator<Uint8Array> {
+        for (let at = 0; at < whole.length; ) {
+          const to = Math.min(whole.length, at + r.int(0, 3));
+          yield whole.subarray(at, to);
+          at = to;
+        }
+      };
+      expect(checkFixtures("f", files, { read }), `seed ${seed}`).toEqual([{ ...files[0], bytes: whole.length }]);
+    }
+  });
+
+  it("names a file whose read fails after its first chunk", () => {
+    const read = function* (): Generator<Uint8Array> {
+      yield new TextEncoder().encode("abc");
+      throw new Error("EIO: i/o error, read");
+    };
+    expect(() => checkFixtures("f", [{ file: "a.txt", sha256: ABC }], { read })).toThrow(/a\.txt: it cannot be read \(EIO/);
+  });
+
   it("reads real files with the default read", () => {
     const folder = mkdtempSync(join(tmpdir(), "rigor-fixtures-"));
     try {
@@ -57,6 +84,25 @@ describe("checkFixtures", () => {
 
   it("gives no hash for an empty list", () => {
     expect(checkFixtures("f", [], memory({}))).toEqual([]);
+  });
+});
+
+describe("fileChunks", () => {
+  it("gives the bytes of a file in chunks of the size, and each chunk keeps its bytes after the next read", () => {
+    const folder = mkdtempSync(join(tmpdir(), "rigor-chunks-"));
+    try {
+      const path = join(folder, "text.txt");
+      writeFileSync(path, "aé中\nb");
+      const chunks = [...fileChunks(path, 2)];
+      expect(chunks.map((c) => c.length)).toEqual([2, 2, 2, 2]);
+      expect(Buffer.concat(chunks).toString("utf8")).toBe("aé中\nb");
+      writeFileSync(path, "");
+      expect([...fileChunks(path)]).toEqual([]);
+      expect(() => [...fileChunks(path, 0)]).toThrow(RangeError);
+      expect(() => [...fileChunks(join(folder, "none.txt"))]).toThrow(/ENOENT/);
+    } finally {
+      rmSync(folder, { recursive: true, force: true });
+    }
   });
 });
 

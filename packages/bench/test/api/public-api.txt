@@ -78,6 +78,7 @@ type FirstAgainstSecond: build/index.d.ts#FirstAgainstSecond
 type FreezeStamp: build/index.d.ts#FreezeStamp
 GATE_LINE_HELP: build/index.d.ts#GATE_LINE_HELP
 GATE_LINE_LIMIT: build/index.d.ts#GATE_LINE_LIMIT
+GATE_LINE_MAX_LENGTH: build/index.d.ts#GATE_LINE_MAX_LENGTH
 GATE_LINE_NAMES: build/index.d.ts#GATE_LINE_NAMES
 GATE_LOOKS: build/index.d.ts#GATE_LOOKS
 GATE_RECORD_ARTIFACT: build/index.d.ts#GATE_RECORD_ARTIFACT
@@ -436,7 +437,7 @@ CodeStamp: build/code-stamp2.d.ts#CodeStamp
 CodeStampEngines: build/code-stamp2.d.ts#CodeStampEngines
 CodeStampOptions: build/code-stamp2.d.ts#CodeStampOptions
 CodeStampParts: build/code-stamp2.d.ts#CodeStampParts
-EngineClosure: build/code-stamp2.d.ts#EngineClosure
+type EngineClosure: build/code-stamp2.d.ts#EngineClosure
 codeStamp: build/code-stamp2.d.ts#codeStamp
 lockClosure: build/code-stamp2.d.ts#lockClosure
 
@@ -813,7 +814,7 @@ interface ArmTimes {
 export interface ArmsFixtures {
   readonly folder: string;
   readonly files: readonly FixtureFile[];
-  readonly read?: (path: string) => Uint8Array;
+  readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
 ### build/fresh.d.ts#Ballast
@@ -968,7 +969,7 @@ interface FixtureHash extends FixtureFile {
 
 ### build/fresh.d.ts#FixtureOptions
 interface FixtureOptions {
-  readonly read?: (path: string) => Uint8Array;
+  readonly read?: (path: string) => Uint8Array | Iterable<Uint8Array>;
 }
 
 ### build/fresh.d.ts#FreshArms
@@ -1829,6 +1830,9 @@ export declare const GATE_LINE_HELP: string;
 ### build/index.d.ts#GATE_LINE_LIMIT
 export declare const GATE_LINE_LIMIT: number;
 
+### build/index.d.ts#GATE_LINE_MAX_LENGTH
+export declare const GATE_LINE_MAX_LENGTH = 536870888;
+
 ### build/index.d.ts#GATE_LINE_NAMES
 export declare const GATE_LINE_NAMES: number;
 
@@ -1891,8 +1895,9 @@ interface GateLineCases {
 
 ### build/index.d.ts#GateLineCliIo
 interface GateLineCliIo {
-  readonly readFile: (path: string) => string;
-  readonly readStdin: () => string;
+  readonly readFile: (path: string) => string | Iterable<Uint8Array>;
+  readonly readStdin: () => string | Iterable<Uint8Array>;
+  readonly maxLength?: number;
   readonly stdout: (text: string) => void;
   readonly stderr: (text: string) => void;
   readonly env: Readonly<Record<string, string | undefined>>;

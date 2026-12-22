@@ -63,7 +63,7 @@ export {
 } from "./gate-line.ts";
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
 export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
-export { GATE_LINE_HELP, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
+export { GATE_LINE_HELP, GATE_LINE_MAX_LENGTH, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
 export {
   GATE_RECORD_ARTIFACT,
   GATE_RECORD_SCHEMA,

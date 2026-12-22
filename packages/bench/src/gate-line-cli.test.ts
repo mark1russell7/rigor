@@ -142,6 +142,40 @@ describe("gateLineCli", () => {
     }
   });
 
+  it("reads the document in chunks that end inside a character and inside a line", () => {
+    const doc = { reads: [{ case: "lecture-é中𝄞", outcome: "beyond" }], options: { title: "porte à é", enforced: true } };
+    const whole = fakeIo({}, JSON.stringify(doc, null, 2));
+    expect(gateLineCli([], whole)).toBe(0);
+    const bytes = new TextEncoder().encode(JSON.stringify(doc, null, 2));
+    for (const size of [1, 2, 3, 7, bytes.length]) {
+      const chunks = Array.from({ length: Math.ceil(bytes.length / size) }, (_, i) => bytes.subarray(i * size, (i + 1) * size));
+      const stdin = fakeIo({});
+      expect(gateLineCli([], { ...stdin, readStdin: () => chunks }), `chunks of ${size} bytes`).toBe(0);
+      expect(stdin.out).toEqual(whole.out);
+      const file = fakeIo({});
+      expect(gateLineCli(["--from", "doc.json"], { ...file, readFile: () => chunks })).toBe(0);
+      expect(file.out).toEqual(whole.out);
+    }
+  });
+
+  it("refuses a document that is longer than the limit, and stops the read at the first chunk after it", () => {
+    const text = JSON.stringify({ reads: [{ case: "a", outcome: "beyond" }], options: { title: "t" } });
+    let read = 0;
+    const chunks = function* (): Generator<Uint8Array> {
+      for (const c of text) {
+        read += 1;
+        yield new TextEncoder().encode(c);
+      }
+    };
+    const io = fakeIo({});
+    expect(gateLineCli([], { ...io, readStdin: chunks, maxLength: 10 })).toBe(2);
+    expect(io.out).toEqual([]);
+    expect(io.err).toEqual(["rigor-gate-line: the input is longer than 10 UTF-16 code units\n"]);
+    expect(read).toBe(11);
+    expect(gateLineCli([], { ...fakeIo({}, text), maxLength: text.length })).toBe(0);
+    expect(gateLineCli([], { ...fakeIo({}, text), maxLength: text.length - 1 })).toBe(2);
+  });
+
   it("runs as the bin, from a file and from stdin", () => {
     const file = join(dir, "doc.json");
     const summary = join(dir, "summary.md");
