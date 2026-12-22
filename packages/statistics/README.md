@@ -319,6 +319,8 @@ At a kink of the statistic, for example the maximum of two equal chances, the pe
 | --- | --- |
 | `mean`, `sd`, `median`, `summarize` | The descriptive statistics. `sd` is the sample standard deviation. |
 | `timeWeightedMean(times, values)` | The mean over time of a level that was read at some times, for example a gauge of memory. The level goes on a straight line between two readings, so each reading has the weight of the time around it. |
+| `quantileSummary` | The min, p25, median, p75, p90 and max of a list. The default method is the nearest rank, so each number is a value of the list. |
+| `gapReading` | The gaps between the sorted times of a list: the count of the gaps, the shortest gap and the count of gaps under a limit. |
 | `runningOf`, `addToRunning`, `mergeRunning`, `runningMean`, `runningSd` | A running summary of a stream: the count, the sum, the extremes and the spread, one value at a time. `mergeRunning` joins the summaries of two parts. `runningMean` gives exactly `mean` of the values. |
 | `histogramOf`, `addToHistogram`, `addAllToHistogram`, `mergeHistograms`, `histogramQuantile`, `emptyHistogram` | A histogram of a stream (DDSketch). It gives each quantile within a relative error, by the nearest-rank rule of `quantile`. The count of buckets grows with the logarithm of the range. `mergeHistograms` joins the histograms of two parts. |
 | `linearHistogram(values, { lo, hi, bins, clamp })` | The counts of the values in `bins` equal parts from `lo` to `hi`. The last part holds `hi` too. A value outside the range counts in `below` or `above`, or in the end part with `clamp`. A chart draws the shape of a sample with it. |

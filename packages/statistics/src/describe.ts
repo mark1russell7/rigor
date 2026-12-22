@@ -160,3 +160,30 @@ export function summarize(values: readonly number[]): Summary {
     iqr: q3 - q1,
   };
 }
+
+/** The quantile summary of a list: the extremes, the quartiles and the 0.9 quantile. */
+export interface QuantileSummary {
+  readonly min: number;
+  /** The 0.25 quantile. */
+  readonly p25: number;
+  /** The 0.5 quantile. */
+  readonly median: number;
+  /** The 0.75 quantile. */
+  readonly p75: number;
+  /** The 0.9 quantile. */
+  readonly p90: number;
+  readonly max: number;
+}
+
+/**
+ * This function gives the quantile summary of a list: min, p25, median, p75, p90 and max. The default method is the nearest
+ * rank, so each number is a value of the list, and a count stays a whole number. With this method the median of a list of an even
+ * length is the lower of the two middle values. Use `method: "linear"` for the numbers of `summarize`. The function throws
+ * a RangeError for an empty list.
+ */
+export function quantileSummary(values: readonly number[], method: QuantileMethod = "nearest-rank"): QuantileSummary {
+  checked("quantileSummary", values);
+  const s = sorted(values);
+  const at = (p: number): number => quantileSorted(s, p, method);
+  return { min: s[0] as number, p25: at(0.25), median: at(0.5), p75: at(0.75), p90: at(0.9), max: s[s.length - 1] as number };
+}

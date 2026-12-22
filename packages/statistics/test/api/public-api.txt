@@ -56,6 +56,7 @@ type FoldVerdictKind: build/index.d.ts#FoldVerdictKind
 type Forecast: build/index.d.ts#Forecast
 type GammaRates: build/index.d.ts#GammaRates
 type GammaRatesOptions: build/index.d.ts#GammaRatesOptions
+type GapReading: build/index.d.ts#GapReading
 type Glicko2Game: build/index.d.ts#Glicko2Game
 type Glicko2Options: build/index.d.ts#Glicko2Options
 type Glicko2Rating: build/index.d.ts#Glicko2Rating
@@ -107,6 +108,7 @@ type Proportion: build/index.d.ts#Proportion
 type ProportionPrior: build/index.d.ts#ProportionPrior
 type QuantileInterval: build/index.d.ts#QuantileInterval
 type QuantileMethod: build/index.d.ts#QuantileMethod
+type QuantileSummary: build/index.d.ts#QuantileSummary
 type Question: build/index.d.ts#Question
 type QuestionValue: build/index.d.ts#QuestionValue
 RATCHET_K: build/index.d.ts#RATCHET_K
@@ -294,6 +296,7 @@ foldSkills: build/index.d.ts#foldSkills
 gammaCdf: build/index.d.ts#gammaCdf
 gammaPoissonLogLikelihood: build/index.d.ts#gammaPoissonLogLikelihood
 gammaQuantile: build/index.d.ts#gammaQuantile
+gapReading: build/index.d.ts#gapReading
 glicko2Idle: build/index.d.ts#glicko2Idle
 glicko2Replay: build/index.d.ts#glicko2Replay
 glicko2Update: build/index.d.ts#glicko2Update
@@ -350,6 +353,7 @@ quantile: build/index.d.ts#quantile
 quantileInterval: build/index.d.ts#quantileInterval
 quantileSamples: build/index.d.ts#quantileSamples
 quantileSorted: build/index.d.ts#quantileSorted
+quantileSummary: build/index.d.ts#quantileSummary
 rankQuestions: build/index.d.ts#rankQuestions
 rankSeparable: build/index.d.ts#rankSeparable
 ranks: build/index.d.ts#ranks
@@ -744,6 +748,13 @@ interface GammaRatesOptions {
   readonly high?: number | undefined;
 }
 
+### build/index.d.ts#GapReading
+interface GapReading {
+  readonly gaps: number;
+  readonly least: number;
+  readonly under: number;
+}
+
 ### build/index.d.ts#Glicko2Game
 interface Glicko2Game {
   readonly rating: number;
@@ -1076,6 +1087,16 @@ interface QuantileInterval {
 
 ### build/index.d.ts#QuantileMethod
 type QuantileMethod = "linear" | "nearest-rank" | "higher";
+
+### build/index.d.ts#QuantileSummary
+interface QuantileSummary {
+  readonly min: number;
+  readonly p25: number;
+  readonly median: number;
+  readonly p75: number;
+  readonly p90: number;
+  readonly max: number;
+}
 
 ### build/index.d.ts#Question
 interface Question {
@@ -2103,6 +2124,9 @@ export declare function gammaPoissonLogLikelihood(units: readonly RateUnit[], sh
 ### build/index.d.ts#gammaQuantile
 export declare function gammaQuantile(p: number, shape: number, rate: number): number;
 
+### build/index.d.ts#gapReading
+export declare function gapReading(times: readonly number[], limit: number): GapReading;
+
 ### build/index.d.ts#glicko2Idle
 export declare function glicko2Idle(player: Glicko2Rating): Glicko2Rating;
 
@@ -2269,6 +2293,9 @@ export declare function quantileSamples(p: number, level?: number): number;
 
 ### build/index.d.ts#quantileSorted
 export declare function quantileSorted(sortedValues: readonly number[], p: number, method?: QuantileMethod): number;
+
+### build/index.d.ts#quantileSummary
+export declare function quantileSummary(values: readonly number[], method?: QuantileMethod): QuantileSummary;
 
 ### build/index.d.ts#rankQuestions
 export declare function rankQuestions(candidates: readonly Question[], outcomes: readonly number[], loss: Loss): QuestionValue[];
