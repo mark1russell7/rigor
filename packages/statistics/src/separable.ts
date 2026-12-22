@@ -7,9 +7,12 @@
  * golden-section search of each shape in turn. `bootstrapSeparable` gives the replicates and the percentile intervals of
  * the coefficients and the shapes. `heldOutSeparable` gives the held-out residual of each point, and `rankSeparable`
  * ranks models by their held-out error.
+ *
+ * A point can be a lower bound of its value (the option `atLeast`). Then the fit is the maximum likelihood of normal errors.
  */
 import { random } from "@mark1russell7/rigor-generators";
 import { type BootstrapOptions, type Interval, ends, settings } from "./bootstrap.ts";
+import { fitBoundedRows } from "./bounded-rows.ts";
 import { fitRows } from "./regression.ts";
 
 /** The start candidates of one shape value, and the optional bounds of the refine. */
@@ -46,7 +49,7 @@ export interface SeparableFit {
   readonly coefficients: number[];
   /** The shape values, in the order of the shapes. */
   readonly shapes: number[];
-  /** The sum of the squared residuals. With weights, each squared residual gets the weight of its point. */
+  /** The sum of the squared residuals. With weights, each squared residual gets the weight of its point. With the option `atLeast`, a bound adds nothing. */
   readonly rss: number;
   /** The value of the fit at each point, in the order of the points. */
   readonly fitted: number[];
@@ -61,6 +64,14 @@ export interface SeparableOptions {
    * each point. The weights `1 / y^2` fit the relative residuals.
    */
   readonly weights?: readonly number[];
+  /**
+   * The value `true` tells that the value of a point is a lower bound: the true value is at this value or above it. An
+   * example is the memory of a process that stopped at its memory limit. The default is a measured value at each point.
+   *
+   * With a bound, the fit is the maximum likelihood of normal errors with one standard deviation. A weight divides the
+   * variance of its point. The measured points alone must fix the coefficients, else the fit is null.
+   */
+  readonly atLeast?: readonly boolean[];
 }
 
 /** The key of the group of a point. The points of one key are replicates of one load. */
@@ -172,6 +183,8 @@ interface Sample<X> {
   readonly xs: readonly X[];
   readonly y: readonly number[];
   readonly roots: readonly number[] | null;
+  /** The value is true for a point with a lower bound. It is null when no point has a bound. */
+  readonly atLeast: readonly boolean[] | null;
 }
 
 /** The linear fit at one set of shape values. */
@@ -179,6 +192,8 @@ interface Linear {
   readonly shapes: number[];
   readonly coefficients: number[];
   readonly rss: number;
+  /** The search looks for the smallest score. With no bound, the score is the sum of the squared residuals. */
+  readonly score: number;
   readonly rows: readonly (readonly number[])[];
 }
 
@@ -194,7 +209,7 @@ interface Linear {
 export function fitSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options: SeparableOptions = {}): SeparableFit | null {
   const name = "fitSeparable";
   const problem = checkedProblem(name, model, xs, y);
-  return search(problem, { xs, y, roots: checkedRoots(name, options.weights, xs.length) });
+  return search(problem, { xs, y, roots: checkedRoots(name, options.weights, xs.length), atLeast: checkedBounds(name, options.atLeast, xs.length) });
 }
 
 /**
@@ -213,9 +228,10 @@ export function bootstrapSeparable<X>(
   const name = "bootstrapSeparable";
   const problem = checkedProblem(name, model, xs, y);
   const roots = checkedRoots(name, options.weights, xs.length);
+  const atLeast = checkedBounds(name, options.atLeast, xs.length);
   const groups = checkedGroups(name, options.groups, xs.length);
   const s = settings(name, { ...options, runs: options.runs ?? SEPARABLE_BOOTSTRAP_RUNS });
-  const estimate = search(problem, { xs, y, roots });
+  const estimate = search(problem, { xs, y, roots, atLeast });
   if (estimate === null) return null;
   const r = random(options.seed ?? 1);
   const count = groups.length;
@@ -223,7 +239,7 @@ export function bootstrapSeparable<X>(
   for (let run = 0; run < s.runs; run++) {
     const drawn: number[] = [];
     for (let g = 0; g < count; g++) drawn.push(...(groups[r.below(count)] as number[]));
-    const fit = search(problem, pick(xs, y, roots, drawn));
+    const fit = search(problem, pick({ xs, y, roots, atLeast }, drawn));
     if (fit !== null) replicates.push([...fit.coefficients, ...fit.shapes]);
   }
   const point = [...estimate.coefficients, ...estimate.shapes];
@@ -245,7 +261,8 @@ export function heldOutSeparable<X>(
 ): HeldOutSeparable {
   const name = "heldOutSeparable";
   const problem = checkedProblem(name, model, xs, y);
-  return heldOut(problem, xs, y, checkedRoots(name, options.weights, xs.length), checkedGroups(name, options.groups, xs.length), checkedResidual(name, options.residual));
+  const sample = { xs, y, roots: checkedRoots(name, options.weights, xs.length), atLeast: checkedBounds(name, options.atLeast, xs.length) };
+  return heldOut(problem, sample, checkedGroups(name, options.groups, xs.length), checkedResidual(name, options.residual));
 }
 
 /**
@@ -283,12 +300,13 @@ export function rankSeparable<X>(
   if (by !== "mae" && by !== "rmse") throw new RangeError(`${name}: by is "mae" or "rmse", not ${String(by)}.`);
   checkedPoints(name, xs, y);
   const roots = checkedRoots(name, options.weights, xs.length);
+  const atLeast = checkedBounds(name, options.atLeast, xs.length);
   const groups = checkedGroups(name, options.groups, xs.length);
   const residual = checkedResidual(name, options.residual);
   const list = Object.entries(models).map(([id, model]): SeparableRank => {
     const problem = checkedProblem(name, model, xs, y);
-    const fit = search(problem, { xs, y, roots });
-    return { id, fit, error: fitError(heldOut(problem, xs, y, roots, groups, residual).residuals) };
+    const fit = search(problem, { xs, y, roots, atLeast });
+    return { id, fit, error: fitError(heldOut(problem, { xs, y, roots, atLeast }, groups, residual).residuals) };
   });
   return list.sort((a, b) => Number(a.error.missing > 0) - Number(b.error.missing > 0) || ascending(a.error[by], b.error[by]));
 }
@@ -303,12 +321,11 @@ function ascending(a: number, b: number): number {
 /** This function gives the held-out predictions and residuals, after the checks. */
 function heldOut<X>(
   problem: Problem<X>,
-  xs: readonly X[],
-  y: readonly number[],
-  roots: readonly number[] | null,
+  sample: Sample<X>,
   groups: readonly (readonly number[])[],
   residual: SeparableResidual,
 ): HeldOutSeparable {
+  const { xs, y, atLeast } = sample;
   const n = xs.length;
   const predictions = new Array<number>(n).fill(Number.NaN);
   const held = new Array<boolean>(n).fill(false);
@@ -317,7 +334,7 @@ function heldOut<X>(
     const kept: number[] = [];
     for (let i = 0; i < n; i++) if (!held[i]) kept.push(i);
     for (const i of members) held[i] = false;
-    const fit = search(problem, pick(xs, y, roots, kept));
+    const fit = search(problem, pick(sample, kept));
     if (fit === null) continue;
     const rows = checkedRows(problem, problem.model.design(fit.shapes, members.map((i) => xs[i] as X)), members.length);
     if (rows === null) continue;
@@ -328,6 +345,8 @@ function heldOut<X>(
   }
   const residuals = y.map((value, i) => {
     const p = predictions[i] as number;
+    // A prediction at a bound or above it agrees with the bound.
+    if (atLeast?.[i] && p >= value) return 0;
     const e = residual === "absolute" ? value - p : value / p - 1;
     return Number.isFinite(e) ? e : Number.NaN;
   });
@@ -335,11 +354,13 @@ function heldOut<X>(
 }
 
 /** This function gives the points of the indexes `at`, in that order. */
-function pick<X>(xs: readonly X[], y: readonly number[], roots: readonly number[] | null, at: readonly number[]): Sample<X> {
+function pick<X>(sample: Sample<X>, at: readonly number[]): Sample<X> {
+  const { xs, y, roots, atLeast } = sample;
   return {
     xs: at.map((i) => xs[i] as X),
     y: at.map((i) => y[i] as number),
     roots: roots === null ? null : at.map((i) => roots[i] as number),
+    atLeast: atLeast === null ? null : at.map((i) => atLeast[i] as boolean),
   };
 }
 
@@ -359,7 +380,7 @@ function search<X>(problem: Problem<X>, sample: Sample<X>): SeparableFit | null 
   let bestIndex: number[] = [];
   for (;;) {
     const fit = evaluate(index.map((j, s) => (lists[s] as readonly number[])[j] as number));
-    if (fit !== null && (best === null || fit.rss < best.rss)) {
+    if (fit !== null && (best === null || fit.score < best.score)) {
       best = fit;
       bestIndex = [...index];
     }
@@ -378,7 +399,7 @@ function search<X>(problem: Problem<X>, sample: Sample<X>): SeparableFit | null 
   // Step 2: a golden-section search of each shape in turn, in the bracket of its best candidate.
   const brackets = lists.map((list, s) => bracket(list, bestIndex[s] as number, problem.model.shapes[s] as ShapeParameter));
   for (let cycle = 0; cycle < SEPARABLE_MAX_CYCLES && lists.length > 0; cycle++) {
-    const start: number = best.rss;
+    const start: number = best.score;
     for (const [s, [low, high]] of brackets.entries()) {
       if (!(high > low)) continue;
       const base: readonly number[] = best.shapes;
@@ -387,9 +408,9 @@ function search<X>(problem: Problem<X>, sample: Sample<X>): SeparableFit | null 
         shapes[s] = value;
         return evaluate(shapes);
       });
-      if (found !== null && found.rss < best.rss) best = found;
+      if (found !== null && found.score < best.score) best = found;
     }
-    if (!(start - best.rss > SEPARABLE_RSS_TOLERANCE * start)) break;
+    if (!(start - best.score > SEPARABLE_RSS_TOLERANCE * start)) break;
   }
   const { coefficients } = best;
   return { coefficients, shapes: best.shapes, rss: best.rss, fitted: best.rows.map((row) => dot(row, coefficients)), evaluations };
@@ -409,22 +430,22 @@ function bracket(list: readonly number[], i: number, shape: ShapeParameter): rea
 
 /**
  * This function gives the best fit of a golden-section search over `[low, high]`, or null when no step has a fit.
- * A step with no fit has an infinite sum of squares. On equal sums, the search keeps the upper part.
+ * A step with no fit has an infinite score. On equal scores, the search keeps the upper part.
  */
 function golden(low: number, high: number, at: (value: number) => Linear | null): Linear | null {
   const kept: { best: Linear | null } = { best: null };
-  const rss = (value: number): number => {
+  const score = (value: number): number => {
     const fit = at(value);
     if (fit === null) return Number.POSITIVE_INFINITY;
-    if (kept.best === null || fit.rss < kept.best.rss) kept.best = fit;
-    return fit.rss;
+    if (kept.best === null || fit.score < kept.best.score) kept.best = fit;
+    return fit.score;
   };
   let a = low;
   let b = high;
   let c = b - INVERSE_GOLDEN * (b - a);
   let d = a + INVERSE_GOLDEN * (b - a);
-  let fc = rss(c);
-  let fd = rss(d);
+  let fc = score(c);
+  let fd = score(d);
   const stop = SEPARABLE_SEARCH_TOLERANCE * (high - low);
   while (b - a > stop) {
     if (fc < fd) {
@@ -432,13 +453,13 @@ function golden(low: number, high: number, at: (value: number) => Linear | null)
       d = c;
       fd = fc;
       c = b - INVERSE_GOLDEN * (b - a);
-      fc = rss(c);
+      fc = score(c);
     } else {
       a = c;
       c = d;
       fc = fd;
       d = a + INVERSE_GOLDEN * (b - a);
-      fd = rss(d);
+      fd = score(d);
     }
   }
   return kept.best;
@@ -447,17 +468,20 @@ function golden(low: number, high: number, at: (value: number) => Linear | null)
 /** This function gives the least-squares fit of the coefficients at one set of shape values, or null with no finite fit. */
 function linear<X>(problem: Problem<X>, sample: Sample<X>, shapes: number[]): Linear | null {
   const { k } = problem;
-  const { xs, y, roots } = sample;
+  const { xs, y, roots, atLeast } = sample;
   const rows = checkedRows(problem, problem.model.design(shapes, xs), xs.length);
   if (rows === null) return null;
   const n = xs.length;
   const a = roots === null ? rows : rows.map((row, i) => row.map((v) => v * (roots[i] as number)));
   const b = roots === null ? y : y.map((v, i) => v * (roots[i] as number));
-  const coefficients = fitRows(a, b, false, k).coefficients;
+  // A draw of the bootstrap can have no bound. It then takes the exact path of a fit with no bound.
+  const bounded = atLeast?.includes(true) ? fitBoundedRows(a, b, atLeast, k) : undefined;
+  if (bounded === null) return null;
+  const coefficients = bounded?.coefficients ?? fitRows(a, b, false, k).coefficients;
   if (!coefficients.every(Number.isFinite)) return null;
   let rss = 0;
-  for (let i = 0; i < n; i++) rss += ((b[i] as number) - dot(a[i] as readonly number[], coefficients)) ** 2;
-  return Number.isFinite(rss) ? { shapes, coefficients, rss, rows } : null;
+  for (let i = 0; i < n; i++) if (!atLeast?.[i]) rss += ((b[i] as number) - dot(a[i] as readonly number[], coefficients)) ** 2;
+  return Number.isFinite(rss) ? { shapes, coefficients, rss, score: bounded?.score ?? rss, rows } : null;
 }
 
 /**
@@ -523,6 +547,14 @@ function checkedRoots(name: string, weights: readonly number[] | undefined, n: n
     if (!(Number.isFinite(w) && w > 0)) throw new RangeError(`${name}: weight ${i} is a finite number more than 0, not ${w}.`);
     return Math.sqrt(w);
   });
+}
+
+/** This function examines the bounds, and gives null when no point has a bound. */
+function checkedBounds(name: string, atLeast: readonly boolean[] | undefined, n: number): readonly boolean[] | null {
+  if (atLeast === undefined) return null;
+  if (atLeast.length !== n) throw new RangeError(`${name}: atLeast has ${atLeast.length} values for ${n} points. The two lengths must be equal.`);
+  for (const [i, bound] of atLeast.entries()) if (typeof bound !== "boolean") throw new RangeError(`${name}: value ${i} of atLeast is a boolean, not ${String(bound)}.`);
+  return atLeast.includes(true) ? atLeast : null;
 }
 
 /** This function examines the groups, and gives the indexes of the points of each group, in the order of their first point. */

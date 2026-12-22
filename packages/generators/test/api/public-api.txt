@@ -59,6 +59,7 @@ latinHypercube: build/designs.d.ts#latinHypercube
 logBeta: build/quantiles.d.ts#logBeta
 logGamma: build/quantiles.d.ts#logGamma
 matrixRows: build/covering.d.ts#matrixRows
+millsRatio: build/normal.d.ts#millsRatio
 mulberry32: build/random.d.ts#mulberry32
 normalCdf: build/normal.d.ts#normalCdf
 normalQuantile: build/normal.d.ts#normalQuantile
@@ -271,6 +272,9 @@ export declare function createSha256(): Sha256;
 
 ### build/hash.d.ts#sha256Hex
 export declare function sha256Hex(value: string | Uint8Array, options?: Sha256Options): string;
+
+### build/normal.d.ts#millsRatio
+export declare function millsRatio(z: number): number;
 
 ### build/normal.d.ts#normalCdf
 export declare function normalCdf(x: number): number;

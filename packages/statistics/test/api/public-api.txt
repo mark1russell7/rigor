@@ -387,6 +387,7 @@ survivalQuantile: build/index.d.ts#survivalQuantile
 tQuantile: build/index.d.ts#tQuantile
 thinUnits: build/index.d.ts#thinUnits
 thinningHoldout: build/index.d.ts#thinningHoldout
+timeWeightedMean: build/index.d.ts#timeWeightedMean
 totalCalibration: build/index.d.ts#totalCalibration
 twoSamplePermutation: build/index.d.ts#twoSamplePermutation
 uStatisticInterval: build/index.d.ts#uStatisticInterval
@@ -1579,6 +1580,7 @@ interface SeparableModel<X> {
 ### build/index.d.ts#SeparableOptions
 interface SeparableOptions {
   readonly weights?: readonly number[];
+  readonly atLeast?: readonly boolean[];
 }
 
 ### build/index.d.ts#SeparableRank
@@ -2359,6 +2361,9 @@ export declare function thinUnits<U extends RateUnit>(units: readonly U[], draw:
 
 ### build/index.d.ts#thinningHoldout
 export declare function thinningHoldout<U extends RateUnit>(units: readonly U[], methods: Readonly<Record<string, (fit: readonly U[]) => readonly number[]>>, options: ThinningHoldoutOptions): ThinningHoldout;
+
+### build/index.d.ts#timeWeightedMean
+export declare function timeWeightedMean(times: readonly number[], values: readonly number[]): number;
 
 ### build/index.d.ts#totalCalibration
 export declare function totalCalibration(forecasts: readonly Forecast[]): TotalCalibration;
