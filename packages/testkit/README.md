@@ -947,7 +947,7 @@ The values of a dimension can give traits and need traits. A cell can exist only
 - `planned`: only planned rigs hold the combination.
 - `gap`: no rig holds the combination.
 
-The result also gives the combinations that only one gated rig holds (`single`) and the problems of the map (`rigProblems`). `rigMatrix` gives the states of two dimensions as a grid for a heat map. The entry needs `rigor-generators` 0.2.10 or later.
+The result also gives the combinations that only one gated rig holds (`single`) and the problems of the map (`rigProblems`). `rigMatrix` gives the states of two dimensions as a grid for a heat map. Each infeasible square names the traits that the pair needs and does not get, in the field `missing`. The entry needs `rigor-generators` 0.2.10 or later.
 
 ```ts
 import { RIG_MAP_FORMAT, rigCoverage, type RigMap } from "@mark1russell7/rigor-testkit/rigs";
