@@ -1,5 +1,24 @@
 # @mark1russell7/rigor-statistics
 
+## 0.2.46
+
+### Patch Changes
+
+- c5cc743: Two measures of the effect of a factor. `correlationRatio(values, labels)` gives the part of the variance that the groups explain (`eta2`) and its bias-corrected form (`eps2`). `saltelliIndices(rows)` gives the first-order and the total Sobol index of each factor from the outputs of a Saltelli design, with the estimators of `sobolIndices` and no fitted model. PATCH: new features before 1.0.0.
+- 79fa792: Each bootstrap has the option `shrink`: the factor that moves each run toward the estimate before the ends and the p are read. The default is 1, so each result stays the same. `bootstrapMedianDifference(a, b, options)` is the interval of `median(a) - median(b)` with `shrink` at `medianDifferenceShrink` (0.93). The plain percentile interval of this difference holds the true value in 0.96 to 0.97 of the samples at the level 0.95, because the bootstrap runs of a median of 12 values spread 5 % to 11 % wider than the sample median. A seeded A/A coverage test shows the plain interval above the Wilson band of 0.95 and the corrected interval in it. PATCH: a new export and a new optional field, before 1.0.0.
+- dbf46f6: `quantile` has the option `nan` for a list with NaN: `"raise"` (the default, as before), `"propagate"` or `"omit"`. PATCH before 1.0.0: a new optional parameter, and the default keeps the behavior.
+- 99dd050: `fitSeparable` and `bootstrapSeparable` tell each shape at an end of its search in the field `edges`. A shape at an edge is a limit of the search, not a measured value. PATCH before 1.0.0: a new field, with no change of the other fields.
+- bf68799: `setsReliability(sets, chances, ring, options)` gives the chance that at least `atLeast` sets of parts work, when the sets share parts. It also gives the Birnbaum importance of each part. The arithmetic is a parameter, so exact fractions give an exact result. The result is a `Result` of `@mark1russell7/optional`: past `maxSteps`, the error holds an interval of the value. PATCH: a new feature before 1.0.0.
+- 79fa792: The new function `crossedEffects` fits values with two crossed groups by partial pooling, and predicts a cell with few values or none. Reason: a new export, compatible with the older versions.
+- bf68799: New function `survivalQuantileInterval`: the interval of a quantile of a Kaplan-Meier curve (Brookmeyer and Crowley) on the log-log scale. New function `splitAtSteps`: the clusters of positive values, split at each large step. PATCH: two new exports.
+- 79fa792: The quantile summary and the gap reading. `quantileSummary(values, method)` gives min, p25, median, p75, p90 and max of a list, with the nearest rank as the default method. `gapReading(times, limit)` gives the count of the gaps between sorted times, the shortest gap and the count of the gaps under a limit. A gate of the start gap of jobs and a report of counts use them. PATCH: a new feature before 1.0.0.
+- 1a29271: The statistics package has two new features. `timeWeightedMean(times, values)` gives the mean over time of a level from its readings, so a burst of readings does not pull the mean. The option `atLeast` of `fitSeparable`, `bootstrapSeparable`, `heldOutSeparable` and `rankSeparable` tells which values are lower bounds, for example the memory of a process that stopped at its limit. The fit is then the maximum likelihood of normal errors. The generators package exports `millsRatio`. PATCH: new features and a new option before 1.0.0.
+- 79fa792: The new function `twoModesTest` tells two modes from one wide or skew law on held-out groups, and `twoNormals` gives the fit of two normal laws. Reason: two new exports, compatible with the older versions.
+- 79fa792: The build has one output file for each source file, as `rigor-generators` has. A bundler thus drops each file that a user does not import. With esbuild, a bundle that imports only `median` goes from 731 to 337 bytes. With Rolldown, it goes from 447 to 327 bytes. No name and no signature changes. PATCH: a change of the build only.
+- Updated dependencies [79fa792]
+- Updated dependencies [1a29271]
+  - @mark1russell7/rigor-generators@0.2.11
+
 ## 0.2.45
 
 ### Patch Changes

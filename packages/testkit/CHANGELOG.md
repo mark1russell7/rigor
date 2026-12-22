@@ -1,5 +1,21 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.18
+
+### Patch Changes
+
+- bf68799: The new entry `/flip` and the new bin `rigor-flip` run the flip test of a gate. The clean copy must pass, and each fault must turn the check red for the reason that the fault states. A check that is red for any other reason, for example a crash, does not hold. PATCH: a new entry and a new bin before 1.0.0.
+- 16f9520: Each square of `rigMatrix` in the entry `/rigs` has the new field `missing`. For an infeasible pair, it names the traits that a value of the pair needs and that no value gives. A page or a ladder can then tell why a square is impossible, with no trait join of its own. PATCH: a new field of a result, before 1.0.0.
+- 79fa792: The entry `/folder-fixture` has `folderFixture`. A test file copies a folder tree one time. After each test, `undo` puts back each file that the test changed or removed, and removes each new entry. The undo finds the changes by kind, size, modification time and mode, and by a hash for a file with a time near the copy. Its copy grows with the writes of a test, not with the size of the tree. The fixture sends spans, metrics and log records through the global OpenTelemetry API. PATCH: a new entry, before 1.0.0.
+- 79fa792: The new entry `/outcome-pins` holds the outcome of each known fail of a suite. `holdOutcomePins` fails when a known fail changes its outcome, and `pinsFromRuns` makes the pins from the reports of CI runs. PATCH: a new entry that is backward compatible, before 1.0.0.
+- 79fa792: The option `baggage: "none"` of `propagationGate` is for a server that takes no caller baggage. The gate then sends no value and checks only the `traceparent`: the span and the log record of the handler are in the trace of the client, and a call to a third party from the handler has a `traceparent` with the same trace id. The check that a third-party call has no `baggage` header stays. PATCH: a new optional option with a default that keeps the old behavior, before 1.0.0.
+- 79fa792: New entry `/property-limit` and setup file `/property-limit/setup`. They set `interruptAfterTimeLimit` and `markInterruptAsFailure: true` in the global configuration of fast-check, so a property that runs too long gives a failed test and not a CI time-out. This also stops the shrink of a failing property. The limit is 10000 ms by default, and `RIGOR_PROPERTY_TIME_LIMIT_MS` sets it. PATCH: a new entry that changes no old export, before 1.0.0.
+- 79fa792: `runToStop` reads the progress file of its child line by line, so the count of the stop points has no limit. The bin `rigor-rigs` takes files of up to 128 MiB, and an output over the limit gives an error that names the limit. `@mark1russell7/text` is a new dependency. PATCH: a backward-compatible fix with no change of the API.
+- bf68799: New entry `/test-inputs`, setup file `/test-inputs/setup` and child module `/test-inputs/child`. They record the files that each test reads at run time and the folders that it lists, also in its Node.js children, as records `test-inputs/1`. A selection of tests can add these files to the import graph. With no `CI_TEST_INPUTS`, they do nothing. PATCH: new entries that change no old export, before 1.0.0.
+- Updated dependencies [79fa792]
+- Updated dependencies [1a29271]
+  - @mark1russell7/rigor-generators@0.2.11
+
 ## 0.2.17
 
 ### Patch Changes

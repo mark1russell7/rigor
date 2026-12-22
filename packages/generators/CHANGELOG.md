@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-generators
 
+## 0.2.11
+
+### Patch Changes
+
+- 79fa792: The new function `remainderQuantile(d, done, p)` gives a quantile of the rest of a law after a done part: the quantile of `X - done`, given `X > done`.
+- 1a29271: The statistics package has two new features. `timeWeightedMean(times, values)` gives the mean over time of a level from its readings, so a burst of readings does not pull the mean. The option `atLeast` of `fitSeparable`, `bootstrapSeparable`, `heldOutSeparable` and `rankSeparable` tells which values are lower bounds, for example the memory of a process that stopped at its limit. The fit is then the maximum likelihood of normal errors. The generators package exports `millsRatio`. PATCH: new features and a new option before 1.0.0.
+
 ## 0.2.10
 
 ### Patch Changes
