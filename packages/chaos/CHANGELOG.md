@@ -1,5 +1,15 @@
 # @mark1russell7/rigor-chaos
 
+## 0.5.1
+
+### Patch Changes
+
+- 711a290: Each field of a result has a doc comment. A tool that reads the types can show this text. The values and the types do not
+  change.
+- Updated dependencies [711a290]
+  - @mark1russell7/rigor-generators@0.2.12
+  - @mark1russell7/rigor-statistics@0.2.47
+
 ## 0.5.0
 
 ### Minor Changes

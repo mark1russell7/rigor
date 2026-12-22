@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-generators
 
+## 0.2.12
+
+### Patch Changes
+
+- 711a290: Each field of a result has a doc comment. A tool that reads the types can show this text. The values and the types do not
+  change.
+
 ## 0.2.11
 
 ### Patch Changes
