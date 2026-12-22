@@ -69,3 +69,35 @@ export function cpuInfoMachine(text: string): BenchMachine | undefined {
   if (cache !== null) out.cacheKb = Number(cache[1]);
   return Object.keys(out).length === 0 ? undefined : out;
 }
+
+/** The implementer of the CPUs that Arm designs. */
+const ARM = "0x41";
+
+/** The names of the server CPUs of Arm, by their part numbers. The texts are the names that Node gives for the parts that it knows. */
+const ARM_PARTS: Readonly<Record<string, string>> = {
+  "0xd0c": "Neoverse-N1",
+  "0xd40": "Neoverse-V1",
+  "0xd49": "Neoverse-N2",
+  "0xd4f": "Neoverse-V2",
+  "0xd84": "Neoverse-V3",
+  "0xd8e": "Neoverse-N3",
+};
+
+/**
+ * This function gives the name of a CPU. The model of the system is the name when the system gives one.
+ *
+ * An ARM file has no line `model name`, so Node gives `unknown` for a part that it does not know. Then the name comes from
+ * the part number. A part with no name gives its numbers, for example `ARM 0x41 0xd99`, so two CPU models do not have one name.
+ *
+ * @param model - The model of the first CPU from `os.cpus()`
+ * @param machine - The fields of the first processor
+ * @returns The name of the CPU, or `unknown`
+ */
+export function cpuName(model: string | undefined, machine: BenchMachine | undefined): string {
+  const name = model?.trim() ?? "";
+  if (name !== "" && name !== "unknown") return name;
+  const { implementer, part } = machine ?? {};
+  if (implementer === undefined || part === undefined) return "unknown";
+  const known = implementer === ARM && Object.hasOwn(ARM_PARTS, part) ? ARM_PARTS[part] : undefined;
+  return known ?? `ARM ${implementer} ${part}`;
+}
