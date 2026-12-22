@@ -219,6 +219,9 @@ type RungBudget: build/index.d.ts#RungBudget
 type RungEvidence: build/index.d.ts#RungEvidence
 type RungRecord: build/index.d.ts#RungRecord
 type RungVerdict: build/index.d.ts#RungVerdict
+STALENESS_LIMIT: build/index.d.ts#STALENESS_LIMIT
+type SampleCase: build/index.d.ts#SampleCase
+type SampleGrid: build/index.d.ts#SampleGrid
 type Sentinel: build/index.d.ts#Sentinel
 type SentinelOptions: build/index.d.ts#SentinelOptions
 type SlopeOptions: build/index.d.ts#SlopeOptions
@@ -228,6 +231,9 @@ type SlopeRung: build/index.d.ts#SlopeRung
 type SlopeVerdict: build/index.d.ts#SlopeVerdict
 type SlowCount: build/index.d.ts#SlowCount
 type SpreadRead: build/index.d.ts#SpreadRead
+type StalenessAxes: build/index.d.ts#StalenessAxes
+type StalenessRead: build/index.d.ts#StalenessRead
+type StalenessVerdict: build/index.d.ts#StalenessVerdict
 type TailFalseFails: build/index.d.ts#TailFalseFails
 type TailGainCase: build/index.d.ts#TailGainCase
 type TailLimit: build/index.d.ts#TailLimit
@@ -344,6 +350,8 @@ rungVerdict: build/index.d.ts#rungVerdict
 sameResult: build/index.d.ts#sameResult
 sentinelCases: build/index.d.ts#sentinelCases
 slopeVerdict: build/index.d.ts#slopeVerdict
+stalenessSample: build/index.d.ts#stalenessSample
+stalenessVerdict: build/index.d.ts#stalenessVerdict
 tailFalseFails: build/index.d.ts#tailFalseFails
 tailLimitVerdict: build/index.d.ts#tailLimitVerdict
 timeArm: build/index.d.ts#timeArm
@@ -2939,6 +2947,26 @@ interface RungVerdict {
   readonly synthetic: readonly string[];
 }
 
+### build/index.d.ts#STALENESS_LIMIT
+export declare const STALENESS_LIMIT = "A sample that matches does not prove that the cases outside the sample match.";
+
+### build/index.d.ts#SampleCase
+interface SampleCase {
+  readonly case: string;
+  readonly row: string;
+  readonly column: string;
+  readonly family: string;
+  readonly input: string;
+}
+
+### build/index.d.ts#SampleGrid
+interface SampleGrid {
+  readonly rows: readonly string[];
+  readonly columns: readonly string[];
+  readonly families: Readonly<Record<string, readonly string[]>>;
+  readonly seed: string;
+}
+
 ### build/index.d.ts#Sentinel
 interface Sentinel {
   readonly key: string;
@@ -3020,6 +3048,36 @@ interface SpreadRead {
   readonly share: number | undefined;
   readonly apart: readonly string[];
   readonly narrow: boolean;
+}
+
+### build/index.d.ts#StalenessAxes
+interface StalenessAxes {
+  readonly rows: readonly string[];
+  readonly columns: readonly string[];
+}
+
+### build/index.d.ts#StalenessRead
+interface StalenessRead {
+  readonly case: string;
+  readonly base?: string;
+  readonly runs?: readonly [string, string];
+  readonly over?: boolean;
+}
+
+### build/index.d.ts#StalenessVerdict
+interface StalenessVerdict {
+  readonly outcome: "same" | "changed" | "no read";
+  readonly compared: number;
+  readonly moved: readonly CaseResults[];
+  readonly movedRows: Readonly<Record<string, number>>;
+  readonly movedColumns: Readonly<Record<string, number>>;
+  readonly unstable: readonly string[];
+  readonly missing: readonly string[];
+  readonly lost: readonly string[];
+  readonly fresh: readonly string[];
+  readonly over: readonly string[];
+  readonly uncovered: StalenessAxes;
+  readonly lines: readonly string[];
 }
 
 ### build/index.d.ts#TailFalseFails
@@ -3463,6 +3521,12 @@ export declare function sentinelCases(cases: readonly TimedCase[], options: Sent
 
 ### build/index.d.ts#slopeVerdict
 export declare function slopeVerdict(rounds: readonly SlopeRound[], options: SlopeOptions): SlopeVerdict;
+
+### build/index.d.ts#stalenessSample
+export declare function stalenessSample(grid: SampleGrid): SampleCase[];
+
+### build/index.d.ts#stalenessVerdict
+export declare function stalenessVerdict(sample: readonly SampleCase[], reads: readonly StalenessRead[], axes?: StalenessAxes): StalenessVerdict;
 
 ### build/index.d.ts#tailFalseFails
 export declare function tailFalseFails(aa: readonly PairedTime[], options: TailRuleOptions): TailFalseFails;
