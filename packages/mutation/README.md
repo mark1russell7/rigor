@@ -192,8 +192,11 @@ A score is a read of the tests only when the run read all of them. A run that re
 - `--test-files` compares the test files that the run starts with the test files of the report. A test file that the run starts and that the report does not read fails.
   - The Vitest runner of Stryker starts the test files that load a file of the selection, directly or through other files. So a part does not start the test files of the other parts.
   - The check reads the relative imports of the package, and not its type imports. With `vitest.related` false in the field `stryker`, it expects each test file.
+  - The check expects only test files that match the Vitest config of the lane. The Vitest of the package resolves the config, with its `include`, its `exclude` and its `root`. The `root` can be a folder below `dir`.
+  - A line of the output gives the count of the test files that the config leaves out.
+  - When the check cannot read the config, it expects the test files that the config leaves out too. The reason of the fault then tells this.
 - With no `--alone`, `--test-files` also examines each package whose selections the command names in full. This is the gate job, which reads all the parts.
-  - A test file on the disk that no report reads fails, unless `notRead` gives its reason. One part does not show such a file, because a part starts only its related test files.
+  - A test file that matches the Vitest config and that no report reads fails, unless `notRead` gives its reason. One part does not show such a file, because a part starts only its related test files.
   - An entry of `notRead` fails when its file is not on the disk, or when a report reads it.
   - The fault fails the score of the package with `"gateOver": "package"`. Else it fails each selection of the package.
 

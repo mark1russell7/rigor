@@ -176,6 +176,7 @@ type RooflineFit: build/index.d.ts#RooflineFit
 type RooflineRow: build/index.d.ts#RooflineRow
 type RunningSummary: build/index.d.ts#RunningSummary
 SEPARABLE_BOOTSTRAP_RUNS: build/index.d.ts#SEPARABLE_BOOTSTRAP_RUNS
+SEPARABLE_EDGE_TOLERANCE: build/index.d.ts#SEPARABLE_EDGE_TOLERANCE
 SEPARABLE_MAX_COMBINATIONS: build/index.d.ts#SEPARABLE_MAX_COMBINATIONS
 SEPARABLE_MAX_CYCLES: build/index.d.ts#SEPARABLE_MAX_CYCLES
 SEPARABLE_RSS_TOLERANCE: build/index.d.ts#SEPARABLE_RSS_TOLERANCE
@@ -187,6 +188,7 @@ type SaltelliRow: build/index.d.ts#SaltelliRow
 type SampleTotalOptions: build/index.d.ts#SampleTotalOptions
 type ScalingForm: build/index.d.ts#ScalingForm
 type SeparableBootstrapOptions: build/index.d.ts#SeparableBootstrapOptions
+type SeparableEdge: build/index.d.ts#SeparableEdge
 type SeparableFit: build/index.d.ts#SeparableFit
 type SeparableGroup: build/index.d.ts#SeparableGroup
 type SeparableModel: build/index.d.ts#SeparableModel
@@ -1536,6 +1538,9 @@ interface RunningSummary {
 ### build/index.d.ts#SEPARABLE_BOOTSTRAP_RUNS
 export declare const SEPARABLE_BOOTSTRAP_RUNS = 1e3;
 
+### build/index.d.ts#SEPARABLE_EDGE_TOLERANCE
+export declare const SEPARABLE_EDGE_TOLERANCE = 1e-6;
+
 ### build/index.d.ts#SEPARABLE_MAX_COMBINATIONS
 export declare const SEPARABLE_MAX_COMBINATIONS = 1e4;
 
@@ -1581,10 +1586,14 @@ interface SeparableBootstrapOptions extends SeparableOptions, Pick<BootstrapOpti
   readonly groups?: readonly SeparableGroup[];
 }
 
+### build/index.d.ts#SeparableEdge
+type SeparableEdge = "low" | "high" | null;
+
 ### build/index.d.ts#SeparableFit
 interface SeparableFit {
   readonly coefficients: number[];
   readonly shapes: number[];
+  readonly edges: SeparableEdge[];
   readonly rss: number;
   readonly fitted: number[];
   readonly evaluations: number;
@@ -1616,6 +1625,7 @@ interface SeparableRank {
 interface SeparableReplicates {
   readonly estimate: SeparableFit;
   readonly replicates: number[][];
+  readonly edges: SeparableEdge[][];
   readonly intervals: Interval[];
   readonly runs: number;
   readonly seed: number;

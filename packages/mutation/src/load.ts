@@ -211,6 +211,17 @@ export interface CollectRequest {
   readonly selections: Readonly<Record<string, readonly string[]>>;
 }
 
+/** The request of the script `matched.ts`: the options of the Vitest runner of Stryker that find the test files. */
+export interface MatchedRequest {
+  /** The config of Vitest, from the folder of the package. Without it, Vitest finds its config in the folder. */
+  readonly configFile?: string;
+  /** The folder where Vitest finds the test files, from the folder of the package. */
+  readonly dir?: string;
+}
+
+/** The result of the script `matched.ts`: the test files of the config from the folder of the package, or the reason of a failed read. */
+export type MatchedResult = { readonly files: readonly string[] } | { readonly error: string };
+
 /**
  * This function gives the reason of each fault of a collect. A test file that does not load gives no failed test, so
  * each mutant that it detects survives (V-090 of Vex). A test file with no test detects no mutant. An error outside a
