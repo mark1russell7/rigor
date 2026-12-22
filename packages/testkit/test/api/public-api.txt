@@ -1307,6 +1307,7 @@ export interface MatrixSquare {
   readonly column: string;
   readonly state: CellState | "infeasible";
   readonly rigs: readonly string[];
+  readonly missing: readonly string[];
 }
 
 ### build/rigs.d.ts#PlanFrom

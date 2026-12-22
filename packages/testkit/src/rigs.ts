@@ -343,11 +343,24 @@ export interface MatrixSquare {
   readonly column: string;
   readonly state: CellState | "infeasible";
   readonly rigs: readonly string[];
+  /**
+   * The traits that make the pair infeasible: a value of the pair needs the trait, and no value that can go with it gives
+   * it. The list is empty for each other state. It is also empty when a `forbid` rule or a conflict of two traits stops the pair.
+   */
+  readonly missing: readonly string[];
+}
+
+/** This function gives the traits that a pair of values needs and does not get. A value of another dimension can also give a trait. */
+function missingTraits(map: RigMap, pair: Readonly<Record<string, string>>): string[] {
+  const gives = (name: string, value: string, trait: string): boolean => map.traits?.[name]?.[value]?.gives?.includes(trait) ?? false;
+  const needs = new Set(Object.entries(pair).flatMap(([name, value]) => map.traits?.[name]?.[value]?.needs ?? []));
+  return [...needs].filter((trait) => !Object.entries(map.dimensions).some(([name, values]) => (name in pair ? gives(name, pair[name]!, trait) : values.some((value) => gives(name, value, trait)))));
 }
 
 /**
  * This function gives the matrix of two dimensions of a rig map. Each square is the state of a value of `rows` and a value
- * of `columns`, in the order of their values. A pair that no cell can hold has the state `infeasible`.
+ * of `columns`, in the order of their values. A pair that no cell can hold has the state `infeasible`, and `missing` names
+ * the traits that it does not get.
  */
 export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSquare[][] {
   if (!(rows in map.dimensions) || !(columns in map.dimensions) || rows === columns) {
@@ -360,7 +373,7 @@ export function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSqu
     map.dimensions[columns]!.map((column) => {
       const values: Record<string, string> = { [rows]: row, [columns]: column };
       const cell = cells.get(pair.map((name) => `${name}=${values[name]}`).join("&"));
-      return { row, column, state: cell?.state ?? "infeasible", rigs: cell?.rigs ?? [] };
+      return { row, column, state: cell?.state ?? "infeasible", rigs: cell?.rigs ?? [], missing: cell === undefined ? missingTraits(map, values) : [] };
     }),
   );
 }

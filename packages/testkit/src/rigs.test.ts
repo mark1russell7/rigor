@@ -125,6 +125,52 @@ describe("rigMatrix", () => {
     expect(matrix[2]![2]!.rigs).toEqual(["vm-tier"]);
     expect(() => rigMatrix(map, "env", "env")).toThrow(RangeError);
   });
+
+  it("names the traits that an infeasible pair does not get, for each order of the two dimensions", () => {
+    expect(rigMatrix(map, "fault", "env").map((row) => row.map((square) => square.missing))).toEqual([
+      [[], [], []],
+      [["kernel"], [], []],
+      [["clock"], ["clock"], []],
+    ]);
+    expect(rigMatrix(map, "env", "fault")[0]!.map((square) => square.missing)).toEqual([[], ["kernel"], ["clock"]]);
+  });
+
+  it("names no trait when a value of a third dimension gives it, and none for a pair that a rule forbids", () => {
+    // The load peak gives the clock, so crash can occur in each environment.
+    const third: RigMap = { ...map, traits: { ...map.traits, load: { peak: { gives: ["clock"] } } }, forbid: [{ env: ["vm"], fault: ["delay"] }] };
+    const matrix = rigMatrix(third, "fault", "env");
+    expect(matrix.map((row) => row.map((square) => square.state === "infeasible"))).toEqual([
+      [false, false, true],
+      [true, false, false],
+      [false, false, false],
+    ]);
+    expect(matrix.map((row) => row.map((square) => square.missing))).toEqual([
+      [[], [], []],
+      [["kernel"], [], []],
+      [[], [], []],
+    ]);
+  });
+
+  it("names a trait exactly when a pair is infeasible, for each map of two dimensions with traits only", () => {
+    const words = ["a", "b", "c"];
+    const own = fc.record({ gives: fc.subarray(words), needs: fc.subarray(words) });
+    fc.assert(
+      fc.property(fc.array(own, { minLength: 1, maxLength: 4 }), fc.array(own, { minLength: 1, maxLength: 4 }), (rows, columns) => {
+        const levels = (all: readonly unknown[]): string[] => all.map((_, at) => `v${at}`);
+        const traits = (all: readonly { gives: string[]; needs: string[] }[]): Record<string, { gives: string[]; needs: string[] }> => Object.fromEntries(all.map((each, at) => [`v${at}`, each]));
+        const space: RigMap = { format: RIG_MAP_FORMAT, dimensions: { x: levels(rows), y: levels(columns) }, traits: { x: traits(rows), y: traits(columns) }, rigs: [] };
+        rigMatrix(space, "x", "y").forEach((squares, x) => {
+          squares.forEach((square, y) => {
+            const given = [...rows[x]!.gives, ...columns[y]!.gives];
+            const short = [...rows[x]!.needs, ...columns[y]!.needs].filter((trait) => !given.includes(trait));
+            expect(square.missing.toSorted()).toEqual([...new Set(short)].toSorted());
+            expect(square.state === "infeasible").toBe(square.missing.length > 0);
+          });
+        });
+      }),
+      { numRuns: 200, seed: 1222 },
+    );
+  });
 });
 
 describe("sharedWordProblems", () => {
