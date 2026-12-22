@@ -1,7 +1,7 @@
 /**
  * The A/A noise of a gate on a CPU model, from the earlier runs of all gates. One CPU model can be noisy for one gate and quiet
- * for another, and most pairs of a gate and a CPU model have few runs. So the model pools the runs in part (`crossedEffects`):
- * a CPU model has an effect that the gates share, a gate has its own effect, and so has each pair.
+ * for another. Most pairs of a gate and a CPU model have few runs, so the model pools the runs in part (`crossedEffects`).
+ * A CPU model has an effect that the gates share. A gate has its own effect, and so has each pair.
  */
 import { type CrossedPrediction, crossedEffects, wilson } from "@mark1russell7/rigor-statistics";
 
@@ -49,7 +49,7 @@ export interface NoiseEstimate {
 export interface NoiseModel {
   /** The count of the runs of the fit. */
   readonly runs: number;
-  /** The standard deviations of the log of the spread: between the gates, between the CPU models, between the pairs, and between the runs of one pair. */
+  /** The standard deviations of the log of the spread. The parts are the gates, the CPU models, the pairs and the runs of one pair. */
   readonly sd: { readonly gate: number; readonly cpu: number; readonly pair: number; readonly run: number };
   /** This function gives the spread of the next run of a gate. The level of the interval has the default 0.95. */
   readonly noise: (gate: string, cpu: string, rounds: number, level?: number) => NoiseEstimate;

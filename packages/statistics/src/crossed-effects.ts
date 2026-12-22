@@ -1,7 +1,7 @@
 /**
  * The fit of values with two crossed groups, for example the noise of a run with its gate and its CPU model. Each value has a
- * row and a column. A few values in each cell are not sufficient for a mean of the cell alone. This fit pools the cells in part:
- * a cell reads its own values, the other values of its row and of its column, and the mean of all values.
+ * row and a column. A few values in each cell are not sufficient for a mean of the cell alone. This fit pools the cells in part.
+ * A cell reads its own values, the other values of its row and of its column, and the mean of all values.
  */
 import { betaShares } from "@mark1russell7/rigor-generators";
 import { factor, factorSolve } from "./ridge.ts";

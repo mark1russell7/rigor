@@ -11,9 +11,8 @@ Many engines make their own copies of these tools. The duplication atlas ([codea
 | Package | State | What it gives |
 | --- | --- | --- |
 | [`@mark1russell7/rigor-generators`](packages/generators) | 0.1.0 | A seeded generator (mulberry32) and its draws: integers, picks, weights, shuffles, samples, normal and Gumbel values and named streams. |
-| [`@mark1russell7/rigor-bench`](packages/bench) | 0.2.6 | The paired-time records of a bench, the order that turns each round, the time and limit verdicts against an A/A arm, and the budget verdict of one build. |
+| [`@mark1russell7/rigor-bench`](packages/bench) | 0.2.6 | The paired-time records of a bench, the order that turns each round, the time and limit verdicts against an A/A arm, and the budget verdict of one build. Also the determinism gate, the promotion test and the evidence of a speed claim. |
 | statistics | planned | Bootstrap intervals, paired permutation tests, Holm, Wilson, Sobol, Brier and the noise rule of 5 seeds. |
-| gates | planned | The determinism gate, the promotion test and the performance evidence of a release. |
 | testgen | planned | Property tests on fast-check, pairwise and covering arrays, metamorphic relations. |
 | [`@mark1russell7/rigor-testkit`](packages/testkit) | new | Test helpers: the code blocks of Markdown files as test cases. Property, pairwise and metamorphic helpers come here too. |
 | [`@mark1russell7/rigor-chaos`](packages/chaos) | 0.1.6 | Open-loop load schedules from a rate profile, seeded fault plans for a proxy, and a measure of latency from the planned time. |

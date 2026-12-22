@@ -202,6 +202,43 @@ export {
 export { type JobDecide, type JobReads, type NoiseCap, type NoiseCapJobs, type NoiseCapOptions, processNoiseCap } from "./noise-cap.ts";
 export { type ProcessEntries, type ProcessEntriesOptions, type ProcessLimitsFit, type ProcessLimitsOptions, processEntries, processLimits } from "./process-limits.ts";
 export type { MixedRule } from "./mixed-limit.ts";
+export {
+  type DeterminismCase,
+  type DeterminismGate,
+  type DeterminismOptions,
+  type HashRuns,
+  OUTPUT_HASHES_SCHEMA,
+  type OutputHashes,
+  type OutputHashesOptions,
+  determinismCaseLine,
+  determinismGate,
+  outputHash,
+  outputHashes,
+  platformName,
+  readOutputHashes,
+} from "./determinism.ts";
+export {
+  type PromotionFacts,
+  type PromotionGain,
+  type PromotionLine,
+  type PromotionMeasure,
+  type PromotionRow,
+  type PromotionRules,
+  type PromotionTest,
+  promotionLineText,
+  promotionTest,
+} from "./promotion.ts";
+export {
+  type EvidenceCase,
+  type EvidenceGate,
+  type EvidenceOptions,
+  type ReleaseNotes,
+  SPEED_EVIDENCE_SCHEMA,
+  type SpeedEvidence,
+  evidenceGate,
+  readSpeedEvidence,
+  speedClaims,
+} from "./evidence.ts";
 export { type HeldOutCheck, type HeldOutOptions, type HeldOutRow, heldOutCheck, heldOutRowText } from "./held-out.ts";
 export type { SlowCount } from "./count-limit.ts";
 export type { CaseModes, ModeLimits, ModeReads, ModesFit } from "./process-modes.ts";

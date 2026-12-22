@@ -50,8 +50,8 @@ function jobOf(kind: string | undefined, values: { group?: string | undefined; f
 }
 
 /**
- * This function is the command `rigor-pinned`. A mirror that differs from the manifest gives one error annotation for each file and
- * one table in the step summary, so the weekly check of the mirrors is easy to read.
+ * This function is the command `rigor-pinned`. A mirror that differs from the manifest gives one error annotation for each file.
+ * It also gives one table in the step summary, so the weekly check of the mirrors is easy to read.
  *
  * @param argv - The arguments after the name of the command.
  * @param io - The files, the streams and the environment.

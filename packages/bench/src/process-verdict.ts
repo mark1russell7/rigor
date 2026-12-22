@@ -12,7 +12,7 @@
  * The limits come from earlier runs, for example with `runLimit`.
  *
  * A case with two modes of quiet reads has the field `modes` in its limits. Then check (a) reads the median of each mode against
- * the limit of that mode, and check (c) is: the count of processes in the upper mode is at most `maxUpper`.
+ * the limit of that mode. Check (c) is an additional check: the upper mode holds at most `maxUpper` processes.
  *
  * A noisy process cannot decide a case. With the limit `noiseCap`, a process counts only when the A/A noise of its band
  * is at most the cap. Thus a case with too many noisy processes is `cannot decide`, and a gate fails on it.

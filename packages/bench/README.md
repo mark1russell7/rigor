@@ -65,6 +65,11 @@ v.comparison;                                     // the cases that gain and dro
 | `processEntries(jobs, { k, group, own, mixed })` | The entries of one case: the limits of each group with enough jobs, for example of each CPU model, and one mixed entry for the other groups. |
 | `heldOutCheck(jobs, groupOf, rule, { k, hold })` | The false fails of a limit rule on held-out groups or jobs, and the smallest change that the limits catch. |
 | `heldOutRowText(row)` | One line of a held-out group of `heldOutCheck`. |
+| `outputHashes(inputs, run, { run })` | The record `output-hashes/1` of one process: the SHA-256 of the output of each input, and the inputs with two outputs. |
+| `determinismGate(records, { platforms, expect })` | The gate "one input gives one output" over the records of all the jobs and platforms. |
+| `promotionTest(facts, rules)` | The decision that a candidate replaces the default, with one outcome for each line of the win test. |
+| `speedClaims(notes)` | The sentences of release notes that claim speed. |
+| `evidenceGate(release, evidence)` | The gate of the speed claims of a release: each claim has a measurement that supports it. |
 | `modelTest(reads, options)` | The read of each CPU model against the rest, for each case: `differs`, `no read`, `too-few` or `not asked`. |
 | `visibleShift(values, rest, level, direction, options)` | The smallest shift in one direction that a test can see at this count and level, and the smallest p of this count. |
 | `modelRowText(row, family)` | The words of one row. No word says that a model is the same as the rest. |
@@ -1409,6 +1414,64 @@ rigor-stamp changed --base base.json --head head.json                         # 
 ```
 
 A record that `changed` cannot read gives `match=true`, so the bench runs. A stamp that fails gives the exit code 1. The workflow then runs the bench too. Thus a fault can skip no bench. The action `stamp-gate` of the shared CI actions runs these steps for a pull request.
+
+## The determinism gate
+
+One input gives one output, on each run, in each process and on each platform. Each job hashes its outputs into one record:
+
+```ts
+const record = await outputHashes({ small: [3, 1, 2], large: rows }, layoutOf, { run: "linux-1" });
+```
+
+- Each input runs 2 times in the process, and the second round goes in the reverse order. Thus a state that stays between two runs shows in `unstable`.
+- A text and bytes hash as they are. Each other output hashes as its canonical JSON, so the order of the keys does not count.
+
+One last job reads the records of all the jobs with `readOutputHashes` and gives the gate:
+
+```ts
+const gate = determinismGate(records, { platforms: ["linux-x64-node24", "darwin-arm64-node24"] });
+for (const c of gate.cases) print(determinismCaseLine(c));
+```
+
+| Outcome of an input | The rule |
+| --- | --- |
+| `within` | Each record has the same hash. |
+| `beyond` | Two records have different hashes, one process gave two outputs, or the hash is not the hash of `expect`. |
+| `cannot decide` | A record does not have the input, a stated platform has no record, or the input has fewer than 2 records. |
+
+## The promotion test
+
+`promotionTest` is the code of the [win test](https://github.com/mark1russell7/rigor/blob/main/docs/WIN-TEST.md): the decision that a candidate replaces the default. The default and the candidate run on each input of one corpus, so each measure gives one pair for each input:
+
+```ts
+const test = promotionTest(
+  { rows, determinism: determinismGate(records), time: timeVerdict(times), timeTail: "no large input" },
+  { hard: ["overlaps"], guards: [{ measure: "area" }], wins: [{ measure: "fill", better: "higher" }], medianWorse: 0.02, tailWorse: 0.1, tailShare: 0.05, gainMin: 0.05 },
+);
+test.decision; // "promote", "keep" or "cannot decide"
+```
+
+- The candidate promotes only when each line is `within`. One line `beyond` keeps the default.
+- A fact that is not there gives `cannot decide`. Thus a time test that did not run does not promote a candidate.
+- The gain needs three things: the median ratio, the sign test and the bootstrap interval. The Holm correction covers the win measures, so a long list of win measures does not make a false gain easier.
+- Each input needs a value for each measure. A measure with a hole gives `cannot decide`, and the line names the first input.
+- The function does not make the time verdict. The caller gives it the pooled verdict of `timeVerdict` or `pooledVerdict`, with the noise cap and the guard of the jobs.
+
+## The evidence of a speed claim
+
+Release notes that say "2 times as fast" need a measurement. One record `speed-evidence/1` holds the claim, the largest ratio that it permits, and the measured ratio with its interval. It also holds the A/A spread, the jobs, the CPU models and the run:
+
+```ts
+const gate = evidenceGate({ package: "@scope/scan", version: "1.4.0", notes }, files.map(readSpeedEvidence), { noiseCap: 0.1 });
+```
+
+| Outcome of a claim | The rule |
+| --- | --- |
+| `within` | The whole interval is at the claimed ratio or below it. |
+| `beyond` | The whole interval is above the claimed ratio. |
+| `cannot decide` | The claim has no evidence for this version, the measurement has fewer than 2 jobs or too much noise, or the interval holds the claimed ratio. |
+
+Notes with no speed claim pass. `speedClaims` reads words and not the meaning, so the sentence "this is not faster" is also a claim. Write such a sentence with other words.
 
 ## The pinned input files of a gate
 
