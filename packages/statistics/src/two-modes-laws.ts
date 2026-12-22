@@ -114,4 +114,9 @@ function uniform(values: readonly number[], minSd: number): LogDensity {
 }
 
 /** The one-mode laws, by their names. */
-export const ONE_LAWS = { normal, uniform, "shifted log-normal": shiftedLogNormal, "Student t": studentT } as const;
+export const ONE_LAWS: {
+  readonly normal: typeof normal;
+  readonly uniform: typeof uniform;
+  readonly "shifted log-normal": typeof shiftedLogNormal;
+  readonly "Student t": typeof studentT;
+} = { normal, uniform, "shifted log-normal": shiftedLogNormal, "Student t": studentT };

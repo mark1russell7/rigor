@@ -7,5 +7,7 @@ export default defineConfig({
     exclude: [...configDefaults.exclude, "src/calibration/**", "src/response-source.test.ts"],
     // The clock of the lane (`timeoutMS` and `dryRunTimeoutMinutes`) stops a mutant. The added code of Stryker makes each test slower.
     testTimeout: 120_000,
+    // The tests of `test/study.ts` do not start in the lane.
+    env: { MUTATION_LANE: "1" },
   },
 });

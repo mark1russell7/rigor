@@ -16,6 +16,7 @@ import {
   sliceResponse,
   surfaceResponse,
 } from "./index.ts";
+import { study } from "../test/study.ts";
 
 /* ---------- Helpers ---------- */
 
@@ -395,7 +396,7 @@ describe("the option interactions: seen", () => {
     expect(pairs(record)).toHaveLength(want.size);
   });
 
-  it("gives the fold errors of the full expansion, to the tolerance, at each seed", () => {
+  study("gives the fold errors of the full expansion, to the tolerance, at each seed", () => {
     const gaps = seeds.map((s) => {
       const input = sparse(s, 8, 6);
       const seen = heldOutError(fitResponse(input, { model: "ridge", seed: s, interactions: "seen" }), "y");

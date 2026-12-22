@@ -9,8 +9,8 @@
  */
 import { random } from "@mark1russell7/rigor-generators";
 import { holm } from "@mark1russell7/rigor-statistics";
-import { type JobRecords, type PooledVerdict, pooledVerdict } from "./merge.ts";
-import { firstArm, type PairedTime } from "./paired.ts";
+import { type PooledVerdict, pooledVerdict } from "./merge.ts";
+import { firstArm, type JobRecords, type PairedTime } from "./paired.ts";
 import type { TimeOutcome, TimeVerdict, VerdictOptions } from "./verdict.ts";
 
 /** One case of a family: a time verdict, or the pooled verdict of the jobs. */

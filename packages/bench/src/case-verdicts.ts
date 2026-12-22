@@ -4,8 +4,7 @@
  */
 import { meanInterval, median, medianInterval } from "@mark1russell7/rigor-statistics";
 import { type CaseBias, type CaseBiasOptions, caseBias } from "./bias.ts";
-import type { JobRecords } from "./merge.ts";
-import { type PairedTime, checkPairedTime } from "./paired.ts";
+import { type PairedTime, checkPairedTime, type JobRecords } from "./paired.ts";
 import type { TimeOutcome } from "./verdict.ts";
 
 /** The options of the verdict of each case. */

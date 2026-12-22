@@ -1,6 +1,7 @@
 import { normalQuantile, random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type CrossedValue, crossedEffects, meanInterval, tQuantile } from "./index.ts";
+import { study } from "../test/study.ts";
 
 interface World {
   readonly values: CrossedValue[];
@@ -63,7 +64,7 @@ describe("crossedEffects", () => {
     expect(moved.high).toBeCloseTo(5 + 10 * read.high, 6);
   });
 
-  it("covers the held-out next value near the level, in cells with values, in empty cells and for a new row", () => {
+  study("covers the held-out next value near the level, in cells with values, in empty cells and for a new row", () => {
     const worlds = [
       { row: 0.5, column: 0.5, cell: 0.2, value: 0.4 },
       { row: 0.1, column: 0.7, cell: 0.4, value: 0.3 },

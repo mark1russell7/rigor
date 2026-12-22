@@ -20,6 +20,16 @@ export interface PairedTime {
   readonly b: number;
 }
 
+/** The records of one job: the candidate pair and the A/A pair. */
+export interface JobRecords {
+  /** The label of the job, for example the index of its CI job. A record with a field `job` has this label, or `poolRecords` refuses it. */
+  readonly job: string;
+  readonly candidate: readonly PairedTime[];
+  readonly aa: readonly PairedTime[];
+  /** The cases that the job skipped, as `freshRun` gives them. `poolRecords` removes each of these cases from all jobs. */
+  readonly skipped?: readonly { readonly case: string }[];
+}
+
 /**
  * This function gives the arm that runs first in a round. The order turns each round. A case with an odd `offset`
  * starts with arm `b`, so half of the cases start with each arm.

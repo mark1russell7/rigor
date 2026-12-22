@@ -1,6 +1,7 @@
 import { normalQuantile, random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { twoModesTest, twoNormals } from "./two-modes.ts";
+import { study } from "../test/study.ts";
 
 type Draw = (r: { next(): number }) => number;
 const normal: Draw = (r) => normalQuantile(r.next() * 0.999998 + 1e-6);
@@ -84,7 +85,7 @@ describe("twoNormals", () => {
 
 describe("twoModesTest", () => {
   for (const [name, draw] of Object.entries(ONE_MODE)) {
-    it(`finds two modes in at most 1 of 10 samples of one ${name} law`, { timeout: 60_000 }, () => {
+    study(`finds two modes in at most 1 of 10 samples of one ${name} law`, { timeout: 60_000 }, () => {
       expect(shareOf(name, draw)).toBeLessThanOrEqual(0.1);
     });
   }

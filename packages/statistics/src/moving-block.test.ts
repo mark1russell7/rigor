@@ -12,6 +12,7 @@ import {
   median,
   sd,
 } from "./index.ts";
+import { study } from "../test/study.ts";
 
 /** This function gives `n` readings of a stationary AR(1) series with the slope `phi` and unit noise. */
 function ar1(seed: number, n: number, phi: number): number[] {
@@ -106,7 +107,7 @@ describe("bootstrapMovingBlock", () => {
     expect(bootstrapMovingBlock([5], mean, { runs: 10 })).toMatchObject({ estimate: 5, low: 5, high: 5, block: 1 });
   });
 
-  it("on iid data, gives the width of the row bootstrap within the noise of two row bootstraps", () => {
+  study("on iid data, gives the width of the row bootstrap within the noise of two row bootstraps", () => {
     const r = random(31);
     const twoRows: number[] = [];
     const blockToRow: number[] = [];
@@ -120,7 +121,7 @@ describe("bootstrapMovingBlock", () => {
     expect(Math.abs(mean(blockToRow) - 1)).toBeLessThan(floor);
   });
 
-  it("covers the mean of an AR(1) series much more often than the row bootstrap", () => {
+  study("covers the mean of an AR(1) series much more often than the row bootstrap", () => {
     // The variance of the mean is (1 + 0.6) / (1 - 0.6) = 4 times the iid value, so the row bootstrap covers 0.645 here.
     // The block bootstrap covers 0.85 here, and about 0.93 at n = 800: the block length of a short series is too small.
     let row = 0;
@@ -161,7 +162,7 @@ describe("bootstrapMovingBlockLeastSquares", () => {
     expect(() => bootstrapMovingBlockLeastSquares(x, y, { block: 301 })).toThrow(RangeError);
   });
 
-  it("covers the slope of a regression with AR(1) rows and AR(1) errors much more often than the row bootstrap", () => {
+  study("covers the slope of a regression with AR(1) rows and AR(1) errors much more often than the row bootstrap", () => {
     // With x and the error both AR(1) of slope 0.7, the variance of the slope is (1 + 0.49) / (1 - 0.49) = 2.9 times the iid value.
     // Here the row bootstrap covers 0.725, and the block bootstrap 0.88.
     let row = 0;

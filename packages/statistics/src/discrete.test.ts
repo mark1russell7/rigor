@@ -14,6 +14,7 @@ import {
   signTest,
   wilson,
 } from "./index.ts";
+import { study } from "../test/study.ts";
 
 /* ---------- The copies in the engines, word for word, as the references of the moves ---------- */
 
@@ -478,7 +479,7 @@ describe("clopperPearson", () => {
     }
   });
 
-  it("puts the tail (1 - level) / 2 outside each end, also near 0 with a small n", () => {
+  study("puts the tail (1 - level) / 2 outside each end, also near 0 with a small n", () => {
     const cases: [number, number][] = [];
     for (let n = 1; n <= 40; n++) for (let k = 0; k <= n; k++) cases.push([k, n]);
     for (const n of [100, 1000, 10_000]) for (const k of [0, 1, 2, 3, n - 1, n]) cases.push([k, n]);
@@ -503,7 +504,7 @@ describe("clopperPearson", () => {
     }
   });
 
-  it("holds the estimate, grows with k, is symmetric and narrows as the level falls, for n up to 60", () => {
+  study("holds the estimate, grows with k, is symmetric and narrows as the level falls, for n up to 60", () => {
     const grid = [0.5, 0.8, 0.95, 0.99];
     for (let n = 1; n <= 60; n++) {
       const rows = grid.map((level) => Array.from({ length: n + 1 }, (_, k) => clopperPearson(k, n, level)));

@@ -5,8 +5,7 @@
  * - `caseBias` tests each case over many jobs. It finds one case that is off 1 while the other cases are quiet.
  */
 import { binomialTest, median, medianInterval, sd } from "@mark1russell7/rigor-statistics";
-import type { JobRecords } from "./merge.ts";
-import { type PairedTime, caseRatios } from "./paired.ts";
+import { type PairedTime, caseRatios, type JobRecords } from "./paired.ts";
 
 /** The fewest pooled A/A cases of a bias verdict. At a noise of 0.1 in 5 rounds, the median of 400 cases has an sd near 0.005. */
 export const BIAS_POOL_CASES = 400;
