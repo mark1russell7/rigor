@@ -135,6 +135,17 @@ quietWithin: build/connection-ledger.d.ts#quietWithin
 startScriptedServer: build/http.d.ts#startScriptedServer
 webSocketAccept: build/websocket.d.ts#webSocketAccept
 
+## ./http-peer (build/http-peer.d.ts): names
+
+PeerControl: build/http-peer.d.ts#PeerControl
+PeerControlOptions: build/http-peer.d.ts#PeerControlOptions
+PeerRecords: build/http-peer.d.ts#PeerRecords
+PeerScript: build/http-peer.d.ts#PeerScript
+RemotePeer: build/http-peer.d.ts#RemotePeer
+RemotePeerOptions: build/http-peer.d.ts#RemotePeerOptions
+startPeerControl: build/http-peer.d.ts#startPeerControl
+startRemotePeer: build/http-peer.d.ts#startRemotePeer
+
 ## ./otlp (build/otlp.d.ts): names
 
 OTLP_SIGNALS: build/otlp.d.ts#OTLP_SIGNALS
@@ -427,9 +438,10 @@ writeTestInputs: build/test-inputs.d.ts#writeTestInputs
 ## ./test-inputs/child (build/test-inputs-child.d.ts): names
 
 
-## bin: 2 commands
+## bin: 3 commands
 
 rigor-flip: ./build/flip-cli.js
+rigor-peer: ./build/peer-cli.js
 rigor-rigs: ./build/rigs-cli.js
 
 ## Declarations
@@ -900,6 +912,54 @@ export interface GitFixtures {
 
 ### build/git-fixture.d.ts#gitFixtures
 export declare function gitFixtures(prefix: string): GitFixtures;
+
+### build/http-peer.d.ts#PeerControl
+export interface PeerControl {
+  readonly url: string;
+  readonly port: number;
+  peers(): number;
+  close(): Promise<void>;
+}
+
+### build/http-peer.d.ts#PeerControlOptions
+export interface PeerControlOptions {
+  readonly listen?: {
+    readonly host?: string;
+    readonly port?: number;
+  };
+  readonly peerHost?: string;
+  readonly maxBytes?: number;
+}
+
+### build/http-peer.d.ts#PeerRecords
+export interface PeerRecords {
+  readonly requests: readonly ScriptedRequest[];
+  readonly webSockets: readonly WebSocketConnection[];
+}
+
+### build/http-peer.d.ts#PeerScript
+export type PeerScript = Omit<ScriptedServerOptions, "ledger">;
+
+### build/http-peer.d.ts#RemotePeer
+export interface RemotePeer {
+  readonly url: string;
+  readonly webSocketUrl: string;
+  readonly port: number;
+  records(): Promise<PeerRecords>;
+  close(): Promise<PeerRecords>;
+}
+
+### build/http-peer.d.ts#RemotePeerOptions
+export interface RemotePeerOptions {
+  readonly host?: string;
+  readonly limitMs?: number;
+}
+
+### build/http-peer.d.ts#startPeerControl
+export declare function startPeerControl(options?: PeerControlOptions): Promise<PeerControl>;
+
+### build/http-peer.d.ts#startRemotePeer
+export declare function startRemotePeer(controlUrl: string, script: PeerScript, options?: RemotePeerOptions): Promise<RemotePeer>;
 
 ### build/http.d.ts#BodyPart
 export type BodyPart = string | Uint8Array;
