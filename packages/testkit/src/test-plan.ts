@@ -4,6 +4,8 @@
  *
  * - The plan is a function of its inputs only. Each job of a CI run makes the plan alone and reads its own part, so the
  *   jobs need no shared state. The order of the input tests changes nothing.
+ * - The plan places the test with the most work first. The work of a test is its time. A test that runs alone holds each
+ *   worker of its job, so its work is its time multiplied by the workers.
  * - Each test is in one job. A test that splits its cases is in each job, and each job runs its share of the cases.
  * - With a time limit and no count, the plan takes the fewest jobs that it finds for the limit.
  * - With no times, each test counts the same, and the plan splits the tests by their count.
@@ -123,7 +125,7 @@ const toMs = (seconds: number): number => Math.round(seconds * 1000);
 
 /** The model of a plan: the tests that go to one job, the tests that split their cases, and the workers of a job */
 interface Model {
-  /** The tests that go to one job, from the slowest to the quickest. */
+  /** The tests that go to one job, from the most work to the least work (`mostWorkFirst`). */
   readonly whole: readonly Cost[];
   /** This function gives the share of each test with split cases in each job. */
   readonly shares: (count: number) => Split;
@@ -132,6 +134,15 @@ interface Model {
 
 /** This function gives the time that a test takes from the workers of its job. A test that runs alone holds each worker. */
 const workOf = (cost: Cost, workers: number): number => (cost.alone ? workers * cost.ms : cost.ms);
+
+/**
+ * This function gives the order in which a plan places the tests. The order counts the work of a test, as the load of a
+ * job does. The tests that share the workers stay the slowest first, and the search of `pack` needs that.
+ */
+const mostWorkFirst =
+  (workers: number) =>
+  (a: Cost, b: Cost): number =>
+    workOf(b, workers) - workOf(a, workers) || slowestFirst(a, b);
 
 /** This function gives the time of one job: the tests that run alone, and the others on the workers, the slowest first. */
 function jobMs(costs: readonly Cost[], workers: number): number {
@@ -146,7 +157,7 @@ function jobMs(costs: readonly Cost[], workers: number): number {
 
 const openJobs = (shares: Split, workers: number): OpenJob[] => shares.map((share) => ({ costs: [...share], work: sum(share.map((cost) => workOf(cost, workers))) }));
 
-/** This function gives each test to the job with the least work, the slowest test first. */
+/** This function gives each test to the job with the least work, the test with the most work first. */
 function balance({ whole, workers }: Model, shares: Split): Split {
   const jobs = openJobs(shares, workers);
   for (const cost of whole) {
@@ -247,14 +258,15 @@ function totalOf(seconds: PlannedTest["seconds"]): number | undefined {
 function modelOf(tests: readonly PlannedTest[], options: TestPlanOptions): Model {
   const known = tests.map((test) => totalOf(test.seconds)).filter((time) => time !== undefined);
   const usual = options.unknownSeconds ?? (known.length > 0 ? median(known) : 1);
+  const workers = options.workers ?? 1;
   const costOf = (test: PlannedTest, ms: number): Cost => ({ id: test.id, ms, alone: test.alone === true });
   const split = tests.filter((test) => test.splitCases === true);
   return {
     whole: tests
       .filter((test) => test.splitCases !== true)
       .map((test) => costOf(test, toMs(totalOf(test.seconds) ?? usual)))
-      .sort(slowestFirst),
-    workers: options.workers ?? 1,
+      .sort(mostWorkFirst(workers)),
+    workers,
     shares: (count) =>
       Array.from({ length: count }, (_, job) =>
         split

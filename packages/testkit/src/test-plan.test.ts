@@ -205,6 +205,68 @@ describe("planTests", () => {
     ]);
   });
 
+  it("places a test that runs alone by the time that it takes from all workers", () => {
+    // The test of 6 s holds two workers, so it takes 12 s of work and goes first. After the tests of 10 s, it makes a job of 16 s.
+    const tests = [{ id: "a", seconds: 10 }, { id: "alone", seconds: 6, alone: true }, { id: "b", seconds: 10 }];
+    expect(planTests(tests, { jobs: 2, workers: 2 }).jobs).toEqual([
+      { index: 1, tests: ["alone"], seconds: 6 },
+      { index: 2, tests: ["a", "b"], seconds: 10 },
+    ]);
+  });
+
+  describe("with tests that run alone", () => {
+    /** The small times give many tests with the same work, so the names decide often. */
+    const mixedArb = (maxLength: number): fc.Arbitrary<{ id: string; seconds: number; alone: boolean }[]> =>
+      fc
+        .array(fc.record({ ms: fc.integer({ min: 1, max: 12 }), alone: fc.boolean() }), { minLength: 1, maxLength })
+        .map((facts) => facts.map(({ ms, alone }, at) => ({ id: `t${String(at).padStart(3, "0")}`, seconds: ms / 1000, alone })));
+    const jobsArb = fc.integer({ min: 1, max: 4 });
+    const workersArb = fc.integer({ min: 1, max: 6 });
+
+    it("puts each test in exactly one job", () => {
+      fc.assert(
+        fc.property(mixedArb(30), jobsArb, workersArb, (tests, jobs, workers) => {
+          const planned = planTests(tests, { jobs, workers }).jobs.flatMap((job) => job.tests);
+          expect([...planned].sort()).toEqual(tests.map((test) => test.id));
+        }),
+        check("test-plan-alone-one-job"),
+      );
+    });
+
+    it("gives the same plan for each order of the tests", () => {
+      fc.assert(
+        fc.property(
+          mixedArb(30).chain((tests) => fc.tuple(fc.constant(tests), fc.shuffledSubarray(tests, { minLength: tests.length }))),
+          jobsArb,
+          workersArb,
+          ([tests, shuffled], jobs, workers) => {
+            expect(planTests(shuffled, { jobs, workers })).toEqual(planTests(tests, { jobs, workers }));
+          },
+        ),
+        check("test-plan-alone-order"),
+      );
+    });
+
+    it("holds the bound of the longest-first rule in each job", () => {
+      fc.assert(
+        fc.property(mixedArb(8), fc.integer({ min: 1, max: 3 }), workersArb, (tests, jobs, workers) => {
+          const works = new Map(tests.map((test) => [test.id, Math.round(test.seconds * 1000) * (test.alone ? workers : 1)]));
+          const best = bestSlowest([...works.values()], jobs);
+          const longestShared = Math.max(0, ...tests.filter((test) => !test.alone).map((test) => test.seconds * 1000));
+          for (const job of planTests(tests, { jobs, workers }).jobs) {
+            // Longest first gives no job more than 4/3 - 1/(3 * jobs) of the work of the best split
+            const work = job.tests.reduce((total, id) => total + works.get(id)!, 0);
+            expect(3 * jobs * work).toBeLessThanOrEqual((4 * jobs - 1) * best);
+            // The workers of a job end at different times, and the longest test on one worker bounds that difference
+            const bound = ((4 * jobs - 1) * best) / (3 * jobs * workers) + longestShared * (1 - 1 / workers);
+            expect(job.seconds * 1000).toBeLessThanOrEqual(bound + 1e-6);
+          }
+        }),
+        check("test-plan-alone-bound", 400),
+      );
+    });
+  });
+
   it("does not report a held limit that the workers of a job cannot hold", () => {
     // Three tests of 10 s on two workers take 20 s, but their work is only 15 s for each worker
     const tests = [1, 2, 3].map((at) => ({ id: `t${at}`, seconds: 10 }));
