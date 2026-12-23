@@ -2,7 +2,7 @@
 // each child in a fresh process. A function that takes more than 1.5 times the time of the base blocks the pull request.
 // ci.yml starts it: timed runs go to CI, not to a shared computer.
 //
-//   node scripts/speed-gate.ts --base <commit> --dir <new folder> [--rounds 8] [--case <id>]
+//   node scripts/speed-gate.ts --base <commit> --dir <new folder> [--rounds 16] [--case <id>]
 
 import { fileURLToPath } from "node:url";
 import { speedGateCli } from "../packages/bench/src/speed-gate.ts";

@@ -24,8 +24,13 @@ export const SPEED_LIMIT = 1.5;
 /** The default slowdown of the flip arm of a speed gate. */
 export const SPEED_SLOW = 2;
 
-/** The default count of rounds of a speed gate. It balances the order of its four arms. */
-export const SPEED_ROUNDS = 8;
+/**
+ * The default count of rounds of a speed gate: two times `balancedRounds` of its four arms, thus the order stays balanced.
+ * With 8 rounds, the interval of a median at the level 0.95 goes from the lowest value to the highest value. One child on a
+ * busy computer then sets the noise of its case, and the gate gives a no read. With 16 rounds, the interval leaves out the
+ * 3 lowest values and the 3 highest values.
+ */
+export const SPEED_ROUNDS = 16;
 
 /** The default count of the samples of a child. An odd count makes the median one of the samples. */
 export const SPEED_SAMPLES = 9;

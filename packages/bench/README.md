@@ -1394,6 +1394,7 @@ process.exitCode = await speedGateCli(process.argv.slice(2), {
 - The base arm runs the code of the base commit in its own git worktree. The two arms start the script of the head, so the base commit does not need the script.
 - The head passes when it takes at most `limit` times the time of the base. The default is 1.5.
 - The flip arm is the base with each sample `slow` times slower, by default 2. The gate must read it beyond the limit. Else the run cannot see such a slowdown, and the case is a no read.
+- The default is 16 rounds. The interval of each median then leaves out the 3 lowest and the 3 highest rounds. Thus one child on a busy computer does not decide a case.
 - The flip uses the base, not the head. Thus a head that is much faster than the base still passes.
 - A case that only the head has goes out of the gate, with a line in the log. A case that the head does not have is a no read.
 - The command writes the gate line, the verdict file and the gate record. The exit code is 0 for a pass, 1 for a block or a no read, and 2 for an error.

@@ -6,8 +6,8 @@ import { random } from "@mark1russell7/rigor-generators";
 import { afterEach, describe, expect, it } from "vitest";
 import type { BenchEnv, ChildExit, StartChild } from "./fresh.ts";
 import { readGateRecord } from "./gate-record.ts";
-import type { PairedTime } from "./paired.ts";
-import { SPEED_ARMS, SPEED_GATE_HELP, type SpeedGateOptions, speedChild, speedGate, speedGateCli, speedGateRead } from "./speed-gate.ts";
+import { type PairedTime, balancedRounds } from "./paired.ts";
+import { SPEED_ARMS, SPEED_GATE_HELP, SPEED_ROUNDS, type SpeedGateOptions, speedChild, speedGate, speedGateCli, speedGateRead } from "./speed-gate.ts";
 
 const ENV: BenchEnv = { cpu: "test cpu", cores: 4, os: "linux", arch: "x64", node: "v26.0.0" };
 const NOW = new Date("2026-12-22T00:00:00.000Z");
@@ -22,20 +22,20 @@ afterEach(() => {
   for (const dir of folders.splice(0)) rmSync(dir, { recursive: true, force: true });
 });
 
-/** The records of one pair of one case: 8 rounds, with the ratio `b / a` and a seeded noise of 2 percent. */
-function pair(seed: string, id: string, ratio: number): PairedTime[] {
+/** The records of one pair of one case: 8 rounds by default, with the ratio `b / a` and a seeded noise of 2 percent. */
+function pair(seed: string, id: string, ratio: number, rounds = 8): PairedTime[] {
   const draws = random(`${seed}/${id}`);
   const noisy = (): number => 1 + 0.02 * draws.next();
-  return Array.from({ length: 8 }, (_, round) => ({ case: id, round, first: round % 2 === 0 ? "a" : "b", a: noisy(), b: ratio * noisy() }));
+  return Array.from({ length: rounds }, (_, round) => ({ case: id, round, first: round % 2 === 0 ? "a" : "b", a: noisy(), b: ratio * noisy() }));
 }
 
 /** The pairs of a run: the ratio of the head of each case, and the ratio of the flip. */
-function pairs(heads: Readonly<Record<string, number>>, flip = 2): Record<string, PairedTime[]> {
+function pairs(heads: Readonly<Record<string, number>>, flip = 2, rounds = 8): Record<string, PairedTime[]> {
   const ids = Object.keys(heads);
   return {
-    [SPEED_ARMS.head]: ids.flatMap((id) => pair("head", id, heads[id]!)),
-    [SPEED_ARMS.flip]: ids.flatMap((id) => pair("flip", id, flip)),
-    [SPEED_ARMS.aa]: ids.flatMap((id) => pair("aa", id, 1)),
+    [SPEED_ARMS.head]: ids.flatMap((id) => pair("head", id, heads[id]!, rounds)),
+    [SPEED_ARMS.flip]: ids.flatMap((id) => pair("flip", id, flip, rounds)),
+    [SPEED_ARMS.aa]: ids.flatMap((id) => pair("aa", id, 1, rounds)),
   };
 }
 
@@ -69,6 +69,18 @@ describe("speedGateRead", () => {
   it("leaves a new case out, and a block still decides", () => {
     expect(speedGateRead(pairs({ hash: 1 }), { cases: ["hash", "new"], newCases: ["new"] }).gate.outcome).toBe("pass");
     expect(speedGateRead(pairs({ hash: 2 }), { cases: ["hash", "new"], newCases: ["new"] }).gate.outcome).toBe("block");
+  });
+
+  it("decides at the default rounds when one whole process of the A/A pair is slow", () => {
+    // The readings of a CI run: one child of 32 took 1.6 times the time of the others, in each of its samples.
+    const read = (head: number): string => {
+      const all: Record<string, PairedTime[]> = {};
+      for (const [arm, records] of Object.entries(pairs({ hash: head }, 2, SPEED_ROUNDS))) all[arm] = records.map((r) => (arm === SPEED_ARMS.aa && r.round === 5 ? { ...r, b: r.b * 1.6 } : r));
+      return speedGateRead(all, { cases: ["hash"] }).gate.outcome;
+    };
+    expect(read(1)).toBe("pass");
+    expect(read(2)).toBe("block");
+    expect(SPEED_ROUNDS % balancedRounds(Object.keys(SPEED_ARMS).length)).toBe(0);
   });
 
   it("refuses a limit of 1 or less, and a flip that is not above the limit", () => {
@@ -106,8 +118,8 @@ describe("speedGate", () => {
     expect(read.run.pairs[SPEED_ARMS.head]![0]).toMatchObject({ commits: { a: "a".repeat(40), b: "b".repeat(40) } });
     expect(argvs.indexOf("pnpm install --frozen-lockfile")).toBe(2);
     expect(argvs.at(-1)).toContain(`worktree remove --force ${DIR}`);
-    // A warm-up child of the base, the head and the flip, then 4 arms, 2 cases and 8 rounds.
-    expect(argvs.filter((a) => a.startsWith("child"))).toHaveLength(3 + 4 * 2 * 8);
+    // A warm-up child of the base, the head and the flip, then 4 arms, 2 cases and the default rounds.
+    expect(argvs.filter((a) => a.startsWith("child"))).toHaveLength(3 + 4 * 2 * SPEED_ROUNDS);
   });
 
   it("blocks a slow head, and sees it in one case only", async () => {

@@ -4760,7 +4760,7 @@ export declare const SPEED_GATE_HELP: string;
 export declare const SPEED_LIMIT = 1.5;
 
 ### build/speed-gate.d.ts#SPEED_ROUNDS
-export declare const SPEED_ROUNDS = 8;
+export declare const SPEED_ROUNDS = 16;
 
 ### build/speed-gate.d.ts#SPEED_SAMPLES
 export declare const SPEED_SAMPLES = 9;
