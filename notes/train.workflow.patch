@@ -1,6 +1,6 @@
 diff --git a/.github/workflows/bench-workers.yml b/.github/workflows/bench-workers.yml
 new file mode 100644
-index 0000000..0cc585e
+index 0000000..cb13ac8
 --- /dev/null
 +++ b/.github/workflows/bench-workers.yml
 @@ -0,0 +1,81 @@
@@ -58,11 +58,11 @@ index 0000000..0cc585e
 +      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 +        with:
 +          persist-credentials: false
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
 +      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
 +        with:
 +          node-version: 26
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      - uses: mark1russell7/template/.github/actions/pnpm-install@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
 +      - name: Test the laws
 +        run: node --test scripts/worker-law.test.ts scripts/worker-suite.test.ts
 +      # No package here uses Jest, so the job installs a pinned Jest outside of the checkout, with no install script.
@@ -85,87 +85,6 @@ index 0000000..0cc585e
 +          path: bench-workers.json
 +          retention-days: 90
 +          if-no-files-found: error
-diff --git a/.github/workflows/mutation.yml b/.github/workflows/mutation.yml
-new file mode 100644
-index 0000000..d4a5d8d
---- /dev/null
-+++ b/.github/workflows/mutation.yml
-@@ -0,0 +1,75 @@
-+# The mutation tests of generators and statistics (reusable-mutation.yml, CI.md). The lane file mutation.json cuts
-+# generators into 2 parts and statistics into 8, and each part has its own runner. The lane has no gate yet: the first full
-+# run gives the baseline. A run with no score fails.
-+# A pull request that changes the lane or the test config starts a dry run: the tests of each part under Stryker, with
-+# no mutant. Each other pull request starts the plan only. A person starts a full run on a branch with:
-+# gh workflow run mutation.yml --ref <branch>
-+#
-+# The workflow starts on each pull request, so the summary check "Mutation OK" is always there for the ruleset. The job
-+# "changes" decides between the dry run and the plan only (CI.md, "A gate with paths").
-+name: Mutation
-+
-+on:
-+  schedule:
-+    # Each scheduled heavy run of the account has its own minute.
-+    - cron: "54 4 * * 1"
-+  pull_request:
-+  workflow_dispatch:
-+    inputs:
-+      dry-run:
-+        description: Start only the tests of each part, with no mutant.
-+        type: boolean
-+        default: false
-+
-+permissions:
-+  contents: read
-+
-+# A newer push cancels the dry run of a pull request. A full run is not cancelled.
-+concurrency:
-+  group: mutation-${{ github.ref }}
-+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
-+
-+env:
-+  # The plan, one runner for each of the 10 parts, and the gate.
-+  STATED_JOBS: 12
-+  STATED_JOB_MINUTES: 600
-+  STATED_REASON: one runner for each of the 10 parts of generators and statistics, at most 3 at one time
-+
-+jobs:
-+  changes:
-+    runs-on: ubuntu-latest
-+    timeout-minutes: 10
-+    permissions:
-+      contents: read
-+      pull-requests: read
-+    outputs:
-+      match: ${{ steps.changes.outputs.match }}
-+    steps:
-+      - id: changes
-+        uses: mark1russell7/template/.github/actions/changes@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
-+        with:
-+          paths: |
-+            mutation.json
-+            mutation-disables.json
-+            .github/workflows/mutation.yml
-+            packages/generators/vitest.mutation.config.ts
-+            packages/statistics/vitest.mutation.config.ts
-+
-+  mutation:
-+    needs: changes
-+    uses: mark1russell7/template/.github/workflows/reusable-mutation.yml@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
-+    with:
-+      dry-run: ${{ (github.event_name == 'pull_request' && needs.changes.outputs.match == 'true') || inputs.dry-run == true }}
-+      plan-only: ${{ github.event_name == 'pull_request' && needs.changes.outputs.match != 'true' }}
-+
-+  mutation-ok:
-+    name: Mutation OK
-+    if: ${{ !cancelled() }}
-+    needs: [changes, mutation]
-+    runs-on: ubuntu-latest
-+    timeout-minutes: 10
-+    permissions: {}
-+    steps:
-+      - uses: mark1russell7/template/.github/actions/gate-summary@7f9cc26fd0c61c13c0ab4d70aedb963a176d8d41 # main
-+        with:
-+          needs: ${{ toJSON(needs) }}
 diff --git a/.github/workflows/runner-pool.yml b/.github/workflows/runner-pool.yml
 new file mode 100644
 index 0000000..5521c29
@@ -292,7 +211,7 @@ index 0000000..5521c29
 +          if-no-files-found: error
 diff --git a/.github/workflows/selection-replay.yml b/.github/workflows/selection-replay.yml
 new file mode 100644
-index 0000000..a57095c
+index 0000000..7b938fd
 --- /dev/null
 +++ b/.github/workflows/selection-replay.yml
 @@ -0,0 +1,75 @@
@@ -350,11 +269,11 @@ index 0000000..a57095c
 +          ref: 65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
 +          path: replay/template
 +          persist-credentials: false
-+      - uses: mark1russell7/template/.github/actions/setup-pnpm@07b6c23e2b9df1b144b41e230bf37f70a1f86c2c # main
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
 +      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
 +        with:
 +          node-version: 26
-+      - uses: mark1russell7/template/.github/actions/pnpm-install@e925b4eafad204447aa33c6073a737e81e16be57 # main
++      - uses: mark1russell7/template/.github/actions/pnpm-install@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
 +      - name: Test the counts
 +        run: node --test scripts/selection-change.test.ts
 +      - name: Replay
