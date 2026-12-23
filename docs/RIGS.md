@@ -11,6 +11,41 @@ The space has four dimensions:
 - `layer`: the layer where the fault operates.
 - `load`: the load during the check. `idle` is no load other than the check. `constant`, `ramp` and `spike` are the load profiles of `rigor-chaos`. A profile of steps counts as `ramp`.
 
+### The words of `fault`
+
+A word names the thing that the check does, not its result. Two rigs that do the same thing use the same word.
+
+| Word | The check does this |
+| --- | --- |
+| `delay`, `loss`, `reorder`, `duplicate`, `corrupt` | It delays, drops, reorders, repeats or changes the data on the wire. |
+| `stall` | It holds the data for a time, and then the data continues. |
+| `cut` | It ends a connection in the middle. |
+| `reset` | It ends a TCP connection with a reset. |
+| `split-frame`, `malformed` | It divides a frame into parts, or sends a frame that the protocol does not permit. |
+| `blackhole` | It drops each packet, and no side gets an answer. |
+| `unreachable` | It answers a packet with an ICMP unreachable. |
+| `partition` | It drops the packets between two groups of members only. |
+| `mtu` | It drops each packet that is too long. |
+| `route-flap` | It moves a route or takes a route away. |
+| `deny` | A policy refuses the connection of a client that is correct. |
+| `dns` | It drops or changes the answer of a name server. |
+| `cert-bad` | It gives a certificate that is not valid. |
+| `call-gap` | It stops the calls of the client for a time, and the connection stays open with no traffic. |
+| `error-reply` | The server gives an error to each call of one route, and its process stays healthy. |
+| `proxy-event` | It gives a command to a proxy on the path, for example a reload of its configuration. |
+| `kill` | It ends a process with no warning (`SIGKILL`). |
+| `stop` | It asks a process to end, and gives it a time to close (`SIGTERM`). A deletion of a pod and a rolling update are stops. |
+| `drain` | It tells a node to give its connections and its work to other nodes, before a planned stop. |
+| `failover` | It asks the group for a planned change of the leader. |
+| `step-down` | It tells the leader itself to give up its role. |
+| `freeze`, `node-loss`, `cpu`, `memory` | It stops a process with no end, loses a full node, or limits the processor or the memory. |
+| `clock-step` | It moves the clock of a node. |
+| `disk-lose-unsynced`, `disk-torn-write`, `disk-fsync-error`, `disk-full`, `disk-slow` | It loses or breaks a write, fails an fsync, fills the disk, or delays the disk. |
+
+`stop`, `drain`, `failover` and `step-down` are planned operations: an operator does them on a healthy system. A system must hold them with no error for its clients.
+
+### The cells that cannot exist
+
 The traits of the values remove the cells that cannot exist. For example, `partition` needs `netns`, and the environment `process` does not give it.
 
 ## The states

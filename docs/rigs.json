@@ -5,7 +5,9 @@
     "fault": [
       "delay", "loss", "reorder", "duplicate", "corrupt", "stall", "cut", "reset", "split-frame", "malformed",
       "blackhole", "partition", "mtu", "route-flap", "dns", "cert-bad",
+      "unreachable", "deny", "call-gap", "error-reply", "proxy-event",
       "kill", "freeze", "node-loss", "cpu", "memory", "clock-step",
+      "stop", "drain", "failover", "step-down",
       "disk-lose-unsynced", "disk-torn-write", "disk-fsync-error", "disk-full", "disk-slow"
     ],
     "layer": ["L3", "L4", "TLS", "L7", "process", "disk", "clock"],
@@ -47,12 +49,21 @@
       "route-flap": { "needs": ["ip", "routing"] },
       "dns": { "needs": ["app-proto"] },
       "cert-bad": { "needs": ["tls"] },
+      "unreachable": { "needs": ["ip", "netns"] },
+      "deny": { "needs": ["conn"] },
+      "call-gap": { "needs": ["app-proto"] },
+      "error-reply": { "needs": ["app-proto"] },
+      "proxy-event": { "needs": ["app-proto"] },
       "kill": { "needs": ["proc"] },
       "freeze": { "needs": ["proc"] },
       "node-loss": { "needs": ["proc", "nodes"] },
       "cpu": { "needs": ["proc", "cgroup"] },
       "memory": { "needs": ["proc", "cgroup"] },
       "clock-step": { "needs": ["time", "own-clock"] },
+      "stop": { "needs": ["proc"] },
+      "drain": { "needs": ["proc"] },
+      "failover": { "needs": ["proc"] },
+      "step-down": { "needs": ["proc"] },
       "disk-lose-unsynced": { "needs": ["fs", "fs-intercept"] },
       "disk-torn-write": { "needs": ["fs", "fs-intercept"] },
       "disk-fsync-error": { "needs": ["fs", "fs-intercept"] },
@@ -80,7 +91,7 @@
     {
       "id": "rigor.stop", "title": "Stop plans of rigor-chaos, applied by rigor-testkit/stop", "repo": "mark1russell7/rigor", "path": "packages/chaos/src/stops.ts, packages/testkit/src/stop.ts",
       "runs": ["local", "ci:ci.yml"], "state": "built", "gated": true,
-      "cells": [{ "env": ["process"], "fault": ["kill"], "layer": ["process"], "load": ["idle"] }]
+      "cells": [{ "env": ["process"], "fault": ["kill", "stop"], "layer": ["process"], "load": ["idle"] }]
     },
     {
       "id": "rigor.disk-kinds", "title": "More disk kinds of rigor-chaos (R21)", "repo": "mark1russell7/rigor", "path": "packages/chaos/src/disk.ts",

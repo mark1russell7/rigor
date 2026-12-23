@@ -56,6 +56,7 @@
   "main": "./src/index.ts",
   "bin": {
     "rigor-flip": "./src/flip-cli.ts",
+    "rigor-peer": "./src/peer-cli.ts",
     "rigor-rigs": "./src/rigs-cli.ts"
   },
   "files": [
@@ -100,6 +101,11 @@
         "types": "./build/http.d.ts",
         "import": "./build/http.js",
         "default": "./build/http.js"
+      },
+      "./http-peer": {
+        "types": "./build/http-peer.d.ts",
+        "import": "./build/http-peer.js",
+        "default": "./build/http-peer.js"
       },
       "./otlp": {
         "types": "./build/otlp.d.ts",
@@ -210,6 +216,7 @@
     },
     "bin": {
       "rigor-flip": "./build/flip-cli.js",
+      "rigor-peer": "./build/peer-cli.js",
       "rigor-rigs": "./build/rigs-cli.js"
     }
   },
@@ -254,6 +261,7 @@
     "./propagation": "./src/propagation.ts",
     "./otel": "./src/otel.ts",
     "./http": "./src/http.ts",
+    "./http-peer": "./src/http-peer.ts",
     "./otlp": "./src/otlp.ts",
     "./fakes": "./src/fakes.ts",
     "./child": "./src/child.ts",

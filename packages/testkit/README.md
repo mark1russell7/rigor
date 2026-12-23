@@ -465,6 +465,31 @@ These routes load the frame codec of `@mark1russell7/rigor-proxy`. Install it ne
 - `messagesOf` joins the frames of each message into its text or its bytes.
 - A client that sends bytes that are not a frame gets a reset. Its record has `invalid: true`.
 
+### A peer in another process
+
+The entry `@mark1russell7/rigor-testkit/http-peer` starts a scripted server in another process, for example in a container. Thus the client under test and its peer are the two ends of a real network.
+
+Start the bin `rigor-peer` in the other process. It prints one line of JSON with the URL of its control server.
+
+```sh
+rigor-peer --host 0.0.0.0 --port 9000
+```
+
+```ts no-run
+import { startRemotePeer } from "@mark1russell7/rigor-testkit/http-peer";
+
+const peer = await startRemotePeer("http://127.0.0.1:9000", { routes, webSockets, listen: { port: 9001 } });
+// The client under test uses peer.url or peer.webSocketUrl.
+const { requests, webSockets: connections } = await peer.close();
+```
+
+- Each call of `startRemotePeer` starts a peer of its own, so each case has its own script and its own records.
+- The script is the options of `startScriptedServer`, with no `ledger`. A body and a frame can have bytes.
+- `records()` gives the records at this time. `close()` stops the peer and gives its last records.
+- `listen.port` of the script is the port of the peer. A container needs it, because Docker publishes named ports only.
+- The control server has no access check. Give it an address that only the test can reach.
+- `startPeerControl` starts the control server in the process of the caller.
+
 ### The connection ledger
 
 A connection ledger records each TCP connection of a peer. A test can see which side ended each connection, and when. It can also end a connection by its number.
