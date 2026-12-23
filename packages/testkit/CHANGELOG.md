@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.21
+
+### Patch Changes
+
+- cd14070: The entry `/test-plan` plans the CI jobs of a test suite from the measured time of each test, and selects the tests that a change reaches. The entry `/test-plan/vitest` has the sequencer for vitest. The entry `/warm-pool` keeps browsers, servers and containers warm from test to test. `startChildServer` also reads the port of a child that writes its lines with colors.
+
 ## 0.2.20
 
 ### Patch Changes
