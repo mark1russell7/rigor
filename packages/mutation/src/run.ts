@@ -9,9 +9,10 @@ import { fileURLToPath } from "node:url";
 import { parseArgs } from "node:util";
 import { escapeWorkflowData, escapeWorkflowProperty } from "@mark1russell7/text";
 import { textLines } from "@mark1russell7/text/lines";
+import { makeCopies, sourceOfCopy, withCopiedPaths } from "./copies.ts";
 import { REPORT_DIR, rewritesTsconfig, strykerConfig } from "./config.ts";
 import { compareDisables, findDisables, type Disable } from "./disables.ts";
-import { collectFaults, computedImports, leavingPaths, relatedTestFiles, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
+import { collectFaults, computedImports, leavingPaths, mutatedSetups, relatedTestFiles, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
 import { costMapOf, cutByCost, parseCostMaps, plannedMs, weightedFiles, type CostMap, type CostMaps, type WeightedFile } from "./cut.ts";
 import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partErrors, runSelections, select, selectionNames, type CutOf, type Lane, type Selection } from "./lane.ts";
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
@@ -83,13 +84,17 @@ export const HELP: string = `rigor-mutation: the mutation tests of a repository,
                                                test file in a copy of the folder, as Stryker does. A file
                                                that does not load, has no test or that no selection
                                                starts fails, and so does a computed dynamic import that
-                                               "computedImports" does not name. With --runner, the
+                                               "computedImports" does not name. Under Vitest 5, a setup
+                                               file that loads a mutated file fails too, unless
+                                               "mutatedSetups" names it. With --runner, the
                                                version and the path of each Vitest go in the file.
 
   --lane <file>      the lane file. The default is mutation.json.
   --changed <file>   a file with one changed path on each line, from the folder of the lane file,
                      for example the output of git diff --name-only. A changed test file selects
                      its source file of the same name.
+
+A package with "copies" gets the copies of its folders first, in each command that reads its files.
 
 A selection is a package ("collections"), a part of a package ("collections.impl"), a group of
 "cuts" ("collections.base") or a numbered part of a group ("collections.base.2"). The cost maps
@@ -226,6 +231,9 @@ async function expectedOf(s: Selection, unread: readonly string[], matchedFor: M
   return { unread: expected, reason: "" };
 }
 
+/** The first major version of Vitest whose related mode follows the imports of the setup files. */
+const SETUP_WALK_MAJOR = 5;
+
 /** The options of `load-check`. */
 interface LoadCheckOptions {
   /** With true, Vitest also collects each test file of each package (`--collect`). */
@@ -261,6 +269,13 @@ async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: rea
     ...collectFaults(collected),
     ...unread.map((f) => `${f}: no selection starts the file, and "notRead" does not give its reason`),
     ...stale.map((f) => `"notRead" is not true: ${f} is not on the disk, or a selection starts it`),
+  );
+  const byRelated = own.filter((s) => !runsAllTests(s)).flatMap((s) => mutated[s.name] ?? []);
+  const setups = Number.parseInt(collected.version, 10) < SETUP_WALK_MAJOR ? [] : mutatedSetups(files, collected.setupFiles ?? [], (f) => byRelated.includes(f));
+  const planned = p.mutatedSetups ?? {};
+  faults.push(
+    ...setups.filter((s) => planned[s.setup] === undefined).map((s) => `${s.setup}: the setup file loads the mutated file ${s.file}. The related mode of Vitest then starts each test file for that file, so the check of the test files cannot fail. Load a copy that no selection mutates, or give the reason in "mutatedSetups"`),
+    ...Object.keys(planned).filter((f) => !setups.some((s) => s.setup === f)).map((f) => `"mutatedSetups" is not true: ${f} is not a setup file that loads a mutated file`),
   );
   return { faults, collected };
 }
@@ -394,7 +409,8 @@ function disables(lane: Lane, laneDir: string, write: boolean, io: CliIo): numbe
   for (const [name, p] of Object.entries(lane.packages)) {
     const dir = resolve(laneDir, p.dir);
     if (!existsSync(dir)) throw new Error(`${name}: the folder ${p.dir} does not exist`);
-    for (const f of sourcesOf(laneDir, dir)) files.add(f);
+    // A disable of a copy is a disable of the file in the repository, so the list names that file one time.
+    for (const f of sourcesOf(dir, dir)) files.add(sourceOfCopy(p, f));
   }
   const found = findDisables([...files].map((file) => ({ file, text: readFileSync(resolve(laneDir, file), "utf8") })));
   const listFile = resolve(laneDir, lane.disables ?? "mutation-disables.json");
@@ -770,6 +786,9 @@ async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report:
   return failScore(score, `the report does not read ${String(unread.length)} test files that the run starts. Each one is no read, unless "notRead" of the package gives its reason${reason}`);
 }
 
+/** The commands that read the files of a package. They make its copies first. `list` reads the files only with `--runs`. */
+const READS_FILES: ReadonlySet<string> = new Set(["list", "config", "scores", "costs", "cost-check", "disables", "load-check"]);
+
 /** This function starts the CLI with its arguments and gives the exit code. The promise rejects for a bad argument or a bad file. */
 export async function runCli(argv: readonly string[], io: CliIo): Promise<number> {
   const { values, positionals } = parseArgs({
@@ -807,10 +826,14 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
   const changed =
     values.changed === undefined
       ? undefined
-      : readFileSync(resolve(io.cwd, values.changed), "utf8")
-          .split("\n")
-          .map((line) => line.trim())
-          .filter((line) => line !== "");
+      : withCopiedPaths(
+          Object.values(lane.packages),
+          readFileSync(resolve(io.cwd, values.changed), "utf8")
+            .split("\n")
+            .map((line) => line.trim())
+            .filter((line) => line !== ""),
+        );
+  if (READS_FILES.has(command) && (command !== "list" || values.runs)) makeCopies(laneDir, Object.values(lane.packages));
   const one = (): string => {
     if (names.length !== 1 || names[0] === undefined) throw new Error(`"${command}" takes one selection`);
     return names[0];

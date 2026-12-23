@@ -2,6 +2,8 @@
  * The command line of `rigor-gate-line`. A shell step of a workflow gives the reads and the options as JSON, and the
  * command writes the gate line with `writeGateLine`. The work is in this file, so a test can start the same command.
  */
+import { textLines } from "@mark1russell7/text/lines";
+
 import { type CaseRead, type GateLineOptions, type JobEnv, type JobModel, gateLine, jobModels, writeGateLine, writeGateVerdict } from "./gate-line.ts";
 import { type GateRecordCase, decidingRows, gateRecord, gateRunPlace, isGateRowKind, writeGateRecord } from "./gate-record.ts";
 import type { ArmModels } from "./model.ts";
@@ -9,9 +11,11 @@ import type { ArmModels } from "./model.ts";
 /** The help text of `rigor-gate-line`. */
 export const GATE_LINE_HELP: string = `rigor-gate-line: the check line of a gate read, as an annotation and a line of the step summary.
 
-  rigor-gate-line [--from <file>] [--stream stdout|stderr] [--summary <file>] [--verdict <file>] [--record-dir <dir>]
+  rigor-gate-line [--from <file>] [--reads <file>] [--stream stdout|stderr] [--summary <file>] [--verdict <file>] [--record-dir <dir>]
 
   --from <file>      the JSON document. Without it, the command reads the standard input.
+  --reads <file>     the reads, one JSON object on each line. The document then has no "reads". The command
+                     reads this file line by line, so the file has no limit on its size.
   --stream <name>    the stream of the annotation: stdout (the default) or stderr.
   --summary <file>   the file of the step summary. The default is the variable GITHUB_STEP_SUMMARY.
   --verdict <file>   the verdict file of the gate job. The default is the variable GATE_VERDICT_FILE.
@@ -55,6 +59,7 @@ export interface GateLineCliIo {
 
 interface CliFlags {
   from?: string;
+  reads?: string;
   stream: "stdout" | "stderr";
   summary?: string;
   verdict?: string;
@@ -72,7 +77,7 @@ function flags(argv: readonly string[]): CliFlags {
     }
     const eq = arg.indexOf("=");
     const name = eq < 0 ? arg : arg.slice(0, eq);
-    if (name !== "--from" && name !== "--stream" && name !== "--summary" && name !== "--verdict" && name !== "--record-dir") throw new Error(`unknown argument "${arg}"`);
+    if (name !== "--from" && name !== "--reads" && name !== "--stream" && name !== "--summary" && name !== "--verdict" && name !== "--record-dir") throw new Error(`unknown argument "${arg}"`);
     let value: string | undefined;
     if (eq >= 0) value = arg.slice(eq + 1);
     else {
@@ -81,6 +86,7 @@ function flags(argv: readonly string[]): CliFlags {
     }
     if (value === undefined) throw new Error(`${name} needs a value`);
     if (name === "--from") out.from = value;
+    else if (name === "--reads") out.reads = value;
     else if (name === "--summary") out.summary = value;
     else if (name === "--verdict") out.verdict = value;
     else if (name === "--record-dir") out.recordDir = value;
@@ -105,27 +111,46 @@ function strings(value: unknown, name: string): string[] {
 
 const READ_NUMBERS = ["value", "low", "high", "limit"] as const;
 
+/** This function checks one read. `at` names its place in an error text, and `field` names one of its fields. */
+function caseRead(r: unknown, at: string, field: (name: string) => string): GateRecordCase {
+  if (!isRecord(r) || typeof r["case"] !== "string" || typeof r["outcome"] !== "string") throw new Error(`${at} has no string "case" and "outcome"`);
+  const read: { -readonly [K in keyof GateRecordCase]: GateRecordCase[K] } = { case: r["case"], outcome: r["outcome"] };
+  for (const name of READ_NUMBERS) {
+    const n = r[name];
+    if (n === undefined) continue;
+    if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`${field(name)} is not a finite number`);
+    read[name] = n;
+  }
+  if (r["unit"] !== undefined) {
+    if (typeof r["unit"] !== "string" || r["unit"] === "") throw new Error(`${field("unit")} is not a text`);
+    read.unit = r["unit"];
+  }
+  if (r["kind"] !== undefined) {
+    if (!isGateRowKind(r["kind"])) throw new Error(`${field("kind")} is not gate or catch`);
+    read.kind = r["kind"];
+  }
+  return read;
+}
+
 function caseReads(value: unknown): GateRecordCase[] {
   if (!Array.isArray(value)) throw new Error(`"reads" is not a list`);
-  return value.map((r, i) => {
-    if (!isRecord(r) || typeof r["case"] !== "string" || typeof r["outcome"] !== "string") throw new Error(`"reads"[${i}] has no string "case" and "outcome"`);
-    const read: { -readonly [K in keyof GateRecordCase]: GateRecordCase[K] } = { case: r["case"], outcome: r["outcome"] };
-    for (const name of READ_NUMBERS) {
-      const n = r[name];
-      if (n === undefined) continue;
-      if (typeof n !== "number" || !Number.isFinite(n)) throw new Error(`"reads"[${i}].${name} is not a finite number`);
-      read[name] = n;
+  return value.map((r, i) => caseRead(r, `"reads"[${i}]`, (name) => `"reads"[${i}].${name}`));
+}
+
+/** This function reads the file of `--reads`: one JSON object on each line. It holds one line at a time as text. */
+async function lineReads(content: string | Iterable<Uint8Array>): Promise<GateRecordCase[]> {
+  const reads: GateRecordCase[] = [];
+  for await (const line of textLines(typeof content === "string" ? [new TextEncoder().encode(content)] : content)) {
+    const at = `the line ${reads.length + 1} of --reads`;
+    let value: unknown;
+    try {
+      value = JSON.parse(line);
+    } catch (error) {
+      throw new Error(`${at} is not JSON: ${error instanceof Error ? error.message : String(error)}`);
     }
-    if (r["unit"] !== undefined) {
-      if (typeof r["unit"] !== "string" || r["unit"] === "") throw new Error(`"reads"[${i}].unit is not a text`);
-      read.unit = r["unit"];
-    }
-    if (r["kind"] !== undefined) {
-      if (!isGateRowKind(r["kind"])) throw new Error(`"reads"[${i}].kind is not gate or catch`);
-      read.kind = r["kind"];
-    }
-    return read;
-  });
+    reads.push(caseRead(value, at, (name) => `${at}: "${name}"`));
+  }
+  return reads;
 }
 
 function models(value: unknown): ArmModels | JobModel[] {
@@ -171,8 +196,8 @@ function documentText(content: string | Iterable<Uint8Array>, maxLength: number)
   return parts.join("");
 }
 
-/** This function reads the JSON document of the command: the reads and the options of `gateLine`. */
-function document(text: string): { gate: string; reads: GateRecordCase[]; options: GateLineOptions } {
+/** This function reads the JSON document of the command: the reads and the options of `gateLine`. With `apart`, the reads are in a file of their own. */
+function document(text: string, apart: boolean): { gate: string; reads: GateRecordCase[]; options: GateLineOptions } {
   let value: unknown;
   try {
     value = JSON.parse(text);
@@ -180,6 +205,7 @@ function document(text: string): { gate: string; reads: GateRecordCase[]; option
     throw new Error(`the input is not JSON: ${error instanceof Error ? error.message : String(error)}`);
   }
   if (!isRecord(value)) throw new Error("the input is not a JSON object");
+  if (apart && value["reads"] !== undefined) throw new Error(`give "reads" in the document or --reads, not both`);
   const o = value["options"];
   if (!isRecord(o) || typeof o["title"] !== "string") throw new Error(`"options" has no string "title"`);
   if (o["enforced"] !== undefined && typeof o["enforced"] !== "boolean") throw new Error(`"options.enforced" is not a boolean`);
@@ -195,11 +221,12 @@ function document(text: string): { gate: string; reads: GateRecordCase[]; option
     ...(o["reason"] === undefined ? {} : { reason: o["reason"] }),
     ...(from === undefined ? {} : { models: from }),
   };
-  return { gate: typeof value["gate"] === "string" ? value["gate"] : o["title"], reads: caseReads(value["reads"]), options };
+  return { gate: typeof value["gate"] === "string" ? value["gate"] : o["title"], reads: apart ? [] : caseReads(value["reads"]), options };
 }
 
 /**
  * This function is the command `rigor-gate-line`. It reads the JSON document, and writes the line with `writeGateLine`.
+ * - With `--reads`, the reads come from a file with one JSON object on each line. The command reads it with `textLines`, line by line.
  * - An enforced read also writes its verdict with `writeGateVerdict`. A read that only reports writes no verdict.
  * - With a record folder, the command writes the record of the run with `writeGateRecord`, also for a read with no line.
  * - The exit code is 0 for a line and for no line, because the line informs. The step decides its own exit.
@@ -209,14 +236,16 @@ function document(text: string): { gate: string; reads: GateRecordCase[]; option
  * @param io - The files, the streams and the environment.
  * @returns The exit code.
  */
-export function gateLineCli(argv: readonly string[], io: GateLineCliIo): number {
+export async function gateLineCli(argv: readonly string[], io: GateLineCliIo): Promise<number> {
   try {
     const f = flags(argv);
     if (f.help) {
       io.stdout(GATE_LINE_HELP);
       return 0;
     }
-    const { gate, reads, options } = document(documentText(f.from === undefined ? io.readStdin() : io.readFile(f.from), io.maxLength ?? GATE_LINE_MAX_LENGTH));
+    const text = documentText(f.from === undefined ? io.readStdin() : io.readFile(f.from), io.maxLength ?? GATE_LINE_MAX_LENGTH);
+    const { gate, reads: inside, options } = document(text, f.reads !== undefined);
+    const reads = f.reads === undefined ? inside : await lineReads(io.readFile(f.reads));
     const write = f.stream === "stderr" ? io.stderr : io.stdout;
     const caseList: CaseRead[] = decidingRows(reads).map((r) => ({ case: r.case, outcome: r.outcome }));
     const line = gateLine(caseList, options);

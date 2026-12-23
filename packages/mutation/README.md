@@ -66,7 +66,7 @@ cd -
 pnpm exec rigor-mutation scores collections
 ```
 
-Each run starts the tests of `dir` only. A test in another folder, for example a test of the repository root, does not detect a mutant of the package.
+Each run starts the tests of `dir` only. A test in another folder, for example a test of the repository root, does not detect a mutant of the package. To read such a test, give the package `copies`.
 
 `rigor-mutation scores` reads `<dir>/reports/mutation/mutation.json` and applies the gate. It exits with 1 when a selection fails. With `--summary "$GITHUB_STEP_SUMMARY"`, it adds a table of the scores to the summary of the job. The shared workflow `reusable-mutation.yml` of the template starts these steps on one runner for each selection.
 
@@ -161,6 +161,33 @@ Each part runs on its own runner, and the speed of the runners differs. In a run
 
 `rigor-mutation minutes` gives `target=<minutes>` and `stop=<minutes>` for `GITHUB_OUTPUT`. Thus a workflow can stop Stryker at `stopMinutes` of the lane, and the lane is the one source of the stop.
 
+## The tests of a different package
+
+Stryker reads only the files of the folder of a package. With `copies`, the lane puts other folders of the repository into that folder first. Thus the tests of one package also detect the mutants of a different package.
+
+```json
+{
+  "packages": {
+    "all": {
+      "dir": "tools/mutation",
+      "mutate": ["work/core/**/*.ts", "!**/*.test.ts"],
+      "copies": [
+        { "from": "packages/core/src", "to": "work/core" },
+        { "from": "packages/compiler/src", "to": "work/compiler" },
+        { "from": "packages/compiler/test", "to": "work/test", "tests": false, "imports": { "../src/": "../compiler/" } }
+      ]
+    }
+  }
+}
+```
+
+- `from` is a folder from the folder of the lane file, and `to` is its copy in `dir`.
+- With `"tests": false`, the copy leaves out the test files.
+- `imports` changes the start of each relative path in the files of the copy. The longest key that fits a path applies.
+- An import by the name of a package reads that package, not its copy. Give the copy an alias in the Vitest config of `dir`.
+
+Each command that reads the files of a package makes the copies first: `config`, `scores`, `load-check`, `disables`, `costs`, `cost-check` and `list --runs`. A command writes only the files that differ. Put the folders of `to` into `.gitignore`. The lane does not change a folder with files that it did not make. The list of the disabled mutants names the file of the repository, not its copy. A changed file of the repository also selects its copy.
+
 ## The score
 
 The score counts the detected mutants, out of the mutants that a test covers or that survive. Compile errors, runtime errors and ignored mutants do not count.
@@ -235,13 +262,16 @@ With `--collect`, the Vitest of each package also loads each test file, as Stryk
 - a package with no test file,
 - a test file that no selection starts, and that `notRead` does not name,
 - an entry of `notRead` for a file that is not on the disk, or that a selection starts,
-- a dynamic import with a computed path in a file that the run loads, unless `computedImports` of the package names the file with a reason.
+- a dynamic import with a computed path in a file that the run loads, unless `computedImports` of the package names the file with a reason,
+- under Vitest 5, a setup file that loads a mutated file, unless `mutatedSetups` of the package names the file with a reason.
 
 The related mode does not follow a computed import. A test file that reaches the mutated files only through this import thus starts in no selection, and each mutant that it detects survives.
 
 ```json
 { "computedImports": { "src/load-all.test.ts": "it imports each module of src/ops, and ops.test.ts tests each module" } }
 ```
+
+The related mode of Vitest 5 also follows the imports of the setup files. When a setup file loads a mutated file, each test file starts for that file. Each mutant then costs a run of all the tests, and the check of the test files cannot fail. To correct this, load a copy of the file that no selection mutates. The check follows relative paths only.
 
 The check reads the output of Vitest as a stream and keeps its last 65,536 characters for the reason. The size of the output does not stop the check. The list of the test files comes in one JSON file, which the check reads as one text. A text in Node.js has a limit of 536,870,888 characters.
 

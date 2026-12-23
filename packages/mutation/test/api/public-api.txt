@@ -6,11 +6,14 @@
 
 ## . (build/index.d.ts): names
 
+COPY_MARK: build/index.d.ts#COPY_MARK
 type CliIo: build/index.d.ts#CliIo
 type Collected: build/index.d.ts#Collected
 type CollectedFile: build/index.d.ts#CollectedFile
 type ComputedImport: build/index.d.ts#ComputedImport
 type ConfigOptions: build/index.d.ts#ConfigOptions
+type CopiesOf: build/index.d.ts#CopiesOf
+type Copy: build/index.d.ts#Copy
 type CostMap: build/index.d.ts#CostMap
 type CostMaps: build/index.d.ts#CostMaps
 type CutGroup: build/index.d.ts#CutGroup
@@ -26,6 +29,7 @@ type Lane: build/index.d.ts#Lane
 type LeavingPath: build/index.d.ts#LeavingPath
 type LinePlan: build/reporter.chunk.d.ts#LinePlan
 type Mutant: build/index.d.ts#Mutant
+type MutatedSetup: build/index.d.ts#MutatedSetup
 type MutationReport: build/index.d.ts#MutationReport
 NO_TSCONFIG: build/index.d.ts#NO_TSCONFIG
 PARTIAL_FILE: build/reporter.chunk.d.ts#PARTIAL_FILE
@@ -63,6 +67,7 @@ clockMinutes: build/reporter.chunk.d.ts#clockMinutes
 collectFaults: build/index.d.ts#collectFaults
 compareDisables: build/index.d.ts#compareDisables
 computedImports: build/index.d.ts#computedImports
+copyErrors: build/index.d.ts#copyErrors
 costMapOf: build/index.d.ts#costMapOf
 cutByCost: build/index.d.ts#cutByCost
 dryRunOf: build/reporter.chunk.d.ts#dryRunOf
@@ -73,6 +78,8 @@ isConfigFile: build/index.d.ts#isConfigFile
 isHitLimit: build/index.d.ts#isHitLimit
 leavingPaths: build/index.d.ts#leavingPaths
 lineWeights: build/index.d.ts#lineWeights
+makeCopies: build/index.d.ts#makeCopies
+mutatedSetups: build/index.d.ts#mutatedSetups
 packageRuns: build/index.d.ts#packageRuns
 packageScore: build/index.d.ts#packageScore
 parseCostMaps: build/index.d.ts#parseCostMaps
@@ -93,18 +100,24 @@ scoreReport: build/index.d.ts#scoreReport
 segmentsOf: build/index.d.ts#segmentsOf
 select: build/index.d.ts#select
 selectionNames: build/index.d.ts#selectionNames
+sourceOfCopy: build/index.d.ts#sourceOfCopy
 speedFactors: build/reporter.chunk.d.ts#speedFactors
 staticFaults: build/reporter.chunk.d.ts#staticFaults
 strykerConfig: build/index.d.ts#strykerConfig
 summaryMarkdown: build/index.d.ts#summaryMarkdown
 testPlans: build/reporter.chunk.d.ts#testPlans
+textInCopy: build/index.d.ts#textInCopy
 weightedFiles: build/index.d.ts#weightedFiles
+withCopiedPaths: build/index.d.ts#withCopiedPaths
 
 ## bin: 1 commands
 
 rigor-mutation: ./build/cli.js
 
 ## Declarations
+
+### build/index.d.ts#COPY_MARK
+export declare const COPY_MARK = ".rigor-mutation-copy";
 
 ### build/index.d.ts#CliIo
 interface CliIo {
@@ -121,6 +134,7 @@ interface Collected {
   readonly files: readonly CollectedFile[];
   readonly unhandled: readonly string[];
   readonly selections: Readonly<Record<string, readonly string[]>>;
+  readonly setupFiles?: readonly string[];
 }
 
 ### build/index.d.ts#CollectedFile
@@ -143,6 +157,20 @@ interface ConfigOptions {
   readonly dryRun?: boolean;
   readonly plan?: boolean;
   readonly tsconfigRewrite?: boolean;
+}
+
+### build/index.d.ts#CopiesOf
+interface CopiesOf {
+  readonly dir: string;
+  readonly copies?: readonly Copy[] | undefined;
+}
+
+### build/index.d.ts#Copy
+interface Copy {
+  readonly from: string;
+  readonly to: string;
+  readonly tests?: boolean;
+  readonly imports?: Readonly<Record<string, string>>;
 }
 
 ### build/index.d.ts#CostMap
@@ -221,6 +249,12 @@ interface Mutant {
   };
 }
 
+### build/index.d.ts#MutatedSetup
+interface MutatedSetup {
+  readonly setup: string;
+  readonly file: string;
+}
+
 ### build/index.d.ts#MutationReport
 interface MutationReport {
   readonly files: Readonly<Record<string, {
@@ -258,6 +292,8 @@ interface PackageLane {
   readonly stryker?: Readonly<Record<string, unknown>>;
   readonly notRead?: Readonly<Record<string, string>>;
   readonly computedImports?: Readonly<Record<string, string>>;
+  readonly copies?: readonly Copy[];
+  readonly mutatedSetups?: Readonly<Record<string, string>>;
   readonly staticLimits?: Readonly<Record<string, number>>;
   readonly cuts?: Readonly<Record<string, CutGroup>>;
 }
@@ -379,6 +415,9 @@ export declare function compareDisables(found: readonly Disable[], listed: reado
 ### build/index.d.ts#computedImports
 export declare function computedImports(files: readonly PackageFile[], vitestConfig?: string): ComputedImport[];
 
+### build/index.d.ts#copyErrors
+export declare function copyErrors(name: string, dir: unknown, copies: unknown): string[];
+
 ### build/index.d.ts#costMapOf
 export declare function costMapOf(text: string, run: string, lines: readonly LinePlan[]): CostMap;
 
@@ -405,6 +444,12 @@ export declare function leavingPaths(files: readonly PackageFile[], vitestConfig
 
 ### build/index.d.ts#lineWeights
 export declare function lineWeights(text: string, map: CostMap): number[];
+
+### build/index.d.ts#makeCopies
+export declare function makeCopies(laneDir: string, packages: Iterable<CopiesOf>): void;
+
+### build/index.d.ts#mutatedSetups
+export declare function mutatedSetups(files: readonly PackageFile[], setupFiles: readonly string[], mutated: (file: string) => boolean): MutatedSetup[];
 
 ### build/index.d.ts#packageRuns
 export declare function packageRuns(lane: Lane, pkg: string): string[];
@@ -466,17 +511,26 @@ export declare function select(lane: Lane, name: string, cutOf?: CutOf): Selecti
 ### build/index.d.ts#selectionNames
 export declare function selectionNames(lane: Lane): string[];
 
+### build/index.d.ts#sourceOfCopy
+export declare function sourceOfCopy(p: CopiesOf, file: string): string;
+
 ### build/index.d.ts#strykerConfig
 export declare function strykerConfig(selection: Selection, options?: ConfigOptions): StrykerConfig;
 
 ### build/index.d.ts#summaryMarkdown
 export declare function summaryMarkdown(scores: readonly Score[]): string;
 
+### build/index.d.ts#textInCopy
+export declare function textInCopy(copy: Copy, text: string): string;
+
 ### build/index.d.ts#weightedFiles
 export declare function weightedFiles(texts: readonly {
   readonly path: string;
   readonly text: string;
 }[], maps?: Readonly<Record<string, CostMap>>): WeightedFile[];
+
+### build/index.d.ts#withCopiedPaths
+export declare function withCopiedPaths(packages: Iterable<CopiesOf>, changed: readonly string[]): string[];
 
 ### build/reporter.chunk.d.ts#DryRun
 export interface DryRun {

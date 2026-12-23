@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -346,6 +346,38 @@ describe("rigor-mutation", () => {
     expect(err).toContain('packages/lib/src/core/c.test.ts:2: "../../../testkit/src/fc.ts" leaves the folder packages/lib.');
     expect(err).not.toContain("types.d.ts");
     expect(err).toContain("load-check: 1 packages have a relative path");
+  });
+
+  it("makes the copies of a package first, and a changed file of the repository selects its copy", async () => {
+    const pair = { dir: "lane", mutate: ["work/core/**/*.ts", "!**/*.test.ts"], parts: { all: ["work/core/**/*.ts"] }, copies: [{ from: "packages/core/src", to: "work/core" }, { from: "packages/user/src", to: "work/user" }] };
+    put("copies.json", JSON.stringify({ packages: { pair } }));
+    put("packages/core/src/a.ts", "// Stryker disable next-line all: an equivalent mutant\nexport const a = 1;\n");
+    put("packages/user/src/a.test.ts", 'import { a } from "../core/a.ts";\n');
+    put("lane/package.json", "{}\n");
+    expect(await run("list", "--lane", "copies.json")).toBe(0);
+    expect(existsSync(join(root, "lane/work"))).toBe(false);
+    out = "";
+    expect(await run("load-check", "--lane", "copies.json")).toBe(0);
+    expect(out).toBe("load-check pair: 2 files, no relative path leaves lane\n");
+    put("changed.txt", "packages/core/src/a.ts\n");
+    out = "";
+    expect(await run("list", "--runs", "--changed", "changed.txt", "--lane", "copies.json")).toBe(0);
+    expect(out).toBe("pair.all\n");
+    out = "";
+    expect(await run("config", "pair.all", "--changed", "changed.txt", "--lane", "copies.json")).toBe(0);
+    expect(JSON.parse(out)).toMatchObject({ mutate: ["work/core/a.ts"] });
+    // The list names the file of the repository, not its copy.
+    out = "";
+    expect(await run("disables", "--lane", "copies.json")).toBe(1);
+    expect(out).toContain("  packages/core/src/a.ts: 1\n");
+  });
+
+  it("fails load-check for a path of a copy that finds no file in the copies", async () => {
+    const pair = { dir: "lane", mutate: ["work/core/**/*.ts"], copies: [{ from: "packages/core/src", to: "work/core" }] };
+    put("copies.json", JSON.stringify({ packages: { pair } }));
+    put("packages/core/src/a.test.ts", 'import { x } from "../../../testkit/src/x.ts";\n');
+    expect(await run("load-check", "--lane", "copies.json")).toBe(1);
+    expect(err).toContain('lane/work/core/a.test.ts:1: "../../../testkit/src/x.ts" leaves the folder lane.');
   });
 
   // The flip of LANE.TESTS (V-090 of Vex): a run that read 1029 of 1990 tests is no read, also above the gate.

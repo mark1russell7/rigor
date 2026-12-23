@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectFaults, computedImports, isConfigFile, leavingPaths, relatedTestFiles, type Collected } from "./load.ts";
+import { collectFaults, computedImports, isConfigFile, leavingPaths, mutatedSetups, relatedTestFiles, type Collected } from "./load.ts";
 
 describe("leavingPaths", () => {
   it("refuses each loaded path of a test file that leaves the folder, with its line (V-072)", () => {
@@ -127,6 +127,24 @@ describe("collectFaults", () => {
 
   it("gives each error outside a test file, and a package with no test file", () => {
     expect(collectFaults({ ...base, unhandled: ["setup failed"] })).toEqual(["an error outside a test file: setup failed", "Vitest finds no test file"]);
+  });
+});
+
+describe("mutatedSetups", () => {
+  const files = [
+    { file: "src/budget.ts", text: "export const budget = 1;\n" },
+    { file: "src/helper.ts", text: 'export * from "./budget.ts";\n' },
+    { file: "src/deep.setup.ts", text: 'import "./helper.ts";\n' },
+    { file: "src/type.setup.ts", text: 'import type { Budget } from "./budget.ts";\n// import "./budget.ts";\n' },
+  ];
+
+  it("gives each setup file that is a mutated file or loads one, also through other files", () => {
+    const setups = ["src/deep.setup.ts", "src/type.setup.ts", "src/budget.ts", "../outside.ts"];
+    expect(mutatedSetups(files, setups, (f) => f === "src/budget.ts")).toEqual([
+      { setup: "src/deep.setup.ts", file: "src/budget.ts" },
+      { setup: "src/budget.ts", file: "src/budget.ts" },
+    ]);
+    expect(mutatedSetups(files, setups, () => false)).toEqual([]);
   });
 });
 

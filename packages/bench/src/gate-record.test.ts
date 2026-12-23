@@ -164,10 +164,10 @@ describe("writeGateRecord and the record folder of rigor-gate-line", () => {
     return { err, readFile: () => JSON.stringify(doc), readStdin: () => "", stdout: () => undefined, stderr: (t) => err.push(t), env, now: () => new Date(AT) };
   };
 
-  it("writes the record of each read with a folder, also a read that passes", () => {
+  it("writes the record of each read with a folder, also a read that passes", async () => {
     const doc = { gate: "store", reads: [{ case: "read", outcome: "within", value: 1, high: 1.02, limit: 1.1, unit: "ratio" }], options: { title: "store gate", enforced: true } };
     const verdict = join(dir, "verdict.txt");
-    const code = gateLineCli(["--from", "doc.json", "--record-dir", dir, "--verdict", verdict], io(doc, { GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "abc", GITHUB_RUN_ID: "9" }));
+    const code = await gateLineCli(["--from", "doc.json", "--record-dir", dir, "--verdict", verdict], io(doc, { GITHUB_REPOSITORY: "o/r", GITHUB_SHA: "abc", GITHUB_RUN_ID: "9" }));
     expect(code).toBe(0);
     const record = readGateRecord(JSON.parse(readFileSync(join(dir, "store.json"), "utf8")));
     expect(record).toEqual({
@@ -184,29 +184,29 @@ describe("writeGateRecord and the record folder of rigor-gate-line", () => {
     });
   });
 
-  it("keeps a catch read out of the line and the verdict, writes its kind to the record, and refuses another kind", () => {
+  it("keeps a catch read out of the line and the verdict, writes its kind to the record, and refuses another kind", async () => {
     const reads = [{ case: "read", outcome: "within", kind: "gate" }, { case: "read", outcome: "beyond", kind: "catch" }];
     const verdict = join(dir, "verdict.txt");
-    const start = (rows: unknown): number => gateLineCli(["--from", "doc.json", "--record-dir", dir, "--verdict", verdict], io({ gate: "store", reads: rows, options: { title: "store gate", enforced: true } }, {}));
-    expect(start(reads)).toBe(0);
+    const start = (rows: unknown): Promise<number> => gateLineCli(["--from", "doc.json", "--record-dir", dir, "--verdict", verdict], io({ gate: "store", reads: rows, options: { title: "store gate", enforced: true } }, {}));
+    expect(await start(reads)).toBe(0);
     expect(readGateRecord(JSON.parse(readFileSync(join(dir, "store.json"), "utf8")))).toMatchObject({ outcome: "pass", cases: reads });
-    expect(start([{ ...reads[0] }, { ...reads[1], outcome: "within" }])).toBe(0);
-    expect(start([reads[1]])).toBe(0);
+    expect(await start([{ ...reads[0] }, { ...reads[1], outcome: "within" }])).toBe(0);
+    expect(await start([reads[1]])).toBe(0);
     expect(readFileSync(verdict, "utf8").trim().split("\n")).toEqual(["pass", "no-read", "no-read"]);
-    expect(start([{ ...reads[1], kind: "flip" }])).toBe(2);
+    expect(await start([{ ...reads[1], kind: "flip" }])).toBe(2);
   });
 
-  it("takes the folder from GATE_RECORD_DIR and the id from the title, and refuses a bad number", () => {
+  it("takes the folder from GATE_RECORD_DIR and the id from the title, and refuses a bad number", async () => {
     const doc = { reads: [{ case: "read", outcome: "beyond" }], options: { title: "slow gate" } };
-    expect(gateLineCli(["--from", "doc.json"], io(doc, { GATE_RECORD_DIR: dir }))).toBe(0);
+    expect(await gateLineCli(["--from", "doc.json"], io(doc, { GATE_RECORD_DIR: dir }))).toBe(0);
     expect(readGateRecord(JSON.parse(readFileSync(join(dir, "slow-gate.json"), "utf8"))).outcome).toBe("block");
     const bad = io({ ...doc, reads: [{ case: "read", outcome: "beyond", limit: "1" }] }, {});
-    expect(gateLineCli(["--from", "doc.json"], bad)).toBe(2);
+    expect(await gateLineCli(["--from", "doc.json"], bad)).toBe(2);
     expect(bad.err.join("")).toMatch(/limit is not a finite number/);
     const badGate = io({ ...doc, gate: 3 }, {});
-    expect(gateLineCli(["--from", "doc.json"], badGate)).toBe(2);
+    expect(await gateLineCli(["--from", "doc.json"], badGate)).toBe(2);
     expect(badGate.err.join("")).toMatch(/"gate" is not a text/);
     const badUnit = io({ ...doc, reads: [{ case: "read", outcome: "beyond", unit: "" }] }, {});
-    expect(gateLineCli(["--from", "doc.json"], badUnit)).toBe(2);
+    expect(await gateLineCli(["--from", "doc.json"], badUnit)).toBe(2);
   });
 });

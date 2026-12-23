@@ -98,7 +98,7 @@ v.comparison;                                     // the cases that gain and dro
 | `gateLine(cases, options)` | The check line of a read: the blocks and the no-reads with each case, the reason and the CPU models, or undefined when each case passed. |
 | `jobModels(envs, options)` | The count of the jobs on each CPU model, sorted by model, for the job form of the models of `gateLine`. The option `cores` keeps the cores. |
 | `writeGateLine(line, outputs)` | The line as an annotation of GitHub Actions, an error for an enforced gate or a warning, and as a line of the step summary. |
-| `gateLineCli(argv, io)` | The command of the bin `rigor-gate-line`: a gate line from a JSON document of a shell step. |
+| `gateLineCli(argv, io)` | The command of the bin `rigor-gate-line`: a gate line from a JSON document of a shell step. It gives a promise of the exit code. |
 | `gateVerdictWord(outcome)` | The word of a gate outcome in the verdict file of a gate job: `pass`, `block` or `no-read`. |
 | `writeGateVerdict(outcome, file)` | The word of a gate outcome as one line of the verdict file. The default file is the variable `GATE_VERDICT_FILE`. |
 | `gateRecord(input)`, `readGateRecord(value)` | The record of one gate run (`gate-run/1`): the outcome, the value, the interval and the limit of each case. The reader refuses a bad record. |
@@ -137,6 +137,7 @@ v.comparison;                                     // the cases that gain and dro
 | `benchEnv(options)` | From `/fresh`: the computer of this process, with the CPU model, the runner and the kind of the machine (`machine`, on Linux). With `{ speed: true }`, it also has the time of the speed probe. |
 | `speedProbe(options)` | The time of one small fixed job on this computer: the median, the fastest round and each round. Two computers with one CPU name can have two speeds, and this time tells them apart. Compare only probes of one `format`. |
 | `cpuInfoMachine(text)` | The kind of the machine from the text of `/proc/cpuinfo`: the family, the model number, the stepping, the microcode and the cache size of the first processor. For an ARM CPU, it gives the implementer, the part, the variant and the revision. Two levels of time on one CPU model can come from two kinds of machine. The record has no clock speed, because the speed of the file changes in one job. |
+| `cpuName(model, machine)` | The name of a CPU: the model of the system, or the name of the part of an ARM CPU, for example `Neoverse-N2`. `benchEnv` gives this name. |
 | `childLine(stdout)` | From `/fresh`: the last JSON line of a child, with its time `ms`, its `hash` and the reason of a skip. |
 | `pairOrder(pairs, round, caseIndex)` | From `/fresh`: the order of the pairs of one case in one round, and the first arm of each pair. |
 | `startProcess(argv, options)` | From `/fresh`: the default start of a child, with no shell, and a stop at the time limit or the output limit. The option `input` gives the standard input of the child. |
@@ -167,6 +168,10 @@ v.comparison;                                     // the cases that gain and dro
 | `startBallast(bytes, options)` | From `/fresh`: a second Node process that holds a resident set of a given size, and stops with its parent. |
 | `processIo(options)` | From `/fresh`: one read of the disk counters, the major faults, the resident set and the cgroup counters of this process. |
 | `watchIo(intervalMs, options)` | From `/fresh`: the samples of `processIo` at an interval, from a worker thread. |
+| `speedGate(options)` | From `/speed-gate`: the base commit against the head, each child in a fresh process, with a flip arm and a limit for each case. |
+| `speedGateRead(pairs, options)` | From `/speed-gate`: the gate of the pairs of a run, with the outcome and the ratio of each case. |
+| `speedGateCli(argv, gate, io)` | From `/speed-gate`: the command of a speed gate, for a script of a repository. |
+| `speedChild(argv, cases, options)` | From `/speed-gate`: the child of a speed gate. It times one case with the code of its checkout. |
 | `checkoutArm(options)` | From `/fresh`: an arm on a git worktree of a commit, built by its setup commands. |
 | `repoCommit(ref, options)` | From `/fresh`: the full hash of the commit of a ref, for the arm of the job. |
 | `eventProbe(options)` | From `/fresh`: the GC events, the GC time and the deopts of a child in each half of its counted samples. |
@@ -186,6 +191,9 @@ v.comparison;                                     // the cases that gain and dro
 | `pinnedAsset(file)`, `pinnedGroups(manifest, groups)` | From `/pinned`: the name of the asset of a file, and the files of some groups. |
 | `ghReleaseStore({ repository, store })` | From `/pinned`: the store of a GitHub release, through the command `gh`. |
 | `pinnedCli(argv, io)` | From `/pinned`: the command of the bin `rigor-pinned`. |
+| `FileBudgetReporter` | From `/file-budget`: a reporter of vitest that holds each test file to a time budget. |
+| `readFileBudgets(text)`, `staleFileBudgets(budgets, files)` | From `/file-budget`: the checked budgets of a package, and the entries with no test file. |
+| `fileReadings(log, prefix)`, `fileBudgetsOf(runs, defaultSeconds)` | From `/file-budget`: the time of each passed file in the log of a run, and the budgets of the logs of some runs. |
 | `superviseCases(options)` | From `/supervise`: each case in a child process, held to a time budget, with a hard stop and a resume. |
 | `caseProgress(file)` | From `/supervise`: the writer of the progress file of a child. |
 | `startSupervisedProcess(argv, options)` | From `/supervise`: a child process that `superviseCases` can stop with its tree. |
@@ -590,6 +598,7 @@ The bin `rigor-gate-line` writes a gate line from a JSON document. A shell step 
 rigor-gate-line --from gate.json                  # the annotation on stdout, and a line of GITHUB_STEP_SUMMARY
 rigor-gate-line --stream stderr < gate.json        # the document from stdin, the annotation on stderr
 rigor-gate-line --from gate.json --summary own.md  # a summary file that is not GITHUB_STEP_SUMMARY
+rigor-gate-line --from gate.json --reads reads.ndjson  # the reads from a file with one JSON object on each line
 ```
 
 ```json
@@ -602,12 +611,14 @@ rigor-gate-line --from gate.json --summary own.md  # a summary file that is not 
 ```
 
 - `reads` and `options` are the two arguments of `gateLine`. `options.models` takes the two forms of `models`.
+- With `--reads <file>`, each line of the file is one read, and the document has no `reads`. The command reads this file line by line, so its size has no limit.
+- An error in this file names its line. An empty file is a no read.
 - `jobs` gives the models with `jobModels` when `options` has no `models`. With `"cores": true`, the line names the cores.
 - The exit code is 0 for a line and for no line. The line informs, and the step decides its own exit.
 - An enforced read adds its verdict to the verdict file of the job: `--verdict <file>`, or the variable `GATE_VERDICT_FILE`. A read that only reports adds no verdict.
 - A bad argument or a bad document gives the exit code 2, with the reason on stderr.
 - With `--record-dir <dir>` or the variable `GATE_RECORD_DIR`, each read writes its gate record. A read with no line also writes it.
-- `gateLineCli(argv, io)` is the same command as a function, for a test or a script of its own.
+- `await gateLineCli(argv, io)` is the same command as a function, for a test or a script of its own.
 
 ### The verdict file of a gate job
 
@@ -1341,6 +1352,54 @@ try {
 - With `aa: "each"`, the run has an A/A pair of each build, because the two builds can have different noise. A gate gives `timeVerdict` the A/A records of each build. When one of the two verdicts is noisy, the run cannot decide.
 - A checkout in CI needs the history of the base commit, for example `fetch-depth: 0` of `actions/checkout`.
 
+### The speed gate of a repository
+
+The entry `@mark1russell7/rigor-bench/speed-gate` has the whole speed gate of a repository: the arms, the read, the command and the child. It is for Node only. A repository gives its cases in two small scripts. The child times one case:
+
+```ts
+// scripts/speed-child.ts
+import { join } from "node:path";
+import { pathToFileURL } from "node:url";
+import { speedChild } from "@mark1russell7/rigor-bench/speed-gate";
+import { CASES } from "./speed-cases.ts";
+
+process.stdout.write(`${await speedChild(process.argv.slice(2), CASES)}\n`);
+
+// scripts/speed-cases.ts
+export const CASES = {
+  "wrap of 100 lines": async (root: string) => {
+    const { wrap } = await import(pathToFileURL(join(root, "src/index.ts")).href);
+    if (wrap === undefined) return undefined;    // the base commit does not have the function yet
+    return { run: () => wrap(TEXT, 80), hash: sha256Hex(wrap(TEXT, 80)) };
+  },
+};
+```
+
+The runner starts it in the two checkouts:
+
+```ts
+// scripts/speed-gate.ts: node scripts/speed-gate.ts --base "$BASE" --dir "$RUNNER_TEMP/speed-base"
+import { fileURLToPath } from "node:url";
+import { speedGateCli } from "@mark1russell7/rigor-bench/speed-gate";
+import { CASES } from "./speed-cases.ts";
+
+process.exitCode = await speedGateCli(process.argv.slice(2), {
+  gate: "speed",                                 // the id of the record
+  title: "Speed gate",
+  cases: Object.keys(CASES),
+  command: [process.execPath, fileURLToPath(new URL("speed-child.ts", import.meta.url))],
+});
+```
+
+- The base arm runs the code of the base commit in its own git worktree. The two arms start the script of the head, so the base commit does not need the script.
+- The head passes when it takes at most `limit` times the time of the base. The default is 1.5.
+- The flip arm is the base with each sample `slow` times slower, by default 2. The gate must read it beyond the limit. Else the run cannot see such a slowdown, and the case is a no read.
+- The default is 16 rounds. The interval of each median then leaves out the 3 lowest and the 3 highest rounds. Thus one child on a busy computer does not decide a case.
+- The flip uses the base, not the head. Thus a head that is much faster than the base still passes.
+- A case that only the head has goes out of the gate, with a line in the log. A case that the head does not have is a no read.
+- The command writes the gate line, the verdict file and the gate record. The exit code is 0 for a pass, 1 for a block or a no read, and 2 for an error.
+- A job in CI needs the history of the base commit, for example `fetch-depth: 0` of `actions/checkout`. The default setup of the base is `pnpm install --frozen-lockfile`.
+
 ### Many arms, one child each
 
 A bench of absolute times has one arm for each case, and one A/A pair. `freshArms` starts one fresh child for each arm in each round:
@@ -1643,6 +1702,53 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
 ```
 
+## A time budget for each test file
+
+A slow test file adds minutes to each CI run, and no test fails. The entry `@mark1russell7/rigor-bench/file-budget` holds each test file of a package to a budget in seconds. It is for Node only.
+
+The file `test-budgets.json` of a package has the budgets. Each path is relative to the package:
+
+```json
+{
+  "defaultSeconds": 60,
+  "files": {
+    "src/editor-browser.test.ts": { "seconds": 80, "basis": "5 CI runs: 40.0 to 60.0 s" }
+  }
+}
+```
+
+```ts
+// vitest.config.ts
+import { readFileSync } from "node:fs";
+import { FileBudgetReporter, readFileBudgets } from "@mark1russell7/rigor-bench/file-budget";
+import { defineConfig } from "vitest/config";
+
+const root = import.meta.dirname;
+const budgets = readFileBudgets(readFileSync(`${root}/test-budgets.json`, "utf8"));
+
+export default defineConfig({
+  test: { reporters: ["default", new FileBudgetReporter({ root, budgets, fail: process.env["CI"] === "true" })] },
+});
+```
+
+- The time of a file is the time of its tests and hooks. The time of its import is in the line too, but the budget does not hold it.
+- A file with no entry has the budget `defaultSeconds`. Thus a new slow file fails in the run that adds it.
+- A file with a failed test is not over its budget. Its failure stops the run, and its time holds the time limits of its tests.
+- Give `fail` only in CI. The load of a shared computer makes a local time unreliable.
+
+`fileReadings` reads the times from the log of an old run, and `fileBudgetsOf` makes the budgets. A budget is the worst reading plus the spread of the readings. A budget from fewer than 5 runs has `provisional: true`.
+
+```ts
+import { fileBudgetsOf, fileReadings } from "@mark1russell7/rigor-bench/file-budget";
+
+declare const logs: readonly string[]; // the log of each CI run
+
+// The second argument keeps one package of a log of `pnpm -r run test`.
+const budgets = fileBudgetsOf(logs.map((log) => fileReadings(log, "packages/web test:")), 60);
+```
+
+`staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
+
 ## Run cases with a time budget
 
 The entry `@mark1russell7/rigor-bench/supervise` starts child processes, so it is for Node only.
@@ -1687,6 +1793,7 @@ A reader of an output that grows reads it in chunks. Thus the size of the output
 | `codeStamp` and `rigor-stamp` | The lock file | Chunks of 65,536 bytes, one line at a time | A line of more than 1,048,576 code units. The size of the file has no limit. | The chunks of the reader |
 | `checkFixtures`, and `freshArms` with `fixtures` | Each fixture file | Chunks of 65,536 bytes into an incremental SHA-256 | The size of a file has no limit. | The option `read`, which can give chunks of any size |
 | `rigor-gate-line` | The JSON document of the reads | Chunks of 65,536 bytes, then one text for `JSON.parse` | More than `GATE_LINE_MAX_LENGTH` UTF-16 code units, the string limit of V8: 536,870,888. The exit code is 2, and the reason tells the limit. | `maxLength` |
+| `rigor-gate-line --reads` | The reads, one JSON object on each line | One line as text, and each read as an object | A line of more than 1,048,576 UTF-16 code units. The exit code is 2, and the reason tells the limit. | None. The record file is still one JSON text. |
 
 The tests feed each chunked reader chunks that end inside a character and inside a line. A procedure does not wrap these readers. They are plain functions and bins.
 

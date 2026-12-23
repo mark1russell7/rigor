@@ -414,6 +414,7 @@ describe("containerStart with the option peak", () => {
 });
 
 describe("containerStart with sidecars", () => {
+  // test-ports: the argv is data for a fake start, and no process binds this port
   const FAKE: Sidecar = { argv: ["node", "fake.ts", "--port", "4100"], memory: 64 * 1024 * 1024, cpuset: "2", mounts: ["/repo"], cwd: "/repo", ready: ["node", "ready.ts"], readyMs: 5000 };
   const PROXY: Sidecar = { argv: ["proxy"], image: "proxy:1", memory: MIN_CONTAINER_MEMORY };
   /** The reply of Docker to a child with sidecars that each start, are ready and still run at the end of the child. */

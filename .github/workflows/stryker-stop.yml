@@ -4,7 +4,8 @@ name: Stryker stop
 # rigor-partial from the build, and that `rigor-mutation scores` gives a partial score after the stop. A run with the
 # config of `config --plan` stops after the plan, and plan-check reads it (plan.ts). Then two full
 # runs on the two parts of a second fixture check that the test files of the reports match the disk (files.ts).
-# Last, load-check --collect passes that fixture and fails each fault of a test file (collect.ts).
+# Then load-check --collect passes that fixture and fails each fault of a test file (collect.ts). Last, a lane with
+# copies has a score from the test of a different package (copies.ts).
 on:
   # Each pull request starts this workflow, so its summary check is always there. The job changes skips the
   # work when the pull request changes no file of the gate (CI.md of the template, "A gate with paths").
@@ -61,6 +62,7 @@ jobs:
       - run: node packages/mutation/test/stryker/plan.ts
       - run: node packages/mutation/test/stryker/files.ts
       - run: node packages/mutation/test/stryker/collect.ts
+      - run: node packages/mutation/test/stryker/copies.ts
 
   stryker-stop-ok:
     name: Stryker stop OK

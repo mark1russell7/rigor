@@ -4,32 +4,36 @@ This file lists each hand-written copy of mulberry32 in the public repositories,
 
 ## The steps of one move
 
-1. Add `@mark1russell7/rigor-generators` (`^0.1.0`) to the package of the copy.
+1. Add `@mark1russell7/rigor-generators` (`^0.2.10`) to the package of the copy. A site or a bench adds it to its own `package.json`, and a published package does not get a new dependency for one function.
 2. Replace the copy with the import. Use the table of the package README for the helpers (`int`, `below`, `chance`, `pick`, `normal`, `fork`).
 3. Before the change, write the records of one run (a bench, a fixture or a snapshot). After the change, write them again and compare the bytes. They must be equal.
 4. Remove the copy, and its tests that test only the generator.
-5. One pull request for each repository. Write "R3" in its title.
+5. One pull request for each repository.
+6. The statistics functions throw a `RangeError` for an empty list and for a NaN. Examine each caller for such a list, and keep the value that the copy gave there.
 
 A copy with a different algorithm, or with different constants, is not a move. Keep it, and write it in the table below as "different".
 
 ## The copies
 
+The states come from a search of the main branch of each repository on 2026-12-22.
+
 | Repository | Files | State |
 | --- | --- | --- |
-| AsyncBrowserContext | `test/interleave/order-variation.test.ts` | next |
-| client | `packages/client/test/faults/random.ts` (also `integerOf`, `seedsOf`: `int`, `seedsFrom`) | next |
-| coeval | `packages/core/src/generate.ts` (`random`: `next`, `below`, `chance`, `pick`) | next |
-| crawler | `packages/polite-crawler/bench/find.mts`, `packages/site/src/lib/daemon-sim.ts`, `pace-compare.ts`, `site-visit.ts` | next |
-| grafana-infra | `scripts/send-sample-data.mjs` | next |
-| highways | `packages/core/src/fixtures.ts`, `src/highways/search/index.ts`, `src/plugs/assign/index.test.ts`, `src/routers/frames.test.ts`, `scripts/queue.ts`, `packages/site/src/boards.ts` | next |
-| ireko | `packages/site/src/playground/fuzz.ts` | next |
-| Jqy | `packages/site/src/playground/fuzz.ts` | next |
-| lag | `packages/load/src/rng.ts` (`createRng`), `packages/site/src/fixtures/sample-results.ts`, `packages/site/build/og-image.ts` | next |
-| layout-contract | `packages/layout-contract/src/balance.test.ts`, `measures.test.ts`, `text.test.ts`, `text-cache.test.ts` (layout-contract#279). `src/random.ts` uses `mulberry32` and `fnv1a32` of the package since layout-contract 0.8.0 (layout-contract#277). | done |
-| packing | `packages/packing/src/strategy.ts`, `free.test.ts`, `pack.test.ts`, `shelf.test.ts`, `bench/coverage.ts`, `packages/site/src/model.ts` | next |
-| systems | `packages/service/src/fakes.ts` (`seeded`) | next |
+| AsyncBrowserContext | `test/interleave/order-variation.test.ts` | done |
+| client | `packages/client/test/faults/random.ts` | done. `faults-random.test.ts` keeps the old code as a reference |
+| coeval | `packages/core/src/generate.ts` | done |
+| crawler | `packages/polite-crawler/bench/find.mts`, `packages/site/src/lib/daemon-sim.ts`, `pace-compare.ts`, `site-visit.ts` | in a pull request (crawler#356) |
+| grafana-infra | `scripts/send-sample-data.mjs` | the file is not in the repository any more |
+| highways | `packages/core/src/fixtures.ts`, `src/highways/search/index.ts`, `src/plugs/assign/index.test.ts`, `src/routers/frames.test.ts`, `scripts/queue.ts`, `packages/site/src/boards.ts` | done. `homes.test.ts` keeps the old code as a reference |
+| ireko | `packages/site/src/playground/fuzz.ts` | in a pull request (metrograph-labs/ireko#215) |
+| lag | `packages/load/src/rng.ts`, `packages/site/src/fixtures/sample-results.ts` | done |
+| lag | `packages/site/build/og-image.ts` (also `hashText`: `fnv1a32` with the input `utf16`) | in a pull request (lag#276) |
+| layout-contract | `packages/layout-contract/src/random.ts` and the tests of the package | done |
+| packing | `packages/packing/src/free.test.ts`, `pack.test.ts`, `shelf.test.ts`, `bench/coverage.ts`, `packages/site/src/model.ts` | in a pull request (metrograph-labs/packing#620) |
+| systems | `packages/service/src/fakes.ts` | done |
+| vex | `packages/testkit/src/fc-budget.test.ts` | in a pull request (metrograph-labs/vex#572) |
 
-12 repositories, approximately 32 files. When the table has no "next" row, R3 is done. Then the atlas shows no class of mulberry32 across the repositories.
+The repository Jqy is now ireko. When each row is done, the atlas shows no class of mulberry32 across the repositories.
 
 ## The statistics copies (rigor-statistics)
 
@@ -37,14 +41,28 @@ The package README has the function for each copy, and the tests prove the numbe
 
 | Repository | Files | State |
 | --- | --- | --- |
-| coeval | `packages/core/bench/cases.ts` (`median`) | next |
-| crawler | `packages/site/src/lib/eval-b.ts` (`median`) | next |
-| highways | `src/bench/measures/stats.ts` (`quantile`, `summarize`, `kendallTau`), `src/bench/screen/gap.ts` (`bootstrapMedian`), `src/bench/screen/set.ts` (`signTestPower`), `scripts/queue.ts` (`spearman`, `bootstrap`) | next |
-| lag | `packages/experiments/src/e8-async-context/runner/stats.ts` (`median`, `quantile`), `packages/site/src/lib/stats.ts` (`percentile`) | next |
-| lag-hud | `packages/hud/src/meter.ts` (`quantile`) | next |
-| layout-contract | `packages/joint/src/analysis.ts` (`bootstrap`, `quantileOf`) | next |
-| layout-contract | `packages/layout-contract/src/verdict.ts` (the stratified bootstrap, the pooled bootstrap, the permutation test, the sign test) | done in layout-contract 0.8.0 (mark1russell7/layout-contract#277) |
-| packing | `src/measures.ts` (`quantile`, `medianRatio`), `bench/promote.ts` (`signTestP`, `bootstrapMedian`), `bench/coverage.ts` (`wilson`), `bench/run.ts` (`median`) | next |
+| AsyncBrowserContext | `bench/run.ts` (`median`) | in a pull request (AsyncBrowserContext#173) |
+| coeval | `packages/core/bench/cases.ts` (`median`) | done |
+| crawler | `packages/site/src/lib/eval-b.ts`, `packages/polite-crawler/bench/find.mts`, `eval/measure.mts`, `eval/session-result.mts` (`median`) | in a pull request (crawler#356) |
+| highways | `src/bench/measures/stats.ts` (`kendallTau`), `src/bench/screen/gap.ts` (`bootstrapMedian`), `src/bench/screen/set.ts` (`signTestPower`), `scripts/search-objective.ts` (`spearman`) | done |
+| lag | `packages/experiments/src/e8-async-context/runner/stats.ts` (`median`, `quantile`), `packages/site/src/lib/stats.ts` (`percentile`) | done |
+| lag-hud | `packages/hud/src/meter.ts` (`quantile`) | done |
+| layout-contract | `packages/joint/src/joint-measures.ts` (`spearman`), `packages/layout-contract/src/verdict.ts` (the bootstraps, the permutation test, the sign test) | done |
+| packing | `bench/coverage.ts`, `portfolio.ts`, `sample-space.ts`, `snapshot.ts` (`medianOf`) | in a pull request (metrograph-labs/packing#620) |
+| vex | `packages/core/bench/measure.ts` (`median`, `quantile`) | done (vex#414) |
+
+Some copies stay, each for the reason in this table:
+
+| Repository | Files | Reason |
+| --- | --- | --- |
+| client | `scripts/lib/paired-time.ts` (`quantileOf`, `meanOf`, `sampleSD`) | a child process imports the module in a checkout with no install. A test compares the copies with the package |
+| client | `packages/site/src/pages/Lab.tsx` (`percentile`) | it gives the value at the rank `floor(p * n)`. The package has no method with that rank |
+| highways | `src/bench/measures/stats.ts` (`quantile`), `src/bench/screen/screen.ts` (`median`), `scripts/gates/paired.ts` (`quantileOf`) | they give NaN for an empty list, and the records keep it |
+| highways | `src/highways/areas/index.ts` (`quantileOf`) | it mixes two values with another formula, so the last bit can differ and a route can change |
+| lag | `packages/lag/src/drift-baseline.ts` (`median`) | the published browser package does not depend on the statistics package |
+| packing | `src/measures.ts` (`quantile`) | the values are equal, but the one entry of the package adds 7 KB (gzip) to the home page. It moves when the package has a small entry |
+| packing | `bench/coverage.ts` (`wilson`), `bench/promote.ts` (`bootstrapMedian`) | `wilson` takes the effective count of a weighted share, and the package refuses it. `bootstrapMedian` keeps a run with the median `Infinity`, and the package leaves it out |
+| packing | `bench/promote.ts` (`signTestP`) | the verdicts are equal, but the p differs after the 12th digit, and a test replays a stored verdict |
 
 Three copies are not equal to the package. Keep the call as it is, or accept the change in a separate commit with the records:
 - The sign test of `verdict` of layout-contract gives a p that is closer to the exact p than `signTest`. For 80 counts or fewer, the error of `signTest` is at most 2.5e-14 of the p (#158). The p is a report only, so layout-contract accepts the change.

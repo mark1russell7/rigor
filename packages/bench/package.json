@@ -39,8 +39,10 @@
     "./code-stamp": "./src/code-stamp.ts",
     "./fresh": "./src/fresh.ts",
     "./supervise": "./src/supervise.ts",
+    "./speed-gate": "./src/speed-gate.ts",
     "./stamp-gate": "./src/stamp-gate.ts",
     "./pinned": "./src/pinned-entry.ts",
+    "./file-budget": "./src/file-budget.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -86,6 +88,11 @@
         "import": "./build/supervise.js",
         "default": "./build/supervise.js"
       },
+      "./speed-gate": {
+        "types": "./build/speed-gate.d.ts",
+        "import": "./build/speed-gate.js",
+        "default": "./build/speed-gate.js"
+      },
       "./stamp-gate": {
         "types": "./build/stamp-gate.d.ts",
         "import": "./build/stamp-gate.js",
@@ -95,6 +102,11 @@
         "types": "./build/pinned-entry.d.ts",
         "import": "./build/pinned-entry.js",
         "default": "./build/pinned-entry.js"
+      },
+      "./file-budget": {
+        "types": "./build/file-budget.d.ts",
+        "import": "./build/file-budget.js",
+        "default": "./build/file-budget.js"
       },
       "./package.json": "./package.json"
     },
