@@ -286,6 +286,10 @@ describe("the lane fields of the test checks", () => {
     const computed = { packages: { a: { dir: "a", mutate: ["src/*.ts"], computedImports: { "src/all.test.ts": "it loads each op" } } } };
     expect(parseLane(computed)).toBe(computed);
     expect(() => parseLane({ packages: { a: { dir: "a", mutate: ["src/*.ts"], computedImports: ["src/all.test.ts"] } } })).toThrow(/a: "computedImports" is not an object of files, each with a reason/);
+    const setups = { packages: { a: { dir: "a", mutate: ["src/*.ts"], mutatedSetups: { "src/setup.ts": "it tests the seed" }, copies: [{ from: "b/src", to: "work/b" }] } } };
+    expect(parseLane(setups)).toBe(setups);
+    expect(() => parseLane({ packages: { a: { dir: "a", mutate: ["src/*.ts"], mutatedSetups: { "src/setup.ts": "" } } } })).toThrow(/a: "mutatedSetups" is not an object of files, each with a reason/);
+    expect(() => parseLane({ packages: { a: { dir: "a", mutate: ["src/*.ts"], copies: [{ from: "b", to: "../b" }] } } })).toThrow(/a: "to" of the copy "\.\.\/b" is not a folder in "dir"/);
     expect(() => parseLane({ ...LANE, maxTestFall: 120 })).toThrow(/"maxTestFall" is not a percent/);
     expect(() => parseLane({ ...LANE, plannedFalls: { collections: "" } })).toThrow(/"plannedFalls" is not an object/);
     expect(() => parseLane({ ...LANE, plannedFalls: { "collections.nope": "a reason" } })).toThrow(/"plannedFalls" names no selection of the lane: collections\.nope/);

@@ -154,6 +154,15 @@ function withoutTypeStatements(text: string): string {
  * @param selected - the function that tells if a file is a file of the selection
  */
 export function relatedTestFiles(files: readonly PackageFile[], selected: (file: string) => boolean): string[] {
+  const reached = reachOf(files, selected);
+  return files.map((f) => f.file).filter((f) => TEST.test(f) && reached(f) !== undefined);
+}
+
+/**
+ * This function gives a walk over the files of a package. The walk starts at a file and gives the first selected file
+ * that it loads, directly or through other files, or undefined. The start file itself does not count.
+ */
+function reachOf(files: readonly PackageFile[], selected: (file: string) => boolean): (start: string) => string | undefined {
   const texts = new Map(files.map((f) => [f.file, withoutTypeStatements(f.text)]));
   const known = new Set(texts.keys());
   const loads = (file: string): string[] =>
@@ -161,21 +170,46 @@ export function relatedTestFiles(files: readonly PackageFile[], selected: (file:
       const t = target(file, path, known);
       return t === undefined ? [] : [t];
     });
-  const reaches = (test: string): boolean => {
-    const queue = [test];
+  return (start) => {
+    const queue = [start];
     const loaded = new Set(queue);
     for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
       for (const t of loads(next)) {
-        if (!TEST.test(t) && selected(t)) return true;
+        if (!TEST.test(t) && selected(t)) return t;
         if (!loaded.has(t)) {
           loaded.add(t);
           queue.push(t);
         }
       }
     }
-    return false;
+    return undefined;
   };
-  return files.map((f) => f.file).filter((f) => TEST.test(f) && reaches(f));
+}
+
+/** A setup file that loads a mutated file. */
+export interface MutatedSetup {
+  /** The setup file, from the folder of the package, with `/`. */
+  readonly setup: string;
+  /** The first mutated file that it loads, or the setup file itself. */
+  readonly file: string;
+}
+
+/**
+ * This function gives each setup file of the tests that is a mutated file or loads one. For such a file, the related
+ * mode of Vitest 5 starts each test file of the package. Each mutant of the file then costs a run of all the tests. The
+ * check of the test files also cannot fail, because the selection starts each test file. The walk follows relative
+ * paths only.
+ *
+ * @param files - the files of the package, from its folder
+ * @param setupFiles - the setup files of the Vitest config, from the folder of the package
+ * @param mutated - the function that tells if a selection mutates a file
+ */
+export function mutatedSetups(files: readonly PackageFile[], setupFiles: readonly string[], mutated: (file: string) => boolean): MutatedSetup[] {
+  const reached = reachOf(files, mutated);
+  return setupFiles.flatMap((setup) => {
+    const file = mutated(setup) ? setup : reached(setup);
+    return file === undefined ? [] : [{ setup, file }];
+  });
 }
 
 /** A test file as the collect of Vitest gives it (`load-check --collect`). */
@@ -199,6 +233,8 @@ export interface Collected {
   readonly unhandled: readonly string[];
   /** The test files that the related mode of Vitest starts for each selection, by the name of the selection. */
   readonly selections: Readonly<Record<string, readonly string[]>>;
+  /** The setup files of the Vitest config, from the folder of the package. */
+  readonly setupFiles?: readonly string[];
 }
 
 /** The request of the collect script: the folder, the config, and the mutated files of each selection. */

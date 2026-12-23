@@ -48,6 +48,7 @@ try {
     files: testModules.map((m) => ({ file: fromRoot(m.moduleId), errors: m.errors().map((e) => e.message), children: m.children.size })),
     unhandled,
     selections,
+    setupFiles: [...new Set(vitest.projects.flatMap((p) => p.config.setupFiles).map(fromRoot))],
   };
   writeFileSync(out, `${JSON.stringify(collected)}\n`);
   // Vitest sets the exit code 1 for a file that does not load. The file of the collect gives that fault.

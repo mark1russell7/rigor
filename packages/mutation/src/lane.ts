@@ -1,4 +1,5 @@
 import { matchesGlob, posix } from "node:path";
+import { copyErrors, type Copy } from "./copies.ts";
 import { STOP_MINUTES, TARGET_MINUTES } from "./plan.ts";
 
 /**
@@ -52,6 +53,16 @@ export interface PackageLane {
    * of Vitest does not follow this type of import. `load-check --collect` fails for each other file of the run with one.
    */
   readonly computedImports?: Readonly<Record<string, string>>;
+  /**
+   * Each copy of this field puts a folder of the repository into `dir`. The commands that read the files of a package
+   * make the copies first. The tests of one package can thus detect the mutants of a different package.
+   */
+  readonly copies?: readonly Copy[];
+  /**
+   * Each setup file of this field, from `dir`, loads a mutated file, and the value gives the reason. The related mode
+   * of Vitest 5 then starts each test file for that file. `load-check --collect` fails for each other such setup file.
+   */
+  readonly mutatedSetups?: Readonly<Record<string, string>>;
   /**
    * This field gives the most static runs in the plan of each file, from `dir`. The key `*` gives the limit of each other
    * file. A static run starts each test. `plan-check` fails a file over its limit.
@@ -166,6 +177,8 @@ function packageErrors(name: string, p: unknown): string[] {
   }
   if (p["notRead"] !== undefined && !isReasons(p["notRead"])) errors.push(`${name}: "notRead" is not an object of files, each with a reason`);
   if (p["computedImports"] !== undefined && !isReasons(p["computedImports"])) errors.push(`${name}: "computedImports" is not an object of files, each with a reason`);
+  if (p["mutatedSetups"] !== undefined && !isReasons(p["mutatedSetups"])) errors.push(`${name}: "mutatedSetups" is not an object of files, each with a reason`);
+  if (p["copies"] !== undefined) errors.push(...copyErrors(name, p["dir"], p["copies"]));
   const parts = p["parts"];
   const limits = p["staticLimits"];
   if (limits !== undefined && !(isRecord(limits) && Object.values(limits).every((n) => typeof n === "number" && Number.isInteger(n) && n >= 0))) {

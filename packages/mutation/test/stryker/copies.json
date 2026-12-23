@@ -1,0 +1,15 @@
+{
+  "packages": {
+    "pair": {
+      "dir": "pair/lane",
+      "mutate": ["work/lib/*.ts"],
+      "gate": 100,
+      "vitestConfig": "vitest.config.ts",
+      "copies": [
+        { "from": "pair/lib", "to": "work/lib" },
+        { "from": "pair/user", "to": "work/user" },
+        { "from": "pair/setup", "to": "work/setup" }
+      ]
+    }
+  }
+}
