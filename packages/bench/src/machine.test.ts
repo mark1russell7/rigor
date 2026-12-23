@@ -1,6 +1,7 @@
+import { cpus } from "node:os";
 import { describe, expect, it } from "vitest";
 import { benchEnv } from "./fresh.ts";
-import { cpuInfoMachine } from "./machine.ts";
+import { cpuInfoMachine, cpuName } from "./machine.ts";
 
 /** A made-up file with two processors. The second one has other values, so the parser must read only the first. */
 const CPUINFO = [
@@ -71,5 +72,38 @@ describe("benchEnv on this system", () => {
     const env = benchEnv();
     if (process.platform !== "linux") expect("machine" in env).toBe(false);
     else if (env.machine !== undefined) expect(Object.keys(env.machine).length).toBeGreaterThan(0);
+  });
+});
+
+describe("cpuName", () => {
+  const arm = (part: string, implementer = "0x41") => cpuInfoMachine(`processor\t: 0\nCPU implementer\t: ${implementer}\nCPU part\t: ${part}\n`);
+
+  it("gives the model of the system when the system gives one", () => {
+    expect(cpuName(" AMD EPYC 7763 64-Core Processor ", cpuInfoMachine(CPUINFO))).toBe("AMD EPYC 7763 64-Core Processor");
+    expect(cpuName("Neoverse-N1", arm("0xd49"))).toBe("Neoverse-N1");
+  });
+
+  it.each([
+    ["0xd0c", "Neoverse-N1"],
+    ["0xd49", "Neoverse-N2"],
+  ])("gives the name of the part %s of an ARM CPU with no model", (part, name) => {
+    for (const model of ["unknown", "", undefined]) expect(cpuName(model, arm(part))).toBe(name);
+  });
+
+  it("gives the numbers of a part with no name, so two models do not have one name", () => {
+    expect(cpuName("unknown", arm("0xd99"))).toBe("ARM 0x41 0xd99");
+    // The part numbers are those of one implementer.
+    expect(cpuName("unknown", arm("0xd49", "0x51"))).toBe("ARM 0x51 0xd49");
+    expect(cpuName("unknown", arm("toString"))).toBe("ARM 0x41 toString");
+  });
+
+  it("gives unknown when neither the system nor the file has a name", () => {
+    expect(cpuName("unknown", undefined)).toBe("unknown");
+    expect(cpuName(undefined, cpuInfoMachine(CPUINFO))).toBe("unknown");
+  });
+
+  it("is the name of the computer of this process", () => {
+    const env = benchEnv();
+    expect(env.cpu).toBe(cpuName(cpus()[0]?.model, env.machine));
   });
 });

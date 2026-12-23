@@ -65,7 +65,7 @@ export {
 } from "./gate-line.ts";
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
 export { type NoiseCheckRead, type NoiseEstimate, type NoiseModel, type NoiseModelOptions, type NoiseRead, type StartChoice, type StartOptions, noiseModel, noiseModelCheck, startChoice } from "./noise-model.ts";
-export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
+export { type BenchMachine, cpuInfoMachine, cpuName } from "./machine.ts";
 export { SPEED_PROBE_FORMAT, SPEED_PROBE_SUM, type SpeedProbe, type SpeedProbeOptions, speedProbe, speedProbeWork } from "./speed-probe.ts";
 export { GATE_LINE_HELP, GATE_LINE_MAX_LENGTH, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
 export {
