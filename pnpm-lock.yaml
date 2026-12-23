@@ -477,9 +477,15 @@ importers:
       '@mark1russell7/files':
         specifier: ^0.0.14
         version: 0.0.14
+      '@mark1russell7/optional':
+        specifier: ^1.6.0
+        version: 1.10.1
       '@mark1russell7/rigor-generators':
         specifier: workspace:^
         version: link:../generators
+      '@mark1russell7/rigor-statistics':
+        specifier: workspace:^
+        version: link:../statistics
       '@mark1russell7/text':
         specifier: ^0.0.46
         version: 0.0.46

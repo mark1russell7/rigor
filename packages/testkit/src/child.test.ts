@@ -60,6 +60,13 @@ describe("startChildServer", () => {
     expect(await server.stop()).toBe(exit);
   });
 
+  it("reads the port and the ready line of a child that writes with colors", async () => {
+    // Playwright sets FORCE_COLOR in its workers, and console.log then gives a number a color
+    const script = `${HTTP} server.listen(0, "127.0.0.1", () => { console.log(server.address().port); console.log("\\x1b[32mready\\x1b[39m"); });`;
+    const server = await children.start(node(script, { env: { ...process.env, FORCE_COLOR: "1" }, ready: /^ready$/, timeoutMs: 2_000 }));
+    expect(server.output()).toContain(`\x1b[33m${server.port}\x1b[39m`);
+  });
+
   it("joins a line that comes in two writes", async () => {
     const script = `${HTTP} server.listen(0, "127.0.0.1", () => {
       const port = String(server.address().port);

@@ -1,6 +1,7 @@
 import { type ChildProcess, spawn } from "node:child_process";
 import { readFile } from "node:fs/promises";
 import type { Readable } from "node:stream";
+import { stripVTControlCharacters } from "node:util";
 import type { ChildExit } from "./child-exit.ts";
 import { OUTPUT_LIMIT, describeExit, outputTail, within } from "./process.ts";
 
@@ -229,7 +230,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
     if (options.ready !== undefined) {
       const readyLine = withoutStateFlags(options.ready);
       const onLine = (line: string): void => {
-        if (ready || !readyLine.test(line)) return;
+        if (ready || !matchLine(readyLine, line)) return;
         ready = true;
         finish();
       };
@@ -241,7 +242,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
       case "stderr": {
         const pattern = withoutStateFlags(report.pattern ?? PORT_LINE);
         const onLine = (line: string): void => {
-          const text = pattern.exec(line)?.[1];
+          const text = matchLine(pattern, line)?.[1];
           if (text !== undefined) found(Number(text));
         };
         cleanups.push(onLines(report.from === "stdout" ? child.stdout : child.stderr, onLine));
@@ -313,6 +314,11 @@ function groupCount(pattern: RegExp): number {
 /** This function gives a copy of a pattern without the flags `g` and `y`, so that each test of a line starts at its start. */
 function withoutStateFlags(pattern: RegExp): RegExp {
   return new RegExp(pattern.source, pattern.flags.replace(/[gy]/g, ""));
+}
+
+/** This function matches a line, and then the same line without its colors. `FORCE_COLOR` gives a color to a port that a child logs. */
+function matchLine(pattern: RegExp, line: string): RegExpExecArray | null {
+  return pattern.exec(line) ?? pattern.exec(stripVTControlCharacters(line));
 }
 
 /**

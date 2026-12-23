@@ -27,11 +27,11 @@ import {
   utimesSync,
   type BigIntStats,
 } from "node:fs";
-import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
-import type { Attributes, Meter, Span, Tracer } from "@opentelemetry/api";
+import type { Attributes, Span } from "@opentelemetry/api";
 import { createSha256 } from "@mark1russell7/rigor-generators";
+import { type OtelApi, otelApiOf } from "./otel-api.ts";
 
 /** The kind of an entry of a folder tree */
 export type FolderEntryKind = "file" | "folder" | "link";
@@ -148,29 +148,6 @@ const RACY_NS = 2_000_000_000n;
 
 /** The name of the instrumentation scope of the telemetry */
 const SCOPE = "@mark1russell7/rigor-testkit";
-
-/** The parts of the OpenTelemetry API that the fixture uses */
-interface OtelApi {
-  readonly trace: { getTracer(name: string): Tracer };
-  readonly metrics: { getMeter(name: string): Meter };
-  readonly logs?: { getLogger(name: string): { emit(record: { severityNumber: number; severityText: string; body: string; attributes: Attributes }): void } };
-  readonly SpanStatusCode: { readonly ERROR: number };
-}
-
-/**
- * This function gives the OpenTelemetry API, or `null` when the program does not have the package. Any other error of
- * `load` goes to the caller.
- *
- * @internal
- */
-export function otelApiOf(load: (id: string) => unknown = createRequire(import.meta.url)): OtelApi | null {
-  try {
-    return load("@opentelemetry/api") as OtelApi;
-  } catch (error) {
-    if ((error as { readonly code?: unknown }).code === "MODULE_NOT_FOUND") return null;
-    throw error;
-  }
-}
 
 /** The telemetry of the fixtures: the tracer, the instruments and the logger of the global API */
 interface Telemetry {

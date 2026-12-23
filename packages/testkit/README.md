@@ -24,6 +24,8 @@ Test helpers:
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 - `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
 - `traceInputs` records the files that each test reads, also in its child processes. The setup file of the entry `@mark1russell7/rigor-testkit/test-inputs/setup` does it for a vitest project.
+- `planTests` splits a suite over CI jobs from the time of each test, and `reachedTests` selects the tests of a change. They are in the entry `@mark1russell7/rigor-testkit/test-plan`, and `/test-plan/vitest` has the sequencer for vitest.
+- `warmPool` keeps browsers, servers and containers warm from test to test, from the entry `@mark1russell7/rigor-testkit/warm-pool`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -704,6 +706,7 @@ const response = await fetch(`http://localhost:${server.port}/health`);
 ### The rules
 
 - `startChildServer` starts the child with no shell. The promise gives the port when the child reports it.
+- A pattern matches a line with its color codes or without them. Thus a child with `FORCE_COLOR` can log its port.
 - The promise rejects with a `ChildServerError` when the child ends, does not start, or reports a number that is not a port.
 - It also rejects when the child reports no port in `timeoutMs` (10 000 by default), or when `signal` aborts.
 - With `ready`, the promise also waits for a line of the standard output or the standard error that matches `ready`. This line can come before the port or after it.
@@ -717,7 +720,7 @@ const response = await fetch(`http://localhost:${server.port}/health`);
 
 The entry `@mark1russell7/rigor-testkit/stop` applies a stop plan of `@mark1russell7/rigor-chaos` to a program of a test. The program uses `stopPoint` at each point of interest. The harness stops the child at the point of a stop, and the test examines the state that the child left.
 
-```ts
+```ts no-run
 // The program of the test, in its own file
 import { stopPoint } from "@mark1russell7/rigor-testkit/stop";
 
@@ -734,7 +737,7 @@ npm install --save-dev @mark1russell7/rigor-chaos
 
 Without `@mark1russell7/rigor-chaos`, the import of `/stop` throws an `Error` that gives this command. The entry loads the package with a top-level `await`, so `require()` cannot load the entry. Use `import`.
 
-```ts
+```ts no-run
 // The test
 import { stopPlan } from "@mark1russell7/rigor-chaos";
 import { countStops, runToStop } from "@mark1russell7/rigor-testkit/stop";
@@ -963,6 +966,157 @@ The trace does not see these reads:
 
 Thus a selection adds the trace to the import graph, and it does not replace the graph.
 
+## A plan of the CI jobs of a suite
+
+A runner splits a suite by the count or the hash of its files. Then one job can get the slow files, and the others wait for it. The entry `@mark1russell7/rigor-testkit/test-plan` splits a suite by the measured time of each test:
+
+```ts
+import assert from "node:assert/strict";
+import { planTests } from "@mark1russell7/rigor-testkit/test-plan";
+
+const tests = [
+  { id: "a.test.ts", seconds: 40 },
+  { id: "b.test.ts", seconds: 30 },
+  { id: "c.test.ts", seconds: 20 },
+  { id: "d.test.ts", seconds: 10 },
+];
+
+// Two jobs, with the slowest tests first
+const plan = planTests(tests, { jobs: 2 });
+assert.deepEqual(plan.jobs[0], { index: 1, tests: ["a.test.ts", "d.test.ts"], seconds: 50 });
+
+// The fewest jobs that end in 60 seconds, with an install of 10 seconds in each job
+const short = planTests(tests, { limitSeconds: 60, setupSeconds: 10 });
+assert.equal(short.jobs.length, 2);
+assert.equal(short.limit?.verdict, "held");
+```
+
+- The plan is a function of its inputs. Each job makes the plan and reads its own part, so the jobs share no state.
+- Each test is in one job. A test with `splitCases` is in each job, and `caseShare` gives each job its cases.
+- A test with `alone` holds each worker of its job.
+- A test with no time gets the median of the known times, and the field `unknown` names it.
+- `limit.verdict` is `held`, `impossible` or `open`. The verdict `open` shows that the search stopped before it had an answer.
+- `limit.tooLong` names each test that is over the limit alone. Make such a test quicker, or split its cases.
+- `slowestShare` is the time of the slowest job as a multiple of the mean job.
+
+### The times of the last run
+
+Keep the JSON report of each job. `vitestSeconds` and `playwrightSeconds` read the time of each test file from it, and `joinSeconds` joins the jobs of one run:
+
+```ts no-run
+import { joinSeconds, vitestSeconds } from "@mark1russell7/rigor-testkit/test-plan";
+
+const times = joinSeconds(reports.map((report) => vitestSeconds(report, root)));
+writeFileSync("test-times.json", JSON.stringify(times));
+```
+
+### The plan in vitest
+
+The entry `@mark1russell7/rigor-testkit/test-plan/vitest` gives vitest a sequencer. Then `vitest run --shard=2/8` runs the second job of the plan:
+
+```ts no-run
+import { defineConfig } from "vitest/config";
+import { planSequencer } from "@mark1russell7/rigor-testkit/test-plan/vitest";
+
+export default defineConfig({
+  test: { sequence: { sequencer: planSequencer({ root, workers: 4, factsOf: (path) => ({ seconds: times[path] }) }) } },
+});
+```
+
+### The plan in Playwright
+
+Playwright has no sequencer. `playwrightArgs` gives the arguments that select the files of one job:
+
+```ts no-run
+import { parseShard, planTests, playwrightArgs } from "@mark1russell7/rigor-testkit/test-plan";
+
+const { index, count } = parseShard("2/8");
+const { tests } = planTests(files, { jobs: count }).jobs[index - 1];
+if (tests.length > 0) spawnSync("playwright", ["test", ...playwrightArgs(tests, root)]);
+```
+
+### The tests that a change reaches
+
+`reachOf` joins the [records of the files that a test reads](#the-files-that-a-test-reads) with your import graph. `reachedTests` then selects the tests of a change:
+
+```ts
+import assert from "node:assert/strict";
+import { reachedTests } from "@mark1russell7/rigor-testkit/test-plan";
+
+const tests = [
+  { id: "a.test.ts", files: ["src/a.ts"] },
+  { id: "b.test.ts", files: ["src/b.ts"], folders: ["data"] },
+  { id: "new.test.ts" },
+];
+
+const { run, skipped } = reachedTests(tests, ["data/new.json"], (path) => path === "pnpm-lock.yaml");
+assert.deepEqual(run, [{ id: "b.test.ts", because: "data/new.json" }, { id: "new.test.ts" }]);
+assert.deepEqual(skipped, ["a.test.ts"]);
+```
+
+A test with no `files` always runs, so a missing fact does not skip a test.
+
+## A pool of warm resources
+
+The start of a browser, a server or a container can take longer than the test that uses it. The entry `@mark1russell7/rigor-testkit/warm-pool` starts such a resource one time and gives it to test after test:
+
+```ts
+import assert from "node:assert/strict";
+import { warmPool } from "@mark1russell7/rigor-testkit/warm-pool";
+
+let starts = 0;
+const pool = warmPool({
+  name: "store",
+  size: 1,
+  start: () => ({ id: (starts += 1), rows: [] as string[] }),
+  reset: (store) => void (store.rows.length = 0),
+});
+
+await pool.use((store) => void store.rows.push("from the first test"));
+await pool.use((store) => assert.deepEqual(store.rows, []));
+assert.equal(starts, 1);
+await pool.stop();
+```
+
+- One resource has one user at a time. When each of the `size` resources has a user, the next user waits.
+- `check` and `reset` run before each new use. A resource that fails one of them gets a replacement.
+- `lease.drop()` ends a resource that a test broke, and `maxUses` ends a resource after that count of uses.
+- A failed start gives its error to one user. The next user gets a new start.
+- `stop()` ends each resource, and it rejects when the end of one failed.
+- `warmPools()` stops a set of pools, the last one first. Thus a server stops before its database.
+
+`warmBrowser`, `warmServer` and `warmContainer` give the parts of three usual resources:
+
+```ts no-run
+import { chromium } from "playwright";
+import { warmBrowser, warmContainer, warmPools, warmServer } from "@mark1russell7/rigor-testkit/warm-pool";
+
+const pools = warmPools();
+const browsers = pools.pool({ name: "chromium", size: 2, ...warmBrowser(() => chromium.launch()) });
+const databases = pools.pool({
+  name: "postgres",
+  ...warmContainer({ image: "postgres:18", port: 5432, env: { POSTGRES_PASSWORD: "test" }, ready: canLogIn }),
+});
+const servers = pools.pool({ name: "app", ...warmServer({ command: process.execPath, args: ["server.js", "--port", "0"] }) });
+```
+
+- A pool lives in one worker, so each worker has its own resources. `workerIndex()` gives the number of the worker, for a name that two workers must not share.
+- In vitest, make the pools in a module that the test files import, and set `isolate` to `false`. With `isolate`, each test file gets its own pool.
+- Vitest waits at the end of a worker until the open pools stopped. Do not stop a pool in `afterAll`, because the next test file uses it.
+- In Playwright, make the pools in a fixture with the scope `worker`, and call `stopAll()` at its end.
+- At the `exit` event of the process, the pool ends each server and container that nothing stopped. A signal can end a process with no such event.
+- Each container has the label `rigor.warm-pool`. `docker ps --filter label=rigor.warm-pool` finds a container that a process left.
+
+### The telemetry of the plan and of the pool
+
+The two entries use `@opentelemetry/api` when the program has it.
+
+| Signal | The plan | The pool |
+|---|---|---|
+| Spans | `rigor.test_plan` | `rigor.warm_pool.start` and `rigor.warm_pool.stop` |
+| Metrics | `rigor.test_plan.job.duration` | `rigor.warm_pool.leases`, `rigor.warm_pool.start.duration` and `rigor.warm_pool.wait.duration` |
+| Log records | A warning for a limit that does not hold | A warning for a resource that does not work, and an error for a failed start or stop |
+
 ## Flip tests of a gate
 
 A gate that cannot fail holds nothing, and a green run does not show that it can fail. A flip test starts the check of a gate on the clean copy, which must pass. Then it starts the check again with each fault of a stated size. Each fault must turn the check red.
@@ -1150,7 +1304,7 @@ const coverage = rigCoverage(map);
 
 A gate keeps a baseline of the coverage in its repository. `compareCoverage` compares a new coverage with it:
 
-```ts
+```ts no-run
 import { compareCoverage, rigBaseline, rigCoverage } from "@mark1russell7/rigor-testkit/rigs";
 
 const baseline = rigBaseline(rigCoverage(map)); // Keep it as a JSON file.
@@ -1161,7 +1315,7 @@ const change = compareCoverage(baseline, rigCoverage(nextMap));
 
 A repository checks its own file of rig records before a change lands. `checkRigSource` joins the map with the local file in place of the file on main. It gives the problems of the local file only, and the change of the coverage:
 
-```ts
+```ts no-run
 import { checkRigSource, readRigSources } from "@mark1russell7/rigor-testkit/rigs";
 
 const reads = await readRigSources(map, readFromMain);
@@ -1181,7 +1335,7 @@ The map and each source are JSON documents, not outputs that grow. The bin reads
 
 A repository can keep a second map with its own dimensions, its own baseline and its own test. For example, wirelab keeps a map of the bug class by the environment. A second map shares the words of `env` with the main map. `sharedWordProblems` gives a problem for each value of a dimension that the other map does not have:
 
-```ts
+```ts no-run
 import { sharedWordProblems } from "@mark1russell7/rigor-testkit/rigs";
 
 const problems = sharedWordProblems(probeMap, mainMap, "env");
