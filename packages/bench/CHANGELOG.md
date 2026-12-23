@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-bench
 
+## 0.4.3
+
+### Patch Changes
+
+- b527ceb: A row of a gate record can name its `kind`: `gate` or `catch`. A catch row holds a known injected loss, so its block is a good result: it gives no block, no gate line and no margin. A catch row that does not block makes the run a no read. The new function `gateRows` gives the rows to compare between runs. The command `rigor-gate-line` takes the field `kind` of each read. An older version of the reader refuses a record with the field. PATCH: a new optional field and a new export, before 1.0.0.
+- b527ceb: New function `speedProbe`: the time of one small fixed job on this computer. Two CI jobs on one CPU model name can have two speeds, and the name does not show it. `benchEnv({ speed: true })` keeps the probe beside the CPU facts, and a gate record has the new optional field `env` for them. An older version of the reader refuses a record with the field. PATCH: new exports, a new option that is off by default and a new optional field, before 1.0.0.
+
 ## 0.4.2
 
 ### Patch Changes

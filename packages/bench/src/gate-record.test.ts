@@ -15,6 +15,7 @@ import {
   gateRecordFile,
   gateRecordMargin,
   gateRecordOutcome,
+  gateRows,
   gateRunPlace,
   limitRecordCases,
   readGateRecord,
@@ -29,6 +30,40 @@ describe("gateRecordOutcome", () => {
     expect(gateRecordOutcome([{ outcome: "within" }, { outcome: "no read" }])).toBe("no read");
     expect(gateRecordOutcome([])).toBe("no read");
     expect(gateRecordOutcome([{ outcome: "within" }, { outcome: "not slower" }, { outcome: "same" }])).toBe("pass");
+  });
+});
+
+describe("the kind of a row", () => {
+  const row = (name: string, outcome: string, kind?: "gate" | "catch"): GateRecordCase => ({ case: name, outcome, value: kind === "catch" ? 1.4 : 1, limit: 1.1, ...(kind === undefined ? {} : { kind }) });
+
+  it("does not read a catch row as a gate row: its injected loss gives no block and no margin", () => {
+    const record = gateRecord({ gate: "g", at: AT, cases: [row("read", "within", "gate"), row("read", "beyond", "catch")] });
+    expect(record.outcome).toBe("pass");
+    expect(gateRows(record).map((c) => c.kind)).toEqual(["gate"]);
+    expect(gateRecordMargin(record)).toBeCloseTo(0.1 / 1.1, 12);
+    expect(gateRecordOutcome([row("read", "beyond"), row("read", "beyond", "catch")])).toBe("block");
+  });
+
+  it("gives no read when a catch row does not see its loss, and when no row is a gate row", () => {
+    expect(gateRecordOutcome([row("read", "within"), row("read", "within", "catch")])).toBe("no read");
+    expect(gateRecordOutcome([row("read", "within"), row("read", "cannot decide", "catch")])).toBe("no read");
+    expect(gateRecordOutcome([row("read", "beyond"), row("read", "within", "catch")])).toBe("block");
+    expect(gateRecordOutcome([row("read", "beyond", "catch")])).toBe("no read");
+  });
+
+  it("reads a row with no kind as a gate row, and refuses another word", () => {
+    const record = gateRecord({ gate: "g", at: AT, cases: [row("read", "within")] });
+    expect(gateRows(record)).toEqual(record.cases);
+    expect(() => readGateRecord({ ...record, cases: [{ ...row("read", "within"), kind: "flip" }] })).toThrow(/kind of the case 0 is not gate or catch/);
+  });
+
+  it("stays true for each mix of rows, over 500 seeded draws: the catch rows that block change no outcome", () => {
+    const r = random("gate-record-kinds");
+    for (let draw = 0; draw < 500; draw += 1) {
+      const gates = Array.from({ length: r.int(1, 4) }, (_, i) => row(`case-${i}`, r.pick(["within", "beyond", "cannot decide", "slower", "same"]), r.pick(["gate", undefined])));
+      const caught = Array.from({ length: r.int(0, 4) }, (_, i) => row(`case-${i}`, r.pick(["beyond", "slower"]), "catch"));
+      expect(gateRecordOutcome([...caught, ...gates]), `seed ${r.seed}, draw ${draw}`).toBe(gateRecordOutcome(gates));
+    }
   });
 });
 
@@ -147,6 +182,18 @@ describe("writeGateRecord and the record folder of rigor-gate-line", () => {
       run: "https://github.com/o/r/actions/runs/9",
       cases: doc.reads,
     });
+  });
+
+  it("keeps a catch read out of the line and the verdict, writes its kind to the record, and refuses another kind", () => {
+    const reads = [{ case: "read", outcome: "within", kind: "gate" }, { case: "read", outcome: "beyond", kind: "catch" }];
+    const verdict = join(dir, "verdict.txt");
+    const start = (rows: unknown): number => gateLineCli(["--from", "doc.json", "--record-dir", dir, "--verdict", verdict], io({ gate: "store", reads: rows, options: { title: "store gate", enforced: true } }, {}));
+    expect(start(reads)).toBe(0);
+    expect(readGateRecord(JSON.parse(readFileSync(join(dir, "store.json"), "utf8")))).toMatchObject({ outcome: "pass", cases: reads });
+    expect(start([{ ...reads[0] }, { ...reads[1], outcome: "within" }])).toBe(0);
+    expect(start([reads[1]])).toBe(0);
+    expect(readFileSync(verdict, "utf8").trim().split("\n")).toEqual(["pass", "no-read", "no-read"]);
+    expect(start([{ ...reads[1], kind: "flip" }])).toBe(2);
   });
 
   it("takes the folder from GATE_RECORD_DIR and the id from the title, and refuses a bad number", () => {

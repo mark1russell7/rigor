@@ -6,6 +6,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { BudgetVerdict } from "./budget.ts";
+import type { BenchEnv } from "./fresh.ts";
 import type { GateOutcome } from "./gate.ts";
 import { isBlock, isNoRead } from "./gate-line.ts";
 import type { LimitVerdict } from "./limit.ts";
@@ -15,6 +16,13 @@ export const GATE_RECORD_SCHEMA = "gate-run/1";
 
 /** The start of the name of each artifact that holds gate records. A reader lists the artifacts with this start. */
 export const GATE_RECORD_ARTIFACT = "gate-run";
+
+/**
+ * The kind of a row of a gate run.
+ * - `gate`: the row measures the change. It decides the outcome and the margin of the run.
+ * - `catch`: the row measures the change with a known loss in it. It shows that the gate sees such a loss, so a block is its good result.
+ */
+export type GateRowKind = "gate" | "catch";
 
 /**
  * The record of one case of a gate run. The claim of each case is "the measure is at most the limit".
@@ -34,6 +42,8 @@ export interface GateRecordCase {
   readonly limit?: number;
   /** The unit of the value, the interval and the limit, for example `ratio` or `ms`. */
   readonly unit?: string;
+  /** The kind of the row. A row with no kind is a gate row. */
+  readonly kind?: GateRowKind;
 }
 
 /** The record of one gate run. */
@@ -55,6 +65,8 @@ export interface GateRecord {
   readonly commit?: string;
   /** The address of the run. */
   readonly run?: string;
+  /** The computer of the run, as `benchEnv({ speed: true })` of the entry `/fresh` gives it. */
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -69,6 +81,7 @@ export interface GateRecordInput {
   readonly repo?: string;
   readonly commit?: string;
   readonly run?: string;
+  readonly env?: BenchEnv;
   readonly cases: readonly GateRecordCase[];
 }
 
@@ -80,18 +93,41 @@ export interface GateRunPlace {
 }
 
 const NUMBER_FIELDS = ["value", "low", "high", "limit"] as const;
-const CASE_FIELDS: ReadonlySet<string> = new Set(["case", "outcome", ...NUMBER_FIELDS, "unit"]);
-const RECORD_FIELDS: ReadonlySet<string> = new Set(["schema", "gate", "title", "outcome", "enforced", "at", "repo", "commit", "run", "cases"]);
+const CASE_FIELDS: ReadonlySet<string> = new Set(["case", "outcome", ...NUMBER_FIELDS, "unit", "kind"]);
+const ROW_KINDS: ReadonlySet<unknown> = new Set<GateRowKind>(["gate", "catch"]);
+const RECORD_FIELDS: ReadonlySet<string> = new Set(["schema", "gate", "title", "outcome", "enforced", "at", "repo", "commit", "run", "env", "cases"]);
 const OUTCOMES: ReadonlySet<string> = new Set<GateOutcome>(["pass", "block", "no read"]);
 
+/** This function tells if a value is the kind of a row. */
+export function isGateRowKind(value: unknown): value is GateRowKind {
+  return ROW_KINDS.has(value);
+}
+
+/** This function gives the gate rows of a record. Use it before you compare the values of runs, so that no injected loss reads as a move. */
+export function gateRows(record: Pick<GateRecord, "cases">): GateRecordCase[] {
+  return record.cases.filter((c) => c.kind !== "catch");
+}
+
 /**
- * This function gives the outcome of a gate run from the words of its cases.
- * - The result is "block" when a case is a block, and else "no read" when a case is a no-read.
+ * This function gives the rows that decide the outcome of a run.
+ * - Each gate row stays as it is.
+ * - A catch row that blocks goes away, because the gate saw the injected loss.
+ * - Each other catch row becomes a no-read, because its gate did not see the loss. The same is true when the run has no gate row.
+ */
+export function decidingRows<Row extends Pick<GateRecordCase, "outcome" | "kind">>(cases: readonly Row[]): Row[] {
+  const measured = cases.some((c) => c.kind !== "catch");
+  return cases.flatMap((c) => (c.kind !== "catch" ? [c] : measured && isBlock(c.outcome) ? [] : [{ ...c, outcome: "no read" }]));
+}
+
+/**
+ * This function gives the outcome of a gate run from the words of its cases. The rows of `decidingRows` decide it.
+ * - The result is "block" when a gate row is a block, and else "no read" when a row is a no-read.
  * - A run with no cases is "no read". Each other run is "pass".
  */
-export function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome">[]): GateOutcome {
-  if (cases.some((c) => isBlock(c.outcome))) return "block";
-  if (cases.length === 0 || cases.some((c) => isNoRead(c.outcome))) return "no read";
+export function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome" | "kind">[]): GateOutcome {
+  const rows = decidingRows(cases);
+  if (rows.some((c) => isBlock(c.outcome))) return "block";
+  if (rows.length === 0 || rows.some((c) => isNoRead(c.outcome))) return "no read";
   return "pass";
 }
 
@@ -122,6 +158,7 @@ export function gateRecord(input: GateRecordInput): GateRecord {
     ...(input.repo === undefined ? {} : { repo: input.repo }),
     ...(input.commit === undefined ? {} : { commit: input.commit }),
     ...(input.run === undefined ? {} : { run: input.run }),
+    ...(input.env === undefined ? {} : { env: input.env }),
     cases: input.cases.map((c) => ({ ...c })),
   };
   return readGateRecord(record);
@@ -148,10 +185,10 @@ export function gateCaseMargin(c: GateRecordCase): number | undefined {
   return (c.limit - top) / Math.abs(c.limit);
 }
 
-/** This function gives the smallest margin of the cases of a record, or undefined when no case has a margin. */
+/** This function gives the smallest margin of the gate rows of a record, or undefined when no gate row has a margin. */
 export function gateRecordMargin(record: Pick<GateRecord, "cases">): number | undefined {
   let least: number | undefined;
-  for (const c of record.cases) {
+  for (const c of gateRows(record)) {
     const margin = gateCaseMargin(c);
     if (margin !== undefined && (least === undefined || margin < least)) least = margin;
   }
@@ -181,6 +218,14 @@ export function readGateRecord(value: unknown): GateRecord {
   if (Number.isNaN(Date.parse(value["at"] as string))) fail("the field at is not a time");
   if (typeof value["enforced"] !== "boolean") fail("the field enforced is not a boolean");
   if (typeof value["outcome"] !== "string" || !OUTCOMES.has(value["outcome"])) fail("the field outcome is not pass, block or no read");
+  const env = value["env"];
+  if (env !== undefined) {
+    if (!isObject(env)) return fail("the field env is not an object");
+    for (const name of ["cpu", "os", "arch", "node"]) text(env[name], `env.${name}`, false);
+    if (!Number.isSafeInteger(env["cores"]) || (env["cores"] as number) < 0) fail("the field env.cores is not a count");
+    const speed = env["speed"];
+    if (speed !== undefined && !(isObject(speed) && typeof speed["format"] === "string" && Number.isFinite(speed["ms"]))) fail("the field env.speed is not a speed probe");
+  }
   const cases = value["cases"];
   if (!Array.isArray(cases)) return fail("the field cases is not a list");
   cases.forEach((c: unknown, i) => {
@@ -189,6 +234,7 @@ export function readGateRecord(value: unknown): GateRecord {
     text(c["case"], `case of the case ${i}`, false);
     text(c["outcome"], `outcome of the case ${i}`, false);
     text(c["unit"], `unit of the case ${i}`, true);
+    if (c["kind"] !== undefined && !isGateRowKind(c["kind"])) fail(`the field kind of the case ${i} is not gate or catch`);
     for (const name of NUMBER_FIELDS) {
       const n = c[name];
       if (n !== undefined && (typeof n !== "number" || !Number.isFinite(n))) fail(`the field ${name} of the case ${i} is not a finite number`);
