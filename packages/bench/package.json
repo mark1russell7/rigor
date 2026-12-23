@@ -41,6 +41,7 @@
     "./supervise": "./src/supervise.ts",
     "./stamp-gate": "./src/stamp-gate.ts",
     "./pinned": "./src/pinned-entry.ts",
+    "./file-budget": "./src/file-budget.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -95,6 +96,11 @@
         "types": "./build/pinned-entry.d.ts",
         "import": "./build/pinned-entry.js",
         "default": "./build/pinned-entry.js"
+      },
+      "./file-budget": {
+        "types": "./build/file-budget.d.ts",
+        "import": "./build/file-budget.js",
+        "default": "./build/file-budget.js"
       },
       "./package.json": "./package.json"
     },

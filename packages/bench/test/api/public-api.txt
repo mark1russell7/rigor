@@ -699,6 +699,26 @@ readPinnedManifest: build/pinned-entry.d.ts#readPinnedManifest
 refreshPinned: build/pinned-entry.d.ts#refreshPinned
 restorePinned: build/pinned-entry.d.ts#restorePinned
 
+## ./file-budget (build/file-budget.d.ts): names
+
+FILE_BUDGET_RUNS: build/file-budget.d.ts#FILE_BUDGET_RUNS
+FileBudget: build/file-budget.d.ts#FileBudget
+FileBudgetOptions: build/file-budget.d.ts#FileBudgetOptions
+FileBudgetReporter: build/file-budget.d.ts#FileBudgetReporter
+FileBudgets: build/file-budget.d.ts#FileBudgets
+FileReading: build/file-budget.d.ts#FileReading
+FileTime: build/file-budget.d.ts#FileTime
+FileVerdict: build/file-budget.d.ts#FileVerdict
+TestModuleLike: build/file-budget.d.ts#TestModuleLike
+fileBudgetLine: build/file-budget.d.ts#fileBudgetLine
+fileBudgetOf: build/file-budget.d.ts#fileBudgetOf
+fileBudgetsOf: build/file-budget.d.ts#fileBudgetsOf
+fileReadings: build/file-budget.d.ts#fileReadings
+fileTimeOf: build/file-budget.d.ts#fileTimeOf
+fileVerdicts: build/file-budget.d.ts#fileVerdicts
+readFileBudgets: build/file-budget.d.ts#readFileBudgets
+staleFileBudgets: build/file-budget.d.ts#staleFileBudgets
+
 ## bin: 3 commands
 
 rigor-gate-line: ./build/cli.js
@@ -911,6 +931,99 @@ export declare function computeLevel(threads: number, length: number, passes: nu
 
 ### build/compute.d.ts#measureCompute
 export declare function measureCompute(makeLane: LaneFactory, options?: ComputeOptions): Promise<ComputeRecord>;
+
+### build/file-budget.d.ts#FILE_BUDGET_RUNS
+export declare const FILE_BUDGET_RUNS = 5;
+
+### build/file-budget.d.ts#FileBudget
+export interface FileBudget {
+  readonly seconds: number;
+  readonly basis: string;
+  readonly provisional?: boolean;
+}
+
+### build/file-budget.d.ts#FileBudgetOptions
+export interface FileBudgetOptions {
+  readonly root: string;
+  readonly budgets: FileBudgets;
+  readonly fail: boolean;
+  readonly top?: number;
+  readonly log?: (line: string) => void;
+}
+
+### build/file-budget.d.ts#FileBudgetReporter
+export declare class FileBudgetReporter {
+  constructor(options: FileBudgetOptions);
+  onTestRunEnd(modules: readonly TestModuleLike[]): void;
+}
+
+### build/file-budget.d.ts#FileBudgets
+export interface FileBudgets {
+  readonly defaultSeconds: number;
+  readonly files: Readonly<Record<string, FileBudget>>;
+}
+
+### build/file-budget.d.ts#FileReading
+export interface FileReading {
+  readonly file: string;
+  readonly ms: number;
+}
+
+### build/file-budget.d.ts#FileTime
+export interface FileTime {
+  readonly file: string;
+  readonly ms: number;
+  readonly loadMs: number;
+  readonly tests: number;
+  readonly passed: boolean;
+}
+
+### build/file-budget.d.ts#FileVerdict
+export interface FileVerdict extends FileTime {
+  readonly budgetMs: number;
+  readonly own: boolean;
+  readonly over: boolean;
+}
+
+### build/file-budget.d.ts#TestModuleLike
+export interface TestModuleLike {
+  readonly moduleId: string;
+  readonly children: {
+    allTests(): Iterable<unknown>;
+  };
+  state(): string;
+  diagnostic(): {
+    readonly environmentSetupDuration: number;
+    readonly prepareDuration: number;
+    readonly collectDuration: number;
+    readonly setupDuration: number;
+    readonly duration: number;
+  };
+}
+
+### build/file-budget.d.ts#fileBudgetLine
+export declare function fileBudgetLine(verdict: FileVerdict): string;
+
+### build/file-budget.d.ts#fileBudgetOf
+export declare function fileBudgetOf(ms: readonly number[], runs: number): FileBudget;
+
+### build/file-budget.d.ts#fileBudgetsOf
+export declare function fileBudgetsOf(runs: readonly (readonly FileReading[])[], defaultSeconds: number): FileBudgets;
+
+### build/file-budget.d.ts#fileReadings
+export declare function fileReadings(log: string, prefix?: string): FileReading[];
+
+### build/file-budget.d.ts#fileTimeOf
+export declare function fileTimeOf(module: TestModuleLike, root: string): FileTime | undefined;
+
+### build/file-budget.d.ts#fileVerdicts
+export declare function fileVerdicts(times: readonly FileTime[], budgets: FileBudgets): FileVerdict[];
+
+### build/file-budget.d.ts#readFileBudgets
+export declare function readFileBudgets(text: string): FileBudgets;
+
+### build/file-budget.d.ts#staleFileBudgets
+export declare function staleFileBudgets(budgets: FileBudgets, files: Iterable<string>): string[];
 
 ### build/fixtures.d.ts#FixtureFile
 export interface FixtureFile {
