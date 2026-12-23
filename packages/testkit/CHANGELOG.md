@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.22
+
+### Patch Changes
+
+- 0dce417: `planTests` places the tests by their work. The work of a test that runs alone is its time multiplied by the workers of the job. Before, the order counted only the time, so a plan with such tests could have a slowest job that was too long.
+
 ## 0.2.21
 
 ### Patch Changes
