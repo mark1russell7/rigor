@@ -1,5 +1,18 @@
 # @mark1russell7/rigor-bench
 
+## 0.5.0
+
+### Minor Changes
+
+- dfb79a0: `rigor-gate-line` has the new option `--reads <file>`: one read on each line of a file, which the command reads line by line. Thus the reads can be longer than the longest string of V8. The document of `--from` then has no `"reads"`. MINOR, because one change breaks a caller before 1.0.0: `gateLineCli` now gives a promise of the exit code. Put `await` before the call.
+
+### Patch Changes
+
+- dfb79a0: feat: `cpuName(model, machine)` gives an ARM CPU a name from its part number, for example `Neoverse-N2`. `benchEnv` uses it. Before, a runner with an ARM CPU that Node does not know gave the name `unknown`.
+- dfb79a0: The new entry `/file-budget` holds each test file to a time budget. `FileBudgetReporter` is a reporter of vitest that fails
+  the run on a file over its budget. `fileReadings` and `fileBudgetsOf` make the budgets from the logs of old runs.
+- dfb79a0: The new entry `/speed-gate` has the whole speed gate of a repository. `speedGate` times the code of the base commit against the head, each child in a fresh process, and `speedGateCli` is its command. A flip arm shows in each run that the gate can see a slowdown. `speedChild` times one case with the code of its checkout. PATCH: a new entry, before 1.0.0.
+
 ## 0.4.3
 
 ### Patch Changes
