@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.19
+
+### Patch Changes
+
+- 27852db: The new entry `/http-peer` starts a scripted server of the entry `/http` in another process, for example in a container. `startRemotePeer` sends the script of one case to a control server, and reads the records of the peer from it. The new bin `rigor-peer` is the control server as a program.
+
 ## 0.2.18
 
 ### Patch Changes
