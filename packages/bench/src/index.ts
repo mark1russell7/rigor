@@ -66,12 +66,14 @@ export {
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
 export { type NoiseCheckRead, type NoiseEstimate, type NoiseModel, type NoiseModelOptions, type NoiseRead, type StartChoice, type StartOptions, noiseModel, noiseModelCheck, startChoice } from "./noise-model.ts";
 export { type BenchMachine, cpuInfoMachine } from "./machine.ts";
+export { SPEED_PROBE_FORMAT, SPEED_PROBE_SUM, type SpeedProbe, type SpeedProbeOptions, speedProbe, speedProbeWork } from "./speed-probe.ts";
 export { GATE_LINE_HELP, GATE_LINE_MAX_LENGTH, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
 export {
   GATE_RECORD_ARTIFACT,
   GATE_RECORD_SCHEMA,
   type GateRecord,
   type GateRecordCase,
+  type GateRowKind,
   type GateRecordInput,
   type GateRunPlace,
   budgetRecordCases,
@@ -80,6 +82,7 @@ export {
   gateRecordFile,
   gateRecordMargin,
   gateRecordOutcome,
+  gateRows,
   gateRunPlace,
   limitRecordCases,
   readGateRecord,
