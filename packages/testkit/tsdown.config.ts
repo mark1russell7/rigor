@@ -6,6 +6,7 @@ import { defineConfig } from "tsdown";
 // The entry otel uses the OpenTelemetry SDK (optional peer dependencies), so the other entries do not load it.
 // The entry http is a scripted HTTP server on node:http, with no dependency. Its WebSocket routes load the frame codec of
 // rigor-proxy (an optional peer dependency) only when a script has them. The entry otlp is a stand-in collector on it.
+// The entry http-peer starts a scripted server in another process, and the bin rigor-peer (src/peer-cli.ts) is that process.
 // The entry fakes has test fakes of browser objects, with no dependency.
 // The entry child starts a server of a test in a child process on node:child_process, with no dependency.
 // The entry stop runs a program of a test to a stop of a plan of rigor-chaos (an optional peer dependency), so the
@@ -32,7 +33,7 @@ import { defineConfig } from "tsdown";
 // The entry test-inputs records the files that a test reads. It and test-inputs/child import only node: modules, because the
 // child entry loads in each Node.js child of a test. The entry test-inputs/setup is a setup file that imports vitest.
 export default defineConfig({
-  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts"],
+  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/http-peer.ts", "src/peer-cli.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts"],
   outDir: "build",
   format: "esm",
   platform: "node",
