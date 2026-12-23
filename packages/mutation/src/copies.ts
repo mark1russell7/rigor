@@ -6,6 +6,8 @@
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { dirname, join, posix, resolve } from "node:path";
 
+import { isRecord } from "@mark1russell7/optional/read";
+
 /** A folder of the repository that the lane copies into the folder of a package. */
 export interface Copy {
   /** This field gives the folder to copy, from the folder of the lane file. */
@@ -36,13 +38,11 @@ const SOURCE = /\.(?:[cm]?[jt]s|[jt]sx)$/;
 /** A relative path in quotes: an import, a mock, or the path of a `new URL`. */
 const RELATIVE = /(["'`])(\.\.?\/[^"'`\r\n]*)\1/g;
 
-const isRecord = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
-
 /** This function gives a folder with `/`, with no `./` at its start and no `/` at its end. */
 const folder = (path: string): string => posix.normalize(path.replaceAll("\\", "/")).replace(/(?<=.)\/$/, "");
 
-/** This function tells if a path is a folder strictly in the folder that it starts from. */
-const isInside = (path: string): boolean => path !== "." && path !== ".." && !path.startsWith("../") && !posix.isAbsolute(path) && !/^[A-Za-z]:/.test(path);
+/** This function tells if a relative path names a folder below the folder that it starts from. An absolute path does not. */
+const staysBelow = (path: string): boolean => path !== "." && path !== ".." && !path.startsWith("../") && !posix.isAbsolute(path) && !/^[A-Za-z]:/.test(path);
 
 /** This function tells if one of two folders is the other folder or holds it. */
 const overlap = (a: string, b: string): boolean => a === b || a.startsWith(`${b}/`) || b.startsWith(`${a}/`);
@@ -59,8 +59,8 @@ export function copyErrors(name: string, dir: unknown, copies: unknown): string[
       continue;
     }
     const { from, to, tests, imports } = copy;
-    if (!isInside(folder(from as string))) errors.push(`${name}: "from" of the copy "${String(from)}" is not a folder in the folder of the lane file`);
-    if (!isInside(folder(to as string))) errors.push(`${name}: "to" of the copy "${String(to)}" is not a folder in "dir"`);
+    if (!staysBelow(folder(from as string))) errors.push(`${name}: "from" of the copy "${String(from)}" is not a folder in the folder of the lane file`);
+    if (!staysBelow(folder(to as string))) errors.push(`${name}: "to" of the copy "${String(to)}" is not a folder in "dir"`);
     else if (made.some((other) => overlap(other, folder(to as string)))) errors.push(`${name}: the folder "${String(to)}" is in two copies`);
     if (tests !== undefined && typeof tests !== "boolean") errors.push(`${name}: "tests" of the copy "${String(to)}" is not true or false`);
     if (imports !== undefined && !(isRecord(imports) && Object.entries(imports).every(([start, next]) => /^\.\.?\//.test(start) && typeof next === "string" && /^\.\.?\//.test(next)))) {
