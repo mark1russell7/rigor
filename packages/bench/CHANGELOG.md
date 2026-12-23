@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-bench
 
+## 0.4.2
+
+### Patch Changes
+
+- f5cae2e: The package comes from a build with newer versions of the build tools. Its API does not change.
+
 ## 0.4.1
 
 ### Patch Changes

@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-mutation
 
+## 0.3.1
+
+### Patch Changes
+
+- f5cae2e: The package comes from a build with newer versions of the build tools. Its API does not change.
+
 ## 0.3.0
 
 ### Minor Changes
