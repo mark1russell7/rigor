@@ -6,7 +6,8 @@ import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import fc from "fast-check";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
-import { folderFixture, FolderFixtureError, otelApiOf, type FolderFixture } from "./folder-fixture.ts";
+import { folderFixture, FolderFixtureError, type FolderFixture } from "./folder-fixture.ts";
+import { otelApiOf } from "./otel-api.ts";
 import { captureTelemetry } from "./otel.ts";
 
 /** A time well before each test: the base files are not near the time of the copy. */
