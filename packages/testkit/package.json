@@ -2,7 +2,7 @@
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-testkit",
   "version": "0.2.20",
-  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, a folder fixture that copies a tree one time and undoes the writes of each test, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, a gate that pins the outcome of each known fail, a runner for the flip tests of a gate, a check of an operation that must give a rejected promise, a time limit for property tests, and a trace of the files that each test reads.",
+  "description": "Test helpers: the code blocks of Markdown files as test cases, model-based tests on fast-check, metamorphic relations on fast-check, arbitraries that are uniform by value, the propagation gate of one context id over each transport, the capture of the OpenTelemetry SDK, a scripted HTTP server for fixtures, a scripted XMPP server with test certificates, a stand-in OTLP collector, a fake event target, a server of a test in a child process that reports its port, a folder fixture that copies a tree one time and undoes the writes of each test, the harness of a stop plan that stops a process of a test at a step or a time, the CPU time of each test against its timeout on a slow computer, a behavior check of two functions on the same seeded inputs, a gate that pins the outcome of each known fail, a runner for the flip tests of a gate, a check of an operation that must give a rejected promise, a time limit for property tests, a trace of the files that each test reads, a plan of the CI jobs of a test suite from the time and the reach of each test, and a pool of warm browsers, servers and containers.",
   "keywords": [
     "testing",
     "markdown",
@@ -29,7 +29,10 @@
     "cpu-time",
     "fixture",
     "timeout",
-    "time-limit"
+    "time-limit",
+    "test-sharding",
+    "test-selection",
+    "resource-pool"
   ],
   "homepage": "https://github.com/mark1russell7/rigor/tree/main/packages/testkit#readme",
   "bugs": {
@@ -212,6 +215,21 @@
         "import": "./build/test-inputs-child.js",
         "default": "./build/test-inputs-child.js"
       },
+      "./test-plan": {
+        "types": "./build/test-plan.d.ts",
+        "import": "./build/test-plan.js",
+        "default": "./build/test-plan.js"
+      },
+      "./test-plan/vitest": {
+        "types": "./build/test-plan-vitest.d.ts",
+        "import": "./build/test-plan-vitest.js",
+        "default": "./build/test-plan-vitest.js"
+      },
+      "./warm-pool": {
+        "types": "./build/warm-pool.d.ts",
+        "import": "./build/warm-pool.js",
+        "default": "./build/warm-pool.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
@@ -231,7 +249,9 @@
   },
   "dependencies": {
     "@mark1russell7/files": "^0.0.14",
+    "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/rigor-generators": "workspace:^",
+    "@mark1russell7/rigor-statistics": "workspace:^",
     "@mark1russell7/text": "^0.0.46"
   },
   "devDependencies": {
@@ -283,6 +303,9 @@
     "./test-inputs": "./src/test-inputs.ts",
     "./test-inputs/setup": "./src/test-inputs-setup.ts",
     "./test-inputs/child": "./src/test-inputs-child.ts",
+    "./test-plan": "./src/test-plan.ts",
+    "./test-plan/vitest": "./src/test-plan-vitest.ts",
+    "./warm-pool": "./src/warm-pool.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {

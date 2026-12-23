@@ -438,6 +438,54 @@ writeTestInputs: build/test-inputs.d.ts#writeTestInputs
 ## ./test-inputs/child (build/test-inputs-child.d.ts): names
 
 
+## ./test-plan (build/test-plan.d.ts): names
+
+FileSeconds: build/test-plan.d.ts#FileSeconds
+LimitVerdict: build/test-plan.d.ts#LimitVerdict
+PlanLimit: build/test-plan.d.ts#PlanLimit
+PlannedTest: build/test-plan.d.ts#PlannedTest
+ReachedTest: build/test-plan.d.ts#ReachedTest
+ReachedTests: build/test-plan.d.ts#ReachedTests
+Shard: build/test-plan.d.ts#Shard
+TestJob: build/test-plan.d.ts#TestJob
+TestPlan: build/test-plan.d.ts#TestPlan
+TestPlanOptions: build/test-plan.d.ts#TestPlanOptions
+TestReach: build/test-plan.d.ts#TestReach
+caseShare: build/test-plan.d.ts#caseShare
+joinSeconds: build/test-plan.d.ts#joinSeconds
+parseShard: build/test-plan.d.ts#parseShard
+planTests: build/test-plan.d.ts#planTests
+playwrightArgs: build/test-plan.d.ts#playwrightArgs
+playwrightSeconds: build/test-plan.d.ts#playwrightSeconds
+reachOf: build/test-plan.d.ts#reachOf
+reachedTests: build/test-plan.d.ts#reachedTests
+slowestShare: build/test-plan.d.ts#slowestShare
+vitestSeconds: build/test-plan.d.ts#vitestSeconds
+
+## ./test-plan/vitest (build/test-plan-vitest.d.ts): names
+
+PlanSequencerOptions: build/test-plan-vitest.d.ts#PlanSequencerOptions
+planSequencer: build/test-plan-vitest.d.ts#planSequencer
+
+## ./warm-pool (build/warm-pool.d.ts): names
+
+BrowserLike: build/warm-pool.d.ts#BrowserLike
+WarmContainer: build/warm-pool.d.ts#WarmContainer
+WarmContainerOptions: build/warm-pool.d.ts#WarmContainerOptions
+WarmLease: build/warm-pool.d.ts#WarmLease
+WarmPool: build/warm-pool.d.ts#WarmPool
+WarmPoolOptions: build/warm-pool.d.ts#WarmPoolOptions
+WarmPoolStoppedError: build/warm-pool.d.ts#WarmPoolStoppedError
+WarmPools: build/warm-pool.d.ts#WarmPools
+WarmResource: build/warm-pool.d.ts#WarmResource
+WarmStart: build/warm-pool.d.ts#WarmStart
+warmBrowser: build/warm-pool.d.ts#warmBrowser
+warmContainer: build/warm-pool.d.ts#warmContainer
+warmPool: build/warm-pool.d.ts#warmPool
+warmPools: build/warm-pool.d.ts#warmPools
+warmServer: build/warm-pool.d.ts#warmServer
+workerIndex: build/warm-pool.d.ts#workerIndex
+
 ## bin: 3 commands
 
 rigor-flip: ./build/flip-cli.js
@@ -2096,6 +2144,117 @@ export declare function traceInputs(root: string): InputTrace;
 ### build/test-inputs.d.ts#writeTestInputs
 export declare function writeTestInputs(folder: string, test: string, trace: Pick<InputTrace, "files" | "folders">, path?: string): string;
 
+### build/test-plan-vitest.d.ts#PlanSequencerOptions
+export interface PlanSequencerOptions extends Pick<TestPlanOptions, "workers" | "setupSeconds" | "unknownSeconds"> {
+  readonly root: string;
+  readonly factsOf: (path: string) => Omit<PlannedTest, "id">;
+}
+
+### build/test-plan-vitest.d.ts#planSequencer
+export declare function planSequencer(options: PlanSequencerOptions): TestSequencerConstructor;
+
+### build/test-plan.d.ts#FileSeconds
+export type FileSeconds = ReadonlyMap<string, number>;
+
+### build/test-plan.d.ts#LimitVerdict
+export type LimitVerdict = "held" | "impossible" | "open";
+
+### build/test-plan.d.ts#PlanLimit
+export interface PlanLimit {
+  readonly seconds: number;
+  readonly verdict: LimitVerdict;
+  readonly tooLong: readonly string[];
+}
+
+### build/test-plan.d.ts#PlannedTest
+export interface PlannedTest {
+  readonly id: string;
+  readonly seconds?: number | readonly number[];
+  readonly splitCases?: boolean;
+  readonly alone?: boolean;
+}
+
+### build/test-plan.d.ts#ReachedTest
+export interface ReachedTest {
+  readonly id: string;
+  readonly because?: string;
+}
+
+### build/test-plan.d.ts#ReachedTests
+export interface ReachedTests {
+  readonly run: readonly ReachedTest[];
+  readonly skipped: readonly string[];
+}
+
+### build/test-plan.d.ts#Shard
+export interface Shard {
+  readonly index: number;
+  readonly count: number;
+}
+
+### build/test-plan.d.ts#TestJob
+export interface TestJob {
+  readonly index: number;
+  readonly tests: readonly string[];
+  readonly seconds: number;
+}
+
+### build/test-plan.d.ts#TestPlan
+export interface TestPlan {
+  readonly format: "test-plan/1";
+  readonly jobs: readonly TestJob[];
+  readonly limit?: PlanLimit;
+  readonly unknown: readonly string[];
+  readonly slowestShare: number;
+}
+
+### build/test-plan.d.ts#TestPlanOptions
+export interface TestPlanOptions {
+  readonly jobs?: number;
+  readonly limitSeconds?: number;
+  readonly maxJobs?: number;
+  readonly workers?: number;
+  readonly setupSeconds?: number;
+  readonly unknownSeconds?: number;
+}
+
+### build/test-plan.d.ts#TestReach
+export interface TestReach {
+  readonly id: string;
+  readonly files?: readonly string[];
+  readonly folders?: readonly string[];
+}
+
+### build/test-plan.d.ts#caseShare
+export declare function caseShare<T>(cases: readonly T[], shard: Shard | undefined): T[];
+
+### build/test-plan.d.ts#joinSeconds
+export declare function joinSeconds(jobs: readonly FileSeconds[]): Record<string, number | number[]>;
+
+### build/test-plan.d.ts#parseShard
+export declare function parseShard(text: string): Shard;
+
+### build/test-plan.d.ts#planTests
+export declare function planTests(tests: readonly PlannedTest[], options: TestPlanOptions): TestPlan;
+
+### build/test-plan.d.ts#playwrightArgs
+export declare function playwrightArgs(files: readonly string[], root: string): string[];
+
+### build/test-plan.d.ts#playwrightSeconds
+export declare function playwrightSeconds(report: unknown, root: string): FileSeconds;
+
+### build/test-plan.d.ts#reachOf
+export declare function reachOf(tests: readonly string[], records: readonly TestInputs[], importsOf: (test: string) => readonly string[]): TestReach[];
+
+### build/test-plan.d.ts#reachedTests
+export declare function reachedTests(tests: readonly TestReach[], changed: readonly string[], everything?: (path: string) => boolean): ReachedTests;
+
+### build/test-plan.d.ts#slowestShare
+export declare function slowestShare(seconds: readonly number[]): number;
+
+### build/test-plan.d.ts#vitestSeconds
+export declare function vitestSeconds(report: unknown, root: string): FileSeconds;
+
 ### build/tls.d.ts#TestCertificateOptions
 export interface TestCertificateOptions {
   readonly names: readonly string[];
@@ -2118,6 +2277,100 @@ export declare function testCertificates(options: TestCertificateOptions): TestC
 
 ### build/tls.d.ts#trustCertificate
 export declare function trustCertificate(ca: string): () => void;
+
+### build/warm-pool.d.ts#BrowserLike
+export interface BrowserLike {
+  isConnected?(): boolean;
+  readonly connected?: boolean;
+  close(): Promise<unknown>;
+}
+
+### build/warm-pool.d.ts#WarmContainer
+export interface WarmContainer {
+  readonly id: string;
+  readonly host: "127.0.0.1";
+  readonly port: number;
+}
+
+### build/warm-pool.d.ts#WarmContainerOptions
+export interface WarmContainerOptions {
+  readonly image: string;
+  readonly port: number;
+  ready(container: WarmContainer): boolean | Promise<boolean>;
+  readonly env?: Readonly<Record<string, string>>;
+  readonly args?: readonly string[];
+  readonly command?: readonly string[];
+  readonly timeoutMs?: number;
+  readonly pollMs?: number;
+  readonly docker?: readonly [string, ...string[]];
+}
+
+### build/warm-pool.d.ts#WarmLease
+export interface WarmLease<T> {
+  readonly value: T;
+  readonly slot: number;
+  release(): void;
+  drop(): Promise<void>;
+}
+
+### build/warm-pool.d.ts#WarmPool
+export interface WarmPool<T> {
+  readonly name: string;
+  use<R>(run: (value: T, lease: WarmLease<T>) => R | Promise<R>): Promise<R>;
+  lease(): Promise<WarmLease<T>>;
+  stop(): Promise<void>;
+}
+
+### build/warm-pool.d.ts#WarmPoolOptions
+export interface WarmPoolOptions<T> extends WarmResource<T> {
+  readonly name: string;
+  readonly size?: number;
+  readonly maxUses?: number;
+}
+
+### build/warm-pool.d.ts#WarmPoolStoppedError
+export declare class WarmPoolStoppedError extends Error {
+  constructor(name: string, options?: ErrorOptions);
+}
+
+### build/warm-pool.d.ts#WarmPools
+export interface WarmPools {
+  pool<T>(options: WarmPoolOptions<T>): WarmPool<T>;
+  stopAll(): Promise<void>;
+}
+
+### build/warm-pool.d.ts#WarmResource
+export interface WarmResource<T> {
+  start(facts: WarmStart): T | Promise<T>;
+  check?(value: T): boolean | Promise<boolean>;
+  reset?(value: T): void | Promise<void>;
+  stop?(value: T): unknown;
+  kill?(value: T): void;
+}
+
+### build/warm-pool.d.ts#WarmStart
+export interface WarmStart {
+  readonly slot: number;
+  readonly signal: AbortSignal;
+}
+
+### build/warm-pool.d.ts#warmBrowser
+export declare function warmBrowser<B extends BrowserLike>(launch: (facts: WarmStart) => Promise<B>): WarmResource<B>;
+
+### build/warm-pool.d.ts#warmContainer
+export declare function warmContainer(options: WarmContainerOptions): WarmResource<WarmContainer>;
+
+### build/warm-pool.d.ts#warmPool
+export declare function warmPool<T>(options: WarmPoolOptions<T>): WarmPool<T>;
+
+### build/warm-pool.d.ts#warmPools
+export declare function warmPools(): WarmPools;
+
+### build/warm-pool.d.ts#warmServer
+export declare function warmServer(options: ChildServerOptions | ((facts: WarmStart) => ChildServerOptions)): WarmResource<ChildServer>;
+
+### build/warm-pool.d.ts#workerIndex
+export declare function workerIndex(env?: Readonly<Record<string, string | undefined>>): number;
 
 ### build/websocket.d.ts#CloseStep
 export interface CloseStep {
