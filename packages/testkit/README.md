@@ -993,7 +993,7 @@ assert.equal(short.limit?.verdict, "held");
 
 - The plan is a function of its inputs. Each job makes the plan and reads its own part, so the jobs share no state.
 - Each test is in one job. A test with `splitCases` is in each job, and `caseShare` gives each job its cases.
-- A test with `alone` holds each worker of its job.
+- A test with `alone` holds each worker of its job. The plan counts its time one time for each worker, and it places the test with the most work first.
 - A test with no time gets the median of the known times, and the field `unknown` names it.
 - `limit.verdict` is `held`, `impossible` or `open`. The verdict `open` shows that the search stopped before it had an answer.
 - `limit.tooLong` names each test that is over the limit alone. Make such a test quicker, or split its cases.
