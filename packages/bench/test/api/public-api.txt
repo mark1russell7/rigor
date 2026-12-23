@@ -6,9 +6,9 @@
 
 ## . (build/index.d.ts): names
 
-type AaBias: build/index.d.ts#AaBias
-type AaBiasOptions: build/index.d.ts#AaBiasOptions
-type AaBiasOutcome: build/index.d.ts#AaBiasOutcome
+type AaBias: build/gate-record.d.ts#AaBias
+type AaBiasOptions: build/gate-record.d.ts#AaBiasOptions
+type AaBiasOutcome: build/gate-record.d.ts#AaBiasOutcome
 type AaLimitOptions: build/index.d.ts#AaLimitOptions
 type AaLimits: build/index.d.ts#AaLimits
 type AaOrders: build/index.d.ts#AaOrders
@@ -19,36 +19,36 @@ type ArmPair: build/index.d.ts#ArmPair
 type ArmRounds: build/index.d.ts#ArmRounds
 type ArmRoundsOptions: build/index.d.ts#ArmRoundsOptions
 type ArmTime: build/index.d.ts#ArmTime
-BIAS_POOL_CASES: build/index.d.ts#BIAS_POOL_CASES
-BUDGET_LOOKS: build/index.d.ts#BUDGET_LOOKS
+BIAS_POOL_CASES: build/gate-record.d.ts#BIAS_POOL_CASES
+BUDGET_LOOKS: build/gate-record.d.ts#BUDGET_LOOKS
 type Balanced: build/index.d.ts#Balanced
-type Band: build/index.d.ts#Band
-type BandKind: build/index.d.ts#BandKind
-type BandOptions: build/index.d.ts#BandOptions
+type Band: build/gate-record.d.ts#Band
+type BandKind: build/gate-record.d.ts#BandKind
+type BandOptions: build/gate-record.d.ts#BandOptions
 type BatchSpan: build/index.d.ts#BatchSpan
 type BenchMachine: build/fresh2.d.ts#BenchMachine
 type Better: build/index.d.ts#Better
-type BudgetLook: build/index.d.ts#BudgetLook
-type BudgetLooksOptions: build/index.d.ts#BudgetLooksOptions
-type BudgetLooksVerdict: build/index.d.ts#BudgetLooksVerdict
-type BudgetMore: build/index.d.ts#BudgetMore
-type BudgetOptions: build/index.d.ts#BudgetOptions
-type BudgetOutcome: build/index.d.ts#BudgetOutcome
+type BudgetLook: build/gate-record.d.ts#BudgetLook
+type BudgetLooksOptions: build/gate-record.d.ts#BudgetLooksOptions
+type BudgetLooksVerdict: build/gate-record.d.ts#BudgetLooksVerdict
+type BudgetMore: build/gate-record.d.ts#BudgetMore
+type BudgetOptions: build/gate-record.d.ts#BudgetOptions
+type BudgetOutcome: build/gate-record.d.ts#BudgetOutcome
 type BudgetResult: build/index.d.ts#BudgetResult
-type BudgetRound: build/index.d.ts#BudgetRound
-type BudgetVerdict: build/index.d.ts#BudgetVerdict
+type BudgetRound: build/gate-record.d.ts#BudgetRound
+type BudgetVerdict: build/gate-record.d.ts#BudgetVerdict
 CEILING_ONLY: build/index.d.ts#CEILING_ONLY
 CHILD_SOURCES: build/index.d.ts#CHILD_SOURCES
 type CandidateLimit: build/index.d.ts#CandidateLimit
 type CandidateStatus: build/index.d.ts#CandidateStatus
 type CaseAaStat: build/index.d.ts#CaseAaStat
-type CaseBias: build/index.d.ts#CaseBias
-type CaseBiasOptions: build/index.d.ts#CaseBiasOptions
-type CaseBudget: build/index.d.ts#CaseBudget
+type CaseBias: build/gate-record.d.ts#CaseBias
+type CaseBiasOptions: build/gate-record.d.ts#CaseBiasOptions
+type CaseBudget: build/gate-record.d.ts#CaseBudget
 type CaseFalseFailLimit: build/index.d.ts#CaseFalseFailLimit
-type CaseGate: build/index.d.ts#CaseGate
-type CaseInterval: build/index.d.ts#CaseInterval
-type CaseLimit: build/index.d.ts#CaseLimit
+type CaseGate: build/gate-record.d.ts#CaseGate
+type CaseInterval: build/gate-record.d.ts#CaseInterval
+type CaseLimit: build/gate-record.d.ts#CaseLimit
 type CaseModes: build/index.d.ts#CaseModes
 type CaseProcesses: build/index.d.ts#CaseProcesses
 type CaseRatio: build/fresh2.d.ts#CaseRatio
@@ -99,13 +99,13 @@ GATE_LINE_HELP: build/index.d.ts#GATE_LINE_HELP
 GATE_LINE_LIMIT: build/index.d.ts#GATE_LINE_LIMIT
 GATE_LINE_MAX_LENGTH: build/index.d.ts#GATE_LINE_MAX_LENGTH
 GATE_LINE_NAMES: build/index.d.ts#GATE_LINE_NAMES
-GATE_LOOKS: build/index.d.ts#GATE_LOOKS
-GATE_RECORD_ARTIFACT: build/index.d.ts#GATE_RECORD_ARTIFACT
-GATE_RECORD_SCHEMA: build/index.d.ts#GATE_RECORD_SCHEMA
+GATE_LOOKS: build/gate-record.d.ts#GATE_LOOKS
+GATE_RECORD_ARTIFACT: build/gate-record.d.ts#GATE_RECORD_ARTIFACT
+GATE_RECORD_SCHEMA: build/gate-record.d.ts#GATE_RECORD_SCHEMA
 GATE_VERDICT_WORDS: build/index.d.ts#GATE_VERDICT_WORDS
-type Gate: build/index.d.ts#Gate
-type GateCaseOutcome: build/index.d.ts#GateCaseOutcome
-type GateJobRead: build/index.d.ts#GateJobRead
+type Gate: build/gate-record.d.ts#Gate
+type GateCaseOutcome: build/gate-record.d.ts#GateCaseOutcome
+type GateJobRead: build/gate-record.d.ts#GateJobRead
 type GateLine: build/index.d.ts#GateLine
 type GateLineCases: build/index.d.ts#GateLineCases
 type GateLineCliIo: build/index.d.ts#GateLineCliIo
@@ -113,12 +113,12 @@ type GateLineLevel: build/index.d.ts#GateLineLevel
 type GateLineOptions: build/index.d.ts#GateLineOptions
 type GateLineOutputs: build/index.d.ts#GateLineOutputs
 type GateLineWritten: build/index.d.ts#GateLineWritten
-type GateOutcome: build/index.d.ts#GateOutcome
-type GateRecord: build/index.d.ts#GateRecord
-type GateRecordCase: build/index.d.ts#GateRecordCase
-type GateRecordInput: build/index.d.ts#GateRecordInput
-type GateRowKind: build/index.d.ts#GateRowKind
-type GateRunPlace: build/index.d.ts#GateRunPlace
+type GateOutcome: build/gate-record.d.ts#GateOutcome
+type GateRecord: build/gate-record.d.ts#GateRecord
+type GateRecordCase: build/gate-record.d.ts#GateRecordCase
+type GateRecordInput: build/gate-record.d.ts#GateRecordInput
+type GateRowKind: build/gate-record.d.ts#GateRowKind
+type GateRunPlace: build/gate-record.d.ts#GateRunPlace
 type GateVerdictWord: build/index.d.ts#GateVerdictWord
 type GroupCounts: build/index.d.ts#GroupCounts
 type GroupFactor: build/index.d.ts#GroupFactor
@@ -164,9 +164,9 @@ type LimitChange: build/index.d.ts#LimitChange
 type LimitChangeKind: build/index.d.ts#LimitChangeKind
 type LimitChanges: build/index.d.ts#LimitChanges
 type LimitOnModel: build/index.d.ts#LimitOnModel
-type LimitOptions: build/index.d.ts#LimitOptions
-type LimitOutcome: build/index.d.ts#LimitOutcome
-type LimitVerdict: build/index.d.ts#LimitVerdict
+type LimitOptions: build/gate-record.d.ts#LimitOptions
+type LimitOutcome: build/gate-record.d.ts#LimitOutcome
+type LimitVerdict: build/gate-record.d.ts#LimitVerdict
 MEASURE_FLOOR_ROUNDS: build/index.d.ts#MEASURE_FLOOR_ROUNDS
 MODEL_LIMITS_FORMAT: build/index.d.ts#MODEL_LIMITS_FORMAT
 MODEL_LIMIT_RULE: build/index.d.ts#MODEL_LIMIT_RULE
@@ -211,15 +211,15 @@ type NoFactor: build/index.d.ts#NoFactor
 type NoiseCap: build/index.d.ts#NoiseCap
 type NoiseCapJobs: build/index.d.ts#NoiseCapJobs
 type NoiseCapOptions: build/index.d.ts#NoiseCapOptions
-type NoiseCheck: build/index.d.ts#NoiseCheck
+type NoiseCheck: build/gate-record.d.ts#NoiseCheck
 type NoiseCheckRead: build/index.d.ts#NoiseCheckRead
 type NoiseEstimate: build/index.d.ts#NoiseEstimate
 type NoiseModel: build/index.d.ts#NoiseModel
 type NoiseModelOptions: build/index.d.ts#NoiseModelOptions
 type NoiseRead: build/index.d.ts#NoiseRead
-type NotSlowerOptions: build/index.d.ts#NotSlowerOptions
-type NotSlowerRead: build/index.d.ts#NotSlowerRead
-type NotSlowerVerdict: build/index.d.ts#NotSlowerVerdict
+type NotSlowerOptions: build/gate-record.d.ts#NotSlowerOptions
+type NotSlowerRead: build/gate-record.d.ts#NotSlowerRead
+type NotSlowerVerdict: build/gate-record.d.ts#NotSlowerVerdict
 OUTPUT_HASHES_SCHEMA: build/index.d.ts#OUTPUT_HASHES_SCHEMA
 type OrderRatio: build/index.d.ts#OrderRatio
 type OrderSize: build/fresh2.d.ts#OrderSize
@@ -238,8 +238,8 @@ type PartnerRead: build/index.d.ts#PartnerRead
 type PlaceNoise: build/index.d.ts#PlaceNoise
 type PlaceNoiseOptions: build/index.d.ts#PlaceNoiseOptions
 type PlaceNoiseOutcome: build/index.d.ts#PlaceNoiseOutcome
-type PoolFacts: build/index.d.ts#PoolFacts
-type PoolOptions: build/index.d.ts#PoolOptions
+type PoolFacts: build/gate-record.d.ts#PoolFacts
+type PoolOptions: build/gate-record.d.ts#PoolOptions
 type PooledJob: build/index.d.ts#PooledJob
 type PooledLimitVerdict: build/index.d.ts#PooledLimitVerdict
 type PooledRecords: build/index.d.ts#PooledRecords
@@ -317,13 +317,13 @@ type TailLimit: build/index.d.ts#TailLimit
 type TailLimitOptions: build/index.d.ts#TailLimitOptions
 type TailLimitVerdict: build/index.d.ts#TailLimitVerdict
 type TailRuleOptions: build/index.d.ts#TailRuleOptions
-type TimeOutcome: build/index.d.ts#TimeOutcome
-type TimeVerdict: build/index.d.ts#TimeVerdict
+type TimeOutcome: build/gate-record.d.ts#TimeOutcome
+type TimeVerdict: build/gate-record.d.ts#TimeVerdict
 type TimedCase: build/index.d.ts#TimedCase
 type TwoRunTimes: build/index.d.ts#TwoRunTimes
 UNKNOWN_MODEL: build/index.d.ts#UNKNOWN_MODEL
-type VerdictOptions: build/index.d.ts#VerdictOptions
-type VerdictRule: build/index.d.ts#VerdictRule
+type VerdictOptions: build/gate-record.d.ts#VerdictOptions
+type VerdictRule: build/gate-record.d.ts#VerdictRule
 type VisibleShift: build/index.d.ts#VisibleShift
 type WarmArm: build/index.d.ts#WarmArm
 type WarmBand: build/index.d.ts#WarmBand
@@ -333,25 +333,25 @@ type WarmRecord: build/index.d.ts#WarmRecord
 type WarmVerdict: build/index.d.ts#WarmVerdict
 type WinClaim: build/index.d.ts#WinClaim
 type WorstBudget: build/index.d.ts#WorstBudget
-aaBand: build/index.d.ts#aaBand
-aaBias: build/index.d.ts#aaBias
+aaBand: build/gate-record.d.ts#aaBand
+aaBias: build/gate-record.d.ts#aaBias
 aaLimitOf: build/index.d.ts#aaLimitOf
 aaLimits: build/index.d.ts#aaLimits
 aaOrders: build/index.d.ts#aaOrders
-aaSpread: build/index.d.ts#aaSpread
+aaSpread: build/gate-record.d.ts#aaSpread
 aaStats: build/index.d.ts#aaStats
 armModels: build/index.d.ts#armModels
 armOrder: build/fresh2.d.ts#armOrder
 armVerdicts: build/index.d.ts#armVerdicts
 balanceOrders: build/index.d.ts#balanceOrders
 balancedRounds: build/fresh2.d.ts#balancedRounds
-budgetLookSpend: build/index.d.ts#budgetLookSpend
-budgetLooksVerdict: build/index.d.ts#budgetLooksVerdict
-budgetRecordCases: build/index.d.ts#budgetRecordCases
-budgetVerdict: build/index.d.ts#budgetVerdict
+budgetLookSpend: build/gate-record.d.ts#budgetLookSpend
+budgetLooksVerdict: build/gate-record.d.ts#budgetLooksVerdict
+budgetRecordCases: build/gate-record.d.ts#budgetRecordCases
+budgetVerdict: build/gate-record.d.ts#budgetVerdict
 candidateLimits: build/index.d.ts#candidateLimits
-caseBias: build/index.d.ts#caseBias
-caseIntervals: build/index.d.ts#caseIntervals
+caseBias: build/gate-record.d.ts#caseBias
+caseIntervals: build/gate-record.d.ts#caseIntervals
 caseRatios: build/fresh2.d.ts#caseRatios
 caseTails: build/index.d.ts#caseTails
 caseWarms: build/index.d.ts#caseWarms
@@ -364,6 +364,7 @@ childTimes: build/index.d.ts#childTimes
 controlFactor: build/index.d.ts#controlFactor
 cpuEntry: build/index.d.ts#cpuEntry
 cpuInfoMachine: build/fresh2.d.ts#cpuInfoMachine
+cpuName: build/fresh2.d.ts#cpuName
 determinismCaseLine: build/index.d.ts#determinismCaseLine
 determinismGate: build/index.d.ts#determinismGate
 evidenceGate: build/index.d.ts#evidenceGate
@@ -376,16 +377,16 @@ firstAgainstSecond: build/index.d.ts#firstAgainstSecond
 firstAgainstSecondLine: build/index.d.ts#firstAgainstSecondLine
 firstArm: build/fresh2.d.ts#firstArm
 freezeLimits: build/index.d.ts#freezeLimits
-gateCaseMargin: build/index.d.ts#gateCaseMargin
+gateCaseMargin: build/gate-record.d.ts#gateCaseMargin
 gateLine: build/index.d.ts#gateLine
 gateLineCli: build/index.d.ts#gateLineCli
-gateOf: build/index.d.ts#gateOf
-gateRecord: build/index.d.ts#gateRecord
-gateRecordFile: build/index.d.ts#gateRecordFile
-gateRecordMargin: build/index.d.ts#gateRecordMargin
-gateRecordOutcome: build/index.d.ts#gateRecordOutcome
-gateRows: build/index.d.ts#gateRows
-gateRunPlace: build/index.d.ts#gateRunPlace
+gateOf: build/gate-record.d.ts#gateOf
+gateRecord: build/gate-record.d.ts#gateRecord
+gateRecordFile: build/gate-record.d.ts#gateRecordFile
+gateRecordMargin: build/gate-record.d.ts#gateRecordMargin
+gateRecordOutcome: build/gate-record.d.ts#gateRecordOutcome
+gateRows: build/gate-record.d.ts#gateRows
+gateRunPlace: build/gate-record.d.ts#gateRunPlace
 gateVerdictWord: build/index.d.ts#gateVerdictWord
 growthVerdict: build/index.d.ts#growthVerdict
 heldOutCheck: build/index.d.ts#heldOutCheck
@@ -403,8 +404,8 @@ jointClaim: build/index.d.ts#jointClaim
 ladderVerdict: build/index.d.ts#ladderVerdict
 limitChanges: build/index.d.ts#limitChanges
 limitOnModel: build/index.d.ts#limitOnModel
-limitRecordCases: build/index.d.ts#limitRecordCases
-limitVerdict: build/index.d.ts#limitVerdict
+limitRecordCases: build/gate-record.d.ts#limitRecordCases
+limitVerdict: build/gate-record.d.ts#limitVerdict
 measureFloors: build/index.d.ts#measureFloors
 measureReads: build/index.d.ts#measureReads
 mergeCaseModules: build/index.d.ts#mergeCaseModules
@@ -416,7 +417,7 @@ modelTest: build/index.d.ts#modelTest
 moduleListGaps: build/index.d.ts#moduleListGaps
 noiseModel: build/index.d.ts#noiseModel
 noiseModelCheck: build/index.d.ts#noiseModelCheck
-notSlowerVerdict: build/index.d.ts#notSlowerVerdict
+notSlowerVerdict: build/gate-record.d.ts#notSlowerVerdict
 orderSize: build/fresh2.d.ts#orderSize
 outputHash: build/index.d.ts#outputHash
 outputHashes: build/index.d.ts#outputHashes
@@ -428,7 +429,7 @@ pairedChildOrder: build/index.d.ts#pairedChildOrder
 placeNoise: build/index.d.ts#placeNoise
 platformName: build/index.d.ts#platformName
 poolRecords: build/index.d.ts#poolRecords
-pooledBand: build/index.d.ts#pooledBand
+pooledBand: build/gate-record.d.ts#pooledBand
 pooledLimitVerdict: build/index.d.ts#pooledLimitVerdict
 pooledVerdict: build/index.d.ts#pooledVerdict
 processCaseLine: build/index.d.ts#processCaseLine
@@ -438,7 +439,7 @@ processNoiseCap: build/index.d.ts#processNoiseCap
 processVerdict: build/index.d.ts#processVerdict
 promotionLineText: build/index.d.ts#promotionLineText
 promotionTest: build/index.d.ts#promotionTest
-readGateRecord: build/index.d.ts#readGateRecord
+readGateRecord: build/gate-record.d.ts#readGateRecord
 readHoldAcceptances: build/index.d.ts#readHoldAcceptances
 readNoise: build/index.d.ts#readNoise
 readOutputHashes: build/index.d.ts#readOutputHashes
@@ -465,14 +466,14 @@ tailLimitVerdict: build/index.d.ts#tailLimitVerdict
 timeArm: build/index.d.ts#timeArm
 timeArmRounds: build/index.d.ts#timeArmRounds
 timeRounds: build/index.d.ts#timeRounds
-timeVerdict: build/index.d.ts#timeVerdict
-verdictMargin: build/index.d.ts#verdictMargin
+timeVerdict: build/gate-record.d.ts#timeVerdict
+verdictMargin: build/gate-record.d.ts#verdictMargin
 verdictPower: build/index.d.ts#verdictPower
 visibleShift: build/index.d.ts#visibleShift
 warmVerdict: build/index.d.ts#warmVerdict
 winClaim: build/index.d.ts#winClaim
 writeGateLine: build/index.d.ts#writeGateLine
-writeGateRecord: build/index.d.ts#writeGateRecord
+writeGateRecord: build/gate-record.d.ts#writeGateRecord
 writeGateVerdict: build/index.d.ts#writeGateVerdict
 
 ## ./bandwidth (build/bandwidth.d.ts): names
@@ -623,6 +624,7 @@ childLine: build/fresh2.d.ts#childLine
 containerArgv: build/fresh2.d.ts#containerArgv
 containerStart: build/fresh2.d.ts#containerStart
 cpuInfoMachine: build/fresh2.d.ts#cpuInfoMachine
+cpuName: build/fresh2.d.ts#cpuName
 diskOf: build/fresh2.d.ts#diskOf
 dropPageCache: build/fresh2.d.ts#dropPageCache
 eventProbe: build/fresh2.d.ts#eventProbe
@@ -658,6 +660,28 @@ SupervisedEnd: build/supervise.d.ts#SupervisedEnd
 caseProgress: build/supervise.d.ts#caseProgress
 startSupervisedProcess: build/supervise.d.ts#startSupervisedProcess
 superviseCases: build/supervise.d.ts#superviseCases
+
+## ./speed-gate (build/speed-gate.d.ts): names
+
+SPEED_ARMS: build/speed-gate.d.ts#SPEED_ARMS
+SPEED_GATE_HELP: build/speed-gate.d.ts#SPEED_GATE_HELP
+SPEED_LIMIT: build/speed-gate.d.ts#SPEED_LIMIT
+SPEED_ROUNDS: build/speed-gate.d.ts#SPEED_ROUNDS
+SPEED_SAMPLES: build/speed-gate.d.ts#SPEED_SAMPLES
+SPEED_SLOW: build/speed-gate.d.ts#SPEED_SLOW
+SpeedArm: build/speed-gate.d.ts#SpeedArm
+SpeedCase: build/speed-gate.d.ts#SpeedCase
+SpeedChildOptions: build/speed-gate.d.ts#SpeedChildOptions
+SpeedGateCliIo: build/speed-gate.d.ts#SpeedGateCliIo
+SpeedGateCommand: build/speed-gate.d.ts#SpeedGateCommand
+SpeedGateOptions: build/speed-gate.d.ts#SpeedGateOptions
+SpeedGateRun: build/speed-gate.d.ts#SpeedGateRun
+SpeedRead: build/speed-gate.d.ts#SpeedRead
+SpeedReadOptions: build/speed-gate.d.ts#SpeedReadOptions
+speedChild: build/speed-gate.d.ts#speedChild
+speedGate: build/speed-gate.d.ts#speedGate
+speedGateCli: build/speed-gate.d.ts#speedGateCli
+speedGateRead: build/speed-gate.d.ts#speedGateRead
 
 ## ./stamp-gate (build/stamp-gate.d.ts): names
 
@@ -1685,6 +1709,9 @@ export declare function containerStart(options: ContainerOptions): StartChild;
 ### build/fresh2.d.ts#cpuInfoMachine
 export declare function cpuInfoMachine(text: string): BenchMachine | undefined;
 
+### build/fresh2.d.ts#cpuName
+export declare function cpuName(model: string | undefined, machine: BenchMachine | undefined): string;
+
 ### build/fresh2.d.ts#diskOf
 export declare function diskOf(path: string, read?: DiskReads): string;
 
@@ -1757,8 +1784,8 @@ export declare function watchMemory(options?: WatchOptions): MemoryWatch;
 ### build/fresh2.d.ts#watchProcess
 export declare function watchProcess(): ProcessWatch;
 
-### build/index.d.ts#AaBias
-interface AaBias {
+### build/gate-record.d.ts#AaBias
+export interface AaBias {
   readonly outcome: AaBiasOutcome;
   readonly reason: string;
   readonly cases: number;
@@ -1769,16 +1796,424 @@ interface AaBias {
   readonly high: number | undefined;
 }
 
-### build/index.d.ts#AaBiasOptions
-interface AaBiasOptions {
+### build/gate-record.d.ts#AaBiasOptions
+export interface AaBiasOptions {
   readonly records: readonly PairedTime[];
   readonly biasShare?: number;
   readonly level?: number;
   readonly minimum?: number;
 }
 
-### build/index.d.ts#AaBiasOutcome
-type AaBiasOutcome = "biased" | "not biased" | "no bias verdict";
+### build/gate-record.d.ts#AaBiasOutcome
+export type AaBiasOutcome = "biased" | "not biased" | "no bias verdict";
+
+### build/gate-record.d.ts#BIAS_POOL_CASES
+export declare const BIAS_POOL_CASES = 400;
+
+### build/gate-record.d.ts#BUDGET_LOOKS
+export declare const BUDGET_LOOKS: readonly BudgetLook[];
+
+### build/gate-record.d.ts#Band
+export interface Band {
+  readonly cases: number;
+  readonly kind: BandKind;
+  readonly noise: number;
+  readonly low: number;
+  readonly high: number;
+  readonly median: number;
+}
+
+### build/gate-record.d.ts#BandKind
+export type BandKind = "case" | "median";
+
+### build/gate-record.d.ts#BandOptions
+export interface BandOptions {
+  readonly kind?: BandKind;
+  readonly level?: number;
+  readonly minimum?: number;
+  readonly bootstrap?: BootstrapOptions;
+}
+
+### build/gate-record.d.ts#BudgetLook
+export interface BudgetLook {
+  readonly rounds: number;
+  readonly level: number;
+}
+
+### build/gate-record.d.ts#BudgetLooksOptions
+export interface BudgetLooksOptions {
+  readonly limit: number;
+  readonly maxDifference: number;
+  readonly looks?: readonly BudgetLook[];
+  readonly level?: number;
+}
+
+### build/gate-record.d.ts#BudgetLooksVerdict
+export interface BudgetLooksVerdict extends BudgetVerdict {
+  readonly spent: number;
+  readonly more: readonly BudgetMore[];
+  readonly fails: boolean;
+}
+
+### build/gate-record.d.ts#BudgetMore
+export interface BudgetMore {
+  readonly case: string;
+  readonly rounds: number;
+}
+
+### build/gate-record.d.ts#BudgetOptions
+export interface BudgetOptions {
+  readonly limit: number;
+  readonly maxDifference: number;
+  readonly caseLevel?: number;
+}
+
+### build/gate-record.d.ts#BudgetOutcome
+export type BudgetOutcome = "within" | "beyond" | "cannot decide";
+
+### build/gate-record.d.ts#BudgetRound
+export interface BudgetRound {
+  readonly case: string;
+  readonly round: number;
+  readonly value: number;
+}
+
+### build/gate-record.d.ts#BudgetVerdict
+export interface BudgetVerdict {
+  readonly outcome: BudgetOutcome;
+  readonly reason: string;
+  readonly limit: number;
+  readonly maxDifference: number;
+  readonly level: number;
+  readonly cases: readonly CaseBudget[];
+}
+
+### build/gate-record.d.ts#CaseBias
+export interface CaseBias {
+  readonly case: string;
+  readonly outcome: AaBiasOutcome;
+  readonly reason: string;
+  readonly jobs: number;
+  readonly above: readonly string[];
+  readonly below: readonly string[];
+  readonly shift: number | undefined;
+  readonly between: number | undefined;
+  readonly p: number;
+}
+
+### build/gate-record.d.ts#CaseBiasOptions
+export interface CaseBiasOptions {
+  readonly level?: number;
+  readonly band?: number;
+  readonly share?: number;
+  readonly minimum?: number;
+}
+
+### build/gate-record.d.ts#CaseBudget
+export interface CaseBudget {
+  readonly case: string;
+  readonly rounds: number;
+  readonly aaRounds: number;
+  readonly median: number;
+  readonly aaMedian: number | undefined;
+  readonly difference: number | undefined;
+  readonly low: number;
+  readonly high: number;
+  readonly coverage: number;
+  readonly outcome: BudgetOutcome;
+  readonly reason: string;
+}
+
+### build/gate-record.d.ts#CaseGate
+export interface CaseGate extends GateCaseOutcome {
+  readonly read: NotSlowerRead;
+  readonly margin: number;
+  readonly look: number | undefined;
+  readonly jobs: readonly GateJobRead[];
+  readonly reason: string;
+}
+
+### build/gate-record.d.ts#CaseInterval
+export interface CaseInterval extends CaseRatio {
+  readonly low: number;
+  readonly high: number;
+  readonly coverage: number;
+}
+
+### build/gate-record.d.ts#CaseLimit
+export interface CaseLimit extends CaseInterval {
+  readonly bound: number;
+  readonly floor: number;
+  readonly noise: number;
+  readonly outcome: LimitOutcome;
+  readonly noiseCheck?: NoiseCheck;
+}
+
+### build/gate-record.d.ts#GATE_LOOKS
+export declare const GATE_LOOKS: readonly number[];
+
+### build/gate-record.d.ts#GATE_RECORD_ARTIFACT
+export declare const GATE_RECORD_ARTIFACT = "gate-run";
+
+### build/gate-record.d.ts#GATE_RECORD_SCHEMA
+export declare const GATE_RECORD_SCHEMA = "gate-run/1";
+
+### build/gate-record.d.ts#Gate
+export interface Gate {
+  readonly outcome: GateOutcome;
+  readonly reason: string;
+  readonly blocks: readonly string[];
+  readonly noRead: readonly string[];
+}
+
+### build/gate-record.d.ts#GateCaseOutcome
+export interface GateCaseOutcome {
+  readonly case: string;
+  readonly outcome: LimitOutcome;
+}
+
+### build/gate-record.d.ts#GateJobRead
+export interface GateJobRead {
+  readonly job: string;
+  readonly rounds: number;
+  readonly below: number;
+  readonly above: number;
+  readonly notSlower: number;
+  readonly slower: number;
+  readonly centre: number | undefined;
+}
+
+### build/gate-record.d.ts#GateOutcome
+export type GateOutcome = "pass" | "block" | "no read";
+
+### build/gate-record.d.ts#GateRecord
+export interface GateRecord {
+  readonly schema: typeof GATE_RECORD_SCHEMA;
+  readonly gate: string;
+  readonly title?: string;
+  readonly outcome: GateOutcome;
+  readonly enforced: boolean;
+  readonly at: string;
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+  readonly env?: BenchEnv;
+  readonly cases: readonly GateRecordCase[];
+}
+
+### build/gate-record.d.ts#GateRecordCase
+export interface GateRecordCase {
+  readonly case: string;
+  readonly outcome: string;
+  readonly value?: number;
+  readonly low?: number;
+  readonly high?: number;
+  readonly limit?: number;
+  readonly unit?: string;
+  readonly kind?: GateRowKind;
+}
+
+### build/gate-record.d.ts#GateRecordInput
+export interface GateRecordInput {
+  readonly gate: string;
+  readonly title?: string;
+  readonly enforced?: boolean;
+  readonly at: Date | string;
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+  readonly env?: BenchEnv;
+  readonly cases: readonly GateRecordCase[];
+}
+
+### build/gate-record.d.ts#GateRowKind
+export type GateRowKind = "gate" | "catch";
+
+### build/gate-record.d.ts#GateRunPlace
+export interface GateRunPlace {
+  readonly repo?: string;
+  readonly commit?: string;
+  readonly run?: string;
+}
+
+### build/gate-record.d.ts#LimitOptions
+export interface LimitOptions extends BandOptions {
+  readonly limit: number;
+  readonly caseLevel?: number;
+  readonly share?: number;
+  readonly aaFrom?: "cases" | "rounds";
+  readonly noiseCap?: number;
+  readonly spreadLevel?: number;
+}
+
+### build/gate-record.d.ts#LimitOutcome
+export type LimitOutcome = "within" | "beyond" | "cannot decide";
+
+### build/gate-record.d.ts#LimitVerdict
+export interface LimitVerdict {
+  readonly outcome: LimitOutcome;
+  readonly reason: string;
+  readonly limit: number;
+  readonly cases: readonly CaseLimit[];
+  readonly band: Band | undefined;
+  readonly share: number;
+  readonly allowed: number;
+}
+
+### build/gate-record.d.ts#NoiseCheck
+export interface NoiseCheck {
+  readonly spread: number | undefined;
+  readonly cap: number;
+  readonly noisy: boolean;
+  readonly aaMedian: number | undefined;
+  readonly biased: boolean;
+}
+
+### build/gate-record.d.ts#NotSlowerOptions
+export interface NotSlowerOptions {
+  readonly margin: number | ((name: string) => number);
+  readonly level?: number;
+  readonly looks?: readonly number[];
+  readonly jobs?: number;
+}
+
+### build/gate-record.d.ts#NotSlowerRead
+export type NotSlowerRead = "not slower" | "slower" | "no read";
+
+### build/gate-record.d.ts#NotSlowerVerdict
+export interface NotSlowerVerdict extends Gate {
+  readonly level: number;
+  readonly looks: readonly number[];
+  readonly need: number;
+  readonly cases: readonly CaseGate[];
+  readonly more: readonly BudgetMore[];
+}
+
+### build/gate-record.d.ts#PoolFacts
+export interface PoolFacts {
+  readonly cases: number;
+  readonly runs: number | undefined;
+  readonly spread: number | undefined;
+  readonly floor: number;
+  readonly pooled: boolean;
+}
+
+### build/gate-record.d.ts#PoolOptions
+export interface PoolOptions {
+  readonly records: readonly PairedTime[];
+  readonly floor?: number;
+  readonly minimum?: number;
+  readonly run?: (record: PairedTime) => string;
+}
+
+### build/gate-record.d.ts#TimeOutcome
+export type TimeOutcome = "faster" | "slower" | "same" | "cannot decide";
+
+### build/gate-record.d.ts#TimeVerdict
+export interface TimeVerdict {
+  readonly outcome: TimeOutcome;
+  readonly reason: string;
+  readonly cases: readonly CaseRatio[];
+  readonly rule: VerdictRule;
+  readonly interval: Interval | undefined;
+  readonly band: Band | undefined;
+  readonly comparison: Comparison | undefined;
+  readonly pool?: PoolFacts;
+  readonly noise?: NoiseCheck;
+  readonly bias?: AaBias;
+  readonly pSlower?: number;
+  readonly pFaster?: number;
+}
+
+### build/gate-record.d.ts#VerdictOptions
+export interface VerdictOptions extends BandOptions {
+  readonly rule?: VerdictRule;
+  readonly margin?: number;
+  readonly noiseCap?: number;
+  readonly spreadLevel?: number;
+  readonly pool?: PoolOptions;
+  readonly bias?: AaBiasOptions;
+  readonly pValues?: boolean;
+  readonly calibrated?: boolean;
+}
+
+### build/gate-record.d.ts#VerdictRule
+export type VerdictRule = "band" | "difference";
+
+### build/gate-record.d.ts#aaBand
+export declare function aaBand(aa: readonly PairedTime[], options?: BandOptions): Band;
+
+### build/gate-record.d.ts#aaBias
+export declare function aaBias(margin: number, options: AaBiasOptions): AaBias;
+
+### build/gate-record.d.ts#aaSpread
+export declare function aaSpread(aa: readonly PairedTime[], level?: number): number;
+
+### build/gate-record.d.ts#budgetLookSpend
+export declare function budgetLookSpend(looks: readonly BudgetLook[]): number;
+
+### build/gate-record.d.ts#budgetLooksVerdict
+export declare function budgetLooksVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetLooksOptions): BudgetLooksVerdict;
+
+### build/gate-record.d.ts#budgetRecordCases
+export declare function budgetRecordCases(verdict: Pick<BudgetVerdict, "limit" | "cases">, unit?: string): GateRecordCase[];
+
+### build/gate-record.d.ts#budgetVerdict
+export declare function budgetVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetOptions): BudgetVerdict;
+
+### build/gate-record.d.ts#caseBias
+export declare function caseBias(jobs: readonly Pick<JobRecords, "job" | "aa">[], options?: CaseBiasOptions): CaseBias[];
+
+### build/gate-record.d.ts#caseIntervals
+export declare function caseIntervals(records: readonly PairedTime[], level?: number): CaseInterval[];
+
+### build/gate-record.d.ts#gateCaseMargin
+export declare function gateCaseMargin(c: GateRecordCase): number | undefined;
+
+### build/gate-record.d.ts#gateOf
+export declare function gateOf(cases: readonly GateCaseOutcome[]): Gate;
+
+### build/gate-record.d.ts#gateRecord
+export declare function gateRecord(input: GateRecordInput): GateRecord;
+
+### build/gate-record.d.ts#gateRecordFile
+export declare function gateRecordFile(gate: string): string;
+
+### build/gate-record.d.ts#gateRecordMargin
+export declare function gateRecordMargin(record: Pick<GateRecord, "cases">): number | undefined;
+
+### build/gate-record.d.ts#gateRecordOutcome
+export declare function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome" | "kind">[]): GateOutcome;
+
+### build/gate-record.d.ts#gateRows
+export declare function gateRows(record: Pick<GateRecord, "cases">): GateRecordCase[];
+
+### build/gate-record.d.ts#gateRunPlace
+export declare function gateRunPlace(env: Readonly<Record<string, string | undefined>>): GateRunPlace;
+
+### build/gate-record.d.ts#limitRecordCases
+export declare function limitRecordCases(verdict: Pick<LimitVerdict, "limit" | "cases">): GateRecordCase[];
+
+### build/gate-record.d.ts#limitVerdict
+export declare function limitVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options: LimitOptions): LimitVerdict;
+
+### build/gate-record.d.ts#notSlowerVerdict
+export declare function notSlowerVerdict(jobs: readonly JobRecords[], options: NotSlowerOptions): NotSlowerVerdict;
+
+### build/gate-record.d.ts#pooledBand
+export declare function pooledBand(pool: PoolOptions, level?: number): Band;
+
+### build/gate-record.d.ts#readGateRecord
+export declare function readGateRecord(value: unknown): GateRecord;
+
+### build/gate-record.d.ts#timeVerdict
+export declare function timeVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options?: VerdictOptions): TimeVerdict;
+
+### build/gate-record.d.ts#verdictMargin
+export declare function verdictMargin(options?: VerdictOptions): number;
+
+### build/gate-record.d.ts#writeGateRecord
+export declare function writeGateRecord(record: GateRecord, dir?: string | undefined): string | undefined;
 
 ### build/index.d.ts#AaLimitOptions
 interface AaLimitOptions {
@@ -1859,37 +2294,10 @@ interface ArmTime {
   readonly warm?: number;
 }
 
-### build/index.d.ts#BIAS_POOL_CASES
-export declare const BIAS_POOL_CASES = 400;
-
-### build/index.d.ts#BUDGET_LOOKS
-export declare const BUDGET_LOOKS: readonly BudgetLook[];
-
 ### build/index.d.ts#Balanced
 interface Balanced<T extends PairedTime> {
   readonly records: T[];
   readonly trimmed: number;
-}
-
-### build/index.d.ts#Band
-interface Band {
-  readonly cases: number;
-  readonly kind: BandKind;
-  readonly noise: number;
-  readonly low: number;
-  readonly high: number;
-  readonly median: number;
-}
-
-### build/index.d.ts#BandKind
-type BandKind = "case" | "median";
-
-### build/index.d.ts#BandOptions
-interface BandOptions {
-  readonly kind?: BandKind;
-  readonly level?: number;
-  readonly minimum?: number;
-  readonly bootstrap?: BootstrapOptions;
 }
 
 ### build/index.d.ts#BatchSpan
@@ -1901,65 +2309,11 @@ interface BatchSpan {
 ### build/index.d.ts#Better
 type Better = "lower" | "higher";
 
-### build/index.d.ts#BudgetLook
-interface BudgetLook {
-  readonly rounds: number;
-  readonly level: number;
-}
-
-### build/index.d.ts#BudgetLooksOptions
-interface BudgetLooksOptions {
-  readonly limit: number;
-  readonly maxDifference: number;
-  readonly looks?: readonly BudgetLook[];
-  readonly level?: number;
-}
-
-### build/index.d.ts#BudgetLooksVerdict
-interface BudgetLooksVerdict extends BudgetVerdict {
-  readonly spent: number;
-  readonly more: readonly BudgetMore[];
-  readonly fails: boolean;
-}
-
-### build/index.d.ts#BudgetMore
-interface BudgetMore {
-  readonly case: string;
-  readonly rounds: number;
-}
-
-### build/index.d.ts#BudgetOptions
-interface BudgetOptions {
-  readonly limit: number;
-  readonly maxDifference: number;
-  readonly caseLevel?: number;
-}
-
-### build/index.d.ts#BudgetOutcome
-type BudgetOutcome = "within" | "beyond" | "cannot decide";
-
 ### build/index.d.ts#BudgetResult
 interface BudgetResult {
   readonly measure: string;
   readonly outcome: BudgetOutcome;
   readonly reason: string;
-}
-
-### build/index.d.ts#BudgetRound
-interface BudgetRound {
-  readonly case: string;
-  readonly round: number;
-  readonly value: number;
-}
-
-### build/index.d.ts#BudgetVerdict
-interface BudgetVerdict {
-  readonly outcome: BudgetOutcome;
-  readonly reason: string;
-  readonly limit: number;
-  readonly maxDifference: number;
-  readonly level: number;
-  readonly cases: readonly CaseBudget[];
 }
 
 ### build/index.d.ts#CEILING_ONLY
@@ -1990,73 +2344,12 @@ interface CaseAaStat {
   readonly rounds: number;
 }
 
-### build/index.d.ts#CaseBias
-interface CaseBias {
-  readonly case: string;
-  readonly outcome: AaBiasOutcome;
-  readonly reason: string;
-  readonly jobs: number;
-  readonly above: readonly string[];
-  readonly below: readonly string[];
-  readonly shift: number | undefined;
-  readonly between: number | undefined;
-  readonly p: number;
-}
-
-### build/index.d.ts#CaseBiasOptions
-interface CaseBiasOptions {
-  readonly level?: number;
-  readonly band?: number;
-  readonly share?: number;
-  readonly minimum?: number;
-}
-
-### build/index.d.ts#CaseBudget
-interface CaseBudget {
-  readonly case: string;
-  readonly rounds: number;
-  readonly aaRounds: number;
-  readonly median: number;
-  readonly aaMedian: number | undefined;
-  readonly difference: number | undefined;
-  readonly low: number;
-  readonly high: number;
-  readonly coverage: number;
-  readonly outcome: BudgetOutcome;
-  readonly reason: string;
-}
-
 ### build/index.d.ts#CaseFalseFailLimit
 interface CaseFalseFailLimit {
   readonly case: string;
   readonly pool: FalseFailLimit;
   readonly models: readonly ModelFalseFail[];
   readonly split: boolean;
-}
-
-### build/index.d.ts#CaseGate
-interface CaseGate extends GateCaseOutcome {
-  readonly read: NotSlowerRead;
-  readonly margin: number;
-  readonly look: number | undefined;
-  readonly jobs: readonly GateJobRead[];
-  readonly reason: string;
-}
-
-### build/index.d.ts#CaseInterval
-interface CaseInterval extends CaseRatio {
-  readonly low: number;
-  readonly high: number;
-  readonly coverage: number;
-}
-
-### build/index.d.ts#CaseLimit
-interface CaseLimit extends CaseInterval {
-  readonly bound: number;
-  readonly floor: number;
-  readonly noise: number;
-  readonly outcome: LimitOutcome;
-  readonly noiseCheck?: NoiseCheck;
 }
 
 ### build/index.d.ts#CaseModes
@@ -2415,42 +2708,8 @@ export declare const GATE_LINE_MAX_LENGTH = 536870888;
 ### build/index.d.ts#GATE_LINE_NAMES
 export declare const GATE_LINE_NAMES: number;
 
-### build/index.d.ts#GATE_LOOKS
-export declare const GATE_LOOKS: readonly number[];
-
-### build/index.d.ts#GATE_RECORD_ARTIFACT
-export declare const GATE_RECORD_ARTIFACT = "gate-run";
-
-### build/index.d.ts#GATE_RECORD_SCHEMA
-export declare const GATE_RECORD_SCHEMA = "gate-run/1";
-
 ### build/index.d.ts#GATE_VERDICT_WORDS
 export declare const GATE_VERDICT_WORDS: readonly ["pass", "block", "no-read"];
-
-### build/index.d.ts#Gate
-interface Gate {
-  readonly outcome: GateOutcome;
-  readonly reason: string;
-  readonly blocks: readonly string[];
-  readonly noRead: readonly string[];
-}
-
-### build/index.d.ts#GateCaseOutcome
-interface GateCaseOutcome {
-  readonly case: string;
-  readonly outcome: LimitOutcome;
-}
-
-### build/index.d.ts#GateJobRead
-interface GateJobRead {
-  readonly job: string;
-  readonly rounds: number;
-  readonly below: number;
-  readonly above: number;
-  readonly notSlower: number;
-  readonly slower: number;
-  readonly centre: number | undefined;
-}
 
 ### build/index.d.ts#GateLine
 interface GateLine {
@@ -2505,59 +2764,6 @@ interface GateLineOutputs {
 interface GateLineWritten {
   readonly annotation: string;
   readonly summary: string;
-}
-
-### build/index.d.ts#GateOutcome
-type GateOutcome = "pass" | "block" | "no read";
-
-### build/index.d.ts#GateRecord
-interface GateRecord {
-  readonly schema: typeof GATE_RECORD_SCHEMA;
-  readonly gate: string;
-  readonly title?: string;
-  readonly outcome: GateOutcome;
-  readonly enforced: boolean;
-  readonly at: string;
-  readonly repo?: string;
-  readonly commit?: string;
-  readonly run?: string;
-  readonly env?: BenchEnv;
-  readonly cases: readonly GateRecordCase[];
-}
-
-### build/index.d.ts#GateRecordCase
-interface GateRecordCase {
-  readonly case: string;
-  readonly outcome: string;
-  readonly value?: number;
-  readonly low?: number;
-  readonly high?: number;
-  readonly limit?: number;
-  readonly unit?: string;
-  readonly kind?: GateRowKind;
-}
-
-### build/index.d.ts#GateRecordInput
-interface GateRecordInput {
-  readonly gate: string;
-  readonly title?: string;
-  readonly enforced?: boolean;
-  readonly at: Date | string;
-  readonly repo?: string;
-  readonly commit?: string;
-  readonly run?: string;
-  readonly env?: BenchEnv;
-  readonly cases: readonly GateRecordCase[];
-}
-
-### build/index.d.ts#GateRowKind
-type GateRowKind = "gate" | "catch";
-
-### build/index.d.ts#GateRunPlace
-interface GateRunPlace {
-  readonly repo?: string;
-  readonly commit?: string;
-  readonly run?: string;
 }
 
 ### build/index.d.ts#GateVerdictWord
@@ -2865,30 +3071,6 @@ interface LimitOnModel {
   readonly limit: number;
   readonly holdsGain: boolean;
   readonly note: string | undefined;
-}
-
-### build/index.d.ts#LimitOptions
-interface LimitOptions extends BandOptions {
-  readonly limit: number;
-  readonly caseLevel?: number;
-  readonly share?: number;
-  readonly aaFrom?: "cases" | "rounds";
-  readonly noiseCap?: number;
-  readonly spreadLevel?: number;
-}
-
-### build/index.d.ts#LimitOutcome
-type LimitOutcome = "within" | "beyond" | "cannot decide";
-
-### build/index.d.ts#LimitVerdict
-interface LimitVerdict {
-  readonly outcome: LimitOutcome;
-  readonly reason: string;
-  readonly limit: number;
-  readonly cases: readonly CaseLimit[];
-  readonly band: Band | undefined;
-  readonly share: number;
-  readonly allowed: number;
 }
 
 ### build/index.d.ts#MEASURE_FLOOR_ROUNDS
@@ -3236,15 +3418,6 @@ interface NoiseCapOptions {
   readonly bootstrap?: BootstrapOptions;
 }
 
-### build/index.d.ts#NoiseCheck
-interface NoiseCheck {
-  readonly spread: number | undefined;
-  readonly cap: number;
-  readonly noisy: boolean;
-  readonly aaMedian: number | undefined;
-  readonly biased: boolean;
-}
-
 ### build/index.d.ts#NoiseCheckRead
 interface NoiseCheckRead {
   readonly runs: number;
@@ -3295,26 +3468,6 @@ interface NoiseRead {
   readonly cpu: string;
   readonly rounds: number;
   readonly spread: number;
-}
-
-### build/index.d.ts#NotSlowerOptions
-interface NotSlowerOptions {
-  readonly margin: number | ((name: string) => number);
-  readonly level?: number;
-  readonly looks?: readonly number[];
-  readonly jobs?: number;
-}
-
-### build/index.d.ts#NotSlowerRead
-type NotSlowerRead = "not slower" | "slower" | "no read";
-
-### build/index.d.ts#NotSlowerVerdict
-interface NotSlowerVerdict extends Gate {
-  readonly level: number;
-  readonly looks: readonly number[];
-  readonly need: number;
-  readonly cases: readonly CaseGate[];
-  readonly more: readonly BudgetMore[];
 }
 
 ### build/index.d.ts#OUTPUT_HASHES_SCHEMA
@@ -3442,23 +3595,6 @@ interface PlaceNoiseOptions {
 
 ### build/index.d.ts#PlaceNoiseOutcome
 type PlaceNoiseOutcome = "narrower" | "wider" | "no read";
-
-### build/index.d.ts#PoolFacts
-interface PoolFacts {
-  readonly cases: number;
-  readonly runs: number | undefined;
-  readonly spread: number | undefined;
-  readonly floor: number;
-  readonly pooled: boolean;
-}
-
-### build/index.d.ts#PoolOptions
-interface PoolOptions {
-  readonly records: readonly PairedTime[];
-  readonly floor?: number;
-  readonly minimum?: number;
-  readonly run?: (record: PairedTime) => string;
-}
 
 ### build/index.d.ts#PooledJob
 interface PooledJob {
@@ -4071,25 +4207,6 @@ interface TailRuleOptions {
   readonly rank?: number;
 }
 
-### build/index.d.ts#TimeOutcome
-type TimeOutcome = "faster" | "slower" | "same" | "cannot decide";
-
-### build/index.d.ts#TimeVerdict
-interface TimeVerdict {
-  readonly outcome: TimeOutcome;
-  readonly reason: string;
-  readonly cases: readonly CaseRatio[];
-  readonly rule: VerdictRule;
-  readonly interval: Interval | undefined;
-  readonly band: Band | undefined;
-  readonly comparison: Comparison$1 | undefined;
-  readonly pool?: PoolFacts;
-  readonly noise?: NoiseCheck;
-  readonly bias?: AaBias;
-  readonly pSlower?: number;
-  readonly pFaster?: number;
-}
-
 ### build/index.d.ts#TimedCase
 interface TimedCase {
   readonly key: string;
@@ -4106,21 +4223,6 @@ interface TwoRunTimes {
 
 ### build/index.d.ts#UNKNOWN_MODEL
 export declare const UNKNOWN_MODEL = "unknown";
-
-### build/index.d.ts#VerdictOptions
-interface VerdictOptions extends BandOptions {
-  readonly rule?: VerdictRule;
-  readonly margin?: number;
-  readonly noiseCap?: number;
-  readonly spreadLevel?: number;
-  readonly pool?: PoolOptions;
-  readonly bias?: AaBiasOptions;
-  readonly pValues?: boolean;
-  readonly calibrated?: boolean;
-}
-
-### build/index.d.ts#VerdictRule
-type VerdictRule = "band" | "difference";
 
 ### build/index.d.ts#VisibleShift
 interface VisibleShift {
@@ -4202,12 +4304,6 @@ interface WorstBudget {
   readonly minDrills: number;
 }
 
-### build/index.d.ts#aaBand
-export declare function aaBand(aa: readonly PairedTime[], options?: BandOptions): Band;
-
-### build/index.d.ts#aaBias
-export declare function aaBias(margin: number, options: AaBiasOptions): AaBias;
-
 ### build/index.d.ts#aaLimitOf
 export declare function aaLimitOf(limits: AaLimits, family: string | undefined): {
   readonly margin: number;
@@ -4221,9 +4317,6 @@ export declare function aaLimits(jobs: readonly JobAaStats[], options?: AaLimitO
 ### build/index.d.ts#aaOrders
 export declare function aaOrders(aa: readonly PairedTime[], level?: number): AaOrders[];
 
-### build/index.d.ts#aaSpread
-export declare function aaSpread(aa: readonly PairedTime[], level?: number): number;
-
 ### build/index.d.ts#aaStats
 export declare function aaStats(aa: readonly PairedTime[], level?: number): CaseAaStat[];
 
@@ -4236,26 +4329,8 @@ export declare function armVerdicts(run: RunPairs, aaPair: string, options?: Ver
 ### build/index.d.ts#balanceOrders
 export declare function balanceOrders<T extends PairedTime>(records: readonly T[]): Balanced<T>;
 
-### build/index.d.ts#budgetLookSpend
-export declare function budgetLookSpend(looks: readonly BudgetLook[]): number;
-
-### build/index.d.ts#budgetLooksVerdict
-export declare function budgetLooksVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetLooksOptions): BudgetLooksVerdict;
-
-### build/index.d.ts#budgetRecordCases
-export declare function budgetRecordCases(verdict: Pick<BudgetVerdict, "limit" | "cases">, unit?: string): GateRecordCase[];
-
-### build/index.d.ts#budgetVerdict
-export declare function budgetVerdict(rounds: readonly BudgetRound[], aa: readonly BudgetRound[], options: BudgetOptions): BudgetVerdict;
-
 ### build/index.d.ts#candidateLimits
 export declare function candidateLimits(reads: readonly ModelRead[], rule?: ModelLimitRule): CandidateLimit[];
-
-### build/index.d.ts#caseBias
-export declare function caseBias(jobs: readonly Pick<JobRecords, "job" | "aa">[], options?: CaseBiasOptions): CaseBias[];
-
-### build/index.d.ts#caseIntervals
-export declare function caseIntervals(records: readonly PairedTime[], level?: number): CaseInterval[];
 
 ### build/index.d.ts#caseTails
 export declare function caseTails(records: readonly PairedTime[], rank?: number): CaseTail[];
@@ -4319,35 +4394,11 @@ export declare function firstAgainstSecondLine(groups: readonly FirstAgainstSeco
 ### build/index.d.ts#freezeLimits
 export declare function freezeLimits(measure: string, candidates: readonly CandidateLimit[], stamp: FreezeStamp, rule?: ModelLimitRule): ModelLimitsFile;
 
-### build/index.d.ts#gateCaseMargin
-export declare function gateCaseMargin(c: GateRecordCase): number | undefined;
-
 ### build/index.d.ts#gateLine
 export declare function gateLine(reads: readonly CaseRead[], options: GateLineOptions): GateLine | undefined;
 
 ### build/index.d.ts#gateLineCli
-export declare function gateLineCli(argv: readonly string[], io: GateLineCliIo): number;
-
-### build/index.d.ts#gateOf
-export declare function gateOf(cases: readonly GateCaseOutcome[]): Gate;
-
-### build/index.d.ts#gateRecord
-export declare function gateRecord(input: GateRecordInput): GateRecord;
-
-### build/index.d.ts#gateRecordFile
-export declare function gateRecordFile(gate: string): string;
-
-### build/index.d.ts#gateRecordMargin
-export declare function gateRecordMargin(record: Pick<GateRecord, "cases">): number | undefined;
-
-### build/index.d.ts#gateRecordOutcome
-export declare function gateRecordOutcome(cases: readonly Pick<GateRecordCase, "outcome" | "kind">[]): GateOutcome;
-
-### build/index.d.ts#gateRows
-export declare function gateRows(record: Pick<GateRecord, "cases">): GateRecordCase[];
-
-### build/index.d.ts#gateRunPlace
-export declare function gateRunPlace(env: Readonly<Record<string, string | undefined>>): GateRunPlace;
+export declare function gateLineCli(argv: readonly string[], io: GateLineCliIo): Promise<number>;
 
 ### build/index.d.ts#gateVerdictWord
 export declare function gateVerdictWord(outcome: GateOutcome): GateVerdictWord;
@@ -4405,12 +4456,6 @@ export declare function limitChanges(before: ModelLimitsFile, after: ModelLimits
 ### build/index.d.ts#limitOnModel
 export declare function limitOnModel(limits: ModelLimits, model: string): LimitOnModel;
 
-### build/index.d.ts#limitRecordCases
-export declare function limitRecordCases(verdict: Pick<LimitVerdict, "limit" | "cases">): GateRecordCase[];
-
-### build/index.d.ts#limitVerdict
-export declare function limitVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options: LimitOptions): LimitVerdict;
-
 ### build/index.d.ts#measureFloors
 export declare function measureFloors(aa: readonly MeasuredRecord[], k?: number): MeasureFloor[];
 
@@ -4445,9 +4490,6 @@ export declare function noiseModel(reads: readonly NoiseRead[], options?: NoiseM
 export declare function noiseModelCheck(reads: readonly NoiseRead[], options?: NoiseModelOptions & {
   readonly level?: number;
 }): NoiseCheckRead;
-
-### build/index.d.ts#notSlowerVerdict
-export declare function notSlowerVerdict(jobs: readonly JobRecords[], options: NotSlowerOptions): NotSlowerVerdict;
 
 ### build/index.d.ts#outputHash
 export declare function outputHash(output: unknown): string;
@@ -4485,9 +4527,6 @@ export declare function platformName(host?: {
 ### build/index.d.ts#poolRecords
 export declare function poolRecords(jobs: readonly JobRecords[]): PooledRecords;
 
-### build/index.d.ts#pooledBand
-export declare function pooledBand(pool: PoolOptions, level?: number): Band;
-
 ### build/index.d.ts#pooledLimitVerdict
 export declare function pooledLimitVerdict(jobs: readonly JobRecords[], options: LimitOptions): PooledLimitVerdict;
 
@@ -4514,9 +4553,6 @@ export declare function promotionLineText(line: PromotionLine): string;
 
 ### build/index.d.ts#promotionTest
 export declare function promotionTest(facts: PromotionFacts, rules: PromotionRules, bootstrap?: Omit<BootstrapOptions, "level">): PromotionTest;
-
-### build/index.d.ts#readGateRecord
-export declare function readGateRecord(value: unknown): GateRecord;
 
 ### build/index.d.ts#readHoldAcceptances
 export declare function readHoldAcceptances(dir: string): HoldAcceptanceRead;
@@ -4593,12 +4629,6 @@ export declare function timeArmRounds(options: ArmRoundsOptions): ArmRounds;
 ### build/index.d.ts#timeRounds
 export declare function timeRounds(arms: Readonly<Record<Arm, () => number>>, options: RoundsOptions): Rounds;
 
-### build/index.d.ts#timeVerdict
-export declare function timeVerdict(candidate: readonly PairedTime[], aa: readonly PairedTime[], options?: VerdictOptions): TimeVerdict;
-
-### build/index.d.ts#verdictMargin
-export declare function verdictMargin(options?: VerdictOptions): number;
-
 ### build/index.d.ts#verdictPower
 export declare function verdictPower(options: PowerOptions): Power;
 
@@ -4613,9 +4643,6 @@ export declare function winClaim(check: MeasureChecks, measure: string, entry: s
 
 ### build/index.d.ts#writeGateLine
 export declare function writeGateLine(line: GateLine | undefined, outputs?: GateLineOutputs): GateLineWritten | undefined;
-
-### build/index.d.ts#writeGateRecord
-export declare function writeGateRecord(record: GateRecord, dir?: string | undefined): string | undefined;
 
 ### build/index.d.ts#writeGateVerdict
 export declare function writeGateVerdict(outcome: GateOutcome, file?: string | undefined): GateVerdictWord | undefined;
@@ -4717,6 +4744,114 @@ export declare function refreshPinned(manifest: PinnedManifest, folder: string, 
 
 ### build/pinned-entry.d.ts#restorePinned
 export declare function restorePinned(manifest: PinnedManifest, groups: readonly string[], folder: string, store: PinnedStore): Promise<PinnedRestore>;
+
+### build/speed-gate.d.ts#SPEED_ARMS
+export declare const SPEED_ARMS: {
+  readonly base: "base";
+  readonly head: "head";
+  readonly flip: "base-slow";
+  readonly aa: "base~aa";
+};
+
+### build/speed-gate.d.ts#SPEED_GATE_HELP
+export declare const SPEED_GATE_HELP: string;
+
+### build/speed-gate.d.ts#SPEED_LIMIT
+export declare const SPEED_LIMIT = 1.5;
+
+### build/speed-gate.d.ts#SPEED_ROUNDS
+export declare const SPEED_ROUNDS = 8;
+
+### build/speed-gate.d.ts#SPEED_SAMPLES
+export declare const SPEED_SAMPLES = 9;
+
+### build/speed-gate.d.ts#SPEED_SLOW
+export declare const SPEED_SLOW = 2;
+
+### build/speed-gate.d.ts#SpeedArm
+export interface SpeedArm {
+  readonly run: () => unknown;
+  readonly hash?: string;
+}
+
+### build/speed-gate.d.ts#SpeedCase
+export type SpeedCase = (root: string) => SpeedArm | undefined | Promise<SpeedArm | undefined>;
+
+### build/speed-gate.d.ts#SpeedChildOptions
+export interface SpeedChildOptions {
+  readonly root?: string;
+  readonly samples?: number;
+  readonly targetMs?: number;
+  readonly warmMs?: number;
+}
+
+### build/speed-gate.d.ts#SpeedGateCliIo
+export interface SpeedGateCliIo {
+  readonly stdout: (text: string) => void;
+  readonly stderr: (text: string) => void;
+  readonly env: Readonly<Record<string, string | undefined>>;
+  readonly now?: () => Date;
+}
+
+### build/speed-gate.d.ts#SpeedGateCommand
+export interface SpeedGateCommand extends Omit<SpeedGateOptions, "base" | "dir" | "rounds"> {
+  readonly gate: string;
+  readonly title: string;
+}
+
+### build/speed-gate.d.ts#SpeedGateOptions
+export interface SpeedGateOptions {
+  readonly cases: readonly string[];
+  readonly command: readonly string[];
+  readonly base: string;
+  readonly dir: string;
+  readonly repo?: string;
+  readonly setup?: readonly (readonly string[])[];
+  readonly rounds?: number;
+  readonly limit?: number;
+  readonly slow?: number;
+  readonly timeoutMs?: number;
+  readonly env?: BenchEnv;
+  readonly start?: StartChild;
+}
+
+### build/speed-gate.d.ts#SpeedGateRun
+export interface SpeedGateRun extends SpeedRead {
+  readonly run: FreshRun;
+  readonly newCases: readonly {
+    readonly case: string;
+    readonly reason: string;
+  }[];
+}
+
+### build/speed-gate.d.ts#SpeedRead
+export interface SpeedRead {
+  readonly head: LimitVerdict;
+  readonly flip: LimitVerdict;
+  readonly cases: readonly GateCaseOutcome[];
+  readonly gate: Gate;
+  readonly record: readonly GateRecordCase[];
+}
+
+### build/speed-gate.d.ts#SpeedReadOptions
+export interface SpeedReadOptions {
+  readonly cases: readonly string[];
+  readonly newCases?: readonly string[];
+  readonly limit?: number;
+  readonly slow?: number;
+}
+
+### build/speed-gate.d.ts#speedChild
+export declare function speedChild(argv: readonly string[], cases: Readonly<Record<string, SpeedCase>>, options?: SpeedChildOptions): Promise<string>;
+
+### build/speed-gate.d.ts#speedGate
+export declare function speedGate(options: SpeedGateOptions): Promise<SpeedGateRun>;
+
+### build/speed-gate.d.ts#speedGateCli
+export declare function speedGateCli(argv: readonly string[], gate: SpeedGateCommand, io?: SpeedGateCliIo): Promise<number>;
+
+### build/speed-gate.d.ts#speedGateRead
+export declare function speedGateRead(pairs: Readonly<Record<string, readonly PairedTime[]>>, options: SpeedReadOptions): SpeedRead;
 
 ### build/stamp-gate.d.ts#STAMP_CONFIG_SCHEMA
 export declare const STAMP_CONFIG_SCHEMA = "stamp-config/1";

@@ -3,7 +3,7 @@
 import { fileChunks } from "./file-chunks.ts";
 import { gateLineCli } from "./gate-line-cli.ts";
 
-process.exitCode = gateLineCli(process.argv.slice(2), {
+process.exitCode = await gateLineCli(process.argv.slice(2), {
   readFile: (path) => fileChunks(path),
   readStdin: () => fileChunks(0),
   stdout: (text) => process.stdout.write(text),
