@@ -479,13 +479,13 @@ export declare function weightedFiles(texts: readonly {
 }[], maps?: Readonly<Record<string, CostMap>>): WeightedFile[];
 
 ### build/reporter.chunk.d.ts#DryRun
-interface DryRun {
+export interface DryRun {
   readonly tests: number;
   readonly netMs: number;
 }
 
 ### build/reporter.chunk.d.ts#FilePlan
-interface FilePlan {
+export interface FilePlan {
   readonly mutants: number;
   readonly runs: number;
   readonly static: number;
@@ -495,19 +495,19 @@ interface FilePlan {
 }
 
 ### build/reporter.chunk.d.ts#LinePlan
-type LinePlan = readonly [line: number, runs: number, staticRuns: number, netMs: number];
+export type LinePlan = readonly [line: number, runs: number, staticRuns: number, netMs: number];
 
 ### build/reporter.chunk.d.ts#PARTIAL_FILE
-declare const PARTIAL_FILE = "partial.jsonl";
+export declare const PARTIAL_FILE = "partial.jsonl";
 
 ### build/reporter.chunk.d.ts#PLAN_FILE
-declare const PLAN_FILE = "plan.json";
+export declare const PLAN_FILE = "plan.json";
 
 ### build/reporter.chunk.d.ts#PLAN_PER_CLOCK
-declare const PLAN_PER_CLOCK = 9.8;
+export declare const PLAN_PER_CLOCK = 9.8;
 
 ### build/reporter.chunk.d.ts#PartialLine
-type PartialLine = {
+export type PartialLine = {
   readonly event: "start";
   readonly at: number;
 } | {
@@ -532,7 +532,7 @@ type PartialLine = {
 };
 
 ### build/reporter.chunk.d.ts#PartialReporter
-declare class PartialReporter {
+export declare class PartialReporter {
   static readonly inject: readonly ["options"];
   readonly file: string;
   readonly planFile: string;
@@ -550,7 +550,7 @@ declare class PartialReporter {
 }
 
 ### build/reporter.chunk.d.ts#PlanLimits
-interface PlanLimits {
+export interface PlanLimits {
   readonly planPerClock?: number;
   readonly targetMinutes?: number;
   readonly stopMinutes?: number;
@@ -558,7 +558,7 @@ interface PlanLimits {
 }
 
 ### build/reporter.chunk.d.ts#PlanOfMutant
-interface PlanOfMutant {
+export interface PlanOfMutant {
   readonly plan: string;
   readonly mutant: {
     readonly id: string;
@@ -578,7 +578,7 @@ interface PlanOfMutant {
 }
 
 ### build/reporter.chunk.d.ts#PlanRead
-interface PlanRead {
+export interface PlanRead {
   readonly runs: number;
   readonly static: number;
   readonly netMs: number;
@@ -589,7 +589,7 @@ interface PlanRead {
 }
 
 ### build/reporter.chunk.d.ts#ReporterOptions
-interface ReporterOptions {
+export interface ReporterOptions {
   readonly jsonReporter?: {
     readonly fileName?: string;
   };
@@ -599,30 +599,30 @@ interface ReporterOptions {
 }
 
 ### build/reporter.chunk.d.ts#RunnerPlan
-interface RunnerPlan {
+export interface RunnerPlan {
   readonly name: string;
   readonly group: string;
   readonly plan: SelectionPlan;
 }
 
 ### build/reporter.chunk.d.ts#SPEED_MIN_MS
-declare const SPEED_MIN_MS = 200;
+export declare const SPEED_MIN_MS = 200;
 
 ### build/reporter.chunk.d.ts#STOP_MINUTES
-declare const STOP_MINUTES = 140;
+export declare const STOP_MINUTES = 140;
 
 ### build/reporter.chunk.d.ts#SelectionPlan
-interface SelectionPlan {
+export interface SelectionPlan {
   readonly files: Readonly<Record<string, FilePlan>>;
   readonly tests: readonly TestPlan[];
   readonly dryRun?: DryRun;
 }
 
 ### build/reporter.chunk.d.ts#TARGET_MINUTES
-declare const TARGET_MINUTES = 100;
+export declare const TARGET_MINUTES = 100;
 
 ### build/reporter.chunk.d.ts#TestOfDryRun
-interface TestOfDryRun {
+export interface TestOfDryRun {
   readonly id: string;
   readonly name: string;
   readonly fileName?: string;
@@ -630,28 +630,28 @@ interface TestOfDryRun {
 }
 
 ### build/reporter.chunk.d.ts#TestPlan
-type TestPlan = readonly [name: string, file: string, ms: number, runs: number, costMs: number];
+export type TestPlan = readonly [name: string, file: string, ms: number, runs: number, costMs: number];
 
 ### build/reporter.chunk.d.ts#clockMinutes
-declare function clockMinutes(netMs: number, planPerClock?: number): number;
+export declare function clockMinutes(netMs: number, planPerClock?: number): number;
 
 ### build/reporter.chunk.d.ts#dryRunOf
-declare function dryRunOf(tests: readonly TestOfDryRun[]): DryRun;
+export declare function dryRunOf(tests: readonly TestOfDryRun[]): DryRun;
 
 ### build/reporter.chunk.d.ts#filePlans
-declare function filePlans(plans: readonly PlanOfMutant[], path?: (fileName: string) => string): Record<string, FilePlan>;
+export declare function filePlans(plans: readonly PlanOfMutant[], path?: (fileName: string) => string): Record<string, FilePlan>;
 
 ### build/reporter.chunk.d.ts#parsePlan
-declare function parsePlan(json: unknown): SelectionPlan;
+export declare function parsePlan(json: unknown): SelectionPlan;
 
 ### build/reporter.chunk.d.ts#readPlan
-declare function readPlan(name: string, plan: SelectionPlan, limits?: PlanLimits): PlanRead;
+export declare function readPlan(name: string, plan: SelectionPlan, limits?: PlanLimits): PlanRead;
 
 ### build/reporter.chunk.d.ts#speedFactors
-declare function speedFactors(plans: readonly RunnerPlan[]): Map<string, number>;
+export declare function speedFactors(plans: readonly RunnerPlan[]): Map<string, number>;
 
 ### build/reporter.chunk.d.ts#staticFaults
-declare function staticFaults(files: Readonly<Record<string, FilePlan>>, limits?: Readonly<Record<string, number>>): string[];
+export declare function staticFaults(files: Readonly<Record<string, FilePlan>>, limits?: Readonly<Record<string, number>>): string[];
 
 ### build/reporter.chunk.d.ts#testPlans
-declare function testPlans(plans: readonly PlanOfMutant[], tests: readonly TestOfDryRun[], path?: (fileName: string) => string, top?: number): TestPlan[];
+export declare function testPlans(plans: readonly PlanOfMutant[], tests: readonly TestOfDryRun[], path?: (fileName: string) => string, top?: number): TestPlan[];
