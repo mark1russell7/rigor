@@ -1,5 +1,18 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.2
+
+### Patch Changes
+
+- 5457322: The new entry `/screen` checks the layout width of a page before a screenshot. `expectScreenWidth` rejects when `innerWidth` is not the width that the check asked for, and `screenWidthFaults` reads a report. PATCH: a compatible feature before 1.0.0.
+- 5457322: A scripted reply with a `stopAfter` of the count of its parts or more keeps the connection open and does not end the reply. Before, the server ended this reply. PATCH: a bug fix.
+- 5457322: A WebSocket route of the scripted server with a step `end` and then a step `destroy` closes the connection. Before, Node.js refused the reset, the record had no `closedAt`, and the socket of the server stayed open. The routes use `resetSocket` of `@mark1russell7/rigor-proxy`. PATCH: a bug fix.
+- Updated dependencies [5457322]
+- Updated dependencies [5457322]
+- Updated dependencies [5457322]
+  - @mark1russell7/rigor-proxy@0.5.4
+  - @mark1russell7/rigor-statistics@0.2.49
+
 ## 0.3.1
 
 ### Patch Changes

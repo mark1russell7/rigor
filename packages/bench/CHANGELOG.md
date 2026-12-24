@@ -1,5 +1,15 @@
 # @mark1russell7/rigor-bench
 
+## 0.5.4
+
+### Patch Changes
+
+- 5457322: `notSlowerVerdict` counts only the jobs with candidate records of a case for that case. Before, each job of other cases added a p of 1, so a bench with its cases divided over jobs read `no read` for a case with an outcome. The field `more` also reads only the jobs of the case. The documentation of `slopeVerdict` now tells which interval a gate uses. PATCH: a bug fix.
+- 5457322: A speed gate with no read gets one second read. `speedGate` and `speedGateCli` read each case with no outcome one more time, with two times the rounds. A block starts no second read, so a failure stays a failure, and a second no read is not a pass. The result has the second read in `second`. The new functions `readTwice` and `secondRounds` give the same rule to a gate with its own run. PATCH: a compatible feature before 1.0.0.
+- Updated dependencies [5457322]
+- Updated dependencies [5457322]
+  - @mark1russell7/rigor-statistics@0.2.49
+
 ## 0.5.3
 
 ### Patch Changes
