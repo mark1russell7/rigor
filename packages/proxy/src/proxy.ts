@@ -4,6 +4,7 @@ import { type Direction, type Fault, type FaultPlan, checkFaultPlan } from "@mar
 import type { FaultRecord } from "./applier.ts";
 import { type ConnectionStep, connectionOf } from "./connection.ts";
 import { type Framer, type FramerPair, httpFramers, tcpFramers } from "./framers.ts";
+import { resetSocket } from "./reset-socket.ts";
 
 /** The protocol of the streams. `http` and `websocket` use the same framers: a WebSocket starts as an HTTP upgrade. */
 export type Protocol = "tcp" | "http" | "websocket";
@@ -202,8 +203,8 @@ export async function startFaultProxy(options: ProxyOptions): Promise<FaultProxy
         const t = now();
         for (const s of sides) for (const send of model.due(s.direction, t)) s.to.write(send.bytes);
         cancelTimers();
-        client.resetAndDestroy();
-        upstream.resetAndDestroy();
+        resetSocket(client);
+        resetSocket(upstream);
         return;
       }
       // The connection ended the two appliers. Each side writes what waits, and then ends its target.

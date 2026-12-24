@@ -17,9 +17,9 @@ import {
   type WebSocketWire,
 } from "./websocket.ts";
 
-// rigor-proxy is an optional peer dependency. It has the frame codec of RFC 6455 in its entry applier.
-const { encodeWebSocketFrame, readWebSocketFrame } = await importPeer(
-  () => import("@mark1russell7/rigor-proxy/applier"),
+// rigor-proxy is an optional peer dependency. It has the frame codec of RFC 6455 and the reset of a socket.
+const { encodeWebSocketFrame, readWebSocketFrame, resetSocket } = await importPeer(
+  () => import("@mark1russell7/rigor-proxy"),
   "@mark1russell7/rigor-proxy",
   "The WebSocket routes of @mark1russell7/rigor-testkit/http",
 );
@@ -144,7 +144,7 @@ export function attachWebSockets(options: WebSocketHostOptions): WebSocketHost {
         if (read === undefined) return;
         if (read === null) {
           record.invalid = true;
-          socket.resetAndDestroy();
+          resetSocket(socket);
           return;
         }
         buffered = buffered.subarray(read.length);
@@ -212,7 +212,7 @@ export function attachWebSockets(options: WebSocketHostOptions): WebSocketHost {
       } else if ("end" in step) {
         socket.end();
       } else {
-        socket.resetAndDestroy();
+        resetSocket(socket);
       }
       record.steps = index + 1;
     }
