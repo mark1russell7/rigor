@@ -514,6 +514,18 @@ A discrete law with one mode can also give a false count. This table gives the s
 
 The samples use a normal law with a mean of 100 and an SD of 10, where the normal and log-normal laws are close.
 
+## The bytes of one import
+
+The build has one file for each source file, and `package.json` states `"sideEffects": false`. So a bundler drops each file that a user does not import. The table gives the bytes of a bundle with one import, after esbuild with `minify`. The bundle holds the dependencies that it reads.
+
+| Import | Build with one file | This build |
+| --- | --- | --- |
+| `median` | 755 | 332 |
+| `holm` | 772 | 362 |
+| `wilson` | 854 | 444 |
+
+The difference is the values at the top of the other files, for example the frozen record `EMPTY_RUNNING`. A bundler cannot drop a value that comes from a call. The test `tree-shake.test.ts` holds a limit for each row.
+
 ## Moves from the copies
 
 The tests prove that these functions give the same numbers as the copies in the engines, to the bit:
