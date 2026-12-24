@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-statistics
 
+## 0.2.49
+
+### Patch Changes
+
+- 5457322: New tests of counts: `chiSquareP`, `chiSquareFit`, `equalShares` and `geometricFit`. New functions of a negative binomial count: `negativeBinomialQuantile` and `negativeBinomialCdf`. The CUSUM detector is in `cusumPlan` and `cusumAlarm`. `gammaTail` gives the upper tail of the gamma law with its digits. PATCH: compatible features before 1.0.0.
+- 5457322: The README gives the bytes of one import, and a test holds them. PATCH: documentation and a test, with no change of the API.
+
 ## 0.2.48
 
 ### Patch Changes
