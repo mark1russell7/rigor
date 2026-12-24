@@ -317,7 +317,7 @@ export function poissonBinomialTest(k: number, ps: readonly number[], side: Bino
  * This function halves the range from 0 to `top` until its ends are two adjacent doubles, and it gives the two ends. The
  * test `rootAbove(x)` is true when the root is above x. The test must be monotone in x.
  */
-function bisect(rootAbove: (x: number) => boolean, top = 1): readonly [number, number] {
+export function bisect(rootAbove: (x: number) => boolean, top = 1): readonly [number, number] {
   let [lo, hi] = [0, top];
   for (;;) {
     const middle = lo + (hi - lo) / 2;
