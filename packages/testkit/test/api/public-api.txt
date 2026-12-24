@@ -489,6 +489,14 @@ warmPools: build/warm-pool.d.ts#warmPools
 warmServer: build/warm-pool.d.ts#warmServer
 workerIndex: build/warm-pool.d.ts#workerIndex
 
+## ./screen (build/screen.d.ts): names
+
+ScreenPage: build/screen.d.ts#ScreenPage
+ScreenWidth: build/screen.d.ts#ScreenWidth
+ScreenWidthError: build/screen.d.ts#ScreenWidthError
+expectScreenWidth: build/screen.d.ts#expectScreenWidth
+screenWidthFaults: build/screen.d.ts#screenWidthFaults
+
 ## bin: 3 commands
 
 rigor-flip: ./build/flip-cli.js
@@ -1950,6 +1958,32 @@ export declare function sharedWordProblems(map: RigMap, other: RigMap, dimension
 
 ### build/rigs.d.ts#traitRules
 export declare function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[];
+
+### build/screen.d.ts#ScreenPage
+export interface ScreenPage {
+  evaluate(read: () => number): Promise<number>;
+}
+
+### build/screen.d.ts#ScreenWidth
+export interface ScreenWidth {
+  readonly name: string;
+  readonly width: number;
+  readonly innerWidth?: number | undefined;
+}
+
+### build/screen.d.ts#ScreenWidthError
+export declare class ScreenWidthError extends Error {
+  override readonly name = "ScreenWidthError";
+  readonly width: number;
+  readonly innerWidth: number;
+  constructor(message: string, width: number, innerWidth: number);
+}
+
+### build/screen.d.ts#expectScreenWidth
+export declare function expectScreenWidth(page: ScreenPage, width: number): Promise<number>;
+
+### build/screen.d.ts#screenWidthFaults
+export declare function screenWidthFaults(shots: Iterable<ScreenWidth>): string[];
 
 ### build/stop-point.d.ts#ProgressLine
 export interface ProgressLine {

@@ -18,6 +18,7 @@ type BradleyTerrySparseOptions: build/bradley-terry-sparse.d.ts#BradleyTerrySpar
 type BradleyTerryStart: build/bradley-terry.d.ts#BradleyTerryStart
 type CalibrationLevel: build/compare.d.ts#CalibrationLevel
 type CategoricalDimension: build/response.d.ts#CategoricalDimension
+type ChiSquare: build/chi-square.d.ts#ChiSquare
 type ClassForecast: build/recalibration.d.ts#ClassForecast
 type ClassScore: build/agreement.d.ts#ClassScore
 type CompareOptions: build/compare.d.ts#CompareOptions
@@ -42,6 +43,7 @@ type CrossedEffectsOptions: build/crossed-effects.d.ts#CrossedEffectsOptions
 type CrossedPredictOptions: build/crossed-effects.d.ts#CrossedPredictOptions
 type CrossedPrediction: build/crossed-effects.d.ts#CrossedPrediction
 type CrossedValue: build/crossed-effects.d.ts#CrossedValue
+type CusumPlan: build/cusum.d.ts#CusumPlan
 DISPERSION_MAX_PARTITIONS: build/dispersion.d.ts#DISPERSION_MAX_PARTITIONS
 DISPERSION_MAX_WORK: build/dispersion.d.ts#DISPERSION_MAX_WORK
 type DispersionOptions: build/dispersion.d.ts#DispersionOptions
@@ -53,6 +55,7 @@ type EloReplayOptions: build/rating-models.d.ts#EloReplayOptions
 type EloUpdate: build/rating.d.ts#EloUpdate
 FOLD_RULE_BAR: build/fold-rule.d.ts#FOLD_RULE_BAR
 FOLD_RULE_MIN_FOLDS: build/fold-rule.d.ts#FOLD_RULE_MIN_FOLDS
+type FitBin: build/chi-square.d.ts#FitBin
 type FitError: build/separable.d.ts#FitError
 type FixedActions: build/information.d.ts#FixedActions
 type FoldRuleOptions: build/fold-rule.d.ts#FoldRuleOptions
@@ -62,6 +65,8 @@ type Forecast: build/compare.d.ts#Forecast
 type GammaRates: build/gamma-rates.d.ts#GammaRates
 type GammaRatesOptions: build/gamma-rates.d.ts#GammaRatesOptions
 type GapReading: build/gaps.d.ts#GapReading
+type GeometricFit: build/chi-square.d.ts#GeometricFit
+type GeometricFitOptions: build/chi-square.d.ts#GeometricFitOptions
 type Glicko2Game: build/rating.d.ts#Glicko2Game
 type Glicko2Options: build/rating.d.ts#Glicko2Options
 type Glicko2Rating: build/rating.d.ts#Glicko2Rating
@@ -213,6 +218,7 @@ type SetsReliabilityOptions: build/sets-reliability.d.ts#SetsReliabilityOptions
 type SetsReliabilityOverBudget: build/sets-reliability.d.ts#SetsReliabilityOverBudget
 type SetsReliabilityRing: build/sets-reliability.d.ts#SetsReliabilityRing
 type ShapeParameter: build/separable.d.ts#ShapeParameter
+type ShareCount: build/chi-square.d.ts#ShareCount
 type SideP: build/bootstrap.d.ts#SideP
 type SignFlipOptions: build/tests.d.ts#SignFlipOptions
 type SignFlipResult: build/tests.d.ts#SignFlipResult
@@ -286,6 +292,8 @@ bradleyTerrySparse: build/bradley-terry-sparse.d.ts#bradleyTerrySparse
 brier: build/compare.d.ts#brier
 calibration: build/compare.d.ts#calibration
 calibrationError: build/compare.d.ts#calibrationError
+chiSquareFit: build/chi-square.d.ts#chiSquareFit
+chiSquareP: build/chi-square.d.ts#chiSquareP
 choosePair: build/pair-choice.d.ts#choosePair
 classScores: build/agreement.d.ts#classScores
 clopperPearson: build/discrete.d.ts#clopperPearson
@@ -296,12 +304,15 @@ correlationPermutation: build/tests.d.ts#correlationPermutation
 correlationRatio: build/correlation-ratio.d.ts#correlationRatio
 coverageMinSample: build/coverage.d.ts#coverageMinSample
 crossedEffects: build/crossed-effects.d.ts#crossedEffects
+cusumAlarm: build/cusum.d.ts#cusumAlarm
+cusumPlan: build/cusum.d.ts#cusumPlan
 dispersionTest: build/dispersion.d.ts#dispersionTest
 eloExpected: build/rating.d.ts#eloExpected
 eloReplay: build/rating-models.d.ts#eloReplay
 eloUpdate: build/rating.d.ts#eloUpdate
 emptyHistogram: build/histogram.d.ts#emptyHistogram
 entropy: build/information.d.ts#entropy
+equalShares: build/chi-square.d.ts#equalShares
 fitConcentration: build/polya.d.ts#fitConcentration
 fitError: build/separable.d.ts#fitError
 fitGammaRates: build/gamma-rates.d.ts#fitGammaRates
@@ -317,7 +328,9 @@ foldSkills: build/fold-rule.d.ts#foldSkills
 gammaCdf: build/gamma.d.ts#gammaCdf
 gammaPoissonLogLikelihood: build/gamma-rates.d.ts#gammaPoissonLogLikelihood
 gammaQuantile: build/gamma.d.ts#gammaQuantile
+gammaTail: build/gamma.d.ts#gammaTail
 gapReading: build/gaps.d.ts#gapReading
+geometricFit: build/chi-square.d.ts#geometricFit
 glicko2Idle: build/rating.d.ts#glicko2Idle
 glicko2Replay: build/rating-models.d.ts#glicko2Replay
 glicko2Update: build/rating.d.ts#glicko2Update
@@ -349,7 +362,9 @@ mergeRunning: build/running.d.ts#mergeRunning
 minimumInterval: build/bootstrap.d.ts#minimumInterval
 modeCount: build/distribution.d.ts#modeCount
 modifiedZ: build/outlier.d.ts#modifiedZ
+negativeBinomialCdf: build/discrete.d.ts#negativeBinomialCdf
 negativeBinomialInterval: build/discrete.d.ts#negativeBinomialInterval
+negativeBinomialQuantile: build/discrete.d.ts#negativeBinomialQuantile
 noiseFloor: build/compare.d.ts#noiseFloor
 noiseVerdict: build/compare.d.ts#noiseVerdict
 normalCdf: @mark1russell7/rigor-generators#normalCdf (external)
@@ -619,6 +634,50 @@ export type TieModel = "davidson" | "half";
 ### build/bradley-terry.d.ts#bradleyTerry
 export declare function bradleyTerry(items: number, comparisons: readonly PairComparison[], options?: BradleyTerryOptions): BradleyTerryFit;
 
+### build/chi-square.d.ts#ChiSquare
+export interface ChiSquare {
+  readonly statistic: number;
+  readonly df: number;
+  readonly p: number;
+}
+
+### build/chi-square.d.ts#FitBin
+export interface FitBin {
+  readonly label: string;
+  readonly observed: number;
+  readonly expected: number;
+}
+
+### build/chi-square.d.ts#GeometricFit
+export interface GeometricFit extends ChiSquare {
+  readonly share: number;
+  readonly bins: readonly FitBin[];
+}
+
+### build/chi-square.d.ts#GeometricFitOptions
+export interface GeometricFitOptions {
+  readonly share?: number;
+  readonly minExpected?: number;
+}
+
+### build/chi-square.d.ts#ShareCount
+export interface ShareCount {
+  readonly failures: number;
+  readonly tries: number;
+}
+
+### build/chi-square.d.ts#chiSquareFit
+export declare function chiSquareFit(observed: readonly number[], expected: readonly number[], fitted?: number): ChiSquare;
+
+### build/chi-square.d.ts#chiSquareP
+export declare function chiSquareP(statistic: number, df: number): number;
+
+### build/chi-square.d.ts#equalShares
+export declare function equalShares(groups: readonly ShareCount[]): ChiSquare;
+
+### build/chi-square.d.ts#geometricFit
+export declare function geometricFit(runs: readonly number[], options?: GeometricFitOptions): GeometricFit;
+
 ### build/clusters.d.ts#splitAtSteps
 export declare function splitAtSteps(values: readonly number[], step: number): number[][];
 
@@ -860,6 +919,22 @@ export interface CrossedValue {
 ### build/crossed-effects.d.ts#crossedEffects
 export declare function crossedEffects(values: readonly CrossedValue[], options?: CrossedEffectsOptions): CrossedEffects;
 
+### build/cusum.d.ts#CusumPlan
+export interface CusumPlan {
+  readonly failureStep: number;
+  readonly successStep: number;
+  readonly threshold: number;
+  readonly runLength: number;
+  readonly failures: number;
+  readonly successes: number;
+}
+
+### build/cusum.d.ts#cusumAlarm
+export declare function cusumAlarm(failed: Iterable<boolean>, plan: Pick<CusumPlan, "failureStep" | "successStep" | "threshold">): number;
+
+### build/cusum.d.ts#cusumPlan
+export declare function cusumPlan(healthy: number, faulty: number, runLength: number): CusumPlan;
+
 ### build/describe.d.ts#NanPolicy
 export type NanPolicy = "raise" | "propagate" | "omit";
 
@@ -977,8 +1052,14 @@ export declare function clopperPearson(k: number, n: number, level?: number): Pr
 ### build/discrete.d.ts#medianInterval
 export declare function medianInterval(values: readonly number[], level?: number): MedianInterval;
 
+### build/discrete.d.ts#negativeBinomialCdf
+export declare function negativeBinomialCdf(k: number, successes: number, p: number): number;
+
 ### build/discrete.d.ts#negativeBinomialInterval
 export declare function negativeBinomialInterval(successes: number, p: number, level?: number): CountInterval;
+
+### build/discrete.d.ts#negativeBinomialQuantile
+export declare function negativeBinomialQuantile(q: number, successes: number, p: number): number;
 
 ### build/discrete.d.ts#poissonBinomial
 export declare function poissonBinomial(ps: readonly number[]): number[];
@@ -1121,6 +1202,9 @@ export declare function gammaCdf(x: number, shape: number, rate: number): number
 
 ### build/gamma.d.ts#gammaQuantile
 export declare function gammaQuantile(p: number, shape: number, rate: number): number;
+
+### build/gamma.d.ts#gammaTail
+export declare function gammaTail(x: number, shape: number, rate: number): number;
 
 ### build/gaps.d.ts#GapReading
 export interface GapReading {
