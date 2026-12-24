@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-generators
 
+## 0.2.13
+
+### Patch Changes
+
+- 815c85b: The README gives the bytes of a bundle with one import, for a build with one file and for this build. The level is PATCH: only the docs and the tests change.
+- 815c85b: The README tells how a program that signs documents moves from its own canonical JSON to `canonicalJson` with the same text. A property test holds the two equal. The level is PATCH: only the docs and the tests change.
+
 ## 0.2.12
 
 ### Patch Changes

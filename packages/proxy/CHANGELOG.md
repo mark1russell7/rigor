@@ -1,5 +1,13 @@
 # @mark1russell7/rigor-proxy
 
+## 0.5.5
+
+### Patch Changes
+
+- 815c85b: The README gives the bytes of a bundle with one import, for a build with one file and for this build. The level is PATCH: only the docs and the tests change.
+- Updated dependencies [815c85b]
+  - @mark1russell7/rigor-chaos@0.5.2
+
 ## 0.5.4
 
 ### Patch Changes
