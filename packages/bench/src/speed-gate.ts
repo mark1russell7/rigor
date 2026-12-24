@@ -6,6 +6,8 @@
  * - The head arm takes at most `limit` times the time of the base arm. A head that is slower beyond it blocks.
  * - The flip arm, the base with each sample `slow` times slower, reads beyond the limit. Else the run cannot see such a
  *   slowdown, and the case is a no read. A no read is not a pass.
+ *
+ * A gate with no read gets one second read of its cases with no outcome, with two times the rounds (`readTwice`).
  */
 import { resolve } from "node:path";
 import { parseArgs } from "node:util";
@@ -17,6 +19,7 @@ import { type GateRecordCase, gateRecord, gateRunPlace, limitRecordCases, writeG
 import { type Gate, type GateCaseOutcome, gateOf } from "./gate.ts";
 import { type CaseLimit, type LimitVerdict, limitVerdict } from "./limit.ts";
 import type { PairedTime } from "./paired.ts";
+import { readTwice } from "./second-read.ts";
 
 /** The default limit of a speed gate: the largest ratio of the head over the base that passes. */
 export const SPEED_LIMIT = 1.5;
@@ -122,7 +125,7 @@ export interface SpeedGateOptions {
   readonly repo?: string;
   /** The commands that prepare the checkout of the base. The default is `pnpm install --frozen-lockfile`. */
   readonly setup?: readonly (readonly string[])[];
-  /** The count of rounds, 2 or more. The default is `SPEED_ROUNDS`. */
+  /** The count of rounds, 2 or more. The default is `SPEED_ROUNDS`. A second read has two times this count. */
   readonly rounds?: number;
   /** The largest ratio of the head over the base that passes. The default is `SPEED_LIMIT`. */
   readonly limit?: number;
@@ -136,9 +139,24 @@ export interface SpeedGateOptions {
   readonly start?: StartChild;
 }
 
+/** The second read of a speed gate. */
+export interface SpeedSecondRead {
+  /** The cases of the second read: each case with no outcome in the first read. */
+  readonly cases: readonly string[];
+  /** The rounds of the second read. */
+  readonly rounds: number;
+  /** The run of the second read. */
+  readonly run: FreshRun;
+  /** The gate of the first read, which is a no read. */
+  readonly first: Gate;
+}
+
 /** The result of a speed gate. */
 export interface SpeedGateRun extends SpeedRead {
+  /** The run of the first read. */
   readonly run: FreshRun;
+  /** The second read. Only a gate whose first read had no outcome has it. The fields of `SpeedRead` then use its times for its cases. */
+  readonly second?: SpeedSecondRead;
   /** The cases that only the head has, with the reason of the base. */
   readonly newCases: readonly { readonly case: string; readonly reason: string }[];
 }
@@ -148,6 +166,8 @@ export interface SpeedGateRun extends SpeedRead {
  * - It makes a git worktree of the base commit in `dir`, prepares it, and removes it at the end, also after an error.
  * - Each round starts four children for each case: the base, the head, the flip and the A/A copy of the base.
  * - A case that the base skips is new only when the head gives a time for it. A case that the head skips is a no read.
+ * - After a no read, each case with no outcome gets one second run with two times the rounds. Its new times replace its first times.
+ *   The other cases keep their first times. After a block, or when a case has no time, there is no second run.
  */
 export async function speedGate(options: SpeedGateOptions): Promise<SpeedGateRun> {
   const { limit, slow } = checkedClaims("speedGate", options);
@@ -161,7 +181,8 @@ export async function speedGate(options: SpeedGateOptions): Promise<SpeedGateRun
   try {
     const head = { id: SPEED_ARMS.head, command, cwd: repo, commit: await repoCommit("HEAD", { repo, ...startOf }) };
     const flip = { id: SPEED_ARMS.flip, command: [...command, "--slow", String(slow)], cwd: base.cwd, commit: base.commit };
-    const run = await freshRun({ base, candidates: [head, flip], cases: options.cases, rounds, order: "arms", warmUp: 1, ...shared });
+    const runOf = (cases: readonly string[], count: number): Promise<FreshRun> => freshRun({ base, candidates: [head, flip], cases, rounds: count, order: "arms", warmUp: 1, ...shared });
+    const run = await runOf(options.cases, rounds);
     const skips = run.skipped.filter((s) => s.arm !== SPEED_ARMS.head);
     let newCases: { case: string; reason: string }[] = [];
     if (skips.length > 0) {
@@ -170,10 +191,34 @@ export async function speedGate(options: SpeedGateOptions): Promise<SpeedGateRun
       const absent = new Set(check.skipped.map((s) => s.case));
       newCases = skips.filter((s) => !absent.has(s.case)).map((s) => ({ case: s.case, reason: s.reason }));
     }
-    return { run, newCases, ...speedGateRead(run.pairs, { cases: options.cases, newCases: newCases.map((c) => c.case), limit, slow }) };
+    const readOf = (pairs: FreshRun["pairs"]): SpeedRead => speedGateRead(pairs, { cases: options.cases, newCases: newCases.map((c) => c.case), limit, slow });
+    let second: SpeedSecondRead | undefined;
+    const { read } = await readTwice<SpeedRead>(
+      async (count, first) => {
+        if (first === undefined) return readOf(run.pairs);
+        const cases = undecidedCases(first);
+        second = { cases, rounds: count, run: await runOf(cases, count), first: first.gate };
+        return readOf(replacedPairs(run.pairs, second));
+      },
+      // A case with no time stays a no read, so a second run cannot decide the gate.
+      { rounds, outcomeOf: (r) => r.gate.outcome, canDecide: (first) => first.head.cases.length > 0 && first.head.cases.length + newCases.length === new Set(options.cases).size },
+    );
+    return { run, newCases, ...read, ...(second === undefined ? {} : { second }) };
   } finally {
     await base.remove();
   }
+}
+
+/** This function gives the cases of a read with no outcome: the head cannot decide, or the flip does not read beyond the limit. */
+function undecidedCases(read: SpeedRead): string[] {
+  const flips = new Map(read.flip.cases.map((c) => [c.case, c.outcome]));
+  return read.head.cases.filter((c) => c.outcome === "cannot decide" || flips.get(c.case) !== "beyond").map((c) => c.case);
+}
+
+/** This function gives the pairs of the first run, where the cases of the second read have only the times of the second run. */
+function replacedPairs(first: FreshRun["pairs"], second: SpeedSecondRead): FreshRun["pairs"] {
+  const again = new Set(second.cases);
+  return Object.fromEntries(Object.entries(first).map(([pair, records]) => [pair, [...records.filter((r) => !again.has(r.case)), ...(second.run.pairs[pair] ?? [])]]));
 }
 
 /** The gate of `speedGateCli`: the options of `speedGate` that do not come from the command line, and the names of the gate. */
@@ -200,6 +245,7 @@ export const SPEED_GATE_HELP: string = `The speed gate: the code of the base com
   --base <commit>  the base commit. The repository needs its history.
   --dir <folder>   the new folder for the checkout of the base commit.
   --rounds <n>     the count of rounds, 2 or more. The default is ${SPEED_ROUNDS}.
+                   A case with no outcome gets one second read with two times the rounds.
   --case <id>      a case to run. Give the option again for more cases. The default is each case.
   --help           this text.
 
@@ -214,6 +260,7 @@ function ratioText(c: CaseLimit): string {
 /**
  * This function is the command of a speed gate, for a script of the repository.
  * - It prints the records of each pair as one JSON line, and then one line for each case.
+ * - After a second read, it prints the reason of the first read, and the pairs of the second read as records with the name `second-pair`.
  * - It writes the gate line, the verdict and the record of the run, as `rigor-gate-line` does. The gate is enforced.
  *
  * @param argv - The arguments after the name of the script.
@@ -238,13 +285,19 @@ export async function speedGateCli(argv: readonly string[], gate: SpeedGateComma
     const { gate: id, title, ...options } = gate;
     const read = await speedGate({ ...options, cases: values.case ?? gate.cases, base: values.base, dir: values.dir, ...(values.rounds === undefined ? {} : { rounds: Number(values.rounds) }) });
     for (const [pair, records] of Object.entries(read.run.pairs)) io.stdout(`${JSON.stringify({ record: "pair", pair, records })}\n`);
+    if (read.second !== undefined) {
+      const { cases, rounds, run, first } = read.second;
+      io.stdout(`The first read gave no outcome: ${first.reason} The second read has ${rounds} rounds of ${cases.join(", ")}.\n`);
+      for (const [pair, records] of Object.entries(run.pairs)) io.stdout(`${JSON.stringify({ record: "second-pair", pair, records })}\n`);
+    }
     for (const c of read.newCases) io.stdout(`${c.case}: not in the gate. The base commit does not have it (${c.reason}).\n`);
     for (const c of read.head.cases) {
       const flip = read.flip.cases.find((f) => f.case === c.case);
       const slowed = flip === undefined ? "" : `. The flip: ${flip.outcome}, ${ratioText(flip)}`;
       io.stdout(`${c.case}: ${c.outcome}, ${ratioText(c)}, the limit is ${read.head.limit}${slowed}\n`);
     }
-    const { outcome, reason } = read.gate;
+    const { outcome } = read.gate;
+    const reason = read.second === undefined ? read.gate.reason : `${read.gate.reason} It is the second read, with ${read.second.rounds} rounds, after a no read.`;
     io.stdout(`${outcome}: ${reason}\n`);
     writeGateLine(gateLine(read.cases, { title, enforced: true, reason, models: jobModels([read.run.env]) }), { log: (text) => io.stdout(`${text}\n`), summary: io.env["GITHUB_STEP_SUMMARY"] });
     writeGateVerdict(outcome, io.env["GATE_VERDICT_FILE"] ?? "");

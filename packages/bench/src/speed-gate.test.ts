@@ -89,10 +89,14 @@ describe("speedGateRead", () => {
   });
 });
 
+/** The time of a child of a fake run. `child` is the number of the child of its case in this arm, from 0, with no warm-up and no flip. */
+type FakeTime = (arm: "base" | "head", id: string, child: number) => number | undefined;
+
 /** The start of a run with no process. `ms` gives the time of a child, or undefined for a skip line. */
-function fakeStart(ms: (arm: "base" | "head", id: string) => number | undefined, seed = "start"): { start: StartChild; argvs: string[] } {
+function fakeStart(ms: FakeTime, seed = "start"): { start: StartChild; argvs: string[] } {
   const argvs: string[] = [];
   const draws = random(seed);
+  const started = new Map<string, number>();
   const start: StartChild = async (argv, options) => {
     argvs.push(argv.join(" "));
     const exit = (stdout: string): ChildExit => ({ stdout, stderr: "", code: 0 });
@@ -100,7 +104,12 @@ function fakeStart(ms: (arm: "base" | "head", id: string) => number | undefined,
     if (argv[0] !== "child") return exit("");
     const slowAt = argv.indexOf("--slow");
     const slow = slowAt < 0 ? 1 : Number(argv[slowAt + 1]);
-    const time = ms(options.cwd === REPO ? "head" : "base", argv[argv.indexOf("--case") + 1]!);
+    const arm = options.cwd === REPO ? "head" : "base";
+    const id = argv[argv.indexOf("--case") + 1]!;
+    const key = `${arm} ${id}${slowAt < 0 ? "" : " slow"}`;
+    const child = started.get(key) ?? 0;
+    started.set(key, child + 1);
+    const time = ms(arm, id, child);
     return exit(JSON.stringify(time === undefined ? { skipped: "no such function" } : { ms: time * slow * (1 + 0.02 * draws.next()), hash: "same" }));
   };
   return { start, argvs };
@@ -144,6 +153,51 @@ describe("speedGate", () => {
     expect(read.gate).toMatchObject({ outcome: "no read", noRead: ["gone"] });
   });
 
+  // The first run of a case starts at most SPEED_ROUNDS children of the head, and one warm-up child.
+  const inFirst = (child: number): boolean => child <= SPEED_ROUNDS;
+  // A loud head takes 1 or 2 times the time of the base, from child to child. Its interval holds the limit.
+  const loud = (child: number): number => (child % 2 === 0 ? 1 : 2);
+  const children = (argvs: string[], id: string): number => argvs.filter((a) => a.startsWith("child") && a.includes(`--case ${id}`)).length;
+
+  it.each([
+    ["passes when the head is as fast as the base", 1, "pass"],
+    ["blocks when the head is slow", 2, "block"],
+  ])("reads one loud case again with two times the rounds, and %s", async (_name, ratio, outcome) => {
+    const { start, argvs } = fakeStart((arm, id, child) => (arm === "head" && id === "draw" ? (inFirst(child) ? loud(child) : ratio) : 1));
+    const read = await speedGate(options(start, ["hash", "draw"]));
+    expect(read.second).toMatchObject({ cases: ["draw"], rounds: 2 * SPEED_ROUNDS, first: { outcome: "no read", noRead: ["draw"] } });
+    expect(read.gate.outcome).toBe(outcome);
+    // The quiet case keeps its first read. The loud case has 4 arms in the 16 rounds and in the 32 rounds, and 3 warm-up children.
+    expect(children(argvs, "hash")).toBe(3 + 4 * SPEED_ROUNDS);
+    expect(children(argvs, "draw")).toBe(4 * SPEED_ROUNDS + 3 + 4 * 2 * SPEED_ROUNDS);
+    // Only the second times decide the loud case.
+    expect(read.head.cases.map((c) => [c.case, c.rounds])).toEqual([["hash", SPEED_ROUNDS], ["draw", 2 * SPEED_ROUNDS]]);
+    expect(argvs.at(-1)).toContain("worktree remove");
+  });
+
+  it("keeps a no read when the second read has no outcome, and starts no third read", async () => {
+    const { start, argvs } = fakeStart((arm, _id, child) => (arm === "head" ? loud(child) : 1));
+    const read = await speedGate(options(start, ["hash"]));
+    expect(read.gate).toMatchObject({ outcome: "no read", noRead: ["hash"] });
+    expect(children(argvs, "hash")).toBe(3 + 4 * SPEED_ROUNDS + 3 + 4 * 2 * SPEED_ROUNDS);
+  });
+
+  it("does not read again after a block, so a failure stays a failure", async () => {
+    // The head is slow only in the first run. A second read of it gives a pass.
+    const { start, argvs } = fakeStart((arm, id, child) => (arm === "head" && inFirst(child) ? (id === "hash" ? 2 : loud(child)) : 1));
+    const read = await speedGate(options(start, ["hash", "draw"]));
+    expect(read.gate).toMatchObject({ outcome: "block", blocks: ["hash"], noRead: ["draw"] });
+    expect(read.second).toBeUndefined();
+    expect(children(argvs, "hash") + children(argvs, "draw")).toBe(3 + 4 * 2 * SPEED_ROUNDS);
+  });
+
+  it("does not read again when a case has no time, because more rounds give no time", async () => {
+    const { start } = fakeStart((arm, id, child) => (arm === "head" ? (id === "gone" ? undefined : loud(child)) : 1));
+    const read = await speedGate(options(start, ["hash", "gone"]));
+    expect(read.gate).toMatchObject({ outcome: "no read", noRead: ["hash", "gone"] });
+    expect(read.second).toBeUndefined();
+  });
+
   it("removes the base after a child that fails, and refuses one round", async () => {
     const { start, argvs } = fakeStart(() => {
       throw new Error("the child broke");
@@ -155,7 +209,7 @@ describe("speedGate", () => {
 });
 
 describe("speedGateCli", () => {
-  function run(argv: string[], ms: (arm: "base" | "head", id: string) => number | undefined): Promise<{ code: number; out: string; err: string; dir: string }> {
+  function run(argv: string[], ms: FakeTime): Promise<{ code: number; out: string; err: string; dir: string }> {
     const dir = folder();
     let out = "";
     let err = "";
@@ -183,6 +237,21 @@ describe("speedGateCli", () => {
     expect(out).toContain("::error title=speed gate%3A block%2C 1 block::");
     expect(readFileSync(join(dir, "verdict"), "utf8")).toBe("block\n");
     expect(readFileSync(join(dir, "summary.md"), "utf8")).toContain("**Block.**");
+  });
+
+  it("prints the reason of the first read and the pairs of the second read", async () => {
+    const { code, out, dir } = await run(args, (arm, id, child) => (arm === "head" && id === "draw" && child < SPEED_ROUNDS ? 1 + (child % 2) : 1));
+    expect(code).toBe(0);
+    expect(out).toContain('The first read gave no outcome: 1 of 2 cases have no outcome. The first is "draw". The second read has 32 rounds of draw.');
+    expect(out.match(/"record":"second-pair"/g)).toHaveLength(3);
+    expect(out).toContain("Each of the 2 cases is within the claim. It is the second read, with 32 rounds, after a no read.");
+    expect(readFileSync(join(dir, "verdict"), "utf8")).toBe("pass\n");
+  });
+
+  it("fails with the exit code 1 when the second read has no outcome", async () => {
+    const { code, dir } = await run(args, (arm, _id, child) => (arm === "head" ? 1 + (child % 2) : 1));
+    expect(code).toBe(1);
+    expect(readFileSync(join(dir, "verdict"), "utf8")).toBe("no-read\n");
   });
 
   it("names a case that the base does not have", async () => {
