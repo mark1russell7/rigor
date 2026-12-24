@@ -64,7 +64,7 @@
     "@mark1russell7/rigor-statistics": "workspace:^"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.0.0",
+    "@mark1russell7/cue": "^6.0.0",
     "@types/node": "^26.6.5",
     "esbuild": "^0.28.2",
     "tsdown": "^0.23.1",

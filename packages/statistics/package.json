@@ -78,7 +78,7 @@
     "@mark1russell7/rigor-generators": "workspace:^"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^2.0.0",
+    "@mark1russell7/cue": "^6.0.0",
     "@mark1russell7/rigor-testkit": "workspace:^",
     "@types/node": "^26.6.5",
     "esbuild": "^0.28.2",
