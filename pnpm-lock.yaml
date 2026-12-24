@@ -197,7 +197,7 @@ importers:
         version: 0.5.40
       '@mark1russell7/boundaries':
         specifier: ^0.4.0
-        version: 0.4.2(@swc/core@1.16.32)(dependency-cruiser@18.9.1)
+        version: 0.4.3(@swc/core@1.16.32)(dependency-cruiser@18.9.1)
       '@mark1russell7/collections':
         specifier: ^0.12.0
         version: 0.12.8(@opentelemetry/context-async-hooks@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/core@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/resources@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-logs@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-metrics@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/sdk-trace@3.2.0(@opentelemetry/api@1.10.0))(@opentelemetry/semantic-conventions@1.45.0)(zod@4.6.7)
@@ -259,8 +259,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.46
-        version: 0.0.46
+        specifier: ^0.0.48
+        version: 0.0.48
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -345,8 +345,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.46
-        version: 0.0.46
+        specifier: ^0.0.48
+        version: 0.0.48
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -419,8 +419,8 @@ importers:
         specifier: workspace:*
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.46
-        version: 0.0.46
+        specifier: ^0.0.48
+        version: 0.0.48
       tsdown:
         specifier: ^0.23.1
         version: 0.23.11(publint@0.3.25)(tsx@4.23.16)(typescript@7.1.2)
@@ -487,8 +487,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.0.46
-        version: 0.0.46
+        specifier: ^0.0.48
+        version: 0.0.48
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^2.0.0
@@ -1164,8 +1164,8 @@ packages:
     engines: {node: '>=22'}
     hasBin: true
 
-  '@mark1russell7/boundaries@0.4.2':
-    resolution: {integrity: sha512-Ab3jef3DkSMbytYwQ3HdM4HL9kuizeoqytYlzF9GRBwrtR3G0lNLQ2Gf+gf5mUI7ZLxmPxzUpExWJkCa/vO4lw==}
+  '@mark1russell7/boundaries@0.4.3':
+    resolution: {integrity: sha512-jTCQVEXuxKd1EVS4sE4f/o8EfgxVBPsGOADu5scKK8tN3GjgWX0H1G0xlw1MamqNoaDBFBmb0SF+h7TFYlRPLA==}
     engines: {node: '>=22'}
     peerDependencies:
       '@swc/core': ^1.10.0
@@ -1337,8 +1337,8 @@ packages:
     resolution: {integrity: sha512-YwqEX0rKmUx0FZxwn3iXZ1N9VLdpnnix8VTYAaRowHGalpP39bYttUARkUDxWepuI3tN6kmUa2IUwLfz5lXO2g==}
     engines: {node: '>=22.12'}
 
-  '@mark1russell7/text@0.0.46':
-    resolution: {integrity: sha512-meBFhrB23kNpmwZ8Dbg+UG2wTdobeOIRxfQZ4cn4Jki33DIhYithx3qEWkyQyWtTorNcUUVBghcqhsyOQ/Cirw==}
+  '@mark1russell7/text@0.0.48':
+    resolution: {integrity: sha512-8A2/FNmIfL2QEYJOAiwbJMM/TOG45ZLBfMzY9qD2vrAar1BYfxu2AEYtKyIWllHiYP/VLG2FzZwPWJCzVK49Pw==}
     engines: {node: '>=22.12'}
 
   '@opentelemetry/api-logs@0.223.0':
@@ -3419,7 +3419,7 @@ snapshots:
     dependencies:
       '@mark1russell7/conventions': 0.70.1
 
-  '@mark1russell7/boundaries@0.4.2(@swc/core@1.16.32)(dependency-cruiser@18.9.1)':
+  '@mark1russell7/boundaries@0.4.3(@swc/core@1.16.32)(dependency-cruiser@18.9.1)':
     optionalDependencies:
       '@swc/core': 1.16.32
       dependency-cruiser: 18.9.1
@@ -3525,7 +3525,7 @@ snapshots:
 
   '@mark1russell7/text@0.0.40': {}
 
-  '@mark1russell7/text@0.0.46': {}
+  '@mark1russell7/text@0.0.48': {}
 
   '@opentelemetry/api-logs@0.223.0':
     dependencies:
