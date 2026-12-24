@@ -40,7 +40,8 @@ export interface PackageLane {
   readonly dryRunTimeoutMinutes?: number;
   /**
    * These options go into the Stryker config of each selection of the package, for example `ignoreStatic`. The lane
-   * owns the keys of `STRYKER_OWNED`, so the field cannot have them.
+   * owns the keys of `STRYKER_OWNED`, so the field cannot have them. With `inPlace: true`, Stryker changes the files of
+   * the folder and makes no copy, so `load-check` permits a relative path that leaves the folder.
    */
   readonly stryker?: Readonly<Record<string, unknown>>;
   /**
@@ -79,6 +80,11 @@ export interface PackageLane {
 export interface CutGroup {
   readonly files: readonly string[];
   readonly count: number;
+}
+
+/** This function tells if Stryker runs in the folder of the package, with no copy (`stryker.inPlace` of the lane). */
+export function runsInPlace(p: { readonly stryker?: Readonly<Record<string, unknown>> | undefined }): boolean {
+  return p.stryker?.["inPlace"] === true;
 }
 
 /** The keys of the Stryker config that the lane owns. The field `stryker` of a package cannot have them. */
@@ -172,6 +178,7 @@ function packageErrors(name: string, p: unknown): string[] {
     if (!isRecord(stryker)) errors.push(`${name}: "stryker" is not an object`);
     else {
       const owned = Object.keys(stryker).filter((k) => STRYKER_OWNED.includes(k));
+      if (stryker["inPlace"] !== undefined && typeof stryker["inPlace"] !== "boolean") errors.push(`${name}: "stryker.inPlace" is not true or false`);
       if (owned.length > 0) errors.push(`${name}: "stryker" has ${owned.map((k) => `"${k}"`).join(", ")}, but the lane owns these keys`);
     }
   }

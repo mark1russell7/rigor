@@ -235,11 +235,13 @@ export interface Collected {
   readonly selections: Readonly<Record<string, readonly string[]>>;
   /** The setup files of the Vitest config, from the folder of the package. */
   readonly setupFiles?: readonly string[];
+  /** The names of the Vitest projects with `isolate: false`. A project with no name has the name `""`. */
+  readonly sharedWorkers?: readonly string[];
 }
 
 /** The request of the collect script: the folder, the config, and the mutated files of each selection. */
 export interface CollectRequest {
-  /** The folder where Vitest collects: the copy of the folder of the package. */
+  /** The folder where Vitest collects: the copy of the folder of the package, or the folder itself for a run in place. */
   readonly dir: string;
   /** The config of Vitest, from `dir`. */
   readonly config?: string;
@@ -257,6 +259,18 @@ export interface MatchedRequest {
 
 /** The result of the script `matched.ts`: the test files of the config from the folder of the package, or the reason of a failed read. */
 export type MatchedResult = { readonly files: readonly string[] } | { readonly error: string };
+
+/**
+ * This function gives a fault for each Vitest project with `isolate: false`. Its test files share a worker, so a module
+ * loads one time for more than one file. Stryker then finds no test for most mutants (`NoCoverage`) with
+ * `coverageAnalysis: "perTest"`, and the score is too low but looks real.
+ */
+export function sharedWorkerFaults(collected: Pick<Collected, "sharedWorkers">): string[] {
+  return (collected.sharedWorkers ?? []).map(
+    (name) =>
+      `${name === "" ? "the Vitest config" : `the Vitest project ${JSON.stringify(name)}`} has "isolate": false. The coverage of each test then misses the modules that an earlier test file loaded, so most mutants read NoCoverage. Give the lane a "vitestConfig" with "isolate": true, or set "coverageAnalysis" of "stryker" to "all" or "off"`,
+  );
+}
 
 /**
  * This function gives the reason of each fault of a collect. A test file that does not load gives no failed test, so

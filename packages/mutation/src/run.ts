@@ -12,9 +12,9 @@ import { textLines } from "@mark1russell7/text/lines";
 import { makeCopies, sourceOfCopy, withCopiedPaths } from "./copies.ts";
 import { REPORT_DIR, rewritesTsconfig, strykerConfig } from "./config.ts";
 import { compareDisables, findDisables, type Disable } from "./disables.ts";
-import { collectFaults, computedImports, leavingPaths, mutatedSetups, relatedTestFiles, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
+import { collectFaults, computedImports, leavingPaths, mutatedSetups, relatedTestFiles, sharedWorkerFaults, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
 import { costMapOf, cutByCost, parseCostMaps, plannedMs, weightedFiles, type CostMap, type CostMaps, type WeightedFile } from "./cut.ts";
-import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partErrors, runSelections, select, selectionNames, type CutOf, type Lane, type Selection } from "./lane.ts";
+import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partErrors, runSelections, runsInPlace, select, selectionNames, type CutOf, type Lane, type Selection } from "./lane.ts";
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
 import { PARTIAL_FILE } from "./reporter.ts";
 import { copyOfFolder, ignoreRules, minimatchOf, removeCopy, sandboxFiles, tempDirOf } from "./sandbox.ts";
@@ -136,11 +136,13 @@ const COLLECT_SCRIPT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "
  * @param config - the Stryker config of the package, for its ignore rules
  */
 async function collectIn(dir: string, vitestConfig: string | undefined, selections: Readonly<Record<string, readonly string[]>>, config: Readonly<Record<string, unknown>>): Promise<Collected | string> {
-  const Minimatch = minimatchOf(dir);
+  const inPlace = config["inPlace"] === true;
+  const Minimatch = inPlace ? undefined : minimatchOf(dir);
   if (typeof Minimatch === "string") return Minimatch;
   const tmp = mkdtempSync(join(tmpdir(), "rigor-mutation-collect-"));
   try {
-    const copy = copyOfFolder(dir, sandboxFiles(dir, ignoreRules(config), Minimatch), tempDirOf(config));
+    // Stryker makes no sandbox for a run in place, so the collect then starts in the folder itself.
+    const copy = Minimatch === undefined ? dir : copyOfFolder(dir, sandboxFiles(dir, ignoreRules(config), Minimatch), tempDirOf(config));
     try {
       const out = join(tmp, "collected.json");
       const request: CollectRequest = { dir: copy, ...(vitestConfig === undefined ? {} : { config: vitestConfig }), selections };
@@ -153,7 +155,7 @@ async function collectIn(dir: string, vitestConfig: string | undefined, selectio
       }
       return JSON.parse(readFileSync(out, "utf8")) as Collected;
     } finally {
-      removeCopy(copy);
+      if (!inPlace) removeCopy(copy);
     }
   } finally {
     rmSync(tmp, { recursive: true, force: true });
@@ -267,6 +269,7 @@ async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: rea
   const { unread, stale } = readFaults(started, onDisk, p.notRead);
   faults.push(
     ...collectFaults(collected),
+    ...((config as Readonly<Record<string, unknown>>)["coverageAnalysis"] === "perTest" ? sharedWorkerFaults(collected) : []),
     ...unread.map((f) => `${f}: no selection starts the file, and "notRead" does not give its reason`),
     ...stale.map((f) => `"notRead" is not true: ${f} is not on the disk, or a selection starts it`),
   );
@@ -293,12 +296,14 @@ async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], 
     const files = sourcesOf(dir, dir, true)
       .filter((f) => !f.endsWith(".d.ts"))
       .map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") }));
-    const found = leavingPaths(files, s.vitestConfig);
+    const inPlace = runsInPlace(s);
+    const found = inPlace ? [] : leavingPaths(files, s.vitestConfig);
     for (const p of found) {
       io.stderr(`${s.dir}/${p.file}:${String(p.line)}: "${p.path}" leaves the folder ${s.dir}. In the copy of Stryker it finds no file.
 `);
     }
-    if (found.length === 0) io.stdout(`load-check ${pkg}: ${String(files.length)} files, no relative path leaves ${s.dir}
+    if (inPlace) io.stdout(`load-check ${pkg}: ${String(files.length)} files, a run in place, so a relative path can leave ${s.dir}\n`);
+    else if (found.length === 0) io.stdout(`load-check ${pkg}: ${String(files.length)} files, no relative path leaves ${s.dir}
 `);
     else failed += 1;
     if (!options.collect) continue;
@@ -306,7 +311,7 @@ async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], 
     for (const fault of faults) io.stderr(`${s.dir}: ${fault}\n`);
     if (collected !== undefined) {
       runners[pkg] = { version: collected.version, path: collected.path };
-      if (faults.length === 0) io.stdout(`load-check ${pkg}: Vitest ${collected.version} loads ${String(collected.files.length)} test files in a copy of ${s.dir}, and the selections start each one\n`);
+      if (faults.length === 0) io.stdout(`load-check ${pkg}: Vitest ${collected.version} loads ${String(collected.files.length)} test files in ${inPlace ? "" : "a copy of "}${s.dir}, and the selections start each one\n`);
     }
     if (faults.length > 0) unread += 1;
   }
