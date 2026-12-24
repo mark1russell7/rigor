@@ -191,6 +191,7 @@ export {
   wilson,
   wilsonSampleSize,
 } from "./tests.ts";
+export { type RecallStratum, type StratifiedRecall, stratifiedRecall } from "./stratified-recall.ts";
 export { type ClassScore, type Confusion, type Kappa, classScores, cohenKappa, confusion } from "./agreement.ts";
 export { answerValue, bayesRisk, entropy, fixedAnswerValue, informationGain, rankQuestions, VALUE_RESOLUTION, type FixedActions, type Loss, type Question, type QuestionValue } from "./information.ts";
 export { type ConcentrationOptions, type PolyaUnit, fitConcentration, polyaLogLikelihood, polyaPredictive } from "./polya.ts";

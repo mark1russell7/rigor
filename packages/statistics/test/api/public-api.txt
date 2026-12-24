@@ -142,6 +142,7 @@ type RatingModelChoice: build/rating-models.d.ts#RatingModelChoice
 type RatingModelOptions: build/rating-models.d.ts#RatingModelOptions
 type RatingModelScore: build/rating-models.d.ts#RatingModelScore
 type RatingScale: build/rating.d.ts#RatingScale
+type RecallStratum: build/stratified-recall.d.ts#RecallStratum
 type ReliabilityBin: build/compare.d.ts#ReliabilityBin
 type ReliabilityOptions: build/compare.d.ts#ReliabilityOptions
 type ReliabilityTestOptions: build/compare.d.ts#ReliabilityTestOptions
@@ -221,6 +222,7 @@ type SobolIndex: build/response-sobol.d.ts#SobolIndex
 type SobolIndices: build/response-sobol.d.ts#SobolIndices
 type SobolOptions: build/response-sobol.d.ts#SobolOptions
 type SplitHoldout: build/two-level-rates.d.ts#SplitHoldout
+type StratifiedRecall: build/stratified-recall.d.ts#StratifiedRecall
 type Summary: build/describe.d.ts#Summary
 type SurvivalBand: build/survival.d.ts#SurvivalBand
 type SurvivalCombination: build/survival.d.ts#SurvivalCombination
@@ -405,6 +407,7 @@ sorted: build/describe.d.ts#sorted
 spearman: build/rank.d.ts#spearman
 splitAtSteps: build/clusters.d.ts#splitAtSteps
 splitHoldout: build/two-level-rates.d.ts#splitHoldout
+stratifiedRecall: build/stratified-recall.d.ts#stratifiedRecall
 strengthToRating: build/rating.d.ts#strengthToRating
 summarize: build/describe.d.ts#summarize
 surfaceResponse: build/response.d.ts#surfaceResponse
@@ -2246,6 +2249,24 @@ export interface SetsReliabilityRing<N> {
 
 ### build/sets-reliability.d.ts#setsReliability
 export declare function setsReliability<N>(sets: readonly (readonly number[])[], chances: readonly N[], ring: SetsReliabilityRing<N>, options?: SetsReliabilityOptions): Result<SetsReliability<N>, SetsReliabilityOverBudget<N>>;
+
+### build/stratified-recall.d.ts#RecallStratum
+export interface RecallStratum {
+  readonly population: number;
+  readonly sample: number;
+  readonly found?: number | undefined;
+  readonly missed?: number | undefined;
+}
+
+### build/stratified-recall.d.ts#StratifiedRecall
+export interface StratifiedRecall extends Proportion {
+  readonly recall: number | undefined;
+  readonly found: number;
+  readonly missed: number;
+}
+
+### build/stratified-recall.d.ts#stratifiedRecall
+export declare function stratifiedRecall(strata: readonly RecallStratum[], z?: number): StratifiedRecall;
 
 ### build/survival-draws.d.ts#survivalBootstrap
 export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
