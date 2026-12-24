@@ -154,6 +154,26 @@ describe("a scripted server", () => {
     expect(server.requests[0]?.wire).toMatchObject({ offset: 0, head: raw.length - 1, body: 1, whole: false });
   });
 
+  it("keeps the connection open after the last part, when stopAfter is the count of the parts or more", async () => {
+    const server = await start({ routes: [2, 9].map((stopAfter) => ({ path: `/${String(stopAfter)}`, replies: [{ body: ["a", "b"], framing: "chunked" as const, stopAfter }] })) });
+    for (const path of ["/2", "/9"]) {
+      const socket = connect({ port: server.port, host: "127.0.0.1" });
+      let raw = "";
+      socket.on("data", (chunk: Buffer) => {
+        raw += chunk.toString("latin1");
+      });
+      socket.write(`GET ${path} HTTP/1.1\r\nhost: a\r\n\r\n`);
+      while (!raw.includes("1\r\nb\r\n")) await new Promise((resolve) => setTimeout(resolve, 5));
+      // An end of the body comes in the same turn of the server as the last part. Two more answers of the server show that it did not come.
+      await fetch(`${server.url}/none`);
+      await fetch(`${server.url}/none`);
+      expect(raw.endsWith("1\r\nb\r\n"), path).toBe(true);
+      expect(socket.readyState).toBe("open");
+      expect(server.requests.find((r) => r.target === path)?.wire, path).toMatchObject({ whole: false });
+      socket.destroy();
+    }
+  });
+
   it("sends no body for 304, and gives the bytes of a part as they are", async () => {
     const server = await start({
       routes: [

@@ -411,7 +411,7 @@ await server.close();
 
 - A list of parts in `body` gives one write for each part. With `chunked`, each part is one chunk. Thus each part is one frame of the HTTP framers of `@mark1russell7/rigor-proxy`.
 - `delayMs` holds the head, and `gapMs` holds each part after the first. A slow or silent server uses them.
-- `stopAfter` writes only that number of parts. Then the server writes nothing more, and keeps the connection open.
+- `stopAfter` writes only that number of parts. Then the server writes nothing more, and keeps the connection open. This is also true when the number is the count of the parts or more.
 - The server sends no `date`. Thus the same script gives the same bytes on each run.
 
 ### The place of a reply on the wire
