@@ -170,6 +170,7 @@ function jobFacts(read: GateJobRead): string {
  *
  * - In each job, the sign test compares the median of the differences with the margin. It uses no random numbers.
  * - A case reads in `jobs` jobs or more: `partialConjunction` joins the p of each job, with no condition on how they depend.
+ * - Only the jobs with candidate records of a case count for the case. A job of other cases does not change its result.
  * - The level is for the family. Each look has `level / looks` of it, and `holm` corrects each look over all cases.
  * - The first look with an outcome decides a case. Later rounds do not change it. Each look uses the first rounds of a job.
  * - The result is "block" when a case reads "slower", and "pass" when each case reads "not slower".
@@ -191,11 +192,13 @@ export function notSlowerVerdict(jobs: readonly JobRecords[], options: NotSlower
   const records = jobs.map((job) => ({ job: job.job, candidate: casesOf(job.candidate), aa: casesOf(job.aa) }));
   const names = [...new Set(records.flatMap((job) => [...job.candidate.keys()]))].sort();
   const margins = names.map(marginOf);
+  // A job that did not run the case has no part in its joint p. Its p of 1 makes the correction for the count of jobs larger.
+  const jobsOf = (name: string): typeof records => records.filter((job) => job.candidate.has(name));
   const decided = new Map<string, { outcome: LimitOutcome; look: number; reads: readonly GateJobRead[] }>();
   const reached = new Map<string, readonly GateJobRead[]>();
   const each = level / looks.length;
   for (const rounds of looks) {
-    const reads = names.map((name, i) => records.map((job) => jobRead(job.job, differences(job.candidate.get(name) ?? [], job.aa.get(name) ?? [], rounds), margins[i] as number, rounds)));
+    const reads = names.map((name, i) => jobsOf(name).map((job) => jobRead(job.job, differences(job.candidate.get(name) ?? [], job.aa.get(name) ?? [], rounds), margins[i] as number, rounds)));
     const joined = (pick: (read: GateJobRead) => number): number[] => reads.map((list) => (list.length < need ? 1 : partialConjunction(list.map(pick), need)));
     const within = holm(joined((read) => read.notSlower), each);
     const beyond = holm(joined((read) => read.slower), each);
@@ -217,7 +220,7 @@ export function notSlowerVerdict(jobs: readonly JobRecords[], options: NotSlower
   });
   const more = cases.flatMap((c): BudgetMore[] => {
     if (c.outcome !== "cannot decide") return [];
-    const next = looks.find((rounds) => records.some((job) => differences(job.candidate.get(c.case) ?? [], job.aa.get(c.case) ?? [], rounds).length < rounds));
+    const next = looks.find((rounds) => jobsOf(c.case).some((job) => differences(job.candidate.get(c.case) ?? [], job.aa.get(c.case) ?? [], rounds).length < rounds));
     return next === undefined ? [] : [{ case: c.case, rounds: next }];
   });
   return { ...gateOf(cases), level, looks, need, cases, more };

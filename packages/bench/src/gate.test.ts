@@ -130,6 +130,26 @@ describe("notSlowerVerdict", () => {
     expect(verdict.cases.map((c) => c.margin)).toEqual([Math.log(1.1), MARGIN]);
   });
 
+  it("does not count the jobs that did not run a case", () => {
+    const own = jobs(2, 1, 12, () => 1, 40);
+    const others = jobs(10, 1, 12, () => 1, 60).map((job, i) => {
+      const rename = (rows: readonly PairedTime[]): PairedTime[] => rows.map((r) => ({ ...r, case: `z${String(i % 5)}` }));
+      return { job: `other-${String(i)}`, candidate: rename(job.candidate), aa: rename(job.aa) };
+    });
+    // The looks and the level stay the same, so the case differs only in the jobs beside its own.
+    const alone = notSlowerVerdict(own, { margin: MARGIN, level: 0.05 }).cases[0];
+    const beside = notSlowerVerdict([...own, ...others], { margin: MARGIN, level: 0.05 }).cases.find((c) => c.case === "c00");
+    expect(alone?.read).toBe("not slower");
+    expect(beside).toEqual(alone);
+  });
+
+  it("gives the next look of a case from its own jobs", () => {
+    const own = jobs(2, 1, 24, (c) => (c === 0 ? 1.015 : 1), 41);
+    const other = jobs(1, 1, 12, () => 1, 80).map((job) => ({ job: "other", candidate: job.candidate.map((r) => ({ ...r, case: "z" })), aa: job.aa.map((r) => ({ ...r, case: "z" })) }));
+    const verdict = notSlowerVerdict([...own, ...other], { margin: MARGIN });
+    expect(verdict.more.find((m) => m.case === "c00")).toEqual(notSlowerVerdict(own, { margin: MARGIN }).more[0]);
+  });
+
   it("gives no read with no jobs", () => {
     const verdict = notSlowerVerdict([], { margin: MARGIN });
     expect(verdict.outcome).toBe("no read");

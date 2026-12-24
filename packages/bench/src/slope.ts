@@ -38,6 +38,8 @@ export interface SlopeOptions {
    * The kind of the interval of the slopes. The default `"spread"` is the quantiles `(1 - level) / 2` and
    * `(1 + level) / 2` of the slopes of all counted rounds. The value `"median"` is the distribution-free interval of the
    * median slope at `level`. It is narrower, and it reads the typical round, not each round.
+   * More rounds make the interval of `"median"` narrower. They do not make `"spread"` narrower than the noise of one round.
+   * Thus a gate with a limit near the true slope uses `"median"`.
    */
   readonly interval?: "spread" | "median";
   /** The level of the interval. The default is 0.9. */

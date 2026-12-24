@@ -251,6 +251,7 @@ const v = slopeVerdict(rounds, { limit: 1.2, holds: 1, band: 0.05 });
 - `roundSlope` fits the slope of `log value` against `log size` in each round. A linear cost gives 1, and a square cost gives 2.
 - `aa` is the ratio of a second copy of one rung to the first copy, in the same passes. A run counts only when its A/A band contains 1.
 - The interval of the slopes reads the rounds of the counted runs. The default `"spread"` is the 5th to the 95th percentile. `interval: "median"` gives the interval of the median slope.
+- Use `interval: "median"` in a gate that blocks a merge. More rounds make this interval narrower. They do not make `"spread"` narrower than the noise of one round. Thus with a limit near the true slope, `"spread"` reads `cannot decide` with each count of rounds.
 - The outcome is `within` when the high end is at most `limit`. With `holds`, the interval must also meet the band `holds` plus or minus `band`.
 - The outcome is `beyond` when the low end is above `limit`, or when the interval is outside that band. `gateOf` reads the outcome.
 - The claim "at most linear" gives only `limit`. Then a slope well under 1, from a large fixed part of a call, also passes.
@@ -500,7 +501,7 @@ read.ratio;   // the median noise of the quiet place over the noise of the share
 
 ## A gate that can fail
 
-A check that blocks a merge needs a result that can fail. `gateOf` reads the case outcomes of a verdict, and `notSlowerVerdict` gives the claim of a speed gate.
+A check that blocks a merge needs a result that can fail. `gateOf` reads the case outcomes of a verdict, and `notSlowerVerdict` gives the claim of a speed gate. Only the jobs that ran a case count for it, so a job can run a part of the cases.
 
 ```ts
 const gate = notSlowerVerdict(jobs, { margin: Math.log(1.015) });
