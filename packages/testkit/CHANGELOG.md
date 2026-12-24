@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.2.23
+
+### Patch Changes
+
+- efb988a: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+
 ## 0.2.22
 
 ### Patch Changes
