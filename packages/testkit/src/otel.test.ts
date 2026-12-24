@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { logs, metrics, trace } from "@opentelemetry/api";
 import { logs as sdk2Logs } from "@opentelemetry/api-logs";
 import { BatchLogRecordProcessor, LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
-import { MeterProvider } from "@opentelemetry/sdk-metrics";
+import { AggregationType, MeterProvider } from "@opentelemetry/sdk-metrics";
 import { SimpleSpanProcessor, TracerProvider, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import { logsApis } from "./logs-api.ts";
 import { assertSpansEnded, captureTelemetry, createSpanEndProbe, spanEndFaults, type TelemetryCapture } from "./otel.ts";
@@ -43,7 +43,7 @@ describe("captureTelemetry with the providers of the capture", () => {
     expect(await recordsOf(capture)).toEqual({
       spans: ["work"],
       logs: ["a log"],
-      metrics: [{ name: "calls", attributes: { route: "/a" } }],
+      metrics: [{ name: "calls", attributes: { route: "/a" }, type: "sum", value: 1 }],
     });
 
     writeOneOfEach();
@@ -65,7 +65,7 @@ describe("captureTelemetry with the providers of the capture", () => {
     capture.meterProvider.getMeter("test").createCounter("calls").add(1, { route: "/a" });
 
     expect((await capture.spans())[0]?.attributes).toEqual({ tagged: true });
-    expect(await capture.metricPoints()).toEqual([{ name: "calls", attributes: {} }]);
+    expect(await capture.metricPoints()).toEqual([{ name: "calls", attributes: {}, type: "sum", value: 1 }]);
   });
 
   it("gives each metric point one time: a collection removes the points that it gives", async () => {
@@ -104,6 +104,98 @@ describe("captureTelemetry with the providers of the capture", () => {
   });
 });
 
+describe("the value of each metric point", () => {
+  it("gives the total of a counter and of an up-down counter after the last collection, for each set of attributes", async () => {
+    const capture = captureTelemetry();
+    cleanup = () => capture.shutdown();
+    const meter = capture.meterProvider.getMeter("test");
+    const calls = meter.createCounter("calls");
+    const open = meter.createUpDownCounter("open");
+
+    calls.add(2, { route: "/a" });
+    calls.add(3, { route: "/a" });
+    calls.add(1, { route: "/b" });
+    open.add(1);
+    open.add(-3);
+    const first = await capture.metricPoints();
+    expect(first).toEqual([
+      { name: "calls", attributes: { route: "/a" }, type: "sum", value: 5 },
+      { name: "calls", attributes: { route: "/b" }, type: "sum", value: 1 },
+      { name: "open", attributes: {}, type: "sum", value: -2 },
+    ]);
+
+    calls.add(4, { route: "/a" });
+    expect(await capture.metricPoints()).toEqual([{ name: "calls", attributes: { route: "/a" }, type: "sum", value: 4 }]);
+  });
+
+  it("gives the last value of a gauge, and the value of an observable gauge at the collection", async () => {
+    const capture = captureTelemetry();
+    cleanup = () => capture.shutdown();
+    const meter = capture.meterProvider.getMeter("test");
+    const level = meter.createGauge("level");
+    meter.createObservableGauge("depth").addCallback((result) => result.observe(7, { queue: "a" }));
+
+    level.record(9);
+    level.record(2.5);
+    expect(await capture.metricPoints()).toEqual([
+      { name: "level", attributes: {}, type: "gauge", value: 2.5 },
+      { name: "depth", attributes: { queue: "a" }, type: "gauge", value: 7 },
+    ]);
+  });
+
+  it("gives the exponential histogram of a view", async () => {
+    const capture = captureTelemetry({ views: [{ instrumentName: "size", aggregation: { type: AggregationType.EXPONENTIAL_HISTOGRAM } }] });
+    cleanup = () => capture.shutdown();
+    const size = capture.meterProvider.getMeter("test").createHistogram("size");
+
+    for (const value of [0, 1, 4]) size.record(value);
+    const [point, ...rest] = await capture.metricPoints();
+    expect(rest).toEqual([]);
+    expect(point).toMatchObject({ name: "size", type: "exponential-histogram", value: { count: 3, sum: 5, min: 0, max: 4, zeroCount: 1 } });
+  });
+
+  it("gives the values of a model: the total of a counter, and the count, the sum and the buckets of a histogram", async () => {
+    const boundaries = [10, 20, 50];
+    const recordArb = fc.record({ route: fc.constantFrom("/a", "/b"), value: fc.nat({ max: 60 }) });
+    await fc.assert(
+      fc.asyncProperty(fc.array(fc.array(recordArb, { maxLength: 12 }), { maxLength: 3 }), async (rounds) => {
+        const capture = captureTelemetry();
+        try {
+          const meter = capture.meterProvider.getMeter("test");
+          const bytes = meter.createCounter("bytes");
+          const time = meter.createHistogram("time", { advice: { explicitBucketBoundaries: boundaries } });
+          for (const round of rounds) {
+            for (const { route, value } of round) {
+              bytes.add(value, { route });
+              time.record(value, { route });
+            }
+            const points = await capture.metricPoints();
+            const routes = [...new Set(round.map(({ route }) => route))];
+            expect(points).toHaveLength(2 * routes.length);
+            for (const route of routes) {
+              const values = round.filter((entry) => entry.route === route).map((entry) => entry.value);
+              const sum = values.reduce((total, value) => total + value, 0);
+              // A bucket holds the values above its lower boundary, up to and with its upper boundary
+              const counts = [...boundaries, Number.POSITIVE_INFINITY].map((high, index) => values.filter((value) => value <= high && value > (boundaries[index - 1] ?? -1)).length);
+              const at = (name: string) => points.find((point) => point.name === name && point.attributes["route"] === route);
+              expect(at("bytes")).toEqual({ name: "bytes", attributes: { route }, type: "sum", value: sum });
+              expect(at("time")).toEqual({
+                name: "time",
+                attributes: { route },
+                type: "histogram",
+                value: { count: values.length, sum, min: Math.min(...values), max: Math.max(...values), buckets: { boundaries, counts } },
+              });
+            }
+          }
+        } finally {
+          await capture.shutdown();
+        }
+      }),
+      { seed: 39, numRuns: 100 },
+    );
+  });
+});
+
 describe("captureTelemetry with the SDK of the program under test", () => {
   it("gets the records of the SDK that uses its exporters and its reader, and reset() removes all three", async () => {
     const capture = captureTelemetry({ sdk: "external" });
@@ -125,7 +217,7 @@ describe("captureTelemetry with the SDK of the program under test", () => {
     expect(await recordsOf(capture)).toEqual({
       spans: ["work"],
       logs: ["a log"],
-      metrics: [{ name: "calls", attributes: { route: "/a" } }],
+      metrics: [{ name: "calls", attributes: { route: "/a" }, type: "sum", value: 1 }],
     });
 
     writeOneOfEach();
