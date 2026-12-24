@@ -230,6 +230,11 @@
         "import": "./build/warm-pool.js",
         "default": "./build/warm-pool.js"
       },
+      "./screen": {
+        "types": "./build/screen.d.ts",
+        "import": "./build/screen.js",
+        "default": "./build/screen.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
@@ -306,6 +311,7 @@
     "./test-plan": "./src/test-plan.ts",
     "./test-plan/vitest": "./src/test-plan-vitest.ts",
     "./warm-pool": "./src/warm-pool.ts",
+    "./screen": "./src/screen.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
