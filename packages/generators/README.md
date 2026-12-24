@@ -281,6 +281,11 @@ The default form of `canonicalJson` is RFC 8785 (JCS). Three options change it:
 | `bigint` | `"error"`: a `bigint` causes a `TypeError` | `"suffix"`: the digits and `n`, for example `12n`. This text is not JSON, so use it only for a key |
 | `tags` | `"none"`: a `Date` gives its ISO text. A `RegExp`, a `Map` and a `Set` cause a `TypeError` | `"typed"`: a tag with the type and the value. This text is not JSON, so use it only for a key or a hash |
 
+A program that signs documents can have a small canonical JSON of its own. It sorts the keys, writes no white space and refuses a value with no JSON text. For each JSON document, `canonicalJson` gives the same text, so the signatures stay valid. A property test holds the two equal. There are two differences:
+
+- A string with a lone surrogate causes a `RangeError` in the default form. The form `"json"` writes the escape of `JSON.stringify`.
+- `undefined` as the whole document gives `null`.
+
 By default, `canonicalJson` refuses each object that keeps its content out of its own keys. `JSON.stringify` writes such an object as `{}`, so two of them with other contents get the same hash:
 
 - A `Map`, a `Set`, a `RegExp`, a `WeakMap`, a `WeakSet`, an `Error`, a `Promise`, an `ArrayBuffer` and a `DataView` cause a `TypeError`. Its text names the fix.
@@ -322,6 +327,19 @@ hash.digest(); // the digest of all the bytes, as 64 lowercase hex characters
 - The digest of the parts is the digest of all the bytes in one part, for each cut. A property test holds this on Node and in the portable code.
 - The hash keeps one block of 64 bytes, not the parts. Thus a large file needs little memory.
 - An `update` or a `digest` after the digest causes an `Error`. A value that is not a `Uint8Array` causes a `TypeError`. A `Buffer` is a `Uint8Array`.
+
+## The bytes of one import
+
+The build has one file for each source file, and a bundler drops each file that a user does not import. The table gives the bytes of a bundle with one import, after esbuild with `minify`.
+
+| Import | Build with one file | This build |
+| --- | --- | --- |
+| `fnv1a32` | 3856 | 751 |
+| `random` | 5784 | 2679 |
+| `sha256Hex` | 7021 | 4087 |
+| `canonicalJson` | 6717 | 3783 |
+
+The difference is approximately 3 kB: the recorded tables with their license text. The test `tree-shake.test.ts` holds a limit for each row.
 
 ## Move from a copy of mulberry32
 

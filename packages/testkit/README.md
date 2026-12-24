@@ -1498,6 +1498,17 @@ assert.equal(verdict?.share, 2.2);
 assert.equal(verdict?.over, true);
 ```
 
+## The bytes of one import
+
+The build has one file for each source file, and a bundler drops each file that a user does not import. The table gives the bytes of a bundle with one import, after esbuild with `minify`.
+
+| Import | Build with one file | This build |
+| --- | --- | --- |
+| `rejects` | 407 | 407 |
+| `fencedBlocks` | 563 | 563 |
+
+The two builds give the same bytes for the root entry. Each other part of this package is an entry of its own.
+
 ## License
 
 MIT

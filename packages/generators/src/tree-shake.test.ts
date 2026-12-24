@@ -44,6 +44,16 @@ describe("the bundle of a user of this package", () => {
     expect(await bundleOf(names)).not.toContain(TABLE_TEXT);
   });
 
+  // The limits are between the bytes of this build and the bytes of a build with one file. The README has the two.
+  it.each([
+    ["fnv1a32", 2300],
+    ["random", 4200],
+    ["sha256Hex", 5500],
+    ["canonicalJson", 5200],
+  ])("%s stays below its limit of bytes", async (name, limit) => {
+    expect(Buffer.byteLength(await bundleOf(name))).toBeLessThan(limit);
+  });
+
   it("holds a table when the user imports it", async () => {
     expect(await bundleOf("DIAGRAM_BOX_AREA")).toContain(TABLE_TEXT);
   });
