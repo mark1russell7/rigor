@@ -39,6 +39,7 @@ frameLinkOf: build/frame-link.d.ts#frameLinkOf
 httpFramers: build/framers.d.ts#httpFramers
 readHttpHead: build/framers.d.ts#readHttpHead
 readWebSocketFrame: build/framers.d.ts#readWebSocketFrame
+resetSocket: build/reset-socket.d.ts#resetSocket
 splitBytes: build/applier.d.ts#splitBytes
 startFaultProxy: build/proxy.d.ts#startFaultProxy
 tcpFramers: build/framers.d.ts#tcpFramers
@@ -340,3 +341,6 @@ export interface ProxyOptions {
 
 ### build/proxy.d.ts#startFaultProxy
 export declare function startFaultProxy(options: ProxyOptions): Promise<FaultProxy>;
+
+### build/reset-socket.d.ts#resetSocket
+export declare function resetSocket(socket: Socket): void;

@@ -210,7 +210,9 @@ export {
   binomialTest,
   clopperPearson,
   medianInterval,
+  negativeBinomialCdf,
   negativeBinomialInterval,
+  negativeBinomialQuantile,
   poissonBinomial,
   poissonBinomialTest,
   poissonInterval,
@@ -247,7 +249,9 @@ export {
 export { type OptionFloorOptions, optionFloor, tQuantile } from "./power.ts";
 export { DISPERSION_MAX_PARTITIONS, DISPERSION_MAX_WORK, type DispersionOptions, type DispersionTest, dispersionTest } from "./dispersion.ts";
 export { type GammaRates, type GammaRatesOptions, type RateUnit, fitGammaRates, gammaPoissonLogLikelihood, pooledRate, pooledRateUpper } from "./gamma-rates.ts";
-export { gammaCdf, gammaQuantile } from "./gamma.ts";
+export { gammaCdf, gammaQuantile, gammaTail } from "./gamma.ts";
+export { type ChiSquare, type FitBin, type GeometricFit, type GeometricFitOptions, type ShareCount, chiSquareFit, chiSquareP, equalShares, geometricFit } from "./chi-square.ts";
+export { type CusumPlan, cusumAlarm, cusumPlan } from "./cusum.ts";
 export {
   type GroupLaw,
   type GroupedRateUnit,

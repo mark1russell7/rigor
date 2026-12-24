@@ -20,3 +20,4 @@ export {
   webSocketFramer,
 } from "./framers.ts";
 export { type ConnectionEnd, type ConnectionSummary, type FaultProxy, type Protocol, type ProxyOptions, startFaultProxy } from "./proxy.ts";
+export { resetSocket } from "./reset-socket.ts";

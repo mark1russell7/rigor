@@ -265,6 +265,7 @@ type PromotionTest: build/index.d.ts#PromotionTest
 type QuantileBudget: build/index.d.ts#QuantileBudget
 type RateBudget: build/index.d.ts#RateBudget
 type RatioRange: build/index.d.ts#RatioRange
+type ReadTwiceOptions: build/index.d.ts#ReadTwiceOptions
 type RecentRunsOptions: build/index.d.ts#RecentRunsOptions
 type ReleaseNotes: build/index.d.ts#ReleaseNotes
 type ResultRead: build/index.d.ts#ResultRead
@@ -288,6 +289,7 @@ type RungBudget: build/index.d.ts#RungBudget
 type RungEvidence: build/index.d.ts#RungEvidence
 type RungRecord: build/index.d.ts#RungRecord
 type RungVerdict: build/index.d.ts#RungVerdict
+SECOND_READ_FACTOR: build/index.d.ts#SECOND_READ_FACTOR
 SPEED_EVIDENCE_SCHEMA: build/index.d.ts#SPEED_EVIDENCE_SCHEMA
 SPEED_PROBE_FORMAT: build/fresh2.d.ts#SPEED_PROBE_FORMAT
 SPEED_PROBE_SUM: build/fresh2.d.ts#SPEED_PROBE_SUM
@@ -320,6 +322,7 @@ type TailRuleOptions: build/index.d.ts#TailRuleOptions
 type TimeOutcome: build/gate-record.d.ts#TimeOutcome
 type TimeVerdict: build/gate-record.d.ts#TimeVerdict
 type TimedCase: build/index.d.ts#TimedCase
+type TwiceRead: build/index.d.ts#TwiceRead
 type TwoRunTimes: build/index.d.ts#TwoRunTimes
 UNKNOWN_MODEL: build/index.d.ts#UNKNOWN_MODEL
 type VerdictOptions: build/gate-record.d.ts#VerdictOptions
@@ -444,6 +447,7 @@ readHoldAcceptances: build/index.d.ts#readHoldAcceptances
 readNoise: build/index.d.ts#readNoise
 readOutputHashes: build/index.d.ts#readOutputHashes
 readSpeedEvidence: build/index.d.ts#readSpeedEvidence
+readTwice: build/index.d.ts#readTwice
 recentRuns: build/index.d.ts#recentRuns
 resultRows: build/index.d.ts#resultRows
 resultVerdict: build/index.d.ts#resultVerdict
@@ -453,6 +457,7 @@ runLimit: build/index.d.ts#runLimit
 runMethod: build/index.d.ts#runMethod
 rungVerdict: build/index.d.ts#rungVerdict
 sameResult: build/index.d.ts#sameResult
+secondRounds: build/index.d.ts#secondRounds
 sentinelCases: build/index.d.ts#sentinelCases
 slopeVerdict: build/index.d.ts#slopeVerdict
 speedClaims: build/index.d.ts#speedClaims
@@ -678,6 +683,7 @@ SpeedGateOptions: build/speed-gate.d.ts#SpeedGateOptions
 SpeedGateRun: build/speed-gate.d.ts#SpeedGateRun
 SpeedRead: build/speed-gate.d.ts#SpeedRead
 SpeedReadOptions: build/speed-gate.d.ts#SpeedReadOptions
+SpeedSecondRead: build/speed-gate.d.ts#SpeedSecondRead
 speedChild: build/speed-gate.d.ts#speedChild
 speedGate: build/speed-gate.d.ts#speedGate
 speedGateCli: build/speed-gate.d.ts#speedGateCli
@@ -3811,6 +3817,13 @@ interface RatioRange {
   readonly high: number;
 }
 
+### build/index.d.ts#ReadTwiceOptions
+interface ReadTwiceOptions<Read> {
+  readonly rounds: number;
+  readonly outcomeOf: (read: Read) => GateOutcome;
+  readonly canDecide?: (first: Read) => boolean;
+}
+
 ### build/index.d.ts#RecentRunsOptions
 interface RecentRunsOptions {
   readonly perModel: number;
@@ -3995,6 +4008,9 @@ interface RungVerdict {
   readonly real: readonly string[];
   readonly synthetic: readonly string[];
 }
+
+### build/index.d.ts#SECOND_READ_FACTOR
+export declare const SECOND_READ_FACTOR = 2;
 
 ### build/index.d.ts#SPEED_EVIDENCE_SCHEMA
 export declare const SPEED_EVIDENCE_SCHEMA = "speed-evidence/1";
@@ -4212,6 +4228,13 @@ interface TimedCase {
   readonly key: string;
   readonly group: string;
   readonly ms: number;
+}
+
+### build/index.d.ts#TwiceRead
+interface TwiceRead<Read> {
+  readonly read: Read;
+  readonly rounds: number;
+  readonly first?: Read;
 }
 
 ### build/index.d.ts#TwoRunTimes
@@ -4566,6 +4589,9 @@ export declare function readOutputHashes(value: unknown): OutputHashes;
 ### build/index.d.ts#readSpeedEvidence
 export declare function readSpeedEvidence(value: unknown): SpeedEvidence;
 
+### build/index.d.ts#readTwice
+export declare function readTwice<Read>(read: (rounds: number, first: Read | undefined) => Read | Promise<Read>, options: ReadTwiceOptions<Read>): Promise<TwiceRead<Read>>;
+
 ### build/index.d.ts#recentRuns
 export declare function recentRuns<T>(items: readonly T[], read: (item: T) => {
   readonly model: string;
@@ -4595,6 +4621,9 @@ export declare function rungVerdict(rung: Rung, record: RungRecord | undefined, 
 
 ### build/index.d.ts#sameResult
 export declare function sameResult(method: RunMethod, firstHash: string, secondHash?: string): boolean | null;
+
+### build/index.d.ts#secondRounds
+export declare function secondRounds(outcome: GateOutcome, rounds: number): number | undefined;
 
 ### build/index.d.ts#sentinelCases
 export declare function sentinelCases(cases: readonly TimedCase[], options: SentinelOptions): Sentinel[];
@@ -4818,6 +4847,7 @@ export interface SpeedGateOptions {
 ### build/speed-gate.d.ts#SpeedGateRun
 export interface SpeedGateRun extends SpeedRead {
   readonly run: FreshRun;
+  readonly second?: SpeedSecondRead;
   readonly newCases: readonly {
     readonly case: string;
     readonly reason: string;
@@ -4839,6 +4869,14 @@ export interface SpeedReadOptions {
   readonly newCases?: readonly string[];
   readonly limit?: number;
   readonly slow?: number;
+}
+
+### build/speed-gate.d.ts#SpeedSecondRead
+export interface SpeedSecondRead {
+  readonly cases: readonly string[];
+  readonly rounds: number;
+  readonly run: FreshRun;
+  readonly first: Gate;
 }
 
 ### build/speed-gate.d.ts#speedChild

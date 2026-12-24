@@ -95,6 +95,8 @@ v.comparison;                                     // the cases that gain and dro
 | `limitChanges(before, after)` | The change of each limit between two files, and each looser limit that has no new reason. |
 | `tailFalseFails(aa, options)` | The cases of an A/A arm that the rule of `tailLimitVerdict` fails, and apart from these the cases with a limit under 1. |
 | `gateOf(cases)` | The gate of a list of case outcomes: `pass`, `block` or `no read`. |
+| `readTwice(read, options)` | A read of a gate, and one second read with two times the rounds, only after a no read. |
+| `secondRounds(outcome, rounds)` | The rounds of the second read after a no read, and undefined after a pass or a block. |
 | `gateLine(cases, options)` | The check line of a read: the blocks and the no-reads with each case, the reason and the CPU models, or undefined when each case passed. |
 | `jobModels(envs, options)` | The count of the jobs on each CPU model, sorted by model, for the job form of the models of `gateLine`. The option `cores` keeps the cores. |
 | `writeGateLine(line, outputs)` | The line as an annotation of GitHub Actions, an error for an enforced gate or a warning, and as a line of the step summary. |
@@ -249,6 +251,7 @@ const v = slopeVerdict(rounds, { limit: 1.2, holds: 1, band: 0.05 });
 - `roundSlope` fits the slope of `log value` against `log size` in each round. A linear cost gives 1, and a square cost gives 2.
 - `aa` is the ratio of a second copy of one rung to the first copy, in the same passes. A run counts only when its A/A band contains 1.
 - The interval of the slopes reads the rounds of the counted runs. The default `"spread"` is the 5th to the 95th percentile. `interval: "median"` gives the interval of the median slope.
+- Use `interval: "median"` in a gate that blocks a merge. More rounds make this interval narrower. They do not make `"spread"` narrower than the noise of one round. Thus with a limit near the true slope, `"spread"` reads `cannot decide` with each count of rounds.
 - The outcome is `within` when the high end is at most `limit`. With `holds`, the interval must also meet the band `holds` plus or minus `band`.
 - The outcome is `beyond` when the low end is above `limit`, or when the interval is outside that band. `gateOf` reads the outcome.
 - The claim "at most linear" gives only `limit`. Then a slope well under 1, from a large fixed part of a call, also passes.
@@ -498,7 +501,7 @@ read.ratio;   // the median noise of the quiet place over the noise of the share
 
 ## A gate that can fail
 
-A check that blocks a merge needs a result that can fail. `gateOf` reads the case outcomes of a verdict, and `notSlowerVerdict` gives the claim of a speed gate.
+A check that blocks a merge needs a result that can fail. `gateOf` reads the case outcomes of a verdict, and `notSlowerVerdict` gives the claim of a speed gate. Only the jobs that ran a case count for it, so a job can run a part of the cases.
 
 ```ts
 const gate = notSlowerVerdict(jobs, { margin: Math.log(1.015) });
@@ -1396,9 +1399,30 @@ process.exitCode = await speedGateCli(process.argv.slice(2), {
 - The flip arm is the base with each sample `slow` times slower, by default 2. The gate must read it beyond the limit. Else the run cannot see such a slowdown, and the case is a no read.
 - The default is 16 rounds. The interval of each median then leaves out the 3 lowest and the 3 highest rounds. Thus one child on a busy computer does not decide a case.
 - The flip uses the base, not the head. Thus a head that is much faster than the base still passes.
+- After a no read, each case with no outcome gets one second read with two times the rounds. The other cases keep their first times. A block is final, and so is the second read.
+- A second read makes the run longer. With each case loud, the run takes 3 times the time of the first read. Set the time limit of the job for this.
 - A case that only the head has goes out of the gate, with a line in the log. A case that the head does not have is a no read.
 - The command writes the gate line, the verdict file and the gate record. The exit code is 0 for a pass, 1 for a block or a no read, and 2 for an error.
 - A job in CI needs the history of the base commit, for example `fetch-depth: 0` of `actions/checkout`. The default setup of the base is `pnpm install --frozen-lockfile`.
+
+### One second read after a no read
+
+One child on a busy computer can leave a case with no outcome. `speedGate` then reads the case one more time. A gate with its own run gets the same rule from `readTwice`:
+
+```ts
+import { readTwice } from "@mark1russell7/rigor-bench";
+
+const { read, rounds, first } = await readTwice(
+  async (rounds) => verdictOf(await freshRun({ ...run, rounds })),
+  { rounds: 12, outcomeOf: (verdict) => verdict.outcome },   // "pass", "block" or "no read"
+);
+if (first !== undefined) console.log(`The first read gave no outcome. The second read has ${rounds} rounds.`);
+```
+
+- A pass or a block of the first read is final. Thus a second read does not turn a failure into a pass.
+- The second read is final too, and a second no read is not a pass.
+- `canDecide` stops a second read that cannot help, for example when the code does not have a case.
+- A case with a second read had two looks. The chance of a false outcome is then at most two times the chance of one read.
 
 ### Many arms, one child each
 

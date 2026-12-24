@@ -486,3 +486,46 @@ export function negativeBinomialInterval(successes: number, p: number, level = 0
     logChance += Math.log((k + successes) / (k + 1)) + logQ;
   }
 }
+
+function negativeBinomialOf(name: string, successes: number, p: number): void {
+  if (!Number.isSafeInteger(successes) || successes < 1) throw new RangeError(`${name}: the count of successes is a whole number of 1 or more, not ${successes}.`);
+  if (!(p > 0 && p <= 1)) throw new RangeError(`${name}: p is more than 0 and 1 or less, not ${p}.`);
+}
+
+/**
+ * This function sums the chances of the counts 0, 1, 2 and so on of a negative binomial law, until `done` is true. The
+ * terms are in logs, so a first term below the range of a double does not stop the sum. The sum also ends after the mean,
+ * when a term is too small to change it.
+ */
+function negativeBinomialSum(successes: number, p: number, done: (k: number, sum: number) => boolean): { readonly k: number; readonly sum: number } {
+  const logQ = Math.log1p(-p);
+  const mean = (successes * (1 - p)) / p;
+  let logChance = successes * Math.log(p);
+  let sum = 0;
+  for (let k = 0; ; k += 1) {
+    const next = sum + Math.exp(logChance);
+    if (done(k, next) || (k > mean && next === sum)) return { k, sum: Math.min(1, next) };
+    sum = next;
+    logChance += Math.log((k + successes) / (k + 1)) + logQ;
+  }
+}
+
+/**
+ * This function gives a quantile of a negative binomial count. X is the count of failures before `successes` successes,
+ * and `p` is the chance of a success at each try. The result is the smallest k with P(X <= k) >= q.
+ *
+ * @param q - the level of the quantile, 0 or more and less than 1
+ * @throws RangeError when an argument is out of its range
+ */
+export function negativeBinomialQuantile(q: number, successes: number, p: number): number {
+  if (!(q >= 0 && q < 1)) throw new RangeError(`negativeBinomialQuantile: the level is 0 or more and less than 1, not ${q}.`);
+  negativeBinomialOf("negativeBinomialQuantile", successes, p);
+  return negativeBinomialSum(successes, p, (_, sum) => sum >= q).k;
+}
+
+/** This function gives P(X <= k) of the negative binomial count of `negativeBinomialQuantile`. A `k` below 0 gives 0. */
+export function negativeBinomialCdf(k: number, successes: number, p: number): number {
+  if (Number.isNaN(k)) throw new RangeError("negativeBinomialCdf: k is NaN.");
+  negativeBinomialOf("negativeBinomialCdf", successes, p);
+  return k < 0 ? 0 : negativeBinomialSum(successes, p, (at) => at + 1 > k).sum;
+}

@@ -40,6 +40,7 @@ export {
   gateOf,
   notSlowerVerdict,
 } from "./gate.ts";
+export { type ReadTwiceOptions, SECOND_READ_FACTOR, type TwiceRead, readTwice, secondRounds } from "./second-read.ts";
 export {
   type CaseRead,
   GATE_LINE_LIMIT,

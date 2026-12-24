@@ -241,6 +241,15 @@ describe("the WebSocket routes of a scripted server", () => {
     expect(server.webSockets.find((record) => record.target === "/garbage")).toMatchObject({ invalid: true, frames: [] });
   });
 
+  it("records the close of a connection that a step ends and the next step resets", async () => {
+    const server = await start({ routes: [], webSockets: [{ path: "/both", sessions: [{ steps: [{ end: true }, { destroy: true }] }] }] });
+    const client = await raw(server.port, "/both");
+    await client.ended;
+    // Node.js refuses a reset while the shutdown runs, and then the socket of the server gives no close.
+    expect(await until(() => server.webSockets[0]?.closedAt !== undefined, 1_000)).toBe(true);
+    expect(server.webSockets[0]?.steps).toBe(2);
+  });
+
   it("destroys each open WebSocket connection when the server closes", async () => {
     const server = await startScriptedServer({ routes: [], webSockets: [{ path: "/open", sessions: [{}] }] });
     const log = open(`${server.webSocketUrl}/open`);

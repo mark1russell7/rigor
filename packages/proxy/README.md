@@ -21,6 +21,7 @@ await proxy.close();
 - `connections` holds the summary of each connection that closed: how it ended, the bytes of each direction, and the faults that did not occur.
 - `onFault` and `onClose` get the same data when it occurs.
 - `close()` destroys each open connection. Its promise resolves after each connection closes, so then `connections` has the summary of each connection.
+- `resetSocket(socket)` resets a socket of your own test server. Node.js refuses the reset of a socket whose shutdown still runs, and that socket then gives no `close`. This function waits for the end of the shutdown first.
 - `clock` sets the clock of the times and the timers. A test gives `fakeClock()` of `@mark1russell7/algebra/clock`, and it moves the time itself.
 
 ## Windows

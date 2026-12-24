@@ -15,7 +15,8 @@
       "vitestConfig": "vitest.mutation.config.ts",
       "notRead": {
         "src/calibration/registry.test.ts": "it reads a workflow file outside the copy of Stryker",
-        "src/response-source.test.ts": "it reads the source as text, and Stryker adds code to each mutated file"
+        "src/response-source.test.ts": "it reads the source as text, and Stryker adds code to each mutated file",
+        "src/tree-shake.test.ts": "it makes a build of the package and reads the size of the bundle, and Stryker adds code to each mutated file"
       },
       "cuts": { "all": { "files": ["src/**/*.ts"], "count": 8 } }
     }

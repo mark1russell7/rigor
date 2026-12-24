@@ -26,6 +26,7 @@ Test helpers:
 - `traceInputs` records the files that each test reads, also in its child processes. The setup file of the entry `@mark1russell7/rigor-testkit/test-inputs/setup` does it for a vitest project.
 - `planTests` splits a suite over CI jobs from the time of each test, and `reachedTests` selects the tests of a change. They are in the entry `@mark1russell7/rigor-testkit/test-plan`, and `/test-plan/vitest` has the sequencer for vitest.
 - `warmPool` keeps browsers, servers and containers warm from test to test, from the entry `@mark1russell7/rigor-testkit/warm-pool`.
+- `expectScreenWidth` checks the layout width of a page before a screenshot, from the entry `@mark1russell7/rigor-testkit/screen`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -411,7 +412,7 @@ await server.close();
 
 - A list of parts in `body` gives one write for each part. With `chunked`, each part is one chunk. Thus each part is one frame of the HTTP framers of `@mark1russell7/rigor-proxy`.
 - `delayMs` holds the head, and `gapMs` holds each part after the first. A slow or silent server uses them.
-- `stopAfter` writes only that number of parts. Then the server writes nothing more, and keeps the connection open.
+- `stopAfter` writes only that number of parts. Then the server writes nothing more, and keeps the connection open. This is also true when the number is the count of the parts or more.
 - The server sends no `date`. Thus the same script gives the same bytes on each run.
 
 ### The place of a reply on the wire
@@ -1119,6 +1120,23 @@ The two entries use `@opentelemetry/api` when the program has it.
 | Spans | `rigor.test_plan` | `rigor.warm_pool.start` and `rigor.warm_pool.stop` |
 | Metrics | `rigor.test_plan.job.duration` | `rigor.warm_pool.leases`, `rigor.warm_pool.start.duration` and `rigor.warm_pool.wait.duration` |
 | Log records | A warning for a limit that does not hold | A warning for a resource that does not work, and an error for a failed start or stop |
+
+## The width of a screenshot
+
+Chrome with `--headless=new` keeps a window 500 px wide or more. A picture of `--window-size=390,800` is 390 px wide, but the page has the layout of 500 px. A check of a phone layout then passes on a wrong layout. The entry `@mark1russell7/rigor-testkit/screen` finds this fault:
+
+```ts no-run
+import { expectScreenWidth } from "@mark1russell7/rigor-testkit/screen";
+
+const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+await page.goto(url);
+const innerWidth = await expectScreenWidth(page, 390);
+await page.screenshot({ path: "phone.png" });
+```
+
+- `expectScreenWidth(page, width)` reads `innerWidth` in the page. It rejects with a `ScreenWidthError` when the layout has a different width. The page is a `Page` of Playwright or of Puppeteer.
+- `screenWidthFaults(shots)` reads a report: the `name`, the `width` and the `innerWidth` of each shot. It gives one line for each fault. A shot with no `innerWidth` is a fault.
+- Playwright sets the screen through the device metrics, so its pages do not have the smallest width of 500 px. For the command line of Chrome, open the page in an `iframe` of the asked width.
 
 ## Flip tests of a gate
 

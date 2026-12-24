@@ -81,6 +81,7 @@
     "@mark1russell7/cue": "^2.0.0",
     "@mark1russell7/rigor-testkit": "workspace:^",
     "@types/node": "^26.6.5",
+    "esbuild": "^0.28.2",
     "fast-check": "^4.10.2",
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2",

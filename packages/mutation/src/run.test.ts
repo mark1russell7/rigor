@@ -348,6 +348,22 @@ describe("rigor-mutation", () => {
     expect(err).toContain("load-check: 1 packages have a relative path");
   });
 
+  it("permits a path that leaves the folder for a run in place, and gives inPlace to Stryker", async () => {
+    put("packages/lib/src/core/c.test.ts", 'import { fc } from "../../../testkit/src/fc.ts";\n');
+    const lane = (stryker: unknown): string => JSON.stringify({ packages: { lib: { dir: "packages/lib", mutate: ["src/**/*.ts", "!src/**/*.test.ts"], stryker } } });
+    put("mutation.json", lane({ inPlace: false }));
+    expect(await run("load-check")).toBe(1);
+    put("mutation.json", lane({ inPlace: true }));
+    out = "";
+    expect(await run("load-check")).toBe(0);
+    expect(out).toBe("load-check lib: 4 files, a run in place, so a relative path can leave packages/lib\n");
+    out = "";
+    expect(await run("config", "lib")).toBe(0);
+    expect(JSON.parse(out)).toMatchObject({ inPlace: true });
+    put("mutation.json", lane({ inPlace: "yes" }));
+    await expect(run("load-check")).rejects.toThrow(/"stryker.inPlace" is not true or false/);
+  });
+
   it("makes the copies of a package first, and a changed file of the repository selects its copy", async () => {
     const pair = { dir: "lane", mutate: ["work/core/**/*.ts", "!**/*.test.ts"], parts: { all: ["work/core/**/*.ts"] }, copies: [{ from: "packages/core/src", to: "work/core" }, { from: "packages/user/src", to: "work/user" }] };
     put("copies.json", JSON.stringify({ packages: { pair } }));

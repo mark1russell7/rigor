@@ -96,10 +96,12 @@ relatedTestFiles: build/index.d.ts#relatedTestFiles
 rewritesTsconfig: build/index.d.ts#rewritesTsconfig
 runCli: build/index.d.ts#runCli
 runSelections: build/index.d.ts#runSelections
+runsInPlace: build/index.d.ts#runsInPlace
 scoreReport: build/index.d.ts#scoreReport
 segmentsOf: build/index.d.ts#segmentsOf
 select: build/index.d.ts#select
 selectionNames: build/index.d.ts#selectionNames
+sharedWorkerFaults: build/index.d.ts#sharedWorkerFaults
 sourceOfCopy: build/index.d.ts#sourceOfCopy
 speedFactors: build/reporter.chunk.d.ts#speedFactors
 staticFaults: build/reporter.chunk.d.ts#staticFaults
@@ -135,6 +137,7 @@ interface Collected {
   readonly unhandled: readonly string[];
   readonly selections: Readonly<Record<string, readonly string[]>>;
   readonly setupFiles?: readonly string[];
+  readonly sharedWorkers?: readonly string[];
 }
 
 ### build/index.d.ts#CollectedFile
@@ -496,6 +499,11 @@ export declare function runCli(argv: readonly string[], io: CliIo): Promise<numb
 ### build/index.d.ts#runSelections
 export declare function runSelections(lane: Lane): string[];
 
+### build/index.d.ts#runsInPlace
+export declare function runsInPlace(p: {
+  readonly stryker?: Readonly<Record<string, unknown>> | undefined;
+}): boolean;
+
 ### build/index.d.ts#scoreReport
 export declare function scoreReport(report: MutationReport, selection: {
   readonly name: string;
@@ -510,6 +518,9 @@ export declare function select(lane: Lane, name: string, cutOf?: CutOf): Selecti
 
 ### build/index.d.ts#selectionNames
 export declare function selectionNames(lane: Lane): string[];
+
+### build/index.d.ts#sharedWorkerFaults
+export declare function sharedWorkerFaults(collected: Pick<Collected, "sharedWorkers">): string[];
 
 ### build/index.d.ts#sourceOfCopy
 export declare function sourceOfCopy(p: CopiesOf, file: string): string;

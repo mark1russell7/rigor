@@ -79,7 +79,10 @@ export interface ScriptedReply {
   readonly delayMs?: number;
   /** The time in ms between two parts of the body. The default is 0. */
   readonly gapMs?: number;
-  /** The server writes only this number of parts, and then it writes nothing more and keeps the connection open. */
+  /**
+   * The server writes only this number of parts, and then it writes nothing more and keeps the connection open. It does
+   * not end the reply, also when the number is the count of the parts or more.
+   */
   readonly stopAfter?: number;
 }
 
@@ -324,7 +327,7 @@ export async function startScriptedServer(options: ScriptedServerOptions): Promi
       // An empty chunk ends a chunked body, thus the server does not write an empty part.
       if ((parts[i] as Uint8Array).length > 0) await flush(response, parts[i] as Uint8Array);
     }
-    if (count === parts.length) response.end();
+    if (reply.stopAfter === undefined) response.end();
     else wire.body = written() - wire.offset - wire.head;
   };
 

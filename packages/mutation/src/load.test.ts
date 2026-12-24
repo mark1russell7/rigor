@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { collectFaults, computedImports, isConfigFile, leavingPaths, mutatedSetups, relatedTestFiles, type Collected } from "./load.ts";
+import { collectFaults, computedImports, isConfigFile, leavingPaths, mutatedSetups, relatedTestFiles, sharedWorkerFaults, type Collected } from "./load.ts";
 
 describe("leavingPaths", () => {
   it("refuses each loaded path of a test file that leaves the folder, with its line (V-072)", () => {
@@ -127,6 +127,17 @@ describe("collectFaults", () => {
 
   it("gives each error outside a test file, and a package with no test file", () => {
     expect(collectFaults({ ...base, unhandled: ["setup failed"] })).toEqual(["an error outside a test file: setup failed", "Vitest finds no test file"]);
+  });
+});
+
+describe("sharedWorkerFaults", () => {
+  it("names each project with shared workers, and gives none for isolated files", () => {
+    expect(sharedWorkerFaults({})).toEqual([]);
+    expect(sharedWorkerFaults({ sharedWorkers: [] })).toEqual([]);
+    const faults = sharedWorkerFaults({ sharedWorkers: ["", "node"] });
+    expect(faults).toHaveLength(2);
+    expect(faults[0]).toMatch(/^the Vitest config has "isolate": false\./);
+    expect(faults[1]).toMatch(/^the Vitest project "node" has "isolate": false\./);
   });
 });
 

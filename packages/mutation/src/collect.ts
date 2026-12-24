@@ -49,6 +49,7 @@ try {
     unhandled,
     selections,
     setupFiles: [...new Set(vitest.projects.flatMap((p) => p.config.setupFiles).map(fromRoot))],
+    sharedWorkers: vitest.projects.filter((p) => p.config.isolate === false).map((p) => p.name),
   };
   writeFileSync(out, `${JSON.stringify(collected)}\n`);
   // Vitest sets the exit code 1 for a file that does not load. The file of the collect gives that fault.

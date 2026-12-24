@@ -254,6 +254,20 @@ packages/compiler/src/module-sheet.test.ts:12: "../../testkit/src/fc-timeout.ts"
 
 The check does not read comments, type imports and paths with a template expression.
 
+### A run in place
+
+A package can need a file outside its folder, for example a Vitest config that imports a shared config. Then set `inPlace` of Stryker in the lane:
+
+```json
+{ "stryker": { "inPlace": true } }
+```
+
+Stryker then makes no copy. It changes the files in the folder of the package, and puts them back at the end. Thus `load-check` permits a relative path that leaves the folder, and `--collect` starts Vitest in the folder itself.
+
+**A run in place that stops early leaves mutated files.** Start it only in a checkout with no changes. After a stop, restore the files with `git checkout -- <dir>`.
+
+### The collect
+
 With `--collect`, the Vitest of each package also loads each test file, as Stryker does. The check copies the folder of the package to `.stryker-tmp/load-check-*` in that folder, and links its `node_modules`. Stryker makes its sandbox in the same form. The copy takes only the files that Stryker copies. The ignore rules of Stryker 10 and the `ignorePatterns` of the `stryker` field of the lane leave out the other files. The collect of Vitest starts in the copy, in a new process, with `staticParse: false`. Then each file starts, so the check finds a missing package, also through a helper. A path that finds a file only in the folder of the package fails in the copy too. Then for each selection of the package, Vitest gives the test files that its related mode starts for the mutated files. These are faults:
 
 - a test file that does not load,
@@ -263,7 +277,10 @@ With `--collect`, the Vitest of each package also loads each test file, as Stryk
 - a test file that no selection starts, and that `notRead` does not name,
 - an entry of `notRead` for a file that is not on the disk, or that a selection starts,
 - a dynamic import with a computed path in a file that the run loads, unless `computedImports` of the package names the file with a reason,
-- under Vitest 5, a setup file that loads a mutated file, unless `mutatedSetups` of the package names the file with a reason.
+- under Vitest 5, a setup file that loads a mutated file, unless `mutatedSetups` of the package names the file with a reason,
+- a Vitest config or project with `isolate: false`, unless `coverageAnalysis` in the field `stryker` is `all` or `off`.
+
+With `isolate: false`, the test files share a worker, and a module loads one time for all of them. The coverage of each test then misses most mutants. In one measured package, 57 of 67 mutants read `NoCoverage` with shared workers, and 13 of 66 with isolated files.
 
 The related mode does not follow a computed import. A test file that reaches the mutated files only through this import thus starts in no selection, and each mutant that it detects survives.
 

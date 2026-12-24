@@ -87,6 +87,18 @@ export function gammaCdf(x: number, shape: number, rate: number): number {
 }
 
 /**
+ * This function gives the chance that a value of the gamma law with the shape `shape` and the rate `rate` is more than `x`.
+ * It is `1 - gammaCdf(x, shape, rate)`, but a small chance keeps its digits. A value `x` of 0 or less gives 1.
+ *
+ * @throws RangeError when the shape or the rate is not a finite number of more than 0, or `x` is NaN
+ */
+export function gammaTail(x: number, shape: number, rate: number): number {
+  checkLaw("gammaTail", shape, rate);
+  if (Number.isNaN(x)) throw new RangeError("gammaTail: x is NaN.");
+  return regularized(shape, rate * x)[1];
+}
+
+/**
  * This function gives the quantile of the gamma law with the shape `shape` and the rate `rate`: the value `x` with `gammaCdf(x) = p`.
  *
  * - The level 0 gives 0, and the level 1 gives `Infinity`.

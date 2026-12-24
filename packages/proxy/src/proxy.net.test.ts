@@ -146,6 +146,30 @@ describe("a TCP fault proxy", () => {
     expect((await closed(started))[0]?.end).toBe("reset");
   });
 
+  it("closes after a reset in the same turn of the loop as the end of the target", async () => {
+    let socket: Socket | undefined;
+    // The client writes when the end of the target is out, so the proxy reads the end and the write in one turn. Then
+    // the shutdown of the client side still runs at the reset, and Node.js refuses the reset of such a socket.
+    const server = createServer((target) => {
+      target.on("error", () => undefined);
+      target.once("data", () => target.end(() => socket?.write("b")));
+    });
+    const port = await listen(server);
+    let fired = (): void => undefined;
+    const reset = new Promise<void>((resolve) => (fired = resolve));
+    const started = await startFaultProxy({ target: { port }, plan: faultPlanOf([{ connection: 0, direction: "up", at: { frame: 1 }, kind: "reset" }]), onFault: fired });
+    socket = connect({ port: started.port, host: "127.0.0.1", allowHalfOpen: true });
+    socket.on("error", () => undefined);
+    cleanups.push(() => {
+      socket?.destroy();
+    });
+    socket.write("a");
+    await reset;
+    // Without the repair, a side gives no "close", so this close has no end.
+    await started.close();
+    expect(started.connections).toMatchObject([{ connection: 0, end: "reset", missed: [] }]);
+  });
+
   it("numbers the connections in the order of their accept, and reports the faults that did not occur", async () => {
     const server = await recorder(true);
     const started = await proxy(server.port, [
