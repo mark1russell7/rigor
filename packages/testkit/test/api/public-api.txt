@@ -72,7 +72,10 @@ propagationGate: build/propagation.d.ts#propagationGate
 ## ./otel (build/otel.d.ts): names
 
 ExternalSdkCaptureOptions: build/otel.d.ts#ExternalSdkCaptureOptions
+OtelExponentialHistogramPoint: build/otel.d.ts#OtelExponentialHistogramPoint
+OtelHistogramPoint: build/otel.d.ts#OtelHistogramPoint
 OtelMetricPoint: build/otel.d.ts#OtelMetricPoint
+OtelNumberPoint: build/otel.d.ts#OtelNumberPoint
 OwnSdkCaptureOptions: build/otel.d.ts#OwnSdkCaptureOptions
 OwnSdkTelemetryCapture: build/otel.d.ts#OwnSdkTelemetryCapture
 SpanEndFaults: build/otel.d.ts#SpanEndFaults
@@ -1276,10 +1279,25 @@ export interface ExternalSdkCaptureOptions {
   readonly sdk: "external";
 }
 
+### build/otel.d.ts#OtelExponentialHistogramPoint
+export interface OtelExponentialHistogramPoint extends OtelPointFields {
+  readonly type: "exponential-histogram";
+  readonly value: ExponentialHistogram;
+}
+
+### build/otel.d.ts#OtelHistogramPoint
+export interface OtelHistogramPoint extends OtelPointFields {
+  readonly type: "histogram";
+  readonly value: Histogram;
+}
+
 ### build/otel.d.ts#OtelMetricPoint
-export interface OtelMetricPoint {
-  readonly name: string;
-  readonly attributes: Readonly<Record<string, unknown>>;
+export type OtelMetricPoint = OtelNumberPoint | OtelHistogramPoint | OtelExponentialHistogramPoint;
+
+### build/otel.d.ts#OtelNumberPoint
+export interface OtelNumberPoint extends OtelPointFields {
+  readonly type: "sum" | "gauge";
+  readonly value: number;
 }
 
 ### build/otel.d.ts#OwnSdkCaptureOptions

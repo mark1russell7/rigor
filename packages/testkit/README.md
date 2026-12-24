@@ -317,6 +317,8 @@ const capture = captureTelemetry({ spanProcessors: [createContextSpanProcessor()
 const unregister = capture.register();
 trace.getTracer("test").startActiveSpan("work", (span) => span.end());
 expect((await capture.spans()).map((span) => span.name)).toEqual(["work"]);
+metrics.getMeter("test").createCounter("calls").add(2, { route: "/a" });
+expect(await capture.metricPoints()).toEqual([{ name: "calls", attributes: { route: "/a" }, type: "sum", value: 2 }]);
 await capture.reset();
 ```
 
@@ -338,6 +340,7 @@ const report = await propagationGate({ key: "request.id", capture, transports })
 - The options `spanProcessors` and `logProcessors` give the processors of the program. They run before the processor of the capture. The option `views` gives the metric views.
 - With `sdk: "external"`, the program starts the SDK. `spans()` and `logRecords()` flush the global providers before they read.
 - The metric reader collects only when the test asks, with the delta temporality. Thus `metricPoints()` gives the points after the last collection.
+- Each metric point has its `name`, its `attributes`, its `type` and its `value`. For `"sum"` (a counter) and `"gauge"`, the value is a number. For `"histogram"` and `"exponential-histogram"`, it has the count, the sum, the smallest and largest value and the buckets.
 - `reset()` removes all spans, log records and metric points.
 - The capture is also a `PropagationCapture` of the propagation gate.
 - The providers of the capture are the providers of the SDK 3. A program on the SDK 2 can use them too, because it writes through the API.

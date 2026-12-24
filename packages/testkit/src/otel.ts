@@ -26,15 +26,65 @@ import {
   type LogRecordProcessor,
   type ReadableLogRecord,
 } from "@opentelemetry/sdk-logs";
-import { AggregationTemporality, MeterProvider, MetricReader, type MetricProducer, type ViewOptions } from "@opentelemetry/sdk-metrics";
+import {
+  AggregationTemporality,
+  DataPointType,
+  MeterProvider,
+  MetricReader,
+  type ExponentialHistogram,
+  type Histogram,
+  type MetricData,
+  type MetricProducer,
+  type ViewOptions,
+} from "@opentelemetry/sdk-metrics";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider, type ReadableSpan, type Span, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import { LOGS_APIS, registeredLoggerProviders } from "./logs-api.ts";
 
-/** A metric data point: the name of its metric and its attributes */
-export interface OtelMetricPoint {
+/** The fields of each metric data point: the name of its metric and its attributes */
+interface OtelPointFields {
   readonly name: string;
   readonly attributes: Readonly<Record<string, unknown>>;
 }
+
+/** A data point of a counter, an up-down counter or a gauge */
+export interface OtelNumberPoint extends OtelPointFields {
+  /** `"sum"` is a counter or an up-down counter, and `"gauge"` is a gauge. */
+  readonly type: "sum" | "gauge";
+  /** For a sum, the total of the changes after the last collection. For a gauge, the last value that it recorded. */
+  readonly value: number;
+}
+
+/** A data point of a histogram */
+export interface OtelHistogramPoint extends OtelPointFields {
+  readonly type: "histogram";
+  /** The count, the sum, the smallest and largest value, and the buckets of the values after the last collection */
+  readonly value: Histogram;
+}
+
+/** A data point of a histogram with the exponential aggregation, which a view sets */
+export interface OtelExponentialHistogramPoint extends OtelPointFields {
+  readonly type: "exponential-histogram";
+  /** The count, the sum, the smallest and largest value, and the buckets of the values after the last collection */
+  readonly value: ExponentialHistogram;
+}
+
+/** A metric data point: the name of its metric, its attributes and its value. The field `type` tells the kind of the value. */
+export type OtelMetricPoint = OtelNumberPoint | OtelHistogramPoint | OtelExponentialHistogramPoint;
+
+/** This function gives the points of one metric of the SDK. */
+const pointsOf = (metric: MetricData): OtelMetricPoint[] => {
+  const { name } = metric.descriptor;
+  switch (metric.dataPointType) {
+    case DataPointType.SUM:
+      return metric.dataPoints.map(({ attributes, value }) => ({ name, attributes, type: "sum", value }));
+    case DataPointType.GAUGE:
+      return metric.dataPoints.map(({ attributes, value }) => ({ name, attributes, type: "gauge", value }));
+    case DataPointType.HISTOGRAM:
+      return metric.dataPoints.map(({ attributes, value }) => ({ name, attributes, type: "histogram", value }));
+    case DataPointType.EXPONENTIAL_HISTOGRAM:
+      return metric.dataPoints.map(({ attributes, value }) => ({ name, attributes, type: "exponential-histogram", value }));
+  }
+};
 
 /** The record of one span that the probe of the span ends saw start */
 export interface SpanEndRecord {
@@ -170,7 +220,7 @@ export interface TelemetryCapture {
   spans(): Promise<readonly ReadableSpan[]>;
   /** This function flushes the logger provider and gives the log records. */
   logRecords(): Promise<readonly ReadableLogRecord[]>;
-  /** This function collects the metrics and gives the data points after the last collection. */
+  /** This function collects the metrics and gives the data points after the last collection, each with its value. */
   metricPoints(): Promise<readonly OtelMetricPoint[]>;
   /** This function removes all spans, log records, metric points and records of the span ends. */
   reset(): Promise<void>;
@@ -234,11 +284,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
 
   const metricPoints = async (): Promise<readonly OtelMetricPoint[]> => {
     const { resourceMetrics } = await metricReader.collect();
-    return resourceMetrics.scopeMetrics.flatMap((scope) =>
-      scope.metrics.flatMap((metric) =>
-        (metric.dataPoints as readonly { attributes: Record<string, unknown> }[]).map((point) => ({ name: metric.descriptor.name, attributes: point.attributes })),
-      ),
-    );
+    return resourceMetrics.scopeMetrics.flatMap((scope) => scope.metrics.flatMap(pointsOf));
   };
 
   /** This function removes the records, after a flush of the providers that `flushAll` names. */
