@@ -1,5 +1,24 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.4
+
+### Patch Changes
+
+- 65eddea: New entries for tests of browser code in Node.js, with no dependency:
+  
+  - `/document`: `openTestPage` opens a small page with its tree, events, focus, forms, shadow roots, observers and frames. `left` counts what a component leaves in the page.
+  - `/indexed-db`: `fakeIndexedDb` is a store in memory with versions and transactions that undo their writes. `fakeLocks` gives the locks of each tab.
+- 65eddea: New entries for the runs of a test program:
+  
+  - `/clock-shift` moves all clocks of a process by some days: `Date`, the file times and the dates of git. The preload `/clock-shift/setup` does it in each Node.js process of a command, so a run finds a test that depends on the day.
+  - `/run-guards` refuses the fetches that a test must not start, counts the flushes to the disk, removes the export settings of OpenTelemetry, and limits a try with no answer.
+  - `/program-faults` applies a fault plan of rigor-chaos to a fake program.
+  
+  New functions of other entries: `importCommits`, `remoteOf` and the option `config` of `/git-fixture`, `traceGitStarts` and `startListProblems` of `/process-starts`, and `shardFromEnv` and `markedCaseShare` of `/test-plan`. `commitOf` of `/git-fixture` also reads a packed ref with no git start.
+- Updated dependencies [65eddea]
+- Updated dependencies [65eddea]
+  - @mark1russell7/rigor-statistics@0.2.50
+
 ## 0.3.3
 
 ### Patch Changes

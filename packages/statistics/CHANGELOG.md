@@ -1,5 +1,12 @@
 # @mark1russell7/rigor-statistics
 
+## 0.2.50
+
+### Patch Changes
+
+- 65eddea: New exports `verdictCounts`, `labelPrecision` and `precisionOrder`: the precision of the findings of a review from the verdicts of a person, with its interval. They also test the claim that one group of findings is at least as precise as a second group.
+- 65eddea: The README gives the bytes of one import of `quantile`, and a test holds a limit for it: 900 bytes, with no value of another function.
+
 ## 0.2.49
 
 ### Patch Changes
