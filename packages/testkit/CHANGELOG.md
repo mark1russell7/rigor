@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.6
+
+### Patch Changes
+
+- b643655: The release train: the ranges of @mark1russell7/text change to a version outside the old range.
+
 ## 0.3.5
 
 ### Patch Changes
