@@ -27,6 +27,9 @@ Test helpers:
 - `planTests` splits a suite over CI jobs from the time of each test, and `reachedTests` selects the tests of a change. They are in the entry `@mark1russell7/rigor-testkit/test-plan`, and `/test-plan/vitest` has the sequencer for vitest.
 - `warmPool` keeps browsers, servers and containers warm from test to test, from the entry `@mark1russell7/rigor-testkit/warm-pool`.
 - `expectScreenWidth` checks the layout width of a page before a screenshot, from the entry `@mark1russell7/rigor-testkit/screen`.
+- `shiftClocks` moves all clocks of a process by some days, from the entry `@mark1russell7/rigor-testkit/clock-shift`. Its preload finds the tests that depend on the day.
+- `refuseFetches`, `countFlushes`, `dropExportSettings` and `limitedTry` guard the runs of a test program, from the entry `@mark1russell7/rigor-testkit/run-guards`.
+- `faultedProgram` applies a fault plan of rigor-chaos to a fake program, from the entry `@mark1russell7/rigor-testkit/program-faults`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -941,6 +944,8 @@ afterAll((_context, suite) => {
 - The wrappers also apply to the named imports of `node:child_process`, through `syncBuiltinESMExports`.
 - `startsOf(name)` gives the count since the last clear. A test of a helper compares two reads of it.
 - `startsReport(rows)` gives one line for each file, the most starts first, and a line of the sums. A global setup prints it at the end of a CI run.
+- `traceGitStarts()` counts the git processes through `GIT_TRACE2_EVENT`. So its count also has the starts of a child process and the children of git.
+- `startListProblems(files, listed, read)` checks a list of the test files that start processes. A suite can keep these files for CI.
 
 ## The files that a test reads
 
@@ -1013,6 +1018,8 @@ import { joinSeconds, vitestSeconds } from "@mark1russell7/rigor-testkit/test-pl
 const times = joinSeconds(reports.map((report) => vitestSeconds(report, root)));
 writeFileSync("test-times.json", JSON.stringify(times));
 ```
+
+`shardFromEnv(variable)` reads the shard of a job from the environment. `markedCaseShare` gives the cases of the shard, and throws when the file has no mark for its split.
 
 ### The plan in vitest
 
@@ -1138,6 +1145,58 @@ await page.screenshot({ path: "phone.png" });
 - `screenWidthFaults(shots)` reads a report: the `name`, the `width` and the `innerWidth` of each shot. It gives one line for each fault. A shot with no `innerWidth` is a fault.
 - Playwright sets the screen through the device metrics, so its pages do not have the smallest width of 500 px. For the command line of Chrome, open the page in an `iframe` of the asked width.
 
+## A run on a later day
+
+A suite can pass today and fail on a later day, because a test depends on the day. The entry `@mark1russell7/rigor-testkit/clock-shift` runs the suite as if the day were some days later:
+
+```sh
+RIGOR_CLOCK_SHIFT_DAYS=40 NODE_OPTIONS=--import=@mark1russell7/rigor-testkit/clock-shift/setup node --test
+```
+
+A mock of `Date` alone gives false failures, because a test compares clocks. So all clocks of each Node.js process move by the same time:
+
+- `Date.now()`, `new Date()` and `performance.timeOrigin`.
+- The file times. A `stat` gives the time on the disk plus the shift, and a time that a test sets reads back with no change.
+- The dates of git. Each start of git gets the shifted date, and a date of the caller stays.
+
+A fake clock of the test runner replaces this clock, so a test with a fake clock keeps its own time. `clockShiftEnv(days)` gives the environment for a command that a script starts. `shiftClocks(ms)` shifts one process, and gives the function that ends the shift.
+
+## Guards of a test run
+
+The entry `@mark1russell7/rigor-testkit/run-guards` stops the harm that a test does with no failure of its own:
+
+```ts no-run
+// guards.setup.ts, in setupFiles of vitest:
+import { afterEach, expect } from "vitest";
+import { dropExportSettings, refuseFetches } from "@mark1russell7/rigor-testkit/run-guards";
+
+dropExportSettings(); // no telemetry of a test goes to a live collector
+const gate = refuseFetches({ refuse: (url) => (url.pathname.endsWith(".gguf") ? "it is a model file" : undefined) });
+afterEach(() => expect(gate.take()).toEqual([]));
+```
+
+- `refuseFetches` rejects a refused fetch with `RefusedFetchError`, and keeps its URL. The code under test can catch the error, so the hook reads the list.
+- `countFlushes` counts each flush of the process to the disk. A limit on this count holds under each load of the computer.
+- `limitedTry` ends a try with no answer, writes its last step and starts it again. Use it for work with no limit of its own, for example `page.evaluate` of Playwright.
+
+## The faults of a program
+
+No proxy can stand between a test and a program. The entry `@mark1russell7/rigor-testkit/program-faults` applies a fault plan to the function that replaces the program:
+
+```ts no-run
+import { faultPlanOf } from "@mark1russell7/rigor-chaos";
+import { faultedProgram } from "@mark1russell7/rigor-testkit/program-faults";
+
+const plan = faultPlanOf([{ connection: 1, direction: "down", at: { frame: 0 }, kind: "answer", status: 502 }]);
+const gh = faultedProgram(plan, () => ({ code: 0, stdout: "[]", stderr: "" }));
+await gh(["api", "user"]); // the answer
+await gh(["api", "user"]); // the exit code 1 and "HTTP 502"
+```
+
+- The connection `i` of the plan is the call `i`, from 0. A `delay` and a `stall` wait. A `cut`, a `reset` and an `answer` end the call with a failure.
+- The option `failed` gives the failure as the real program writes it.
+- A plan with a fault that a whole answer cannot have throws, so a plan does not pass with no fault.
+
 ## Flip tests of a gate
 
 A gate that cannot fail holds nothing, and a green run does not show that it can fail. A flip test starts the check of a gate on the clean copy, which must pass. Then it starts the check again with each fault of a stated size. Each fault must turn the check red.
@@ -1218,11 +1277,14 @@ it("reads the files in the index", () => {
 | `init(root)` | It makes `root` a repository with the branch `main` and no commit. | 1 for the first in a file, then 0 |
 | `stageAll(root)` | It puts each file in the index. This is enough for code that reads only `git ls-files`. | 1 |
 | `commitAll(root, message)` | It commits each file, for code that reads the history. | 2 |
-| `commitOf(root, branch)` | It reads the commit of `HEAD` or of a branch from the files of `.git`. | 0, or 1 for a packed ref |
+| `commitOf(root, branch)` | It reads the commit of `HEAD`, of a branch or of a full ref from the files of git, also from `packed-refs`. | 0 |
+| `importCommits(root, commits)` | It makes commits as data, as a push of another clone does. It changes no work tree. | 1 |
+| `remoteOf(root)` | It makes a bare copy, and sets it as the remote `origin` of `root`. | 0 |
 | `copy(root)` | It copies a repository with its work tree, for a case that changes a shared repository. | 0 |
 | `shared(key, build)` | It starts `build` one time for each key, and gives each call its own copy. | The starts of one `build` |
 
 - The git of the fixtures has a test identity, no signature and no hooks.
+- The code under test starts a git of its own. When it commits, give `gitFixtures(prefix, { config: true })`. Then the config file of each repository has the test identity.
 - It removes `GIT_DIR`, `GIT_WORK_TREE`, `GIT_INDEX_FILE` and the other variables of a git hook. Thus a test in a hook writes to the fixture.
 
 ## A folder tree with an undo

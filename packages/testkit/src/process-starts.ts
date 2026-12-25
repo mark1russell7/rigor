@@ -1,6 +1,9 @@
 import childProcess from "node:child_process";
+import { mkdtempSync, readdirSync, rmSync } from "node:fs";
 import { syncBuiltinESMExports } from "node:module";
-import { basename } from "node:path";
+import { tmpdir } from "node:os";
+import { basename, dirname, join } from "node:path";
+import { matchesGlob } from "@mark1russell7/files/glob";
 
 /**
  * The count of the process starts of a test process, by command, and a budget of starts for each test file. Each start of a
@@ -81,6 +84,88 @@ export function countProcessStarts(): Map<string, number> {
 /** This function gives the count of the starts of the command `name` since the last clear of the map of `countProcessStarts`. */
 export function startsOf(name: string): number {
   return startsIn(countProcessStarts(), name);
+}
+
+/** A count of the git processes through the trace of git. */
+export interface GitTrace {
+  /** This method gives the count of the git processes since the start of the trace. */
+  count(): number;
+  /** This method ends the trace, removes its files and gives the last count. */
+  stop(): number;
+}
+
+/**
+ * This function counts each git process through `GIT_TRACE2_EVENT`: git writes one file for each process. So the count also has the
+ * starts of a child process and the children of git, for example of `git fetch`. `countProcessStarts` sees only this process.
+ *
+ * It sets the variable in `env`, and `stop` puts the old value back. A child with an environment of its own is not in the count.
+ */
+export function traceGitStarts(env: NodeJS.ProcessEnv = process.env): GitTrace {
+  const folder = mkdtempSync(join(tmpdir(), "rigor-git-trace-"));
+  const before = env["GIT_TRACE2_EVENT"];
+  env["GIT_TRACE2_EVENT"] = folder;
+  const count = (): number => readdirSync(folder).length;
+  return {
+    count,
+    stop() {
+      const last = count();
+      if (before === undefined) delete env["GIT_TRACE2_EVENT"];
+      else env["GIT_TRACE2_EVENT"] = before;
+      rmSync(folder, { recursive: true, force: true });
+      return last;
+    },
+  };
+}
+
+/**
+ * The texts of a file that starts processes: a module for child processes, a worker or a new git repository. A match in a comment
+ * also counts. A false match puts a file on the list, and a person sees it there.
+ */
+export const START_TEXTS: readonly RegExp[] = [
+  /["'](?:node:)?child_process["']/,
+  /["']execa["']/,
+  /\bnew\s+Worker\s*\(/,
+  /["']init["']\s*,\s*["']-q["']/,
+];
+
+/** The options of `startListProblems`. */
+export interface StartListOptions {
+  /** The texts of a file that starts processes. The default is `START_TEXTS`. */
+  readonly texts?: readonly RegExp[];
+  /** The names of the local modules whose text counts as the text of a test that imports them. The default is a fixture, a testkit or a test helper. */
+  readonly fixtures?: RegExp;
+  /** The name of the list in the messages. The default is `the list of the process tests`. */
+  readonly source?: string;
+}
+
+const FIXTURE_MODULE = /(?:fixture|testkit|test-helpers?)\.tsx?$/;
+
+/**
+ * This function gives the problems of a list of the test files that start processes. A suite can keep these files for CI, so a local
+ * run stays small. A problem is a test file that starts processes and is not on the list, or a glob of the list with no test file.
+ *
+ * `files` are the paths of the test files, and `listed` has the globs. `read` gives the text of a path. It throws for a path that is not there.
+ * The check reads text only: it does not find a test that starts processes only through the code under test. `countProcessStarts` finds that.
+ */
+export function startListProblems(files: readonly string[], listed: readonly string[], read: (path: string) => string, options: StartListOptions = {}): string[] {
+  const { texts = START_TEXTS, fixtures = FIXTURE_MODULE, source = "the list of the process tests" } = options;
+  const starts = (text: string): boolean => texts.some((pattern) => text.search(pattern) >= 0);
+  const fixtureStarts = (file: string, spec: string): boolean => {
+    try {
+      return starts(read(join(dirname(file), spec).replaceAll("\\", "/")));
+    } catch {
+      return false;
+    }
+  };
+  const startsProcesses = (file: string): boolean => {
+    const text = read(file);
+    if (starts(text)) return true;
+    const specs = [...text.matchAll(/\bfrom\s+["'](\.{1,2}\/[^"']+)["']/g)].map((match) => match[1] as string);
+    return specs.some((spec) => spec.search(fixtures) >= 0 && fixtureStarts(file, spec));
+  };
+  const missing = files.filter((file) => !listed.some((glob) => matchesGlob(file, glob)) && startsProcesses(file));
+  const stale = listed.filter((glob) => !files.some((file) => matchesGlob(file, glob)));
+  return [...missing.map((file) => `${file} starts processes. Add it to ${source}.`), ...stale.map((glob) => `${glob} of ${source} matches no test file. Remove it.`)];
 }
 
 /** The count of the process starts of one test file, by key. */

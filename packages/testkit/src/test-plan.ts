@@ -410,6 +410,37 @@ export function caseShare<T>(cases: readonly T[], shard: Shard | undefined): T[]
   return cases.filter((_, at) => shard === undefined || at % shard.count === shard.index - 1);
 }
 
+/** This function reads the shard of a run from a variable of the environment. With no text, it gives undefined, and each case runs. A bad text throws. */
+export function shardFromEnv(variable: string, env: NodeJS.ProcessEnv = process.env): Shard | undefined {
+  const text = env[variable]?.trim();
+  if (text === undefined || text === "") return undefined;
+  try {
+    return parseShard(text);
+  } catch (cause) {
+    throw new RangeError(`${variable}: ${(cause as Error).message}`, { cause });
+  }
+}
+
+/** The options of `markedCaseShare` */
+export interface MarkedCaseOptions {
+  /** The text at the start of a line that marks a test file with split cases, for example `// @split-cases`. */
+  readonly mark: string;
+  /** The shard of this run. With no shard, each case runs. */
+  readonly shard: Shard | undefined;
+}
+
+/**
+ * This function gives the cases of one shard for a marked test file. `text` is the text of the file.
+ *
+ * The runner reads the same mark, and puts the file in each shard (`splitCases` of a planned test). With no mark, only one shard has
+ * the file, and the cases of the other shards do not run. So this function throws for a file with no mark.
+ */
+export function markedCaseShare<T>(file: string, text: string, cases: readonly T[], options: MarkedCaseOptions): T[] {
+  const { mark, shard } = options;
+  if (!text.split("\n").some((line) => line === mark || line.startsWith(`${mark} `))) throw new Error(`${file} splits its cases, so it must have a line that starts with ${JSON.stringify(mark)}.`);
+  return caseShare(cases, shard);
+}
+
 /** The files that a test reads, for the selection of tests */
 export interface TestReach {
   /** The path of the test file from the root of the repository. */

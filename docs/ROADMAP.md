@@ -51,6 +51,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | R42 | done | P2 | statistics: a test holds the bytes of one import, and the README gives them before and after the build with one file for each source file |
 | R43 | done | P2 | bench: the CPU line of a job log and the count of the speeds of one CPU model name, the gate rows and the catch rows of a probe, a `target` of `runLimit`, and the entry `/test-failures` with the time window of each failed test |
 | R44 | done | P2 | statistics: the precision of the findings of a review from the verdicts of a person, and the test that one group of findings is at least as precise as a second group |
+| R45 | done | P2 | testkit: the helpers of a test run: a shift of all clocks (`/clock-shift`), guards for fetches, flushes and export settings (`/run-guards`), faults of a fake program (`/program-faults`), and commits as data and a bare remote with few git starts |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

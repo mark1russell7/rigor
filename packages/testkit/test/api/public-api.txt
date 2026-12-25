@@ -260,8 +260,11 @@ trustCertificate: build/tls.d.ts#trustCertificate
 ## ./process-starts (build/process-starts.d.ts): names
 
 FileStarts: build/process-starts.d.ts#FileStarts
+GitTrace: build/process-starts.d.ts#GitTrace
+START_TEXTS: build/process-starts.d.ts#START_TEXTS
 StartBudgetOptions: build/process-starts.d.ts#StartBudgetOptions
 StartBudgets: build/process-starts.d.ts#StartBudgets
+StartListOptions: build/process-starts.d.ts#StartListOptions
 SuiteTask: build/process-starts.d.ts#SuiteTask
 budgetOf: build/process-starts.d.ts#budgetOf
 commandName: build/process-starts.d.ts#commandName
@@ -271,13 +274,17 @@ parseStartBudgets: build/process-starts.d.ts#parseStartBudgets
 ranInFull: build/process-starts.d.ts#ranInFull
 startBudgetBreak: build/process-starts.d.ts#startBudgetBreak
 startKey: build/process-starts.d.ts#startKey
+startListProblems: build/process-starts.d.ts#startListProblems
 startsIn: build/process-starts.d.ts#startsIn
 startsOf: build/process-starts.d.ts#startsOf
 startsReport: build/process-starts.d.ts#startsReport
+traceGitStarts: build/process-starts.d.ts#traceGitStarts
 
 ## ./git-fixture (build/git-fixture.d.ts): names
 
+GitFixtureOptions: build/git-fixture.d.ts#GitFixtureOptions
 GitFixtures: build/git-fixture.d.ts#GitFixtures
+ImportedCommit: build/git-fixture.d.ts#ImportedCommit
 gitFixtures: build/git-fixture.d.ts#gitFixtures
 
 ## ./folder-fixture (build/folder-fixture.d.ts): names
@@ -445,6 +452,7 @@ writeTestInputs: build/test-inputs.d.ts#writeTestInputs
 
 FileSeconds: build/test-plan.d.ts#FileSeconds
 LimitVerdict: build/test-plan.d.ts#LimitVerdict
+MarkedCaseOptions: build/test-plan.d.ts#MarkedCaseOptions
 PlanLimit: build/test-plan.d.ts#PlanLimit
 PlannedTest: build/test-plan.d.ts#PlannedTest
 ReachedTest: build/test-plan.d.ts#ReachedTest
@@ -456,12 +464,14 @@ TestPlanOptions: build/test-plan.d.ts#TestPlanOptions
 TestReach: build/test-plan.d.ts#TestReach
 caseShare: build/test-plan.d.ts#caseShare
 joinSeconds: build/test-plan.d.ts#joinSeconds
+markedCaseShare: build/test-plan.d.ts#markedCaseShare
 parseShard: build/test-plan.d.ts#parseShard
 planTests: build/test-plan.d.ts#planTests
 playwrightArgs: build/test-plan.d.ts#playwrightArgs
 playwrightSeconds: build/test-plan.d.ts#playwrightSeconds
 reachOf: build/test-plan.d.ts#reachOf
 reachedTests: build/test-plan.d.ts#reachedTests
+shardFromEnv: build/test-plan.d.ts#shardFromEnv
 slowestShare: build/test-plan.d.ts#slowestShare
 vitestSeconds: build/test-plan.d.ts#vitestSeconds
 
@@ -496,6 +506,40 @@ ScreenWidth: build/screen.d.ts#ScreenWidth
 ScreenWidthError: build/screen.d.ts#ScreenWidthError
 expectScreenWidth: build/screen.d.ts#expectScreenWidth
 screenWidthFaults: build/screen.d.ts#screenWidthFaults
+
+## ./run-guards (build/run-guards.d.ts): names
+
+EXPORT_SETTING_PREFIX: build/run-guards.d.ts#EXPORT_SETTING_PREFIX
+FetchGate: build/run-guards.d.ts#FetchGate
+FetchGateOptions: build/run-guards.d.ts#FetchGateOptions
+FetchHost: build/run-guards.d.ts#FetchHost
+FlushCount: build/run-guards.d.ts#FlushCount
+LimitedTry: build/run-guards.d.ts#LimitedTry
+RefusedFetchError: build/run-guards.d.ts#RefusedFetchError
+TryClock: build/run-guards.d.ts#TryClock
+countFlushes: build/run-guards.d.ts#countFlushes
+dropExportSettings: build/run-guards.d.ts#dropExportSettings
+limitedTry: build/run-guards.d.ts#limitedTry
+refuseFetches: build/run-guards.d.ts#refuseFetches
+withoutExportSettings: build/run-guards.d.ts#withoutExportSettings
+
+## ./program-faults (build/program-faults.d.ts): names
+
+FaultedProgramOptions: build/program-faults.d.ts#FaultedProgramOptions
+ProgramResult: build/program-faults.d.ts#ProgramResult
+faultedProgram: build/program-faults.d.ts#faultedProgram
+
+## ./clock-shift (build/clock-shift.d.ts): names
+
+CLOCK_SHIFT_ENV: build/clock-shift.d.ts#CLOCK_SHIFT_ENV
+CLOCK_SHIFT_SETUP: build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
+clockShiftEnv: build/clock-shift.d.ts#clockShiftEnv
+shiftClocks: build/clock-shift.d.ts#shiftClocks
+shiftClocksFromEnv: build/clock-shift.d.ts#shiftClocksFromEnv
+shiftDaysOf: build/clock-shift.d.ts#shiftDaysOf
+
+## ./clock-shift/setup (build/clock-shift-setup.d.ts): names
+
 
 ## bin: 3 commands
 
@@ -694,6 +738,24 @@ export declare function portOfText(text: string): number | undefined;
 
 ### build/child.d.ts#startChildServer
 export declare function startChildServer(options: ChildServerOptions): Promise<ChildServer>;
+
+### build/clock-shift.d.ts#CLOCK_SHIFT_ENV
+export declare const CLOCK_SHIFT_ENV = "RIGOR_CLOCK_SHIFT_DAYS";
+
+### build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
+export declare const CLOCK_SHIFT_SETUP = "@mark1russell7/rigor-testkit/clock-shift/setup";
+
+### build/clock-shift.d.ts#clockShiftEnv
+export declare function clockShiftEnv(days: number, env?: NodeJS.ProcessEnv, setup?: string): NodeJS.ProcessEnv;
+
+### build/clock-shift.d.ts#shiftClocks
+export declare function shiftClocks(ms: number): () => void;
+
+### build/clock-shift.d.ts#shiftClocksFromEnv
+export declare function shiftClocksFromEnv(env?: NodeJS.ProcessEnv): void;
+
+### build/clock-shift.d.ts#shiftDaysOf
+export declare function shiftDaysOf(text: string | undefined): number;
 
 ### build/connection-ledger.d.ts#ConnectionLedger
 export interface ConnectionLedger {
@@ -953,6 +1015,11 @@ export interface FolderUndo {
 ### build/folder-fixture.d.ts#folderFixture
 export declare function folderFixture(source: string, options?: FolderFixtureOptions): FolderFixture;
 
+### build/git-fixture.d.ts#GitFixtureOptions
+export interface GitFixtureOptions {
+  readonly config?: boolean;
+}
+
 ### build/git-fixture.d.ts#GitFixtures
 export interface GitFixtures {
   readonly temp: string;
@@ -964,13 +1031,23 @@ export interface GitFixtures {
   stageAll(root: string): void;
   commitAll(root: string, message?: string): void;
   commitOf(root: string, branch?: string): string;
+  importCommits(root: string, commits: readonly ImportedCommit[]): string[];
+  remoteOf(root: string): string;
   copy(root: string): string;
   shared(key: string, build: () => string): string;
   remove(): void;
 }
 
+### build/git-fixture.d.ts#ImportedCommit
+export interface ImportedCommit {
+  readonly ref: string;
+  readonly from?: string;
+  readonly message?: string;
+  readonly files: Readonly<Record<string, string | null>>;
+}
+
 ### build/git-fixture.d.ts#gitFixtures
-export declare function gitFixtures(prefix: string): GitFixtures;
+export declare function gitFixtures(prefix: string, options?: GitFixtureOptions): GitFixtures;
 
 ### build/http-peer.d.ts#PeerControl
 export interface PeerControl {
@@ -1526,6 +1603,15 @@ export interface FileStarts {
   readonly counts: Readonly<Record<string, number>>;
 }
 
+### build/process-starts.d.ts#GitTrace
+export interface GitTrace {
+  count(): number;
+  stop(): number;
+}
+
+### build/process-starts.d.ts#START_TEXTS
+export declare const START_TEXTS: readonly RegExp[];
+
 ### build/process-starts.d.ts#StartBudgetOptions
 export interface StartBudgetOptions {
   readonly command?: string;
@@ -1539,6 +1625,13 @@ export interface StartBudgetOptions {
 export interface StartBudgets {
   readonly default: number;
   readonly files: Readonly<Record<string, number>>;
+}
+
+### build/process-starts.d.ts#StartListOptions
+export interface StartListOptions {
+  readonly texts?: readonly RegExp[];
+  readonly fixtures?: RegExp;
+  readonly source?: string;
 }
 
 ### build/process-starts.d.ts#SuiteTask
@@ -1575,6 +1668,9 @@ export declare function startBudgetBreak(file: string, counts: ReadonlyMap<strin
 ### build/process-starts.d.ts#startKey
 export declare function startKey(name: string, args: unknown): string;
 
+### build/process-starts.d.ts#startListProblems
+export declare function startListProblems(files: readonly string[], listed: readonly string[], read: (path: string) => string, options?: StartListOptions): string[];
+
 ### build/process-starts.d.ts#startsIn
 export declare function startsIn(counts: ReadonlyMap<string, number>, name: string): number;
 
@@ -1583,6 +1679,25 @@ export declare function startsOf(name: string): number;
 
 ### build/process-starts.d.ts#startsReport
 export declare function startsReport(rows: readonly FileStarts[]): string[];
+
+### build/process-starts.d.ts#traceGitStarts
+export declare function traceGitStarts(env?: NodeJS.ProcessEnv): GitTrace;
+
+### build/program-faults.d.ts#FaultedProgramOptions
+export interface FaultedProgramOptions {
+  readonly failed?: (fault: Fault) => ProgramResult;
+  readonly wait?: (ms: number) => Promise<void>;
+}
+
+### build/program-faults.d.ts#ProgramResult
+export interface ProgramResult {
+  readonly code: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+### build/program-faults.d.ts#faultedProgram
+export declare function faultedProgram(plan: FaultPlan, answer: (args: readonly string[]) => ProgramResult | Promise<ProgramResult>, options?: FaultedProgramOptions): (args: readonly string[], call?: number) => Promise<ProgramResult>;
 
 ### build/propagation.d.ts#GATE_NAMES
 export declare const GATE_NAMES: {
@@ -1959,6 +2074,70 @@ export declare function sharedWordProblems(map: RigMap, other: RigMap, dimension
 ### build/rigs.d.ts#traitRules
 export declare function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[];
 
+### build/run-guards.d.ts#EXPORT_SETTING_PREFIX
+export declare const EXPORT_SETTING_PREFIX = "OTEL_";
+
+### build/run-guards.d.ts#FetchGate
+export interface FetchGate {
+  take(): string[];
+  restore(): void;
+}
+
+### build/run-guards.d.ts#FetchGateOptions
+export interface FetchGateOptions {
+  readonly refuse: (url: URL) => string | undefined;
+  readonly host?: FetchHost;
+  readonly name?: string;
+}
+
+### build/run-guards.d.ts#FetchHost
+export interface FetchHost {
+  fetch: (input: never, init?: never) => Promise<Response>;
+}
+
+### build/run-guards.d.ts#FlushCount
+export interface FlushCount {
+  count(): number;
+  stop(): void;
+}
+
+### build/run-guards.d.ts#LimitedTry
+export interface LimitedTry<T> {
+  readonly name: string;
+  readonly limitMs: number;
+  readonly run: (step: (name: string) => void) => Promise<T>;
+  readonly drop: () => void;
+  readonly log: (line: string) => void;
+  readonly tries?: number;
+  readonly clock?: TryClock;
+}
+
+### build/run-guards.d.ts#RefusedFetchError
+export declare class RefusedFetchError extends Error {
+  readonly url: string;
+  constructor(url: string, reason: string);
+}
+
+### build/run-guards.d.ts#TryClock
+export interface TryClock {
+  after(ms: number, run: () => void): () => void;
+}
+
+### build/run-guards.d.ts#countFlushes
+export declare function countFlushes(): Promise<FlushCount>;
+
+### build/run-guards.d.ts#dropExportSettings
+export declare function dropExportSettings(env?: NodeJS.ProcessEnv, prefix?: string): string[];
+
+### build/run-guards.d.ts#limitedTry
+export declare function limitedTry<T>(options: LimitedTry<T>): Promise<T>;
+
+### build/run-guards.d.ts#refuseFetches
+export declare function refuseFetches(options: FetchGateOptions): FetchGate;
+
+### build/run-guards.d.ts#withoutExportSettings
+export declare function withoutExportSettings(env: NodeJS.ProcessEnv, prefix?: string): NodeJS.ProcessEnv;
+
 ### build/screen.d.ts#ScreenPage
 export interface ScreenPage {
   evaluate(read: () => number): Promise<number>;
@@ -2211,6 +2390,12 @@ export type FileSeconds = ReadonlyMap<string, number>;
 ### build/test-plan.d.ts#LimitVerdict
 export type LimitVerdict = "held" | "impossible" | "open";
 
+### build/test-plan.d.ts#MarkedCaseOptions
+export interface MarkedCaseOptions {
+  readonly mark: string;
+  readonly shard: Shard | undefined;
+}
+
 ### build/test-plan.d.ts#PlanLimit
 export interface PlanLimit {
   readonly seconds: number;
@@ -2283,6 +2468,9 @@ export declare function caseShare<T>(cases: readonly T[], shard: Shard | undefin
 ### build/test-plan.d.ts#joinSeconds
 export declare function joinSeconds(jobs: readonly FileSeconds[]): Record<string, number | number[]>;
 
+### build/test-plan.d.ts#markedCaseShare
+export declare function markedCaseShare<T>(file: string, text: string, cases: readonly T[], options: MarkedCaseOptions): T[];
+
 ### build/test-plan.d.ts#parseShard
 export declare function parseShard(text: string): Shard;
 
@@ -2300,6 +2488,9 @@ export declare function reachOf(tests: readonly string[], records: readonly Test
 
 ### build/test-plan.d.ts#reachedTests
 export declare function reachedTests(tests: readonly TestReach[], changed: readonly string[], everything?: (path: string) => boolean): ReachedTests;
+
+### build/test-plan.d.ts#shardFromEnv
+export declare function shardFromEnv(variable: string, env?: NodeJS.ProcessEnv): Shard | undefined;
 
 ### build/test-plan.d.ts#slowestShare
 export declare function slowestShare(seconds: readonly number[]): number;

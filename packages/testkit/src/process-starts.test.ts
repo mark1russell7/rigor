@@ -12,8 +12,57 @@ import {
   startKey,
   startsIn,
   startsOf,
+  startListProblems,
   startsReport,
+  traceGitStarts,
 } from "./process-starts.ts";
+
+describe("traceGitStarts", () => {
+  it("counts the git starts of a child process, and puts the variable back", () => {
+    const env: NodeJS.ProcessEnv = { ...process.env, GIT_TRACE2_EVENT: "before" };
+    const trace = traceGitStarts(env);
+    execFileSync("git", ["--version"], { env });
+    execFileSync(process.execPath, ["-e", 'require("node:child_process").execFileSync("git", ["--version"])'], { env });
+    expect(trace.count()).toBe(2);
+    expect(trace.stop()).toBe(2);
+    expect(env["GIT_TRACE2_EVENT"]).toBe("before");
+    const none: NodeJS.ProcessEnv = {};
+    expect(traceGitStarts(none).stop()).toBe(0);
+    expect(none).toEqual({});
+  });
+});
+
+describe("startListProblems", () => {
+  const texts: Record<string, string> = {
+    "src/a.test.ts": 'import { spawn } from "node:child_process";',
+    "src/b.test.ts": 'import { repo } from "./git-fixture.ts";\nimport { x } from "../lib/x.ts";',
+    "src/git-fixture.ts": 'import { execa } from "execa";',
+    "lib/x.ts": 'new Worker("a")',
+    "src/c.test.ts": 'import { gone } from "./gone-fixture.ts"; import { x } from "../lib/x.ts";',
+    "src/d.test.ts": 'git("init", "-q");',
+  };
+  const read = (path: string): string => {
+    const text = texts[path];
+    if (text === undefined) throw new Error(`no file ${path}`);
+    return text;
+  };
+  const files = ["src/a.test.ts", "src/b.test.ts", "src/c.test.ts", "src/d.test.ts"];
+
+  it("names each test that starts processes by its text or by the text of its fixture, and is not on the list", () => {
+    expect(startListProblems(files, ["src/a.*.ts"], read)).toEqual([
+      "src/b.test.ts starts processes. Add it to the list of the process tests.",
+      "src/d.test.ts starts processes. Add it to the list of the process tests.",
+    ]);
+    expect(startListProblems(files, ["src/{a,b,d}.test.ts"], read)).toEqual([]);
+  });
+
+  it("names each glob with no test file, and takes the texts, the fixtures and the name of the list", () => {
+    const options = { texts: [/gone/g], fixtures: /x\.ts$/, source: "config" };
+    expect(startListProblems(files, ["old/**"], read, options)).toEqual(["src/c.test.ts starts processes. Add it to config.", "old/** of config matches no test file. Remove it."]);
+    expect(startListProblems(files, [], read, { texts: [/Worker/] })).toEqual([]);
+    expect(startListProblems(files, [], read, { texts: [/Worker/], fixtures: /x\.ts$/ })).toHaveLength(2);
+  });
+});
 
 describe("the count of process starts", () => {
   it("names a command file by its name, with no folder and no extension", () => {

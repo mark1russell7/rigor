@@ -54,7 +54,9 @@
     "./src/test-inputs-setup.ts",
     "./build/test-inputs-setup.js",
     "./src/test-inputs-child.ts",
-    "./build/test-inputs-child.js"
+    "./build/test-inputs-child.js",
+    "./src/clock-shift-setup.ts",
+    "./build/clock-shift-setup.js"
   ],
   "main": "./src/index.ts",
   "bin": {
@@ -235,6 +237,26 @@
         "import": "./build/screen.js",
         "default": "./build/screen.js"
       },
+      "./run-guards": {
+        "types": "./build/run-guards.d.ts",
+        "import": "./build/run-guards.js",
+        "default": "./build/run-guards.js"
+      },
+      "./program-faults": {
+        "types": "./build/program-faults.d.ts",
+        "import": "./build/program-faults.js",
+        "default": "./build/program-faults.js"
+      },
+      "./clock-shift": {
+        "types": "./build/clock-shift.d.ts",
+        "import": "./build/clock-shift.js",
+        "default": "./build/clock-shift.js"
+      },
+      "./clock-shift/setup": {
+        "types": "./build/clock-shift-setup.d.ts",
+        "import": "./build/clock-shift-setup.js",
+        "default": "./build/clock-shift-setup.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
@@ -312,6 +334,10 @@
     "./test-plan/vitest": "./src/test-plan-vitest.ts",
     "./warm-pool": "./src/warm-pool.ts",
     "./screen": "./src/screen.ts",
+    "./run-guards": "./src/run-guards.ts",
+    "./program-faults": "./src/program-faults.ts",
+    "./clock-shift": "./src/clock-shift.ts",
+    "./clock-shift/setup": "./src/clock-shift-setup.ts",
     "./package.json": "./package.json"
   },
   "peerDependencies": {
