@@ -242,6 +242,16 @@
         "import": "./build/run-guards.js",
         "default": "./build/run-guards.js"
       },
+      "./document": {
+        "types": "./build/document.d.ts",
+        "import": "./build/document.js",
+        "default": "./build/document.js"
+      },
+      "./indexed-db": {
+        "types": "./build/indexed-db.d.ts",
+        "import": "./build/indexed-db.js",
+        "default": "./build/indexed-db.js"
+      },
       "./program-faults": {
         "types": "./build/program-faults.d.ts",
         "import": "./build/program-faults.js",
@@ -335,6 +345,8 @@
     "./warm-pool": "./src/warm-pool.ts",
     "./screen": "./src/screen.ts",
     "./run-guards": "./src/run-guards.ts",
+    "./document": "./src/document.ts",
+    "./indexed-db": "./src/indexed-db.ts",
     "./program-faults": "./src/program-faults.ts",
     "./clock-shift": "./src/clock-shift.ts",
     "./clock-shift/setup": "./src/clock-shift-setup.ts",

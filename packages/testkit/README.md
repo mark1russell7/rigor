@@ -30,6 +30,8 @@ Test helpers:
 - `shiftClocks` moves all clocks of a process by some days, from the entry `@mark1russell7/rigor-testkit/clock-shift`. Its preload finds the tests that depend on the day.
 - `refuseFetches`, `countFlushes`, `dropExportSettings` and `limitedTry` guard the runs of a test program, from the entry `@mark1russell7/rigor-testkit/run-guards`.
 - `faultedProgram` applies a fault plan of rigor-chaos to a fake program, from the entry `@mark1russell7/rigor-testkit/program-faults`.
+- `openTestPage` opens a small page for browser code in Node.js, from the entry `@mark1russell7/rigor-testkit/document`. It counts what a component leaves.
+- `fakeIndexedDb` and `fakeLocks` are fakes of the store and of the locks of a browser, from the entry `@mark1russell7/rigor-testkit/indexed-db`.
 
 ```sh
 npm install --save-dev @mark1russell7/rigor-testkit
@@ -681,6 +683,67 @@ expect(page.listeners()).toEqual([]);
 - The target removes a listener with `once` after the listener gets one event.
 - A listener that an earlier listener removes does not get the event. A listener that an earlier listener adds gets the next event.
 - `listeners()` gives a copy of the listeners, in the order of their addition.
+
+## A small page
+
+The entry `@mark1russell7/rigor-testkit/document` opens a page for the test of a component in Node.js. It has no dependency. `openTestPage` puts the globals of a browser in place, and `close` gives the old globals back.
+
+```ts
+import assert from "node:assert/strict";
+import { openTestPage } from "@mark1russell7/rigor-testkit/document";
+
+const page = openTestPage({ body: "<main></main>", install: false });
+// The component of the test: a button that counts its presses.
+const button = page.document.createElement("button");
+let presses = 0;
+const count = () => void (button.textContent = String((presses += 1)));
+button.addEventListener("click", count);
+page.find("main").append(button);
+
+page.find("main > button").click();
+assert.equal(page.find("button").textContent, "1");
+button.removeEventListener("click", count);
+assert.deepEqual(page.left(), { listeners: 0, observers: 0, frames: 0 });
+```
+
+| Part | What the page has |
+| --- | --- |
+| Tree | Elements, texts, fragments, SVG elements and shadow roots, with the moves of a browser. |
+| Selectors | Tags, `#id`, classes, attributes, `:scope`, `:not()`, the space, `>` and the comma. |
+| Events | The capture phase and the bubble phase, `once`, `signal`, and the host in place of a node in a shadow root. |
+| Default actions | A submit button, a check box, a radio button, a details box, a dialog and the focus. |
+| Window | Observers of changes, sizes and crossings, `matchMedia`, frames and `getComputedStyle`. |
+
+- `find` and `findAll` also read the shadow roots. `find` throws when the page has no element or more than one.
+- `left()` counts the listeners, the observers and the frames that a component leaves. A leak test compares it with zero.
+- `settle()` runs the frames and the started promises. It throws when the frames have no end.
+- `media(query).set(true)` changes a media query, `resize` tells the size observers, and `cross` tells the crossing observers.
+- The page has no layout. A test sets the `box` of an element.
+- The page does not guess. An unknown selector or a markup with no end tag throws.
+- An error of a listener goes to the caller of `dispatchEvent`. A browser only reports it.
+
+The types of the page are its own, so give `page.document as unknown as Document` to code with the types of a browser. Keep the layout, the style rules and the real input for a browser test.
+
+## A fake IndexedDB
+
+The entry `@mark1russell7/rigor-testkit/indexed-db` gives the databases of one browser in memory, and its locks:
+
+```ts no-run
+import { fakeIndexedDb, fakeLocks } from "@mark1russell7/rigor-testkit/indexed-db";
+
+const db = fakeIndexedDb();
+const tab = fakeLocks();
+const shelf = openShelf({ indexedDB: db, locks: tab() });
+db.full = true; // each write fails, as on a device with no room
+await expect(shelf.save(part)).rejects.toThrow("no room");
+expect(db.rows("shelf", "parts")).toEqual([]);
+```
+
+- A value goes in and out as a copy. The keys have the order of IndexedDB.
+- A transaction ends after its last request. A request that fails undoes all writes of its transaction, and an upgrade that fails leaves the old stores.
+- Only `onupgradeneeded` can change the stores. A read-only transaction refuses a write.
+- The fake has no index, no cursor, no key range and no key generator.
+- `fakeLocks()` makes the locks of one browser, and each call of its result makes a tab. `close` of a tab gives back its locks.
 
 ## A server in a child process
 

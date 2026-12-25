@@ -52,6 +52,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | R43 | done | P2 | bench: the CPU line of a job log and the count of the speeds of one CPU model name, the gate rows and the catch rows of a probe, a `target` of `runLimit`, and the entry `/test-failures` with the time window of each failed test |
 | R44 | done | P2 | statistics: the precision of the findings of a review from the verdicts of a person, and the test that one group of findings is at least as precise as a second group |
 | R45 | done | P2 | testkit: the helpers of a test run: a shift of all clocks (`/clock-shift`), guards for fetches, flushes and export settings (`/run-guards`), faults of a fake program (`/program-faults`), and commits as data and a bare remote with few git starts |
+| R46 | done | P2 | testkit: one small page for tests of browser code in Node.js (`/document`), and a fake of IndexedDB and of the locks (`/indexed-db`). The page counts the listeners, observers and frames that a component leaves |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

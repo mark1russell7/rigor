@@ -523,6 +523,46 @@ limitedTry: build/run-guards.d.ts#limitedTry
 refuseFetches: build/run-guards.d.ts#refuseFetches
 withoutExportSettings: build/run-guards.d.ts#withoutExportSettings
 
+## ./document (build/document.d.ts): names
+
+type SelectorNode: build/document-selector.d.ts#SelectorNode
+type TestBox: build/document-nodes.d.ts#TestBox
+type TestClassList: build/document-nodes.d.ts#TestClassList
+TestDocument: build/document-nodes.d.ts#TestDocument
+TestElement: build/document-nodes.d.ts#TestElement
+TestFragment: build/document-nodes.d.ts#TestFragment
+type TestListener: build/document-nodes.d.ts#TestListener
+type TestListenerOptions: build/document-nodes.d.ts#TestListenerOptions
+TestMedia: build/document.d.ts#TestMedia
+type TestMutation: build/document-nodes.d.ts#TestMutation
+TestNode: build/document-nodes.d.ts#TestNode
+TestPage: build/document.d.ts#TestPage
+TestPageLeft: build/document.d.ts#TestPageLeft
+TestPageOptions: build/document.d.ts#TestPageOptions
+TestParent: build/document-nodes.d.ts#TestParent
+TestShadowRoot: build/document-nodes.d.ts#TestShadowRoot
+TestStyle: build/document-nodes.d.ts#TestStyle
+TestStyleSheet: build/document-nodes.d.ts#TestStyleSheet
+TestSvgElement: build/document-nodes.d.ts#TestSvgElement
+TestTarget: build/document-nodes.d.ts#TestTarget
+TestText: build/document-nodes.d.ts#TestText
+appendMarkup: build/document.d.ts#appendMarkup
+openTestPage: build/document.d.ts#openTestPage
+
+## ./indexed-db (build/indexed-db.d.ts): names
+
+FakeDatabase: build/indexed-db.d.ts#FakeDatabase
+FakeDbRequest: build/indexed-db.d.ts#FakeDbRequest
+FakeIndexedDb: build/indexed-db.d.ts#FakeIndexedDb
+FakeKey: build/indexed-db.d.ts#FakeKey
+FakeObjectStore: build/indexed-db.d.ts#FakeObjectStore
+FakeOpenRequest: build/indexed-db.d.ts#FakeOpenRequest
+FakeTabLocks: build/indexed-db.d.ts#FakeTabLocks
+FakeTransaction: build/indexed-db.d.ts#FakeTransaction
+compareKeys: build/indexed-db.d.ts#compareKeys
+fakeIndexedDb: build/indexed-db.d.ts#fakeIndexedDb
+fakeLocks: build/indexed-db.d.ts#fakeLocks
+
 ## ./program-faults (build/program-faults.d.ts): names
 
 FaultedProgramOptions: build/program-faults.d.ts#FaultedProgramOptions
@@ -846,6 +886,332 @@ export declare function nextEvent(events: AsyncIterable<LedgerEvent>, match: (ev
 
 ### build/connection-ledger.d.ts#quietWithin
 export declare function quietWithin(events: AsyncIterable<LedgerEvent>, options: QuietOptions): Promise<QuietReport>;
+
+### build/document-nodes.d.ts#TestBox
+export interface TestBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+### build/document-nodes.d.ts#TestClassList
+export interface TestClassList extends Iterable<string> {
+  readonly length: number;
+  contains(name: string): boolean;
+  add(...names: readonly string[]): void;
+  remove(...names: readonly string[]): void;
+  toggle(name: string, on?: boolean): boolean;
+}
+
+### build/document-nodes.d.ts#TestDocument
+export declare class TestDocument extends TestParent {
+  readonly nodeType = 9;
+  readonly nodeName = "#document";
+  readonly documentElement: TestElement;
+  readonly head: TestElement;
+  readonly body: TestElement;
+  readonly baseURI: string;
+  readonly defaultView: TestTarget;
+  readonly readyState = "complete";
+  visibilityState: "visible" | "hidden";
+  adoptedStyleSheets: readonly TestStyleSheet[];
+  record: (change: TestMutation) => void;
+  constructor(baseURI: string, defaultView: TestTarget);
+  protected override nextTarget(): TestTarget;
+  get hidden(): boolean;
+  createElement(tag: string): TestElement;
+  createElementNS(space: string | null, tag: string): TestElement;
+  createTextNode(text: string): TestText;
+  createDocumentFragment(): TestFragment;
+  getElementById(id: string): TestElement | null;
+  get focused(): TestElement | null;
+  get activeElement(): TestElement;
+  moveFocus(next: TestElement | null): void;
+  cloneNode(): TestNode;
+}
+
+### build/document-nodes.d.ts#TestElement
+export declare class TestElement extends TestParent implements SelectorNode {
+  readonly nodeType = 1;
+  readonly localName: string;
+  readonly namespaceURI: string;
+  readonly style: TestStyle;
+  box: TestBox;
+  scrollTop: number;
+  scrollLeft: number;
+  scrollHeight: number;
+  scrollWidth: number;
+  returnValue: string;
+  files: readonly unknown[] | null;
+  id: string;
+  title: string;
+  type: string;
+  name: string;
+  alt: string;
+  placeholder: string;
+  lang: string;
+  dir: string;
+  rel: string;
+  target: string;
+  htmlFor: string;
+  className: string;
+  hidden: boolean;
+  disabled: boolean;
+  open: boolean;
+  required: boolean;
+  readOnly: boolean;
+  multiple: boolean;
+  constructor(ownerDocument: TestDocument, localName: string, namespaceURI: string);
+  get tagName(): string;
+  get nodeName(): string;
+  getAttribute(name: string): string | null;
+  hasAttribute(name: string): boolean;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  toggleAttribute(name: string, on?: boolean): boolean;
+  getAttributeNames(): string[];
+  get dataset(): Record<string, string | undefined>;
+  get classList(): TestClassList;
+  get nextElementSibling(): TestElement | null;
+  get previousElementSibling(): TestElement | null;
+  matches(selector: string): boolean;
+  closest(selector: string): TestElement | null;
+  cloneNode(deep?: boolean): TestElement;
+  attachShadow(options: {
+    readonly mode: "open" | "closed";
+  }): TestShadowRoot;
+  get shadowRoot(): TestShadowRoot | null;
+  deep(): TestElement[];
+  get options(): readonly TestElement[];
+  get value(): string;
+  set value(text: string);
+  get checked(): boolean;
+  set checked(on: boolean);
+  get form(): TestElement | null;
+  get rows(): readonly TestElement[];
+  get cells(): readonly TestElement[];
+  get caption(): TestElement | null;
+  get tHead(): TestElement | null;
+  get tBodies(): readonly TestElement[];
+  get colSpan(): number;
+  set colSpan(count: number);
+  get tabIndex(): number;
+  set tabIndex(index: number);
+  get href(): string;
+  set href(address: string);
+  get src(): string;
+  set src(address: string);
+  show(): void;
+  showModal(): void;
+  close(value?: string): void;
+  get clientWidth(): number;
+  get clientHeight(): number;
+  get offsetWidth(): number;
+  get offsetHeight(): number;
+  getBoundingClientRect(): TestBox & {
+    readonly x: number;
+    readonly y: number;
+    readonly right: number;
+    readonly bottom: number;
+  };
+  getClientRects(): readonly TestBox[];
+  scrollIntoView(): void;
+  focus(): void;
+  blur(): void;
+  click(): void;
+}
+
+### build/document-nodes.d.ts#TestFragment
+export declare class TestFragment extends TestParent {
+  readonly nodeType = 11;
+  readonly nodeName: string;
+  cloneNode(deep?: boolean): TestFragment;
+}
+
+### build/document-nodes.d.ts#TestListener
+export type TestListener = ((event: Event) => unknown) | {
+  handleEvent(event: Event): unknown;
+};
+
+### build/document-nodes.d.ts#TestListenerOptions
+export type TestListenerOptions = boolean | {
+  readonly capture?: boolean;
+  readonly once?: boolean;
+  readonly passive?: boolean;
+  readonly signal?: AbortSignal;
+};
+
+### build/document-nodes.d.ts#TestMutation
+export interface TestMutation {
+  readonly type: "attributes" | "childList" | "characterData";
+  readonly target: TestNode;
+  readonly attributeName: string | null;
+  readonly oldValue: string | null;
+  readonly addedNodes: readonly TestNode[];
+  readonly removedNodes: readonly TestNode[];
+}
+
+### build/document-nodes.d.ts#TestNode
+export declare abstract class TestNode extends TestTarget {
+  abstract readonly nodeType: number;
+  abstract readonly nodeName: string;
+  abstract get textContent(): string;
+  abstract set textContent(text: string);
+  readonly ownerDocument: TestDocument;
+  parentNode: TestParent | null;
+  constructor(ownerDocument: TestDocument | undefined);
+  get parentElement(): TestElement | null;
+  getRootNode(options?: {
+    readonly composed?: boolean;
+  }): TestNode;
+  get isConnected(): boolean;
+  get nextSibling(): TestNode | null;
+  get previousSibling(): TestNode | null;
+  contains(node: TestNode | null): boolean;
+  remove(): void;
+  before(...nodes: readonly (TestNode | string)[]): void;
+  after(...nodes: readonly (TestNode | string)[]): void;
+  replaceWith(...nodes: readonly (TestNode | string)[]): void;
+  abstract cloneNode(deep?: boolean): TestNode;
+  protected override nextTarget(event: Event): TestTarget | null;
+  protected override targetFor(at: TestTarget): TestTarget;
+}
+
+### build/document-nodes.d.ts#TestParent
+export declare abstract class TestParent extends TestNode {
+  get childNodes(): readonly TestNode[];
+  get children(): readonly TestElement[];
+  get childElementCount(): number;
+  get firstChild(): TestNode | null;
+  get lastChild(): TestNode | null;
+  get firstElementChild(): TestElement | null;
+  get lastElementChild(): TestElement | null;
+  get textContent(): string;
+  set textContent(text: string);
+  place(nodes: readonly (TestNode | string)[], next: TestNode | null): void;
+  append(...nodes: readonly (TestNode | string)[]): void;
+  prepend(...nodes: readonly (TestNode | string)[]): void;
+  appendChild<T extends TestNode>(node: T): T;
+  insertBefore<T extends TestNode>(node: T, next: TestNode | null): T;
+  removeChild<T extends TestNode>(node: T): T;
+  replaceChildren(...nodes: readonly (TestNode | string)[]): void;
+  protected below(): TestElement[];
+  querySelectorAll(selector: string): TestElement[];
+  querySelector(selector: string): TestElement | null;
+}
+
+### build/document-nodes.d.ts#TestShadowRoot
+export declare class TestShadowRoot extends TestFragment {
+  override readonly nodeName: string;
+  readonly host: TestElement;
+  readonly mode: "open" | "closed";
+  adoptedStyleSheets: readonly TestStyleSheet[];
+  constructor(host: TestElement, mode: "open" | "closed");
+  get activeElement(): TestElement | null;
+}
+
+### build/document-nodes.d.ts#TestStyle
+export declare class TestStyle {
+  constructor(changed: (text: string) => void);
+  get cssText(): string;
+  set cssText(text: string);
+  read(text: string): void;
+  setProperty(name: string, value: string): void;
+  getPropertyValue(name: string): string;
+  removeProperty(name: string): string;
+}
+
+### build/document-nodes.d.ts#TestStyleSheet
+export declare class TestStyleSheet {
+  text: string;
+  readonly cssRules: readonly {
+    readonly style: TestStyle;
+  }[];
+  replaceSync(text: string): void;
+}
+
+### build/document-nodes.d.ts#TestSvgElement
+export declare class TestSvgElement extends TestElement {}
+
+### build/document-nodes.d.ts#TestTarget
+export declare class TestTarget {
+  addEventListener(type: string, listener: TestListener | null, options?: TestListenerOptions): void;
+  removeEventListener(type: string, listener: TestListener | null, options?: boolean | {
+    readonly capture?: boolean;
+  }): void;
+  get listenerCount(): number;
+  protected nextTarget(_event: Event): TestTarget | null;
+  protected targetFor(_at: TestTarget): TestTarget;
+  dispatchEvent(event: Event): boolean;
+}
+
+### build/document-nodes.d.ts#TestText
+export declare class TestText extends TestNode {
+  readonly nodeType = 3;
+  readonly nodeName = "#text";
+  constructor(ownerDocument: TestDocument, data: string);
+  get data(): string;
+  set data(text: string);
+  get textContent(): string;
+  set textContent(text: string);
+  cloneNode(): TestText;
+}
+
+### build/document-selector.d.ts#SelectorNode
+export interface SelectorNode {
+  readonly localName: string;
+  readonly parentElement: SelectorNode | null;
+  getAttribute(name: string): string | null;
+}
+
+### build/document.d.ts#TestMedia
+export interface TestMedia {
+  readonly media: string;
+  readonly matches: boolean;
+  readonly listenerCount: number;
+  set(matches: boolean): void;
+}
+
+### build/document.d.ts#TestPage
+export interface TestPage {
+  readonly document: TestDocument;
+  readonly window: TestTarget & Readonly<Record<string, unknown>>;
+  readonly body: TestElement;
+  findAll(selector: string): TestElement[];
+  find(selector: string): TestElement;
+  focused(): TestElement | null;
+  media(query: string): TestMedia;
+  resize(node: TestElement, size: Partial<TestBox>): void;
+  cross(node: TestElement, isIntersecting: boolean): void;
+  send(node: TestTarget, type: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  press(node: TestTarget, key: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  type(node: TestElement, text: string): void;
+  settle(): Promise<void>;
+  left(): TestPageLeft;
+  close(): void;
+}
+
+### build/document.d.ts#TestPageLeft
+export interface TestPageLeft {
+  readonly listeners: number;
+  readonly observers: number;
+  readonly frames: number;
+}
+
+### build/document.d.ts#TestPageOptions
+export interface TestPageOptions {
+  readonly body?: string;
+  readonly url?: string;
+  readonly tokens?: Readonly<Record<string, string>>;
+  readonly install?: boolean;
+}
+
+### build/document.d.ts#appendMarkup
+export declare function appendMarkup(parent: TestParent, markup: string): void;
+
+### build/document.d.ts#openTestPage
+export declare function openTestPage(options?: TestPageOptions): TestPage;
 
 ### build/fakes.d.ts#FakeEventTarget
 export interface FakeEventTarget {
@@ -1178,6 +1544,89 @@ export declare function checkScriptedServer(options: ScriptedServerOptions): rea
 
 ### build/http.d.ts#startScriptedServer
 export declare function startScriptedServer(options: ScriptedServerOptions): Promise<ScriptedServer>;
+
+### build/indexed-db.d.ts#FakeDatabase
+export interface FakeDatabase {
+  readonly name: string;
+  readonly version: number;
+  readonly objectStoreNames: readonly string[];
+  createObjectStore(name: string, options?: {
+    readonly keyPath?: KeyPath;
+    readonly autoIncrement?: boolean;
+  }): FakeObjectStore;
+  deleteObjectStore(name: string): void;
+  transaction(stores: string | readonly string[], mode?: "readonly" | "readwrite"): FakeTransaction;
+  close(): void;
+}
+
+### build/indexed-db.d.ts#FakeDbRequest
+export interface FakeDbRequest {
+  readonly result: unknown;
+  readonly error: Error | null;
+  onsuccess: Handler;
+  onerror: Handler;
+}
+
+### build/indexed-db.d.ts#FakeIndexedDb
+export interface FakeIndexedDb {
+  full: boolean;
+  open(name: string, version?: number): FakeOpenRequest;
+  deleteDatabase(name: string): FakeDbRequest;
+  rows(name: string, store: string): unknown[];
+}
+
+### build/indexed-db.d.ts#FakeKey
+export type FakeKey = number | string | Date | readonly FakeKey[];
+
+### build/indexed-db.d.ts#FakeObjectStore
+export interface FakeObjectStore {
+  readonly name: string;
+  readonly keyPath: KeyPath;
+  put(value: unknown, key?: FakeKey): FakeDbRequest;
+  add(value: unknown, key?: FakeKey): FakeDbRequest;
+  get(key: FakeKey): FakeDbRequest;
+  getAll(): FakeDbRequest;
+  getAllKeys(): FakeDbRequest;
+  count(): FakeDbRequest;
+  delete(key: FakeKey): FakeDbRequest;
+  clear(): FakeDbRequest;
+}
+
+### build/indexed-db.d.ts#FakeOpenRequest
+export interface FakeOpenRequest extends FakeDbRequest {
+  onupgradeneeded: ((event: {
+    readonly type: string;
+    readonly target: unknown;
+    readonly oldVersion: number;
+    readonly newVersion: number;
+  }) => void) | null;
+}
+
+### build/indexed-db.d.ts#FakeTabLocks
+export interface FakeTabLocks {
+  request<T>(name: string, run: () => Promise<T> | T): Promise<T>;
+  close(): void;
+}
+
+### build/indexed-db.d.ts#FakeTransaction
+export interface FakeTransaction {
+  readonly mode: string;
+  readonly error: Error | null;
+  oncomplete: Handler;
+  onabort: Handler;
+  onerror: Handler;
+  objectStore(name: string): FakeObjectStore;
+  abort(): void;
+}
+
+### build/indexed-db.d.ts#compareKeys
+export declare function compareKeys(a: FakeKey, b: FakeKey): number;
+
+### build/indexed-db.d.ts#fakeIndexedDb
+export declare function fakeIndexedDb(): FakeIndexedDb;
+
+### build/indexed-db.d.ts#fakeLocks
+export declare function fakeLocks(): () => FakeTabLocks;
 
 ### build/markdown-examples.d.ts#FencedBlock
 export interface FencedBlock {
