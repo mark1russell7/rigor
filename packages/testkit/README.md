@@ -735,6 +735,7 @@ assert.deepEqual(page.left(), { listeners: 0, observers: 0, frames: 0 });
 - `find` and `findAll` also read the shadow roots. `find` throws when the page has no element or more than one.
 - `left()` counts the listeners, the observers and the frames that a component leaves. A leak test compares it with zero.
 - `settle()` runs the frames and the started promises. It throws when the frames have no end.
+- `getComputedStyle` gives the style of the element, and then the option `tokens`. Both `getPropertyValue("color-scheme")` and `colorScheme` read a value.
 - `media(query).set(true)` changes a media query, `resize` tells the size observers, and `cross` tells the crossing observers.
 - The page has no layout. A test sets the `box` of an element.
 - The page does not guess. An unknown selector or a markup with no end tag throws.

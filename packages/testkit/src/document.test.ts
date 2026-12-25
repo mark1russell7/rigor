@@ -328,9 +328,11 @@ describe("the window", () => {
   });
 
   it("gives the tokens of a theme, and refuses frames with no end", async () => {
-    const { find, settle, window, type, press } = open(`<input style="color: red">`, { tokens: { "--gap": "4px" } });
-    const styleOf = window["getComputedStyle"] as (node: unknown) => { getPropertyValue(name: string): string };
+    const { find, settle, window, type, press } = open(`<input style="color: red">`, { tokens: { "--gap": "4px", "color-scheme": "light dark" } });
+    const styleOf = window["getComputedStyle"] as (node: unknown) => Readonly<Record<string, string>> & { getPropertyValue(name: string): string };
     expect(["--gap", "color", "--no"].map((name) => styleOf(find("input")).getPropertyValue(name))).toEqual(["4px", "red", ""]);
+    // A page also reads a value as a field of the style, as in a browser.
+    expect(["colorScheme", "color", "backgroundColor"].map((name) => styleOf(find("input"))[name])).toEqual(["light dark", "red", ""]);
     const keys: string[] = [];
     find("input").addEventListener("keydown", (event) => (keys.push((event as unknown as { key: string }).key), event.preventDefault()));
     type(find("input"), "abc");
