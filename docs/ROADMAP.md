@@ -50,6 +50,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | R41 | done | P2 | the open requests of other repositories: `load-check` of the mutation tools reads a run in place and refuses shared workers (#467), the chi-square and CUSUM functions of statistics (#433), the check of the width of a screenshot (`/screen` of testkit, #463), and a `stopAfter` of the last part that keeps the connection open (#282) |
 | R42 | done | P2 | statistics: a test holds the bytes of one import, and the README gives them before and after the build with one file for each source file |
 | R43 | done | P2 | bench: the CPU line of a job log and the count of the speeds of one CPU model name, the gate rows and the catch rows of a probe, a `target` of `runLimit`, and the entry `/test-failures` with the time window of each failed test |
+| R44 | done | P2 | statistics: the precision of the findings of a review from the verdicts of a person, and the test that one group of findings is at least as precise as a second group |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

@@ -1,4 +1,15 @@
 export { type QuantileMethod, type QuantileOptions, type QuantileSummary, type Summary, mean, median, quantile, quantileSorted, quantileSummary, sd, sorted, summarize, timeWeightedMean, type NanPolicy } from "./describe.ts";
+export {
+  type FindingVerdict,
+  type LabelPrecision,
+  type PrecisionOrder,
+  type PrecisionOrderOptions,
+  type PrecisionPeriod,
+  type VerdictCounts,
+  labelPrecision,
+  precisionOrder,
+  verdictCounts,
+} from "./label-precision.ts";
 export { type GapReading, gapReading } from "./gaps.ts";
 export { splitAtSteps } from "./clusters.ts";
 export { type RunningSummary, EMPTY_RUNNING, addToRunning, mergeRunning, runningMean, runningOf, runningSd } from "./running.ts";

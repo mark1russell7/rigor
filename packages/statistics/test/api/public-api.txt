@@ -55,6 +55,7 @@ type EloReplayOptions: build/rating-models.d.ts#EloReplayOptions
 type EloUpdate: build/rating.d.ts#EloUpdate
 FOLD_RULE_BAR: build/fold-rule.d.ts#FOLD_RULE_BAR
 FOLD_RULE_MIN_FOLDS: build/fold-rule.d.ts#FOLD_RULE_MIN_FOLDS
+type FindingVerdict: build/label-precision.d.ts#FindingVerdict
 type FitBin: build/chi-square.d.ts#FitBin
 type FitError: build/separable.d.ts#FitError
 type FixedActions: build/information.d.ts#FixedActions
@@ -84,6 +85,7 @@ KENDALL_EXACT: build/rank.d.ts#KENDALL_EXACT
 type Kappa: build/agreement.d.ts#Kappa
 type KsCriticalOptions: build/log-normal.d.ts#KsCriticalOptions
 type KsLevel: build/log-normal.d.ts#KsLevel
+type LabelPrecision: build/label-precision.d.ts#LabelPrecision
 type LeastSquaresFit: build/regression.d.ts#LeastSquaresFit
 type LeastSquaresOptions: build/regression.d.ts#LeastSquaresOptions
 type LinearHistogram: build/linear-histogram.d.ts#LinearHistogram
@@ -116,6 +118,9 @@ type ParsedResponseRecord: build/response-parse.d.ts#ParsedResponseRecord
 type PermutationOptions: build/tests.d.ts#PermutationOptions
 type PermutationResult: build/tests.d.ts#PermutationResult
 type PolyaUnit: build/polya.d.ts#PolyaUnit
+type PrecisionOrder: build/label-precision.d.ts#PrecisionOrder
+type PrecisionOrderOptions: build/label-precision.d.ts#PrecisionOrderOptions
+type PrecisionPeriod: build/label-precision.d.ts#PrecisionPeriod
 type PredictionInterval: build/discrete.d.ts#PredictionInterval
 type Proportion: build/tests.d.ts#Proportion
 type ProportionPrior: build/discrete.d.ts#ProportionPrior
@@ -260,6 +265,7 @@ VALUE_RESOLUTION: build/information.d.ts#VALUE_RESOLUTION
 type VectorScaling: build/recalibration.d.ts#VectorScaling
 type VectorScalingFit: build/recalibration.d.ts#VectorScalingFit
 type VectorScalingOptions: build/recalibration.d.ts#VectorScalingOptions
+type VerdictCounts: build/label-precision.d.ts#VerdictCounts
 WEIGHTED_TAIL_CELLS: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_CELLS
 WEIGHTED_TAIL_MAX_WORK: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_MAX_WORK
 WEIGHTED_TAIL_TOLERANCE: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_TOLERANCE
@@ -346,6 +352,7 @@ kaplanMeier: build/survival.d.ts#kaplanMeier
 kendallTau: build/rank.d.ts#kendallTau
 ksCritical: build/log-normal.d.ts#ksCritical
 ksDistance: build/log-normal.d.ts#ksDistance
+labelPrecision: build/label-precision.d.ts#labelPrecision
 leastSquares: build/regression.d.ts#leastSquares
 leaveOneOutResiduals: build/regression.d.ts#leaveOneOutResiduals
 linearHistogram: build/linear-histogram.d.ts#linearHistogram
@@ -383,6 +390,7 @@ polyaLogLikelihood: build/polya.d.ts#polyaLogLikelihood
 polyaPredictive: build/polya.d.ts#polyaPredictive
 pooledRate: build/gamma-rates.d.ts#pooledRate
 pooledRateUpper: build/gamma-rates.d.ts#pooledRateUpper
+precisionOrder: build/label-precision.d.ts#precisionOrder
 predictResponse: build/response.d.ts#predictResponse
 predictionInterval: build/discrete.d.ts#predictionInterval
 proportionMean: build/discrete.d.ts#proportionMean
@@ -446,6 +454,7 @@ twoNormals: build/two-modes.d.ts#twoNormals
 twoSamplePermutation: build/tests.d.ts#twoSamplePermutation
 uStatisticInterval: build/u-statistic.d.ts#uStatisticInterval
 vectorScaling: build/recalibration.d.ts#vectorScaling
+verdictCounts: build/label-precision.d.ts#verdictCounts
 weightedBernoulliTest: build/weighted-bernoulli.d.ts#weightedBernoulliTest
 whenHolds: build/response.d.ts#whenHolds
 wilson: build/tests.d.ts#wilson
@@ -1298,6 +1307,57 @@ export declare function informationGain(prior: readonly number[], likelihood: re
 
 ### build/information.d.ts#rankQuestions
 export declare function rankQuestions(candidates: readonly Question[], outcomes: readonly number[], loss: Loss): QuestionValue[];
+
+### build/label-precision.d.ts#FindingVerdict
+export type FindingVerdict = "real" | "false" | "undecided" | undefined;
+
+### build/label-precision.d.ts#LabelPrecision
+export interface LabelPrecision extends VerdictCounts {
+  readonly findings: number;
+  readonly checked: number;
+  readonly precision: number | undefined;
+  readonly interval: Proportion | undefined;
+}
+
+### build/label-precision.d.ts#PrecisionOrder
+export interface PrecisionOrder {
+  readonly need: number;
+  readonly periods: readonly string[];
+  readonly held: readonly string[];
+  readonly high: LabelPrecision;
+  readonly low: LabelPrecision;
+  readonly holds: boolean;
+}
+
+### build/label-precision.d.ts#PrecisionOrderOptions
+export interface PrecisionOrderOptions {
+  readonly need?: number;
+  readonly z?: number;
+}
+
+### build/label-precision.d.ts#PrecisionPeriod
+export interface PrecisionPeriod {
+  readonly id: string;
+  readonly high: VerdictCounts;
+  readonly low: VerdictCounts;
+}
+
+### build/label-precision.d.ts#VerdictCounts
+export interface VerdictCounts {
+  readonly real: number;
+  readonly false: number;
+  readonly undecided: number;
+  readonly unchecked: number;
+}
+
+### build/label-precision.d.ts#labelPrecision
+export declare function labelPrecision(groups: Iterable<VerdictCounts>, z?: number): LabelPrecision;
+
+### build/label-precision.d.ts#precisionOrder
+export declare function precisionOrder(periods: Iterable<PrecisionPeriod>, options?: PrecisionOrderOptions): PrecisionOrder;
+
+### build/label-precision.d.ts#verdictCounts
+export declare function verdictCounts(verdicts: Iterable<FindingVerdict>): VerdictCounts;
 
 ### build/linear-histogram.d.ts#LinearHistogram
 export interface LinearHistogram {
