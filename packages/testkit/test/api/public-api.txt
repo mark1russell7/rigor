@@ -260,8 +260,11 @@ trustCertificate: build/tls.d.ts#trustCertificate
 ## ./process-starts (build/process-starts.d.ts): names
 
 FileStarts: build/process-starts.d.ts#FileStarts
+GitTrace: build/process-starts.d.ts#GitTrace
+START_TEXTS: build/process-starts.d.ts#START_TEXTS
 StartBudgetOptions: build/process-starts.d.ts#StartBudgetOptions
 StartBudgets: build/process-starts.d.ts#StartBudgets
+StartListOptions: build/process-starts.d.ts#StartListOptions
 SuiteTask: build/process-starts.d.ts#SuiteTask
 budgetOf: build/process-starts.d.ts#budgetOf
 commandName: build/process-starts.d.ts#commandName
@@ -271,13 +274,17 @@ parseStartBudgets: build/process-starts.d.ts#parseStartBudgets
 ranInFull: build/process-starts.d.ts#ranInFull
 startBudgetBreak: build/process-starts.d.ts#startBudgetBreak
 startKey: build/process-starts.d.ts#startKey
+startListProblems: build/process-starts.d.ts#startListProblems
 startsIn: build/process-starts.d.ts#startsIn
 startsOf: build/process-starts.d.ts#startsOf
 startsReport: build/process-starts.d.ts#startsReport
+traceGitStarts: build/process-starts.d.ts#traceGitStarts
 
 ## ./git-fixture (build/git-fixture.d.ts): names
 
+GitFixtureOptions: build/git-fixture.d.ts#GitFixtureOptions
 GitFixtures: build/git-fixture.d.ts#GitFixtures
+ImportedCommit: build/git-fixture.d.ts#ImportedCommit
 gitFixtures: build/git-fixture.d.ts#gitFixtures
 
 ## ./folder-fixture (build/folder-fixture.d.ts): names
@@ -445,6 +452,7 @@ writeTestInputs: build/test-inputs.d.ts#writeTestInputs
 
 FileSeconds: build/test-plan.d.ts#FileSeconds
 LimitVerdict: build/test-plan.d.ts#LimitVerdict
+MarkedCaseOptions: build/test-plan.d.ts#MarkedCaseOptions
 PlanLimit: build/test-plan.d.ts#PlanLimit
 PlannedTest: build/test-plan.d.ts#PlannedTest
 ReachedTest: build/test-plan.d.ts#ReachedTest
@@ -456,12 +464,14 @@ TestPlanOptions: build/test-plan.d.ts#TestPlanOptions
 TestReach: build/test-plan.d.ts#TestReach
 caseShare: build/test-plan.d.ts#caseShare
 joinSeconds: build/test-plan.d.ts#joinSeconds
+markedCaseShare: build/test-plan.d.ts#markedCaseShare
 parseShard: build/test-plan.d.ts#parseShard
 planTests: build/test-plan.d.ts#planTests
 playwrightArgs: build/test-plan.d.ts#playwrightArgs
 playwrightSeconds: build/test-plan.d.ts#playwrightSeconds
 reachOf: build/test-plan.d.ts#reachOf
 reachedTests: build/test-plan.d.ts#reachedTests
+shardFromEnv: build/test-plan.d.ts#shardFromEnv
 slowestShare: build/test-plan.d.ts#slowestShare
 vitestSeconds: build/test-plan.d.ts#vitestSeconds
 
@@ -496,6 +506,80 @@ ScreenWidth: build/screen.d.ts#ScreenWidth
 ScreenWidthError: build/screen.d.ts#ScreenWidthError
 expectScreenWidth: build/screen.d.ts#expectScreenWidth
 screenWidthFaults: build/screen.d.ts#screenWidthFaults
+
+## ./run-guards (build/run-guards.d.ts): names
+
+EXPORT_SETTING_PREFIX: build/run-guards.d.ts#EXPORT_SETTING_PREFIX
+FetchGate: build/run-guards.d.ts#FetchGate
+FetchGateOptions: build/run-guards.d.ts#FetchGateOptions
+FetchHost: build/run-guards.d.ts#FetchHost
+FlushCount: build/run-guards.d.ts#FlushCount
+LimitedTry: build/run-guards.d.ts#LimitedTry
+RefusedFetchError: build/run-guards.d.ts#RefusedFetchError
+TryClock: build/run-guards.d.ts#TryClock
+countFlushes: build/run-guards.d.ts#countFlushes
+dropExportSettings: build/run-guards.d.ts#dropExportSettings
+limitedTry: build/run-guards.d.ts#limitedTry
+refuseFetches: build/run-guards.d.ts#refuseFetches
+withoutExportSettings: build/run-guards.d.ts#withoutExportSettings
+
+## ./document (build/document.d.ts): names
+
+type SelectorNode: build/document-selector.d.ts#SelectorNode
+type TestBox: build/document-nodes.d.ts#TestBox
+type TestClassList: build/document-nodes.d.ts#TestClassList
+TestDocument: build/document-nodes.d.ts#TestDocument
+TestElement: build/document-nodes.d.ts#TestElement
+TestFragment: build/document-nodes.d.ts#TestFragment
+type TestListener: build/document-nodes.d.ts#TestListener
+type TestListenerOptions: build/document-nodes.d.ts#TestListenerOptions
+TestMedia: build/document.d.ts#TestMedia
+type TestMutation: build/document-nodes.d.ts#TestMutation
+TestNode: build/document-nodes.d.ts#TestNode
+TestPage: build/document.d.ts#TestPage
+TestPageLeft: build/document.d.ts#TestPageLeft
+TestPageOptions: build/document.d.ts#TestPageOptions
+TestParent: build/document-nodes.d.ts#TestParent
+TestShadowRoot: build/document-nodes.d.ts#TestShadowRoot
+TestStyle: build/document-nodes.d.ts#TestStyle
+TestStyleSheet: build/document-nodes.d.ts#TestStyleSheet
+TestSvgElement: build/document-nodes.d.ts#TestSvgElement
+TestTarget: build/document-nodes.d.ts#TestTarget
+TestText: build/document-nodes.d.ts#TestText
+appendMarkup: build/document.d.ts#appendMarkup
+openTestPage: build/document.d.ts#openTestPage
+
+## ./indexed-db (build/indexed-db.d.ts): names
+
+FakeDatabase: build/indexed-db.d.ts#FakeDatabase
+FakeDbRequest: build/indexed-db.d.ts#FakeDbRequest
+FakeIndexedDb: build/indexed-db.d.ts#FakeIndexedDb
+FakeKey: build/indexed-db.d.ts#FakeKey
+FakeObjectStore: build/indexed-db.d.ts#FakeObjectStore
+FakeOpenRequest: build/indexed-db.d.ts#FakeOpenRequest
+FakeTabLocks: build/indexed-db.d.ts#FakeTabLocks
+FakeTransaction: build/indexed-db.d.ts#FakeTransaction
+compareKeys: build/indexed-db.d.ts#compareKeys
+fakeIndexedDb: build/indexed-db.d.ts#fakeIndexedDb
+fakeLocks: build/indexed-db.d.ts#fakeLocks
+
+## ./program-faults (build/program-faults.d.ts): names
+
+FaultedProgramOptions: build/program-faults.d.ts#FaultedProgramOptions
+ProgramResult: build/program-faults.d.ts#ProgramResult
+faultedProgram: build/program-faults.d.ts#faultedProgram
+
+## ./clock-shift (build/clock-shift.d.ts): names
+
+CLOCK_SHIFT_ENV: build/clock-shift.d.ts#CLOCK_SHIFT_ENV
+CLOCK_SHIFT_SETUP: build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
+clockShiftEnv: build/clock-shift.d.ts#clockShiftEnv
+shiftClocks: build/clock-shift.d.ts#shiftClocks
+shiftClocksFromEnv: build/clock-shift.d.ts#shiftClocksFromEnv
+shiftDaysOf: build/clock-shift.d.ts#shiftDaysOf
+
+## ./clock-shift/setup (build/clock-shift-setup.d.ts): names
+
 
 ## bin: 3 commands
 
@@ -695,6 +779,24 @@ export declare function portOfText(text: string): number | undefined;
 ### build/child.d.ts#startChildServer
 export declare function startChildServer(options: ChildServerOptions): Promise<ChildServer>;
 
+### build/clock-shift.d.ts#CLOCK_SHIFT_ENV
+export declare const CLOCK_SHIFT_ENV = "RIGOR_CLOCK_SHIFT_DAYS";
+
+### build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
+export declare const CLOCK_SHIFT_SETUP = "@mark1russell7/rigor-testkit/clock-shift/setup";
+
+### build/clock-shift.d.ts#clockShiftEnv
+export declare function clockShiftEnv(days: number, env?: NodeJS.ProcessEnv, setup?: string): NodeJS.ProcessEnv;
+
+### build/clock-shift.d.ts#shiftClocks
+export declare function shiftClocks(ms: number): () => void;
+
+### build/clock-shift.d.ts#shiftClocksFromEnv
+export declare function shiftClocksFromEnv(env?: NodeJS.ProcessEnv): void;
+
+### build/clock-shift.d.ts#shiftDaysOf
+export declare function shiftDaysOf(text: string | undefined): number;
+
 ### build/connection-ledger.d.ts#ConnectionLedger
 export interface ConnectionLedger {
   now(): number;
@@ -784,6 +886,332 @@ export declare function nextEvent(events: AsyncIterable<LedgerEvent>, match: (ev
 
 ### build/connection-ledger.d.ts#quietWithin
 export declare function quietWithin(events: AsyncIterable<LedgerEvent>, options: QuietOptions): Promise<QuietReport>;
+
+### build/document-nodes.d.ts#TestBox
+export interface TestBox {
+  readonly left: number;
+  readonly top: number;
+  readonly width: number;
+  readonly height: number;
+}
+
+### build/document-nodes.d.ts#TestClassList
+export interface TestClassList extends Iterable<string> {
+  readonly length: number;
+  contains(name: string): boolean;
+  add(...names: readonly string[]): void;
+  remove(...names: readonly string[]): void;
+  toggle(name: string, on?: boolean): boolean;
+}
+
+### build/document-nodes.d.ts#TestDocument
+export declare class TestDocument extends TestParent {
+  readonly nodeType = 9;
+  readonly nodeName = "#document";
+  readonly documentElement: TestElement;
+  readonly head: TestElement;
+  readonly body: TestElement;
+  readonly baseURI: string;
+  readonly defaultView: TestTarget;
+  readonly readyState = "complete";
+  visibilityState: "visible" | "hidden";
+  adoptedStyleSheets: readonly TestStyleSheet[];
+  record: (change: TestMutation) => void;
+  constructor(baseURI: string, defaultView: TestTarget);
+  protected override nextTarget(): TestTarget;
+  get hidden(): boolean;
+  createElement(tag: string): TestElement;
+  createElementNS(space: string | null, tag: string): TestElement;
+  createTextNode(text: string): TestText;
+  createDocumentFragment(): TestFragment;
+  getElementById(id: string): TestElement | null;
+  get focused(): TestElement | null;
+  get activeElement(): TestElement;
+  moveFocus(next: TestElement | null): void;
+  cloneNode(): TestNode;
+}
+
+### build/document-nodes.d.ts#TestElement
+export declare class TestElement extends TestParent implements SelectorNode {
+  readonly nodeType = 1;
+  readonly localName: string;
+  readonly namespaceURI: string;
+  readonly style: TestStyle;
+  box: TestBox;
+  scrollTop: number;
+  scrollLeft: number;
+  scrollHeight: number;
+  scrollWidth: number;
+  returnValue: string;
+  files: readonly unknown[] | null;
+  id: string;
+  title: string;
+  type: string;
+  name: string;
+  alt: string;
+  placeholder: string;
+  lang: string;
+  dir: string;
+  rel: string;
+  target: string;
+  htmlFor: string;
+  className: string;
+  hidden: boolean;
+  disabled: boolean;
+  open: boolean;
+  required: boolean;
+  readOnly: boolean;
+  multiple: boolean;
+  constructor(ownerDocument: TestDocument, localName: string, namespaceURI: string);
+  get tagName(): string;
+  get nodeName(): string;
+  getAttribute(name: string): string | null;
+  hasAttribute(name: string): boolean;
+  setAttribute(name: string, value: string): void;
+  removeAttribute(name: string): void;
+  toggleAttribute(name: string, on?: boolean): boolean;
+  getAttributeNames(): string[];
+  get dataset(): Record<string, string | undefined>;
+  get classList(): TestClassList;
+  get nextElementSibling(): TestElement | null;
+  get previousElementSibling(): TestElement | null;
+  matches(selector: string): boolean;
+  closest(selector: string): TestElement | null;
+  cloneNode(deep?: boolean): TestElement;
+  attachShadow(options: {
+    readonly mode: "open" | "closed";
+  }): TestShadowRoot;
+  get shadowRoot(): TestShadowRoot | null;
+  deep(): TestElement[];
+  get options(): readonly TestElement[];
+  get value(): string;
+  set value(text: string);
+  get checked(): boolean;
+  set checked(on: boolean);
+  get form(): TestElement | null;
+  get rows(): readonly TestElement[];
+  get cells(): readonly TestElement[];
+  get caption(): TestElement | null;
+  get tHead(): TestElement | null;
+  get tBodies(): readonly TestElement[];
+  get colSpan(): number;
+  set colSpan(count: number);
+  get tabIndex(): number;
+  set tabIndex(index: number);
+  get href(): string;
+  set href(address: string);
+  get src(): string;
+  set src(address: string);
+  show(): void;
+  showModal(): void;
+  close(value?: string): void;
+  get clientWidth(): number;
+  get clientHeight(): number;
+  get offsetWidth(): number;
+  get offsetHeight(): number;
+  getBoundingClientRect(): TestBox & {
+    readonly x: number;
+    readonly y: number;
+    readonly right: number;
+    readonly bottom: number;
+  };
+  getClientRects(): readonly TestBox[];
+  scrollIntoView(): void;
+  focus(): void;
+  blur(): void;
+  click(): void;
+}
+
+### build/document-nodes.d.ts#TestFragment
+export declare class TestFragment extends TestParent {
+  readonly nodeType = 11;
+  readonly nodeName: string;
+  cloneNode(deep?: boolean): TestFragment;
+}
+
+### build/document-nodes.d.ts#TestListener
+export type TestListener = ((event: Event) => unknown) | {
+  handleEvent(event: Event): unknown;
+};
+
+### build/document-nodes.d.ts#TestListenerOptions
+export type TestListenerOptions = boolean | {
+  readonly capture?: boolean;
+  readonly once?: boolean;
+  readonly passive?: boolean;
+  readonly signal?: AbortSignal;
+};
+
+### build/document-nodes.d.ts#TestMutation
+export interface TestMutation {
+  readonly type: "attributes" | "childList" | "characterData";
+  readonly target: TestNode;
+  readonly attributeName: string | null;
+  readonly oldValue: string | null;
+  readonly addedNodes: readonly TestNode[];
+  readonly removedNodes: readonly TestNode[];
+}
+
+### build/document-nodes.d.ts#TestNode
+export declare abstract class TestNode extends TestTarget {
+  abstract readonly nodeType: number;
+  abstract readonly nodeName: string;
+  abstract get textContent(): string;
+  abstract set textContent(text: string);
+  readonly ownerDocument: TestDocument;
+  parentNode: TestParent | null;
+  constructor(ownerDocument: TestDocument | undefined);
+  get parentElement(): TestElement | null;
+  getRootNode(options?: {
+    readonly composed?: boolean;
+  }): TestNode;
+  get isConnected(): boolean;
+  get nextSibling(): TestNode | null;
+  get previousSibling(): TestNode | null;
+  contains(node: TestNode | null): boolean;
+  remove(): void;
+  before(...nodes: readonly (TestNode | string)[]): void;
+  after(...nodes: readonly (TestNode | string)[]): void;
+  replaceWith(...nodes: readonly (TestNode | string)[]): void;
+  abstract cloneNode(deep?: boolean): TestNode;
+  protected override nextTarget(event: Event): TestTarget | null;
+  protected override targetFor(at: TestTarget): TestTarget;
+}
+
+### build/document-nodes.d.ts#TestParent
+export declare abstract class TestParent extends TestNode {
+  get childNodes(): readonly TestNode[];
+  get children(): readonly TestElement[];
+  get childElementCount(): number;
+  get firstChild(): TestNode | null;
+  get lastChild(): TestNode | null;
+  get firstElementChild(): TestElement | null;
+  get lastElementChild(): TestElement | null;
+  get textContent(): string;
+  set textContent(text: string);
+  place(nodes: readonly (TestNode | string)[], next: TestNode | null): void;
+  append(...nodes: readonly (TestNode | string)[]): void;
+  prepend(...nodes: readonly (TestNode | string)[]): void;
+  appendChild<T extends TestNode>(node: T): T;
+  insertBefore<T extends TestNode>(node: T, next: TestNode | null): T;
+  removeChild<T extends TestNode>(node: T): T;
+  replaceChildren(...nodes: readonly (TestNode | string)[]): void;
+  protected below(): TestElement[];
+  querySelectorAll(selector: string): TestElement[];
+  querySelector(selector: string): TestElement | null;
+}
+
+### build/document-nodes.d.ts#TestShadowRoot
+export declare class TestShadowRoot extends TestFragment {
+  override readonly nodeName: string;
+  readonly host: TestElement;
+  readonly mode: "open" | "closed";
+  adoptedStyleSheets: readonly TestStyleSheet[];
+  constructor(host: TestElement, mode: "open" | "closed");
+  get activeElement(): TestElement | null;
+}
+
+### build/document-nodes.d.ts#TestStyle
+export declare class TestStyle {
+  constructor(changed: (text: string) => void);
+  get cssText(): string;
+  set cssText(text: string);
+  read(text: string): void;
+  setProperty(name: string, value: string): void;
+  getPropertyValue(name: string): string;
+  removeProperty(name: string): string;
+}
+
+### build/document-nodes.d.ts#TestStyleSheet
+export declare class TestStyleSheet {
+  text: string;
+  readonly cssRules: readonly {
+    readonly style: TestStyle;
+  }[];
+  replaceSync(text: string): void;
+}
+
+### build/document-nodes.d.ts#TestSvgElement
+export declare class TestSvgElement extends TestElement {}
+
+### build/document-nodes.d.ts#TestTarget
+export declare class TestTarget {
+  addEventListener(type: string, listener: TestListener | null, options?: TestListenerOptions): void;
+  removeEventListener(type: string, listener: TestListener | null, options?: boolean | {
+    readonly capture?: boolean;
+  }): void;
+  get listenerCount(): number;
+  protected nextTarget(_event: Event): TestTarget | null;
+  protected targetFor(_at: TestTarget): TestTarget;
+  dispatchEvent(event: Event): boolean;
+}
+
+### build/document-nodes.d.ts#TestText
+export declare class TestText extends TestNode {
+  readonly nodeType = 3;
+  readonly nodeName = "#text";
+  constructor(ownerDocument: TestDocument, data: string);
+  get data(): string;
+  set data(text: string);
+  get textContent(): string;
+  set textContent(text: string);
+  cloneNode(): TestText;
+}
+
+### build/document-selector.d.ts#SelectorNode
+export interface SelectorNode {
+  readonly localName: string;
+  readonly parentElement: SelectorNode | null;
+  getAttribute(name: string): string | null;
+}
+
+### build/document.d.ts#TestMedia
+export interface TestMedia {
+  readonly media: string;
+  readonly matches: boolean;
+  readonly listenerCount: number;
+  set(matches: boolean): void;
+}
+
+### build/document.d.ts#TestPage
+export interface TestPage {
+  readonly document: TestDocument;
+  readonly window: TestTarget & Readonly<Record<string, unknown>>;
+  readonly body: TestElement;
+  findAll(selector: string): TestElement[];
+  find(selector: string): TestElement;
+  focused(): TestElement | null;
+  media(query: string): TestMedia;
+  resize(node: TestElement, size: Partial<TestBox>): void;
+  cross(node: TestElement, isIntersecting: boolean): void;
+  send(node: TestTarget, type: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  press(node: TestTarget, key: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  type(node: TestElement, text: string): void;
+  settle(): Promise<void>;
+  left(): TestPageLeft;
+  close(): void;
+}
+
+### build/document.d.ts#TestPageLeft
+export interface TestPageLeft {
+  readonly listeners: number;
+  readonly observers: number;
+  readonly frames: number;
+}
+
+### build/document.d.ts#TestPageOptions
+export interface TestPageOptions {
+  readonly body?: string;
+  readonly url?: string;
+  readonly tokens?: Readonly<Record<string, string>>;
+  readonly install?: boolean;
+}
+
+### build/document.d.ts#appendMarkup
+export declare function appendMarkup(parent: TestParent, markup: string): void;
+
+### build/document.d.ts#openTestPage
+export declare function openTestPage(options?: TestPageOptions): TestPage;
 
 ### build/fakes.d.ts#FakeEventTarget
 export interface FakeEventTarget {
@@ -953,6 +1381,11 @@ export interface FolderUndo {
 ### build/folder-fixture.d.ts#folderFixture
 export declare function folderFixture(source: string, options?: FolderFixtureOptions): FolderFixture;
 
+### build/git-fixture.d.ts#GitFixtureOptions
+export interface GitFixtureOptions {
+  readonly config?: boolean;
+}
+
 ### build/git-fixture.d.ts#GitFixtures
 export interface GitFixtures {
   readonly temp: string;
@@ -964,13 +1397,23 @@ export interface GitFixtures {
   stageAll(root: string): void;
   commitAll(root: string, message?: string): void;
   commitOf(root: string, branch?: string): string;
+  importCommits(root: string, commits: readonly ImportedCommit[]): string[];
+  remoteOf(root: string): string;
   copy(root: string): string;
   shared(key: string, build: () => string): string;
   remove(): void;
 }
 
+### build/git-fixture.d.ts#ImportedCommit
+export interface ImportedCommit {
+  readonly ref: string;
+  readonly from?: string;
+  readonly message?: string;
+  readonly files: Readonly<Record<string, string | null>>;
+}
+
 ### build/git-fixture.d.ts#gitFixtures
-export declare function gitFixtures(prefix: string): GitFixtures;
+export declare function gitFixtures(prefix: string, options?: GitFixtureOptions): GitFixtures;
 
 ### build/http-peer.d.ts#PeerControl
 export interface PeerControl {
@@ -1101,6 +1544,89 @@ export declare function checkScriptedServer(options: ScriptedServerOptions): rea
 
 ### build/http.d.ts#startScriptedServer
 export declare function startScriptedServer(options: ScriptedServerOptions): Promise<ScriptedServer>;
+
+### build/indexed-db.d.ts#FakeDatabase
+export interface FakeDatabase {
+  readonly name: string;
+  readonly version: number;
+  readonly objectStoreNames: readonly string[];
+  createObjectStore(name: string, options?: {
+    readonly keyPath?: KeyPath;
+    readonly autoIncrement?: boolean;
+  }): FakeObjectStore;
+  deleteObjectStore(name: string): void;
+  transaction(stores: string | readonly string[], mode?: "readonly" | "readwrite"): FakeTransaction;
+  close(): void;
+}
+
+### build/indexed-db.d.ts#FakeDbRequest
+export interface FakeDbRequest {
+  readonly result: unknown;
+  readonly error: Error | null;
+  onsuccess: Handler;
+  onerror: Handler;
+}
+
+### build/indexed-db.d.ts#FakeIndexedDb
+export interface FakeIndexedDb {
+  full: boolean;
+  open(name: string, version?: number): FakeOpenRequest;
+  deleteDatabase(name: string): FakeDbRequest;
+  rows(name: string, store: string): unknown[];
+}
+
+### build/indexed-db.d.ts#FakeKey
+export type FakeKey = number | string | Date | readonly FakeKey[];
+
+### build/indexed-db.d.ts#FakeObjectStore
+export interface FakeObjectStore {
+  readonly name: string;
+  readonly keyPath: KeyPath;
+  put(value: unknown, key?: FakeKey): FakeDbRequest;
+  add(value: unknown, key?: FakeKey): FakeDbRequest;
+  get(key: FakeKey): FakeDbRequest;
+  getAll(): FakeDbRequest;
+  getAllKeys(): FakeDbRequest;
+  count(): FakeDbRequest;
+  delete(key: FakeKey): FakeDbRequest;
+  clear(): FakeDbRequest;
+}
+
+### build/indexed-db.d.ts#FakeOpenRequest
+export interface FakeOpenRequest extends FakeDbRequest {
+  onupgradeneeded: ((event: {
+    readonly type: string;
+    readonly target: unknown;
+    readonly oldVersion: number;
+    readonly newVersion: number;
+  }) => void) | null;
+}
+
+### build/indexed-db.d.ts#FakeTabLocks
+export interface FakeTabLocks {
+  request<T>(name: string, run: () => Promise<T> | T): Promise<T>;
+  close(): void;
+}
+
+### build/indexed-db.d.ts#FakeTransaction
+export interface FakeTransaction {
+  readonly mode: string;
+  readonly error: Error | null;
+  oncomplete: Handler;
+  onabort: Handler;
+  onerror: Handler;
+  objectStore(name: string): FakeObjectStore;
+  abort(): void;
+}
+
+### build/indexed-db.d.ts#compareKeys
+export declare function compareKeys(a: FakeKey, b: FakeKey): number;
+
+### build/indexed-db.d.ts#fakeIndexedDb
+export declare function fakeIndexedDb(): FakeIndexedDb;
+
+### build/indexed-db.d.ts#fakeLocks
+export declare function fakeLocks(): () => FakeTabLocks;
 
 ### build/markdown-examples.d.ts#FencedBlock
 export interface FencedBlock {
@@ -1526,6 +2052,15 @@ export interface FileStarts {
   readonly counts: Readonly<Record<string, number>>;
 }
 
+### build/process-starts.d.ts#GitTrace
+export interface GitTrace {
+  count(): number;
+  stop(): number;
+}
+
+### build/process-starts.d.ts#START_TEXTS
+export declare const START_TEXTS: readonly RegExp[];
+
 ### build/process-starts.d.ts#StartBudgetOptions
 export interface StartBudgetOptions {
   readonly command?: string;
@@ -1539,6 +2074,13 @@ export interface StartBudgetOptions {
 export interface StartBudgets {
   readonly default: number;
   readonly files: Readonly<Record<string, number>>;
+}
+
+### build/process-starts.d.ts#StartListOptions
+export interface StartListOptions {
+  readonly texts?: readonly RegExp[];
+  readonly fixtures?: RegExp;
+  readonly source?: string;
 }
 
 ### build/process-starts.d.ts#SuiteTask
@@ -1575,6 +2117,9 @@ export declare function startBudgetBreak(file: string, counts: ReadonlyMap<strin
 ### build/process-starts.d.ts#startKey
 export declare function startKey(name: string, args: unknown): string;
 
+### build/process-starts.d.ts#startListProblems
+export declare function startListProblems(files: readonly string[], listed: readonly string[], read: (path: string) => string, options?: StartListOptions): string[];
+
 ### build/process-starts.d.ts#startsIn
 export declare function startsIn(counts: ReadonlyMap<string, number>, name: string): number;
 
@@ -1583,6 +2128,25 @@ export declare function startsOf(name: string): number;
 
 ### build/process-starts.d.ts#startsReport
 export declare function startsReport(rows: readonly FileStarts[]): string[];
+
+### build/process-starts.d.ts#traceGitStarts
+export declare function traceGitStarts(env?: NodeJS.ProcessEnv): GitTrace;
+
+### build/program-faults.d.ts#FaultedProgramOptions
+export interface FaultedProgramOptions {
+  readonly failed?: (fault: Fault) => ProgramResult;
+  readonly wait?: (ms: number) => Promise<void>;
+}
+
+### build/program-faults.d.ts#ProgramResult
+export interface ProgramResult {
+  readonly code: number | null;
+  readonly stdout: string;
+  readonly stderr: string;
+}
+
+### build/program-faults.d.ts#faultedProgram
+export declare function faultedProgram(plan: FaultPlan, answer: (args: readonly string[]) => ProgramResult | Promise<ProgramResult>, options?: FaultedProgramOptions): (args: readonly string[], call?: number) => Promise<ProgramResult>;
 
 ### build/propagation.d.ts#GATE_NAMES
 export declare const GATE_NAMES: {
@@ -1959,6 +2523,70 @@ export declare function sharedWordProblems(map: RigMap, other: RigMap, dimension
 ### build/rigs.d.ts#traitRules
 export declare function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[];
 
+### build/run-guards.d.ts#EXPORT_SETTING_PREFIX
+export declare const EXPORT_SETTING_PREFIX = "OTEL_";
+
+### build/run-guards.d.ts#FetchGate
+export interface FetchGate {
+  take(): string[];
+  restore(): void;
+}
+
+### build/run-guards.d.ts#FetchGateOptions
+export interface FetchGateOptions {
+  readonly refuse: (url: URL) => string | undefined;
+  readonly host?: FetchHost;
+  readonly name?: string;
+}
+
+### build/run-guards.d.ts#FetchHost
+export interface FetchHost {
+  fetch: (input: never, init?: never) => Promise<Response>;
+}
+
+### build/run-guards.d.ts#FlushCount
+export interface FlushCount {
+  count(): number;
+  stop(): void;
+}
+
+### build/run-guards.d.ts#LimitedTry
+export interface LimitedTry<T> {
+  readonly name: string;
+  readonly limitMs: number;
+  readonly run: (step: (name: string) => void) => Promise<T>;
+  readonly drop: () => void;
+  readonly log: (line: string) => void;
+  readonly tries?: number;
+  readonly clock?: TryClock;
+}
+
+### build/run-guards.d.ts#RefusedFetchError
+export declare class RefusedFetchError extends Error {
+  readonly url: string;
+  constructor(url: string, reason: string);
+}
+
+### build/run-guards.d.ts#TryClock
+export interface TryClock {
+  after(ms: number, run: () => void): () => void;
+}
+
+### build/run-guards.d.ts#countFlushes
+export declare function countFlushes(): Promise<FlushCount>;
+
+### build/run-guards.d.ts#dropExportSettings
+export declare function dropExportSettings(env?: NodeJS.ProcessEnv, prefix?: string): string[];
+
+### build/run-guards.d.ts#limitedTry
+export declare function limitedTry<T>(options: LimitedTry<T>): Promise<T>;
+
+### build/run-guards.d.ts#refuseFetches
+export declare function refuseFetches(options: FetchGateOptions): FetchGate;
+
+### build/run-guards.d.ts#withoutExportSettings
+export declare function withoutExportSettings(env: NodeJS.ProcessEnv, prefix?: string): NodeJS.ProcessEnv;
+
 ### build/screen.d.ts#ScreenPage
 export interface ScreenPage {
   evaluate(read: () => number): Promise<number>;
@@ -2211,6 +2839,12 @@ export type FileSeconds = ReadonlyMap<string, number>;
 ### build/test-plan.d.ts#LimitVerdict
 export type LimitVerdict = "held" | "impossible" | "open";
 
+### build/test-plan.d.ts#MarkedCaseOptions
+export interface MarkedCaseOptions {
+  readonly mark: string;
+  readonly shard: Shard | undefined;
+}
+
 ### build/test-plan.d.ts#PlanLimit
 export interface PlanLimit {
   readonly seconds: number;
@@ -2283,6 +2917,9 @@ export declare function caseShare<T>(cases: readonly T[], shard: Shard | undefin
 ### build/test-plan.d.ts#joinSeconds
 export declare function joinSeconds(jobs: readonly FileSeconds[]): Record<string, number | number[]>;
 
+### build/test-plan.d.ts#markedCaseShare
+export declare function markedCaseShare<T>(file: string, text: string, cases: readonly T[], options: MarkedCaseOptions): T[];
+
 ### build/test-plan.d.ts#parseShard
 export declare function parseShard(text: string): Shard;
 
@@ -2300,6 +2937,9 @@ export declare function reachOf(tests: readonly string[], records: readonly Test
 
 ### build/test-plan.d.ts#reachedTests
 export declare function reachedTests(tests: readonly TestReach[], changed: readonly string[], everything?: (path: string) => boolean): ReachedTests;
+
+### build/test-plan.d.ts#shardFromEnv
+export declare function shardFromEnv(variable: string, env?: NodeJS.ProcessEnv): Shard | undefined;
 
 ### build/test-plan.d.ts#slowestShare
 export declare function slowestShare(seconds: readonly number[]): number;

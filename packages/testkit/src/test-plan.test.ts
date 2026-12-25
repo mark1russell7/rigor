@@ -6,6 +6,8 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { captureTelemetry } from "./otel.ts";
 import {
   caseShare,
+  markedCaseShare,
+  shardFromEnv,
   joinSeconds,
   parseShard,
   type PlannedTest,
@@ -304,6 +306,19 @@ describe("the shards", () => {
     const cases = Array.from({ length: 10 }, (_, at) => at);
     expect([1, 2, 3].map((index) => caseShare(cases, { index, count: 3 }))).toEqual([[0, 3, 6, 9], [1, 4, 7], [2, 5, 8]]);
     expect(caseShare(cases, undefined)).toEqual(cases);
+    const text = "// @split-cases the file is slow\nit();\n";
+    expect(markedCaseShare("a.test.ts", text, cases, { mark: "// @split-cases", shard: { index: 2, count: 3 } })).toEqual([1, 4, 7]);
+    expect(markedCaseShare("a.test.ts", "// @split-cases\n", cases, { mark: "// @split-cases", shard: undefined })).toEqual(cases);
+    for (const other of ["it();\n", " // @split-cases x\n", "// @split-cases-not\n"]) {
+      expect(() => markedCaseShare("a.test.ts", other, cases, { mark: "// @split-cases", shard: undefined })).toThrow('a.test.ts splits its cases, so it must have a line that starts with "// @split-cases".');
+    }
+  });
+
+  it("reads the shard of a run from the environment, and throws for a bad text", () => {
+    expect(shardFromEnv("SHARD", {})).toBeUndefined();
+    expect(shardFromEnv("SHARD", { SHARD: "  " })).toBeUndefined();
+    expect(shardFromEnv("SHARD", { SHARD: " 2/3 " })).toEqual({ index: 2, count: 3 });
+    for (const bad of ["3/2", "0/2", "1", "a/b"]) expect(() => shardFromEnv("SHARD", { SHARD: bad })).toThrow("SHARD: A shard has the form <index>/<count>");
   });
 
   it("gives the share of the slowest job", () => {

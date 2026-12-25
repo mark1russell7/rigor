@@ -363,6 +363,8 @@ The option `shrink` of each bootstrap moves each run toward the estimate by a fa
 | `confusion(truth, predicted, labels)` | The confusion table of a classifier: the count of each pair of a true class and a predicted class. `labels` sets the first rows, also for a class with no items. |
 | `classScores(table, z)` | The support, the hits, the recall with its Wilson interval, the precision and the F1 score of each class of a confusion table. |
 | `stratifiedRecall(strata, z)` | The recall of a detector from a labeled sample with strata, with its interval and the estimated counts of the found and missed items. Each stratum gives `population`, `sample`, `found` and `missed`. Leave out `found` or `missed` when the stratum cannot have it. The interval joins the Wilson interval of each count (the MOVER method), with no random draws. A large stratum with few labels and no missed item still makes the interval wide. A bootstrap does not see that. In the tests, 1000 samples of each of three designs hold the true recall in 0.92 to 0.97 at the level 0.95. |
+| `verdictCounts(verdicts)`, `labelPrecision(groups, z)` | The precision of the findings of a review from the verdicts of a person, with its Wilson interval. The undecided and the unchecked findings stay out of it, and the counts name them. |
+| `precisionOrder(periods, { need, z })` | The test of the claim that one group of findings is at least as precise as a second group: in `need` periods, and over all periods together. |
 | `entropy(probabilities)` | The entropy of a discrete distribution, in bits. One sure outcome gives 0, and `n` equal outcomes give `log2(n)`. |
 | `informationGain(prior, likelihood)` | The expected information gain of an observation about a discrete variable, in bits: the mutual information of the two. `likelihood[h][x]` is the probability of the outcome `x` for the value `h`. A diagnosis uses it to choose the next test. |
 | `bayesRisk(probabilities, loss)`, `answerValue(prior, likelihood, loss)`, `fixedAnswerValue(prior, likelihood, loss, fixed)`, `rankQuestions(candidates, outcomes, loss)` | The expected value of an answer: the decrease of the expected loss of the best action that an observation gives. A loss is `"log"` or a table of the loss of each action for each value. With the log loss, the value is `informationGain`. `rankQuestions` puts the question with the largest value first. With `fixed`, the asker takes a fixed row of the table after each answer, not the best row. |
@@ -521,10 +523,11 @@ The build has one file for each source file, and `package.json` states `"sideEff
 | Import | Build with one file | This build |
 | --- | --- | --- |
 | `median` | 755 | 332 |
+| `quantile` | 1,323 | 900 |
 | `holm` | 772 | 362 |
 | `wilson` | 854 | 444 |
 
-The difference is the values at the top of the other files, for example the frozen record `EMPTY_RUNNING`. A bundler cannot drop a value that comes from a call. The test `tree-shake.test.ts` holds a limit for each row.
+The difference is the values at the top of the other files, for example the frozen record `EMPTY_RUNNING`. A bundler cannot drop a value that comes from a call. The test `tree-shake.test.ts` holds a limit for each row. Thus a page that needs only `quantile` imports it from the main entry, and no small entry is necessary.
 
 ## Moves from the copies
 

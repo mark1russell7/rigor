@@ -39,6 +39,7 @@ type BudgetRound: build/gate-record.d.ts#BudgetRound
 type BudgetVerdict: build/gate-record.d.ts#BudgetVerdict
 CEILING_ONLY: build/index.d.ts#CEILING_ONLY
 CHILD_SOURCES: build/index.d.ts#CHILD_SOURCES
+CPU_MODEL_PREFIX: build/index.d.ts#CPU_MODEL_PREFIX
 type CandidateLimit: build/index.d.ts#CandidateLimit
 type CandidateStatus: build/index.d.ts#CandidateStatus
 type CaseAaStat: build/index.d.ts#CaseAaStat
@@ -74,6 +75,7 @@ type ControlRow: build/index.d.ts#ControlRow
 type CostCells: build/index.d.ts#CostCells
 type CostProbe: build/index.d.ts#CostProbe
 type CpuEntry: build/index.d.ts#CpuEntry
+type CpuFacts: build/index.d.ts#CpuFacts
 type DeterminismCase: build/index.d.ts#DeterminismCase
 type DeterminismGate: build/index.d.ts#DeterminismGate
 type DeterminismOptions: build/index.d.ts#DeterminismOptions
@@ -155,6 +157,7 @@ type JointClaim: build/index.d.ts#JointClaim
 type JointControl: build/index.d.ts#JointControl
 type JointMeasure: build/index.d.ts#JointMeasure
 type JointVerdict: build/index.d.ts#JointVerdict
+type KindedRow: build/index.d.ts#KindedRow
 LADDER_FORMAT: build/index.d.ts#LADDER_FORMAT
 type Ladder: build/index.d.ts#Ladder
 type LadderDimension: build/index.d.ts#LadderDimension
@@ -182,6 +185,7 @@ type MeasureRule: build/index.d.ts#MeasureRule
 type MeasureState: build/index.d.ts#MeasureState
 type MeasuredFactor: build/index.d.ts#MeasuredFactor
 type MeasuredRecord: build/index.d.ts#MeasuredRecord
+type MeasuredRows: build/index.d.ts#MeasuredRows
 type MedianBudget: build/index.d.ts#MedianBudget
 type MergedCases: build/index.d.ts#MergedCases
 type MixedRule: build/index.d.ts#MixedRule
@@ -198,6 +202,7 @@ type ModelLimits: build/index.d.ts#ModelLimits
 type ModelLimitsFile: build/index.d.ts#ModelLimitsFile
 type ModelRead: build/index.d.ts#ModelRead
 type ModelRow: build/index.d.ts#ModelRow
+type ModelSpeeds: build/index.d.ts#ModelSpeeds
 type ModelStatus: build/index.d.ts#ModelStatus
 type ModelTable: build/index.d.ts#ModelTable
 type ModelTableOptions: build/index.d.ts#ModelTableOptions
@@ -265,6 +270,9 @@ type PromotionTest: build/index.d.ts#PromotionTest
 type QuantileBudget: build/index.d.ts#QuantileBudget
 type RateBudget: build/index.d.ts#RateBudget
 type RatioRange: build/index.d.ts#RatioRange
+type RatioRead: build/index.d.ts#RatioRead
+type RatioReading: build/index.d.ts#RatioReading
+type RatioSpan: build/index.d.ts#RatioSpan
 type ReadTwiceOptions: build/index.d.ts#ReadTwiceOptions
 type RecentRunsOptions: build/index.d.ts#RecentRunsOptions
 type ReleaseNotes: build/index.d.ts#ReleaseNotes
@@ -274,7 +282,11 @@ type ResultRows: build/index.d.ts#ResultRows
 type ResultVerdict: build/index.d.ts#ResultVerdict
 type Rounds: build/index.d.ts#Rounds
 type RoundsOptions: build/index.d.ts#RoundsOptions
+type RowKindRead: build/index.d.ts#RowKindRead
+type RowKindRule: build/index.d.ts#RowKindRule
+type RowKindSource: build/index.d.ts#RowKindSource
 type RowRead: build/index.d.ts#RowRead
+type RowTally: build/index.d.ts#RowTally
 type RunCost: build/index.d.ts#RunCost
 type RunCostOptions: build/index.d.ts#RunCostOptions
 type RunLimit: build/index.d.ts#RunLimit
@@ -290,6 +302,7 @@ type RungEvidence: build/index.d.ts#RungEvidence
 type RungRecord: build/index.d.ts#RungRecord
 type RungVerdict: build/index.d.ts#RungVerdict
 SECOND_READ_FACTOR: build/index.d.ts#SECOND_READ_FACTOR
+SPEED_DEFAULTS: build/index.d.ts#SPEED_DEFAULTS
 SPEED_EVIDENCE_SCHEMA: build/index.d.ts#SPEED_EVIDENCE_SCHEMA
 SPEED_PROBE_FORMAT: build/fresh2.d.ts#SPEED_PROBE_FORMAT
 SPEED_PROBE_SUM: build/fresh2.d.ts#SPEED_PROBE_SUM
@@ -304,9 +317,14 @@ type SlopeRun: build/index.d.ts#SlopeRun
 type SlopeRung: build/index.d.ts#SlopeRung
 type SlopeVerdict: build/index.d.ts#SlopeVerdict
 type SlowCount: build/index.d.ts#SlowCount
+type SpeedBand: build/index.d.ts#SpeedBand
 type SpeedEvidence: build/index.d.ts#SpeedEvidence
+type SpeedOptions: build/index.d.ts#SpeedOptions
 type SpeedProbe: build/fresh2.d.ts#SpeedProbe
 type SpeedProbeOptions: build/fresh2.d.ts#SpeedProbeOptions
+type SpeedRow: build/index.d.ts#SpeedRow
+SpeedRowError: build/index.d.ts#SpeedRowError
+type SpeedVerdict: build/index.d.ts#SpeedVerdict
 type SpreadRead: build/index.d.ts#SpreadRead
 type StalenessAxes: build/index.d.ts#StalenessAxes
 type StalenessRead: build/index.d.ts#StalenessRead
@@ -366,11 +384,15 @@ childRecords: build/index.d.ts#childRecords
 childTimes: build/index.d.ts#childTimes
 controlFactor: build/index.d.ts#controlFactor
 cpuEntry: build/index.d.ts#cpuEntry
+cpuFactsOfLog: build/index.d.ts#cpuFactsOfLog
 cpuInfoMachine: build/fresh2.d.ts#cpuInfoMachine
+cpuModelLine: build/index.d.ts#cpuModelLine
+cpuModelOfLog: build/index.d.ts#cpuModelOfLog
 cpuName: build/fresh2.d.ts#cpuName
 determinismCaseLine: build/index.d.ts#determinismCaseLine
 determinismGate: build/index.d.ts#determinismGate
 evidenceGate: build/index.d.ts#evidenceGate
+factsThatDiffer: build/index.d.ts#factsThatDiffer
 falseFailLimit: build/index.d.ts#falseFailLimit
 falseFailLimits: build/index.d.ts#falseFailLimits
 falseFailReads: build/index.d.ts#falseFailReads
@@ -411,10 +433,12 @@ limitRecordCases: build/gate-record.d.ts#limitRecordCases
 limitVerdict: build/gate-record.d.ts#limitVerdict
 measureFloors: build/index.d.ts#measureFloors
 measureReads: build/index.d.ts#measureReads
+measuredRows: build/index.d.ts#measuredRows
 mergeCaseModules: build/index.d.ts#mergeCaseModules
 modelLimitRead: build/index.d.ts#modelLimitRead
 modelRowText: build/index.d.ts#modelRowText
 modelRuns: build/index.d.ts#modelRuns
+modelSpeedsText: build/index.d.ts#modelSpeedsText
 modelTable: build/index.d.ts#modelTable
 modelTest: build/index.d.ts#modelTest
 moduleListGaps: build/index.d.ts#moduleListGaps
@@ -442,6 +466,7 @@ processNoiseCap: build/index.d.ts#processNoiseCap
 processVerdict: build/index.d.ts#processVerdict
 promotionLineText: build/index.d.ts#promotionLineText
 promotionTest: build/index.d.ts#promotionTest
+ratioRead: build/index.d.ts#ratioRead
 readGateRecord: build/gate-record.d.ts#readGateRecord
 readHoldAcceptances: build/index.d.ts#readHoldAcceptances
 readNoise: build/index.d.ts#readNoise
@@ -452,6 +477,7 @@ recentRuns: build/index.d.ts#recentRuns
 resultRows: build/index.d.ts#resultRows
 resultVerdict: build/index.d.ts#resultVerdict
 roundSlope: build/index.d.ts#roundSlope
+rowKind: build/index.d.ts#rowKind
 runCost: build/index.d.ts#runCost
 runLimit: build/index.d.ts#runLimit
 runMethod: build/index.d.ts#runMethod
@@ -463,6 +489,8 @@ slopeVerdict: build/index.d.ts#slopeVerdict
 speedClaims: build/index.d.ts#speedClaims
 speedProbe: build/fresh2.d.ts#speedProbe
 speedProbeWork: build/fresh2.d.ts#speedProbeWork
+speedsOfModel: build/index.d.ts#speedsOfModel
+speedsOfModels: build/index.d.ts#speedsOfModels
 stalenessSample: build/index.d.ts#stalenessSample
 stalenessVerdict: build/index.d.ts#stalenessVerdict
 startChoice: build/index.d.ts#startChoice
@@ -729,6 +757,19 @@ readPinnedManifest: build/pinned-entry.d.ts#readPinnedManifest
 refreshPinned: build/pinned-entry.d.ts#refreshPinned
 restorePinned: build/pinned-entry.d.ts#restorePinned
 
+## ./cpu-profile (build/cpu-profile.d.ts): names
+
+CpuProfile: build/cpu-profile.d.ts#CpuProfile
+FunctionCost: build/cpu-profile.d.ts#FunctionCost
+HiddenCost: build/cpu-profile.d.ts#HiddenCost
+ProfileCostOptions: build/cpu-profile.d.ts#ProfileCostOptions
+ProfileCosts: build/cpu-profile.d.ts#ProfileCosts
+ProfileFrame: build/cpu-profile.d.ts#ProfileFrame
+ProfileSample: build/cpu-profile.d.ts#ProfileSample
+profileCostLines: build/cpu-profile.d.ts#profileCostLines
+profileCosts: build/cpu-profile.d.ts#profileCosts
+readCpuProfile: build/cpu-profile.d.ts#readCpuProfile
+
 ## ./file-budget (build/file-budget.d.ts): names
 
 FILE_BUDGET_RUNS: build/file-budget.d.ts#FILE_BUDGET_RUNS
@@ -748,6 +789,26 @@ fileTimeOf: build/file-budget.d.ts#fileTimeOf
 fileVerdicts: build/file-budget.d.ts#fileVerdicts
 readFileBudgets: build/file-budget.d.ts#readFileBudgets
 staleFileBudgets: build/file-budget.d.ts#staleFileBudgets
+
+## ./test-failures (build/test-failures.d.ts): names
+
+FailureCaseLike: build/test-failures.d.ts#FailureCaseLike
+FailureCollector: build/test-failures.d.ts#FailureCollector
+FailureEvent: build/test-failures.d.ts#FailureEvent
+FailureModuleLike: build/test-failures.d.ts#FailureModuleLike
+FailureReport: build/test-failures.d.ts#FailureReport
+FailureReporterOptions: build/test-failures.d.ts#FailureReporterOptions
+TEST_FAILURES_ENV: build/test-failures.d.ts#TEST_FAILURES_ENV
+TIMEOUT_FAILURE: build/test-failures.d.ts#TIMEOUT_FAILURE
+TestFailure: build/test-failures.d.ts#TestFailure
+VITEST_REPORT_PART: build/test-failures.d.ts#VITEST_REPORT_PART
+VitestFailureReporter: build/test-failures.d.ts#VitestFailureReporter
+default: build/test-failures.d.ts#reporter
+failureCollector: build/test-failures.d.ts#failureCollector
+failureReporter: build/test-failures.d.ts#failureReporter
+nodeFailureReporter: build/test-failures.d.ts#nodeFailureReporter
+ranEach: build/test-failures.d.ts#ranEach
+readFailureReport: build/test-failures.d.ts#readFailureReport
 
 ## bin: 3 commands
 
@@ -961,6 +1022,69 @@ export declare function computeLevel(threads: number, length: number, passes: nu
 
 ### build/compute.d.ts#measureCompute
 export declare function measureCompute(makeLane: LaneFactory, options?: ComputeOptions): Promise<ComputeRecord>;
+
+### build/cpu-profile.d.ts#CpuProfile
+export interface CpuProfile {
+  readonly ms: number;
+  readonly samples: readonly ProfileSample[];
+}
+
+### build/cpu-profile.d.ts#FunctionCost
+export interface FunctionCost extends ProfileFrame {
+  readonly selfMs: number;
+  readonly hiddenMs: number;
+  readonly hidden: readonly HiddenCost[];
+  readonly totalMs: number;
+  readonly samples: number;
+}
+
+### build/cpu-profile.d.ts#HiddenCost
+export interface HiddenCost {
+  readonly name: string;
+  readonly url: string;
+  readonly ms: number;
+}
+
+### build/cpu-profile.d.ts#ProfileCostOptions
+export interface ProfileCostOptions {
+  readonly own?: (url: string) => boolean;
+  readonly fromMs?: number;
+  readonly untilMs?: number;
+}
+
+### build/cpu-profile.d.ts#ProfileCosts
+export interface ProfileCosts {
+  readonly ms: number;
+  readonly samples: number;
+  readonly functions: readonly FunctionCost[];
+  readonly gcMs: number;
+  readonly programMs: number;
+  readonly idleMs: number;
+  readonly restMs: number;
+}
+
+### build/cpu-profile.d.ts#ProfileFrame
+export interface ProfileFrame {
+  readonly name: string;
+  readonly url: string;
+  readonly line: number;
+}
+
+### build/cpu-profile.d.ts#ProfileSample
+export interface ProfileSample {
+  readonly atMs: number;
+  readonly ms: number;
+  readonly stack: readonly ProfileFrame[];
+}
+
+### build/cpu-profile.d.ts#profileCostLines
+export declare function profileCostLines(costs: ProfileCosts, top?: number): string[];
+
+### build/cpu-profile.d.ts#profileCosts
+export declare function profileCosts(profile: CpuProfile, options?: ProfileCostOptions): ProfileCosts;
+
+### build/cpu-profile.d.ts#readCpuProfile
+export declare function readCpuProfile(text: string): CpuProfile;
 
 ### build/file-budget.d.ts#FILE_BUDGET_RUNS
 export declare const FILE_BUDGET_RUNS = 5;
@@ -2328,6 +2452,9 @@ export declare const CEILING_ONLY = "gain not read on this model, ceiling only";
 ### build/index.d.ts#CHILD_SOURCES
 export declare const CHILD_SOURCES: readonly ["base", "candidate", "copy"];
 
+### build/index.d.ts#CPU_MODEL_PREFIX
+export declare const CPU_MODEL_PREFIX = "cpu model: ";
+
 ### build/index.d.ts#CandidateLimit
 interface CandidateLimit {
   readonly case: string;
@@ -2537,6 +2664,12 @@ interface CostProbe {
 interface CpuEntry<T> {
   readonly model: string;
   readonly value: T;
+}
+
+### build/index.d.ts#CpuFacts
+interface CpuFacts {
+  readonly model: string;
+  readonly facts: Readonly<Record<string, string>>;
 }
 
 ### build/index.d.ts#DeterminismCase
@@ -3020,6 +3153,12 @@ interface JointMeasure {
 ### build/index.d.ts#JointVerdict
 type JointVerdict = "survives" | "dominated" | "not-ahead" | "no-read";
 
+### build/index.d.ts#KindedRow
+interface KindedRow {
+  readonly format?: number | undefined;
+  readonly kind?: string | undefined;
+}
+
 ### build/index.d.ts#LADDER_FORMAT
 export declare const LADDER_FORMAT = "rigor-ladder/1";
 
@@ -3198,6 +3337,15 @@ interface MeasuredRecord {
   };
 }
 
+### build/index.d.ts#MeasuredRows
+interface MeasuredRows<Row> {
+  readonly gate: readonly Row[];
+  readonly catches: readonly Row[];
+  readonly refused: number;
+  readonly tally: readonly RowTally[];
+  readonly problems: readonly string[];
+}
+
 ### build/index.d.ts#MedianBudget
 interface MedianBudget {
   readonly kind: "median";
@@ -3327,6 +3475,19 @@ interface ModelRow {
   readonly visible: number | undefined;
   readonly floor: number | undefined;
   readonly level: number | undefined;
+}
+
+### build/index.d.ts#ModelSpeeds
+interface ModelSpeeds {
+  readonly model: string;
+  readonly runs: number;
+  readonly repos: readonly string[];
+  readonly verdict: SpeedVerdict;
+  readonly separation: number | null;
+  readonly bands: readonly SpeedBand[];
+  readonly factor: number | null;
+  readonly factsDiffer: readonly string[];
+  readonly referenceHolds: boolean | null;
 }
 
 ### build/index.d.ts#ModelStatus
@@ -3817,6 +3978,24 @@ interface RatioRange {
   readonly high: number;
 }
 
+### build/index.d.ts#RatioRead
+interface RatioRead {
+  readonly ratio: RatioSpan | null;
+  readonly aa: RatioSpan | null;
+  readonly reading: RatioReading;
+}
+
+### build/index.d.ts#RatioReading
+type RatioReading = "effect" | "measure" | "no read";
+
+### build/index.d.ts#RatioSpan
+interface RatioSpan {
+  readonly runs: number;
+  readonly median: number;
+  readonly min: number;
+  readonly max: number;
+}
+
 ### build/index.d.ts#ReadTwiceOptions
 interface ReadTwiceOptions<Read> {
   readonly rounds: number;
@@ -3885,10 +4064,36 @@ interface RoundsOptions {
   readonly now?: () => number;
 }
 
+### build/index.d.ts#RowKindRead
+type RowKindRead = {
+  readonly kind: GateRowKind;
+  readonly source: RowKindSource;
+} | {
+  readonly kind: undefined;
+  readonly problem: string;
+};
+
+### build/index.d.ts#RowKindRule
+interface RowKindRule<Row extends KindedRow> {
+  readonly format: number;
+  readonly words?: Readonly<Record<string, GateRowKind>>;
+  readonly old?: (row: Row) => GateRowKind;
+}
+
+### build/index.d.ts#RowKindSource
+type RowKindSource = "record" | "rule";
+
 ### build/index.d.ts#RowRead
 interface RowRead {
   readonly row: ResultRow;
   readonly line: string;
+}
+
+### build/index.d.ts#RowTally
+interface RowTally {
+  readonly kind: GateRowKind | "refused";
+  readonly source: RowKindSource;
+  readonly count: number;
 }
 
 ### build/index.d.ts#RunCost
@@ -3925,6 +4130,7 @@ interface RunLimitOptions {
   readonly digits?: number;
   readonly better?: Better;
   readonly bound?: number;
+  readonly target?: number;
   readonly spread?: RunSpread;
 }
 
@@ -4011,6 +4217,13 @@ interface RungVerdict {
 
 ### build/index.d.ts#SECOND_READ_FACTOR
 export declare const SECOND_READ_FACTOR = 2;
+
+### build/index.d.ts#SPEED_DEFAULTS
+export declare const SPEED_DEFAULTS: {
+  readonly minRuns: 6;
+  readonly minBandRuns: 3;
+  readonly minFactor: 1.15;
+};
 
 ### build/index.d.ts#SPEED_EVIDENCE_SCHEMA
 export declare const SPEED_EVIDENCE_SCHEMA = "speed-evidence/1";
@@ -4105,6 +4318,14 @@ interface SlowCount {
   readonly chance: number;
 }
 
+### build/index.d.ts#SpeedBand
+interface SpeedBand {
+  readonly runs: number;
+  readonly median: number;
+  readonly low: number;
+  readonly high: number;
+}
+
 ### build/index.d.ts#SpeedEvidence
 interface SpeedEvidence {
   readonly schema: typeof SPEED_EVIDENCE_SCHEMA;
@@ -4121,6 +4342,30 @@ interface SpeedEvidence {
   readonly cpus: readonly string[];
   readonly run: string;
 }
+
+### build/index.d.ts#SpeedOptions
+interface SpeedOptions {
+  readonly minRuns?: number | undefined;
+  readonly minBandRuns?: number | undefined;
+  readonly minFactor?: number | undefined;
+}
+
+### build/index.d.ts#SpeedRow
+interface SpeedRow {
+  readonly model: string;
+  readonly value: number;
+  readonly repo?: string | undefined;
+  readonly facts?: Readonly<Record<string, string>> | undefined;
+}
+
+### build/index.d.ts#SpeedRowError
+export declare class SpeedRowError extends RangeError {
+  readonly index: number;
+  constructor(index: number, why: string);
+}
+
+### build/index.d.ts#SpeedVerdict
+type SpeedVerdict = "one speed" | "two speeds" | "no read";
 
 ### build/index.d.ts#SpreadRead
 interface SpreadRead {
@@ -4384,6 +4629,17 @@ export declare function cpuEntry<T>(table: Readonly<Record<string, T>> & {
   readonly other: T;
 }, cpu: string): CpuEntry<T>;
 
+### build/index.d.ts#cpuFactsOfLog
+export declare function cpuFactsOfLog(log: string): CpuFacts | null;
+
+### build/index.d.ts#cpuModelLine
+export declare function cpuModelLine(text: string, cores: readonly {
+  readonly model: string;
+}[]): string;
+
+### build/index.d.ts#cpuModelOfLog
+export declare function cpuModelOfLog(log: string): string | null;
+
 ### build/index.d.ts#determinismCaseLine
 export declare function determinismCaseLine(c: DeterminismCase): string;
 
@@ -4392,6 +4648,9 @@ export declare function determinismGate(records: readonly OutputHashes[], option
 
 ### build/index.d.ts#evidenceGate
 export declare function evidenceGate(release: ReleaseNotes, evidence: readonly SpeedEvidence[], options?: EvidenceOptions): EvidenceGate;
+
+### build/index.d.ts#factsThatDiffer
+export declare function factsThatDiffer(fast: readonly SpeedRow[], slow: readonly SpeedRow[]): string[];
 
 ### build/index.d.ts#falseFailLimit
 export declare function falseFailLimit(values: readonly number[], options?: FalseFailOptions): FalseFailLimit;
@@ -4485,6 +4744,9 @@ export declare function measureFloors(aa: readonly MeasuredRecord[], k?: number)
 ### build/index.d.ts#measureReads
 export declare function measureReads(records: readonly MeasuredRecord[], floors: readonly MeasureFloor[]): MeasureRead[];
 
+### build/index.d.ts#measuredRows
+export declare function measuredRows<Row extends KindedRow>(rows: Iterable<Row>, rule: RowKindRule<Row>): MeasuredRows<Row>;
+
 ### build/index.d.ts#mergeCaseModules
 export declare function mergeCaseModules<T>(modules: Readonly<Record<string, Readonly<Record<string, T>>>>): MergedCases<T>;
 
@@ -4496,6 +4758,9 @@ export declare function modelRowText(row: ModelRow, family: number): string;
 
 ### build/index.d.ts#modelRuns
 export declare function modelRuns(values: readonly RunValue[], options?: ModelTableOptions): Map<string, number[][]>;
+
+### build/index.d.ts#modelSpeedsText
+export declare function modelSpeedsText(read: ModelSpeeds): string;
 
 ### build/index.d.ts#modelTable
 export declare function modelTable<T>(values: readonly RunValue[], limit: (runs: readonly (readonly number[])[]) => T, options?: ModelTableOptions): ModelTable<T>;
@@ -4577,6 +4842,9 @@ export declare function promotionLineText(line: PromotionLine): string;
 ### build/index.d.ts#promotionTest
 export declare function promotionTest(facts: PromotionFacts, rules: PromotionRules, bootstrap?: Omit<BootstrapOptions, "level">): PromotionTest;
 
+### build/index.d.ts#ratioRead
+export declare function ratioRead(ratios: readonly number[], aaRatios: readonly number[], minimum?: number): RatioRead;
+
 ### build/index.d.ts#readHoldAcceptances
 export declare function readHoldAcceptances(dir: string): HoldAcceptanceRead;
 
@@ -4607,6 +4875,9 @@ export declare function resultVerdict(results: readonly CaseResults[], rows: Res
 ### build/index.d.ts#roundSlope
 export declare function roundSlope(rungs: readonly SlopeRung[]): number;
 
+### build/index.d.ts#rowKind
+export declare function rowKind<Row extends KindedRow>(row: Row, rule: RowKindRule<Row>): RowKindRead;
+
 ### build/index.d.ts#runCost
 export declare function runCost(cells: readonly CostCells[], probes: readonly CostProbe[], options: RunCostOptions): RunCost;
 
@@ -4633,6 +4904,12 @@ export declare function slopeVerdict(rounds: readonly SlopeRound[], options: Slo
 
 ### build/index.d.ts#speedClaims
 export declare function speedClaims(notes: string): string[];
+
+### build/index.d.ts#speedsOfModel
+export declare function speedsOfModel(model: string, rows: readonly SpeedRow[], options?: SpeedOptions): ModelSpeeds;
+
+### build/index.d.ts#speedsOfModels
+export declare function speedsOfModels(rows: readonly SpeedRow[], options?: SpeedOptions): ModelSpeeds[];
 
 ### build/index.d.ts#stalenessSample
 export declare function stalenessSample(grid: SampleGrid): SampleCase[];
@@ -5034,3 +5311,108 @@ export declare function startSupervisedProcess(argv: readonly string[], options?
 
 ### build/supervise.d.ts#superviseCases
 export declare function superviseCases(options: SuperviseOptions): Promise<SuperviseResult>;
+
+### build/test-failures.d.ts#FailureCaseLike
+export interface FailureCaseLike {
+  readonly fullName: string;
+  readonly module: {
+    readonly moduleId: string;
+  };
+  result(): {
+    readonly state: string;
+    readonly errors?: readonly {
+      readonly message?: string | undefined;
+    }[] | undefined;
+  };
+  diagnostic(): {
+    readonly startTime: number;
+    readonly duration: number;
+  } | undefined;
+}
+
+### build/test-failures.d.ts#FailureCollector
+export interface FailureCollector {
+  add(event: FailureEvent): void;
+  report(): FailureReport;
+}
+
+### build/test-failures.d.ts#FailureEvent
+export interface FailureEvent {
+  readonly type: string;
+  readonly data?: {
+    readonly name?: string;
+    readonly nesting?: number;
+    readonly file?: string;
+    readonly details?: {
+      readonly duration_ms?: number;
+      readonly error?: {
+        readonly failureType?: string;
+      };
+    };
+  };
+}
+
+### build/test-failures.d.ts#FailureModuleLike
+export interface FailureModuleLike {
+  readonly moduleId: string;
+  state(): string;
+}
+
+### build/test-failures.d.ts#FailureReport
+export interface FailureReport {
+  readonly failures: readonly TestFailure[];
+  readonly passed: readonly string[];
+  readonly files?: readonly string[];
+}
+
+### build/test-failures.d.ts#FailureReporterOptions
+export interface FailureReporterOptions {
+  readonly variable?: string;
+  readonly name?: string;
+  readonly pid?: number;
+}
+
+### build/test-failures.d.ts#TEST_FAILURES_ENV
+export declare const TEST_FAILURES_ENV = "RIGOR_TEST_FAILURES";
+
+### build/test-failures.d.ts#TIMEOUT_FAILURE
+export declare const TIMEOUT_FAILURE = "testTimeoutFailure";
+
+### build/test-failures.d.ts#TestFailure
+export interface TestFailure {
+  readonly file: string;
+  readonly top: string;
+  readonly name: string;
+  readonly kind: string;
+  readonly end: number;
+  readonly ms: number;
+}
+
+### build/test-failures.d.ts#VITEST_REPORT_PART
+export declare const VITEST_REPORT_PART = ".vitest-";
+
+### build/test-failures.d.ts#VitestFailureReporter
+export interface VitestFailureReporter {
+  readonly name: string;
+  onInit(): void;
+  onTestCaseResult(testCase: FailureCaseLike): void;
+  onTestRunEnd(modules: readonly FailureModuleLike[], errors: readonly unknown[], reason: string): void;
+}
+
+### build/test-failures.d.ts#failureCollector
+export declare function failureCollector(now?: () => number): FailureCollector;
+
+### build/test-failures.d.ts#failureReporter
+export declare function failureReporter(env?: NodeJS.ProcessEnv, options?: FailureReporterOptions): VitestFailureReporter;
+
+### build/test-failures.d.ts#nodeFailureReporter
+export declare function nodeFailureReporter(variable?: string, env?: NodeJS.ProcessEnv): (source: AsyncIterable<FailureEvent>) => AsyncGenerator<string>;
+
+### build/test-failures.d.ts#ranEach
+export declare function ranEach(named: readonly string[], passed: readonly string[] | undefined): boolean;
+
+### build/test-failures.d.ts#readFailureReport
+export declare function readFailureReport(path: string, processes?: number): FailureReport | undefined;
+
+### build/test-failures.d.ts#reporter
+declare const reporter: (source: AsyncIterable<FailureEvent>) => AsyncGenerator<string>;

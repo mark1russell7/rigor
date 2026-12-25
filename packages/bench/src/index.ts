@@ -67,6 +67,22 @@ export {
 export { type HoldAcceptance, type HoldAcceptanceRead, type HoldGate, type HoldOutcome, holdAcceptances, holdGate, holdPasses, holdVerdictWord, readHoldAcceptances } from "./hold.ts";
 export { type NoiseCheckRead, type NoiseEstimate, type NoiseModel, type NoiseModelOptions, type NoiseRead, type StartChoice, type StartOptions, noiseModel, noiseModelCheck, startChoice } from "./noise-model.ts";
 export { type BenchMachine, cpuInfoMachine, cpuName } from "./machine.ts";
+export { CPU_MODEL_PREFIX, type CpuFacts, cpuFactsOfLog, cpuModelLine, cpuModelOfLog } from "./cpu-line.ts";
+export { type ModelSpeeds, SPEED_DEFAULTS, type SpeedBand, type SpeedOptions, type SpeedRow, SpeedRowError, type SpeedVerdict, factsThatDiffer, modelSpeedsText, speedsOfModel, speedsOfModels } from "./cpu-speeds.ts";
+export {
+  type KindedRow,
+  type MeasuredRows,
+  type RatioRead,
+  type RatioReading,
+  type RatioSpan,
+  type RowKindRead,
+  type RowKindRule,
+  type RowKindSource,
+  type RowTally,
+  measuredRows,
+  ratioRead,
+  rowKind,
+} from "./measured-rows.ts";
 export { SPEED_PROBE_FORMAT, SPEED_PROBE_SUM, type SpeedProbe, type SpeedProbeOptions, speedProbe, speedProbeWork } from "./speed-probe.ts";
 export { GATE_LINE_HELP, GATE_LINE_MAX_LENGTH, type GateLineCliIo, gateLineCli } from "./gate-line-cli.ts";
 export {

@@ -20,6 +20,11 @@ export interface RunLimitOptions {
   readonly better?: Better;
   /** The limit is at least `bound` for `lower`, and at most `bound` for `higher`. The default is no bound. */
   readonly bound?: number;
+  /**
+   * The target of the measure. The limit is at most `target` for `lower`, and at least `target` for `higher`. Then a slow run cannot
+   * move the limit past a target that a person feels, for example 200 ms for an event. The default is no target.
+   */
+  readonly target?: number;
   /** The spread that the limit adds to the worst value (`RunSpread`). The default is `range`. Since 0.3.6. */
   readonly spread?: RunSpread;
 }
@@ -47,6 +52,7 @@ export interface RunLimit {
  * This function gives the limit of the rule of the gate limits. For `lower`, the limit is the worst value plus the spread.
  * For `higher`, it is the worst value minus the spread. It rounds the limit away from the values to `digits` decimals.
  * It refuses fewer values than `minimum` and a value that is not finite.
+ * With a `target`, the limit is not worse than the target.
  * With the option `spread` set to `worse-half`, the spread is the distance from the median to the worst value.
  */
 export function runLimit(values: readonly number[], options: RunLimitOptions = {}): RunLimit {
@@ -56,6 +62,9 @@ export function runLimit(values: readonly number[], options: RunLimitOptions = {
   if (!(Number.isSafeInteger(minimum) && minimum >= 1)) throw new RangeError(`runLimit: the minimum is a whole number of 1 or more, not ${minimum}.`);
   if (!(Number.isSafeInteger(digits) && digits >= 0 && digits <= 12)) throw new RangeError(`runLimit: the digits are a whole number from 0 to 12, not ${digits}.`);
   if (options.bound !== undefined && !Number.isFinite(options.bound)) throw new RangeError(`runLimit: the bound is a finite number, not ${options.bound}.`);
+  const { bound, target } = options;
+  if (target !== undefined && !Number.isFinite(target)) throw new RangeError(`runLimit: the target is a finite number, not ${target}.`);
+  if (target !== undefined && bound !== undefined && (better === "lower" ? bound > target : bound < target)) throw new RangeError(`runLimit: the bound ${bound} is past the target ${target}, so no limit is possible.`);
   const rule = options.spread ?? "range";
   if (rule !== "range" && rule !== "worse-half") throw new RangeError(`runLimit: the spread is "range" or "worse-half", not ${String(rule)}.`);
   for (const v of values) if (!Number.isFinite(v)) throw new RangeError(`runLimit: each value is a finite number, not ${v}.`);
@@ -67,10 +76,10 @@ export function runLimit(values: readonly number[], options: RunLimitOptions = {
   const scale = 10 ** digits;
   if (better === "lower") {
     const raw = Math.max(high + spread, options.bound ?? -Infinity);
-    return { limit: Math.ceil(raw * scale - 1e-9) / scale, worst: high, spread, values: [...values] };
+    return { limit: Math.min(Math.ceil(raw * scale - 1e-9) / scale, target ?? Infinity), worst: high, spread, values: [...values] };
   }
   const raw = Math.min(low - spread, options.bound ?? Infinity);
-  return { limit: Math.floor(raw * scale + 1e-9) / scale, worst: low, spread, values: [...values] };
+  return { limit: Math.max(Math.floor(raw * scale + 1e-9) / scale, target ?? -Infinity), worst: low, spread, values: [...values] };
 }
 
 /** The A/A statistics of one case in one job, on a log scale. */
