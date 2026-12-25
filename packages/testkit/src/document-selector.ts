@@ -85,9 +85,11 @@ export function parseSelector(text: string): Selector {
   const complex = (): Step[] => {
     const steps: Step[] = [{ child: false, tests: compound() }];
     for (;;) {
-      const relation = read(/\s*>\s*|\s+(?![\s,)]|$)/y)?.[0];
-      if (relation === undefined) return steps;
-      steps.push({ child: relation.includes(">"), tests: compound() });
+      const space = read(/\s+/y) !== undefined;
+      const child = read(/>/y) !== undefined;
+      if (child) read(/\s+/y);
+      else if (!space || at === text.length || text[at] === "," || text[at] === ")") return steps;
+      steps.push({ child, tests: compound() });
     }
   };
 

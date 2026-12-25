@@ -85,7 +85,7 @@ export interface TestPage {
 const VOID_TAGS = new Set(["area", "base", "br", "col", "embed", "hr", "img", "input", "link", "meta", "source", "track", "wbr"]);
 const ENTITIES: Readonly<Record<string, string>> = { amp: "&", lt: "<", gt: ">", quot: '"', "#39": "'", nbsp: "\u00a0" };
 const decode = (text: string): string =>
-  text.replace(/&([^;\s]*);/g, (whole, name: string) => {
+  text.replace(/&([^;&\s]*);/g, (whole, name: string) => {
     const value = ENTITIES[name];
     if (value === undefined) throw new SyntaxError(`The test document does not know the entity ${whole}.`);
     return value;
@@ -94,11 +94,17 @@ const decode = (text: string): string =>
 /** This function puts the nodes of a markup at the end of a node. Each tag has its end tag, because the parser repairs nothing. */
 export function appendMarkup(parent: TestParent, markup: string): void {
   const document = parent.ownerDocument;
-  const piece = /<!--[\s\S]*?-->|<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:@.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*(\/?)>|([^<]+)/y;
+  const piece = /<\/([\w-]+)\s*>|<([\w-]+)((?:\s+[\w:@.-]+(?:\s*=\s*(?:"[^"]*"|'[^']*'))?)*)\s*(\/?)>|([^<]+)/y;
   const fragment = document.createDocumentFragment();
   const open: TestParent[] = [fragment];
   while (piece.lastIndex < markup.length) {
     const start = piece.lastIndex;
+    if (markup.startsWith("<!--", start)) {
+      const end = markup.indexOf("-->", start + 4);
+      if (end === -1) throw new SyntaxError("The test document found a comment with no end.");
+      piece.lastIndex = end + 3;
+      continue;
+    }
     const match = piece.exec(markup);
     if (match === null) throw new SyntaxError(`The test document cannot read the markup at ${JSON.stringify(markup.slice(start, start + 40))}.`);
     const [, end, tag, attributes = "", closed, text] = match;

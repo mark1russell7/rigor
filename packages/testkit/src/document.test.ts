@@ -47,6 +47,35 @@ describe("the markup", () => {
   });
 });
 
+describe("the texts of a page with odd parts", () => {
+  it("reads a long run of open signs in one pass", () => {
+    const { body, document } = open("");
+    appendMarkup(body, "&!".repeat(200_000));
+    expect(body.textContent).toHaveLength(400_000);
+    const node = document.createElement("i");
+    node.style.cssText = "(".repeat(200_000);
+    expect(node.style.cssText).toBe("");
+  });
+
+  it("decodes the entity after a sign that starts no entity", () => {
+    const { body } = open("a & b &lt; c &x&amp;");
+    expect(body.textContent).toBe("a & b < c &x&");
+  });
+
+  it("goes past a comment, and refuses one with no end", () => {
+    const { body } = open("a<!-- <b> - -- > -->b<!---->c");
+    expect(body.textContent).toBe("abc");
+    expect(() => appendMarkup(body, "<!-->")).toThrow("a comment with no end");
+  });
+
+  it("splits a style at the semicolons outside a string and a parenthesis", () => {
+    const { document } = open("");
+    const node = document.createElement("i");
+    node.style.cssText = `--a: "x;y"; --b: url(p;q) 'r;s';; --c: 1; --d: (e; --f: 2`;
+    expect(["--a", "--b", "--c", "--d", "--f"].map((name) => node.style.getPropertyValue(name))).toEqual([`"x;y"`, "url(p;q) 'r;s'", "1", "(e; --f: 2", ""]);
+  });
+});
+
 describe("the selectors", () => {
   const MARKUP = `<main id="top"><table><tbody><tr data-key="a"><td><button class="pick big" lang="en-US">A</button></td></tr><tr data-key="b, c"><td><button class="pick">B</button></td></tr></tbody></table></main>`;
   it.each([

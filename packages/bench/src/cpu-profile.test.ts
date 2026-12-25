@@ -22,12 +22,12 @@ const NODES = [
   node(9, "copyAll", "file:///app/copy.js"),
   node(10, "processTicksAndRejections", "node:internal/process/task_queues"),
 ];
-const textOf = (samples: readonly number[], gapsMs: readonly number[], endMs: number): string =>
+const profileText = (samples: readonly number[], gapsMs: readonly number[], endMs: number): string =>
   JSON.stringify({ nodes: NODES, startTime: 5_000_000, endTime: 5_000_000 + endMs * 1000, samples, timeDeltas: gapsMs.map((ms) => ms * 1000) });
 
 describe("profileCosts", () => {
   // The times of the samples are 0, 1, 21, 24, 25, 27 and 28 ms, and the end is 30 ms.
-  const profile = readCpuProfile(textOf([5, 8, 7, 6, 3, 2, 10], [0, 1, 20, 3, 1, 2, 1], 30));
+  const profile = readCpuProfile(profileText([5, 8, 7, 6, 3, 2, 10], [0, 1, 20, 3, 1, 2, 1], 30));
 
   it("gives the cost of a native frame to the function that calls it", () => {
     const costs = profileCosts(profile);
@@ -48,7 +48,7 @@ describe("profileCosts", () => {
   });
 
   it("counts a function that calls itself one time, and takes the rule of own code", () => {
-    const recursive = readCpuProfile(textOf([9], [0], 4));
+    const recursive = readCpuProfile(profileText([9], [0], 4));
     expect(profileCosts(recursive).functions).toMatchObject([{ name: "copyAll", selfMs: 4, totalMs: 4 }, { name: "main", totalMs: 4 }]);
     const costs = profileCosts(profile, { own: (url) => url.endsWith("main.js") });
     expect(costs.functions[0]).toMatchObject({ name: "main", selfMs: 0, hiddenMs: 24, hidden: [{ name: "copyAll", ms: 24 }] });
@@ -59,7 +59,7 @@ describe("profileCosts", () => {
     for (let turn = 0; turn < 200; turn += 1) {
       const samples = Array.from({ length: 1 + random.below(20) }, () => 1 + random.below(10));
       const gaps = samples.map((_, i) => (i === 0 ? 0 : random.int(-2, 9)));
-      const one = readCpuProfile(textOf(samples, gaps, 200));
+      const one = readCpuProfile(profileText(samples, gaps, 200));
       const window = { fromMs: random.range(0, 80), untilMs: random.range(90, 200) };
       const costs = profileCosts(one, window);
       const own = costs.functions.reduce((sum, { selfMs, hiddenMs }) => sum + selfMs + hiddenMs, 0);
@@ -87,7 +87,7 @@ describe("readCpuProfile", () => {
     [JSON.stringify({ nodes: NODES, startTime: 2, endTime: 1 }), "not a window"],
     [JSON.stringify({ nodes: NODES, startTime: 0, endTime: 1, samples: [1], timeDeltas: [] }), "two lists"],
     [JSON.stringify({ nodes: [{ id: 1 }], startTime: 0, endTime: 1, samples: [1], timeDeltas: [0] }), "no callFrame"],
-    [textOf([99], [0], 1), "names the node 99"],
+    [profileText([99], [0], 1), "names the node 99"],
   ])("refuses %s", (text, reason) => {
     expect(() => readCpuProfile(text)).toThrow(reason);
   });

@@ -378,6 +378,26 @@ function focusIn(root: TestNode, focused: TestElement | null): TestElement | nul
   return null;
 }
 
+const CLOSERS: Readonly<Record<string, string>> = { '"': '"', "'": "'", "(": ")" };
+
+/** This function splits the text of a style at its semicolons. A string or a parenthesis with no end takes the rest, as in CSS. */
+function declarationsOf(text: string): string[] {
+  const parts: string[] = [];
+  let start = 0;
+  for (let at = 0; at < text.length; at += 1) {
+    const closer = CLOSERS[text[at] as string];
+    if (closer !== undefined) {
+      const end = text.indexOf(closer, at + 1);
+      if (end === -1) break;
+      at = end;
+    } else if (text[at] === ";") {
+      parts.push(text.slice(start, at));
+      start = at + 1;
+    }
+  }
+  return [...parts, text.slice(start)];
+}
+
 const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /** The inline style of an element. A property, for example `style.zIndex`, also reads and writes its value. */
@@ -414,7 +434,7 @@ export class TestStyle {
   /** This method reads the text of the attribute `style`. A semicolon in a string or in parentheses does not end a value. */
   read(text: string): void {
     this.#values.clear();
-    for (const [part] of text.matchAll(/(?:"[^"]*"|'[^']*'|\([^)]*\)|[^;"'(])+/g)) {
+    for (const part of declarationsOf(text)) {
       const colon = part.indexOf(":");
       if (colon > 0) this.#values.set(part.slice(0, colon).trim(), part.slice(colon + 1).trim());
     }
