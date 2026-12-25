@@ -49,6 +49,7 @@ This file lists the items of the roadmap of this repository. The status page of 
 | R40 | done | P1 | bench: one second read of a speed gate with two times the rounds, only after a no read (`readTwice`, `secondRounds`). A failure stays a failure. The rule `not-slower` counts only the jobs that ran the case (#319) |
 | R41 | done | P2 | the open requests of other repositories: `load-check` of the mutation tools reads a run in place and refuses shared workers (#467), the chi-square and CUSUM functions of statistics (#433), the check of the width of a screenshot (`/screen` of testkit, #463), and a `stopAfter` of the last part that keeps the connection open (#282) |
 | R42 | done | P2 | statistics: a test holds the bytes of one import, and the README gives them before and after the build with one file for each source file |
+| R43 | done | P2 | bench: the CPU line of a job log and the count of the speeds of one CPU model name, the gate rows and the catch rows of a probe, a `target` of `runLimit`, and the entry `/test-failures` with the time window of each failed test |
 | R10 | later | P3 | statistics: an optional sum of the squared kernel for `uStatisticInterval`, for an empirical Bernstein bound. It waits for a consumer at `k > 500`. `docs/CALIBRATION.md` has the read |
 
 ## Done

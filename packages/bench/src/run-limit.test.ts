@@ -25,6 +25,17 @@ describe("runLimit", () => {
     expect(runLimit([0.51, 0.52, 0.53, 0.5, 0.52], { better: "higher", digits: 2 }).limit).toBe(0.47);
   });
 
+  it("does not move the limit past the target", () => {
+    const slow = [150, 160, 180, 190, 170];
+    expect(runLimit(slow, { digits: 0 }).limit).toBe(230);
+    expect(runLimit(slow, { digits: 0, target: 192 })).toMatchObject({ limit: 192, worst: 190, spread: 40 });
+    expect(runLimit([10, 11, 12, 13, 14], { digits: 0, target: 192 }).limit).toBe(18);
+    expect(runLimit([10, 11, 12, 13, 14], { better: "higher", target: 8 }).limit).toBe(8);
+    expect(() => runLimit(slow, { target: Number.NaN })).toThrow("the target is a finite number");
+    expect(() => runLimit(slow, { target: 100, bound: 120 })).toThrow("the bound 120 is past the target 100");
+    expect(() => runLimit(slow, { better: "higher", target: 100, bound: 80 })).toThrow("the bound 80 is past the target 100");
+  });
+
   it("keeps the limit at the bound", () => {
     expect(runLimit([0.001, 0.002, 0.003, 0.004, 0.005], { bound: MARGIN_FLOOR }).limit).toBe(0.0149);
     expect(runLimit([10, 11, 12, 13, 14], { better: "higher", bound: 5 }).limit).toBe(5);

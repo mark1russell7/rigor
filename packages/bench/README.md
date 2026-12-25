@@ -81,7 +81,9 @@ v.comparison;                                     // the cases that gain and dro
 | `armModels(pairs)` | The CPU models of each arm of a set of pairs, and if all the reads come from one known model. |
 | `candidateLimits(reads, rule)` | The candidate limit of each case on each CPU model: the mean plus k standard deviations, from 5 reads or more. |
 | `freezeLimits(measure, candidates, stamp, rule)` | A file of frozen limits, with the values, the commit and the date of each limit. |
-| `runLimit(values, options)` | The limit of the rule of the gate limits: the worst value of 5 runs or more plus their spread, rounded away from the values. |
+| `runLimit(values, options)` | The limit of the rule of the gate limits: the worst value of 5 runs or more plus their spread, rounded away from the values. A `target` keeps the limit at a target. |
+| `measuredRows(rows, rule)`, `rowKind(row, rule)` | The gate rows and the catch rows of a probe, with the count of each kind and the refused rows. |
+| `ratioRead(ratios, aaRatios)` | The read of a ratio against its A/A ratios: an effect, an error of the measure, or no read. |
 | `falseFailLimit(values, options)` | The smallest limit whose false-fail rate on A/A reads is a stated rate or less, with a bound on that rate. |
 | `falseFailLimits(reads, options)` | The false-fail limit of each case from the pool of its reads, and a test of each CPU model against it. |
 | `falseFailReads(rate, level)` | The fewest A/A reads that give a stated false-fail rate at a stated confidence: 59 for 0.05 at 0.95. |
@@ -140,6 +142,8 @@ v.comparison;                                     // the cases that gain and dro
 | `speedProbe(options)` | The time of one small fixed job on this computer: the median, the fastest round and each round. Two computers with one CPU name can have two speeds, and this time tells them apart. Compare only probes of one `format`. |
 | `cpuInfoMachine(text)` | The kind of the machine from the text of `/proc/cpuinfo`: the family, the model number, the stepping, the microcode and the cache size of the first processor. For an ARM CPU, it gives the implementer, the part, the variant and the revision. Two levels of time on one CPU model can come from two kinds of machine. The record has no clock speed, because the speed of the file changes in one job. |
 | `cpuName(model, machine)` | The name of a CPU: the model of the system, or the name of the part of an ARM CPU, for example `Neoverse-N2`. `benchEnv` gives this name. |
+| `cpuModelLine(text, cores)`, `cpuFactsOfLog(log)`, `cpuModelOfLog(log)` | The line of a job log with the CPU model and its facts, and the readers of that line. |
+| `speedsOfModels(rows, options)`, `speedsOfModel(model, rows, options)`, `modelSpeedsText(read)` | The speeds of each CPU model name: one speed, two speeds or no read, with the bands and the facts that tell them apart. |
 | `childLine(stdout)` | From `/fresh`: the last JSON line of a child, with its time `ms`, its `hash` and the reason of a skip. |
 | `pairOrder(pairs, round, caseIndex)` | From `/fresh`: the order of the pairs of one case in one round, and the first arm of each pair. |
 | `startProcess(argv, options)` | From `/fresh`: the default start of a child, with no shell, and a stop at the time limit or the output limit. The option `input` gives the standard input of the child. |
@@ -193,6 +197,8 @@ v.comparison;                                     // the cases that gain and dro
 | `pinnedAsset(file)`, `pinnedGroups(manifest, groups)` | From `/pinned`: the name of the asset of a file, and the files of some groups. |
 | `ghReleaseStore({ repository, store })` | From `/pinned`: the store of a GitHub release, through the command `gh`. |
 | `pinnedCli(argv, io)` | From `/pinned`: the command of the bin `rigor-pinned`. |
+| `failureReporter(env, options)`, `nodeFailureReporter(variable, env)` | From `/test-failures`: the reporters of vitest and of `node --test` that write the time window of each failed test. |
+| `readFailureReport(path, processes)`, `ranEach(named, passed)` | From `/test-failures`: the joined report of a run, and the check that a second run ran each named test. |
 | `FileBudgetReporter` | From `/file-budget`: a reporter of vitest that holds each test file to a time budget. |
 | `readFileBudgets(text)`, `staleFileBudgets(budgets, files)` | From `/file-budget`: the checked budgets of a package, and the entries with no test file. |
 | `fileReadings(log, prefix)`, `fileBudgetsOf(runs, defaultSeconds)` | From `/file-budget`: the time of each passed file in the log of a run, and the budgets of the logs of some runs. |
@@ -422,6 +428,29 @@ A read of `differs` tells where to look. It does not name a cause, because the r
 
 `armModels` reads the models of the two arms of a set of pairs. When the arms come from different computers, a ratio compares the computers. A record with no model reads as `unknown`, and `unknown` is not one known model.
 
+### Two speeds of one CPU model name
+
+One model name can hide two speeds: two microcodes, or two kinds of virtual machine. Then a control that is the median of the model is wrong for both. `speedsOfModels` reads this from figures of a fixed work:
+
+```ts
+import { cpuFactsOfLog, cpuModelLine, modelSpeedsText, speedsOfModels } from "@mark1russell7/rigor-bench";
+
+// In the job, on Linux: print the CPU line first.
+console.log(cpuModelLine(readFileSync("/proc/cpuinfo", "utf8"), cpus()));
+
+// Later, with the logs of the jobs:
+const rows = jobs.flatMap((job) => {
+  const cpu = cpuFactsOfLog(job.log);
+  return cpu === null ? [] : [{ ...cpu, value: job.controlMs }];
+});
+for (const read of speedsOfModels(rows)) console.log(modelSpeedsText(read));
+```
+
+- The rule sorts the figures and cuts them at the widest ratio. The two bands are two speeds when three conditions are true.
+- Each band has 3 rows or more, the medians are a factor of 1.15 apart, and the gap is wider than each band.
+- A model with fewer than 6 rows gives `no read`. Its `referenceHolds` is `null`.
+- `factsDiffer` names each fact that has no value in both bands, for example `microcode`. A reference then needs that fact in its key.
+
 ## A frozen limit on each CPU model
 
 A measure, for example a p99 time, has no base arm in a PR job. So its gate compares the read with a limit from earlier reads on the same CPU model.
@@ -450,12 +479,29 @@ const { margin, noiseCap } = aaLimitOf(limits, familyOf(name));
 const verdict = timeVerdict(candidate, aa, { margin, noiseCap });
 ```
 
+- A target that a person feels takes `target`. The limit is then not worse than the target, for example 200 ms for an event.
 - The limit goes away from the values at its last digit, so each run of the limit stays inside it. A measure where higher is better takes `better: "higher"`.
 - `aaStats` gives the A/A statistics of each case in one job: the median of `log(b / a)` over the rounds, and the 0.9 quantile of `abs(log(b / a))`.
 - For each family, each job gives its worst `abs(median)` and its worst spread over the cases of the family. The margin and the noise cap are `runLimit` over the jobs.
 - A job whose worst spread is far above the other jobs goes out. The test is the robust z-score of `rigor-statistics` above 3.5, on the high side. The result names each job that went out.
 - A family with fewer than 5 jobs uses the fallback limits of all cases. Fewer than 5 jobs for the fallback limits is an error.
 - Keep the A/A statistics of the jobs next to the limits. A later run then gives the limits again and compares them.
+
+### Rows with a known loss
+
+A gate that can fail has runs with a loss on purpose. Such a row must not be in the values of a limit. So a probe writes a `format` and a `kind` in each row, and `measuredRows` divides the rows:
+
+```ts
+import { measuredRows, ratioRead, runLimit } from "@mark1russell7/rigor-bench";
+
+const rows = measuredRows(records, { format: 1, words: { gate: "gate", leak: "catch" } });
+runLimit(rows.gate.map((row) => row.ms)).limit; // a catch row and a refused row do not move it
+rows.problems; // one line for each distinct problem, for example an unknown kind
+
+ratioRead([1.5, 1.4, 1.6], [1, 0.9, 1.1, 1.05, 1]).reading; // "effect": the median is above each A/A ratio
+```
+
+A row from before the `kind` field needs the function `old` of the rule. The `tally` tells how many kinds came from it.
 
 ### A limit from a stated false-fail rate
 
@@ -1772,6 +1818,29 @@ const budgets = fileBudgetsOf(logs.map((log) => fileReadings(log, "packages/web 
 ```
 
 `staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
+
+## The time window of each failed test
+
+A runner of suites can pause a job on a shared computer. A test that a pause cuts can pass its time limit with no fault of its own. The entry `@mark1russell7/rigor-bench/test-failures` gives the window of each failed test, so the runner can compare it with the pauses. It is for Node only.
+
+The environment variable `RIGOR_TEST_FAILURES` gives the path of the report. With no variable, a reporter writes nothing.
+
+```sh
+node --test --test-reporter=@mark1russell7/rigor-bench/test-failures --test-reporter-destination=stdout
+```
+
+```ts
+// vitest.config.ts
+import { failureReporter } from "@mark1russell7/rigor-bench/test-failures";
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({ test: { reporters: ["default", failureReporter()] } });
+```
+
+- Each vitest process writes its own file. `readFailureReport(path, processes)` joins them, and removes them.
+- The read is `undefined` when a file is missing, and when a run did not end. Such a run settles nothing.
+- A time-out has the kind `testTimeoutFailure`. A failed import and an error outside each test are failures too.
+- A run with a name filter exits with 0 when the filter matches no test. So use `ranEach(named, passed)` for a second run, not the exit code.
 
 ## Run cases with a time budget
 

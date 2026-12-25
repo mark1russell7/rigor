@@ -43,6 +43,7 @@
     "./stamp-gate": "./src/stamp-gate.ts",
     "./pinned": "./src/pinned-entry.ts",
     "./file-budget": "./src/file-budget.ts",
+    "./test-failures": "./src/test-failures.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -107,6 +108,11 @@
         "types": "./build/file-budget.d.ts",
         "import": "./build/file-budget.js",
         "default": "./build/file-budget.js"
+      },
+      "./test-failures": {
+        "types": "./build/test-failures.d.ts",
+        "import": "./build/test-failures.js",
+        "default": "./build/test-failures.js"
       },
       "./package.json": "./package.json"
     },
