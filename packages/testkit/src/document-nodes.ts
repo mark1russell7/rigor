@@ -398,7 +398,8 @@ function declarationsOf(text: string): string[] {
   return [...parts, text.slice(start)];
 }
 
-const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
+/** This function gives the CSS name of a property of a style object, for example `color-scheme` for `colorScheme`. */
+export const kebab = (name: string): string => name.replace(/[A-Z]/g, (letter) => `-${letter.toLowerCase()}`);
 
 /** The inline style of an element. A property, for example `style.zIndex`, also reads and writes its value. */
 export class TestStyle {

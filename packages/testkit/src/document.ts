@@ -7,7 +7,7 @@
  *
  * A browser test holds the layout, the real events and the style.
  */
-import { TestDocument, TestElement, TestFragment, TestNode, TestShadowRoot, TestStyleSheet, TestSvgElement, TestTarget, TestText } from "./document-nodes.js";
+import { TestDocument, TestElement, TestFragment, TestNode, TestShadowRoot, TestStyleSheet, TestSvgElement, TestTarget, TestText, kebab } from "./document-nodes.js";
 import type { TestBox, TestMutation, TestParent } from "./document-nodes.js";
 import { matchesSelector, parseSelector } from "./document-selector.js";
 
@@ -24,7 +24,7 @@ export interface TestPageOptions {
   readonly body?: string;
   /** The address of the page. The default is `http://localhost/`. */
   readonly url?: string;
-  /** The value that `getComputedStyle` gives for each property, for example a token of a theme. The default is no value. */
+  /** The value that `getComputedStyle` gives for each CSS property, for example `--gap` or `color-scheme`. The default is no value. */
   readonly tokens?: Readonly<Record<string, string>>;
   /** With `false`, the page does not change the globals. Give its `document` and its `window` to the code. The default is true. */
   readonly install?: boolean;
@@ -90,6 +90,12 @@ const decode = (text: string): string =>
     if (value === undefined) throw new SyntaxError(`The test document does not know the entity ${whole}.`);
     return value;
   });
+
+/** This function gives the values of an element: its own style first, then the tokens of the page. The field `colorScheme` reads `color-scheme`. */
+function computedStyle(node: TestElement, tokens: Readonly<Record<string, string>>): Readonly<Record<string, unknown>> {
+  const getPropertyValue = (name: string): string => node.style.getPropertyValue(name) || (tokens[name] ?? "");
+  return new Proxy({ getPropertyValue }, { get: (target, name) => (typeof name === "symbol" || name in target ? Reflect.get(target, name) : getPropertyValue(kebab(name))) });
+}
 
 /** This function puts the nodes of a markup at the end of a node. Each tag has its end tag, because the parser repairs nothing. */
 export function appendMarkup(parent: TestParent, markup: string): void {
@@ -273,7 +279,7 @@ export function openTestPage(options: TestPageOptions = {}): TestPage {
     IntersectionObserver: crossings.Observer,
     CSS: { escape: (text: string) => text.replace(/[^\w-]/g, (letter) => `\\${letter}`) },
     matchMedia: media,
-    getComputedStyle: (node: TestElement) => ({ getPropertyValue: (name: string) => node.style.getPropertyValue(name) || (tokens[name] ?? "") }),
+    getComputedStyle: (node: TestElement) => computedStyle(node, tokens),
     requestAnimationFrame: (run: (time: number) => void) => {
       frames.set((frame += 1), run);
       return frame;
