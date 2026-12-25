@@ -11,6 +11,9 @@
 import fs from "node:fs";
 import { open } from "node:fs/promises";
 import { syncBuiltinESMExports } from "node:module";
+import { TIMER, type TryClock } from "./try-clock.ts";
+
+export type { TryClock } from "./try-clock.ts";
 
 /** The error of a fetch that a gate refused. */
 export class RefusedFetchError extends Error {
@@ -159,12 +162,6 @@ export function dropExportSettings(env: NodeJS.ProcessEnv = process.env, prefix:
   return names;
 }
 
-/** The clock of a limit. A clock of `@mark1russell7/algebra/clock` fits it. */
-export interface TryClock {
-  /** This method calls `run` after `ms`, and gives the function that stops the call. */
-  after(ms: number, run: () => void): () => void;
-}
-
 /** The options of `limitedTry`. */
 export interface LimitedTry<T> {
   /** The name of the work in the log and in the error. */
@@ -182,14 +179,6 @@ export interface LimitedTry<T> {
   /** The clock of the limit. The default is the timer of Node.js, and it does not hold the process. */
   readonly clock?: TryClock;
 }
-
-const TIMER: TryClock = {
-  after(ms, run) {
-    const timer = setTimeout(run, ms);
-    timer.unref();
-    return () => clearTimeout(timer);
-  },
-};
 
 /**
  * This function runs work with a limit for each try, for work with no limit of its own, for example `page.evaluate` of Playwright.

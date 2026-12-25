@@ -516,7 +516,7 @@ FetchHost: build/run-guards.d.ts#FetchHost
 FlushCount: build/run-guards.d.ts#FlushCount
 LimitedTry: build/run-guards.d.ts#LimitedTry
 RefusedFetchError: build/run-guards.d.ts#RefusedFetchError
-TryClock: build/run-guards.d.ts#TryClock
+type TryClock: build/try-clock.d.ts#TryClock
 countFlushes: build/run-guards.d.ts#countFlushes
 dropExportSettings: build/run-guards.d.ts#dropExportSettings
 limitedTry: build/run-guards.d.ts#limitedTry
@@ -580,6 +580,23 @@ shiftDaysOf: build/clock-shift.d.ts#shiftDaysOf
 
 ## ./clock-shift/setup (build/clock-shift-setup.d.ts): names
 
+
+## ./network-quiet (build/network-quiet.d.ts): names
+
+NETWORK_QUIET_MS: build/network-quiet.d.ts#NETWORK_QUIET_MS
+NetworkBusyError: build/network-quiet.d.ts#NetworkBusyError
+NetworkWatch: build/network-quiet.d.ts#NetworkWatch
+QuietPage: build/network-quiet.d.ts#QuietPage
+QuietRequest: build/network-quiet.d.ts#QuietRequest
+type TryClock: build/try-clock.d.ts#TryClock
+WatchNetworkOptions: build/network-quiet.d.ts#WatchNetworkOptions
+watchNetwork: build/network-quiet.d.ts#watchNetwork
+
+## ./otel-active (build/otel-active.d.ts): names
+
+ActiveCapture: build/otel-active.d.ts#ActiveCapture
+ActiveCaptureOptions: build/otel-active.d.ts#ActiveCaptureOptions
+startCapture: build/otel-active.d.ts#startCapture
 
 ## bin: 3 commands
 
@@ -1808,6 +1825,58 @@ export declare function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>)
 ### build/model.d.ts#step
 export declare function step<S, M>(label: string, run: (sut: S, model: M) => void): Step<S, M>;
 
+### build/network-quiet.d.ts#NETWORK_QUIET_MS
+export declare const NETWORK_QUIET_MS = 500;
+
+### build/network-quiet.d.ts#NetworkBusyError
+export declare class NetworkBusyError extends Error {
+  readonly open: readonly string[];
+  readonly limitMs: number;
+  constructor(limitMs: number, open: readonly string[]);
+}
+
+### build/network-quiet.d.ts#NetworkWatch
+export interface NetworkWatch {
+  open(): string[];
+  quiet(limitMs: number): Promise<boolean>;
+  expectQuiet(limitMs: number): Promise<void>;
+}
+
+### build/network-quiet.d.ts#QuietPage
+export interface QuietPage {
+  on(event: "request" | "requestfinished" | "requestfailed", listener: (request: QuietRequest) => void): unknown;
+}
+
+### build/network-quiet.d.ts#QuietRequest
+export interface QuietRequest {
+  url(): string;
+}
+
+### build/network-quiet.d.ts#WatchNetworkOptions
+export interface WatchNetworkOptions {
+  readonly ignore?: (url: URL) => boolean;
+  readonly quietMs?: number;
+  readonly clock?: TryClock;
+}
+
+### build/network-quiet.d.ts#watchNetwork
+export declare function watchNetwork(page: QuietPage, options?: WatchNetworkOptions): NetworkWatch;
+
+### build/otel-active.d.ts#ActiveCapture
+export interface ActiveCapture {
+  readonly capture: OwnSdkTelemetryCapture;
+  readonly stop: () => void;
+}
+
+### build/otel-active.d.ts#ActiveCaptureOptions
+export interface ActiveCaptureOptions extends OwnSdkCaptureOptions {
+  readonly contextManager?: ContextManager;
+  readonly propagator?: TextMapPropagator;
+}
+
+### build/otel-active.d.ts#startCapture
+export declare function startCapture(options?: ActiveCaptureOptions): ActiveCapture;
+
 ### build/otel.d.ts#ExternalSdkCaptureOptions
 export interface ExternalSdkCaptureOptions {
   readonly sdk: "external";
@@ -2567,11 +2636,6 @@ export declare class RefusedFetchError extends Error {
   constructor(url: string, reason: string);
 }
 
-### build/run-guards.d.ts#TryClock
-export interface TryClock {
-  after(ms: number, run: () => void): () => void;
-}
-
 ### build/run-guards.d.ts#countFlushes
 export declare function countFlushes(): Promise<FlushCount>;
 
@@ -2969,6 +3033,11 @@ export declare function testCertificates(options: TestCertificateOptions): TestC
 
 ### build/tls.d.ts#trustCertificate
 export declare function trustCertificate(ca: string): () => void;
+
+### build/try-clock.d.ts#TryClock
+export interface TryClock {
+  after(ms: number, run: () => void): () => void;
+}
 
 ### build/warm-pool.d.ts#BrowserLike
 export interface BrowserLike {
