@@ -43,6 +43,7 @@
     "./stamp-gate": "./src/stamp-gate.ts",
     "./pinned": "./src/pinned-entry.ts",
     "./file-budget": "./src/file-budget.ts",
+    "./cpu-profile": "./src/cpu-profile.ts",
     "./test-failures": "./src/test-failures.ts",
     "./package.json": "./package.json"
   },
@@ -103,6 +104,11 @@
         "types": "./build/pinned-entry.d.ts",
         "import": "./build/pinned-entry.js",
         "default": "./build/pinned-entry.js"
+      },
+      "./cpu-profile": {
+        "types": "./build/cpu-profile.d.ts",
+        "import": "./build/cpu-profile.js",
+        "default": "./build/cpu-profile.js"
       },
       "./file-budget": {
         "types": "./build/file-budget.d.ts",

@@ -757,6 +757,19 @@ readPinnedManifest: build/pinned-entry.d.ts#readPinnedManifest
 refreshPinned: build/pinned-entry.d.ts#refreshPinned
 restorePinned: build/pinned-entry.d.ts#restorePinned
 
+## ./cpu-profile (build/cpu-profile.d.ts): names
+
+CpuProfile: build/cpu-profile.d.ts#CpuProfile
+FunctionCost: build/cpu-profile.d.ts#FunctionCost
+HiddenCost: build/cpu-profile.d.ts#HiddenCost
+ProfileCostOptions: build/cpu-profile.d.ts#ProfileCostOptions
+ProfileCosts: build/cpu-profile.d.ts#ProfileCosts
+ProfileFrame: build/cpu-profile.d.ts#ProfileFrame
+ProfileSample: build/cpu-profile.d.ts#ProfileSample
+profileCostLines: build/cpu-profile.d.ts#profileCostLines
+profileCosts: build/cpu-profile.d.ts#profileCosts
+readCpuProfile: build/cpu-profile.d.ts#readCpuProfile
+
 ## ./file-budget (build/file-budget.d.ts): names
 
 FILE_BUDGET_RUNS: build/file-budget.d.ts#FILE_BUDGET_RUNS
@@ -1009,6 +1022,69 @@ export declare function computeLevel(threads: number, length: number, passes: nu
 
 ### build/compute.d.ts#measureCompute
 export declare function measureCompute(makeLane: LaneFactory, options?: ComputeOptions): Promise<ComputeRecord>;
+
+### build/cpu-profile.d.ts#CpuProfile
+export interface CpuProfile {
+  readonly ms: number;
+  readonly samples: readonly ProfileSample[];
+}
+
+### build/cpu-profile.d.ts#FunctionCost
+export interface FunctionCost extends ProfileFrame {
+  readonly selfMs: number;
+  readonly hiddenMs: number;
+  readonly hidden: readonly HiddenCost[];
+  readonly totalMs: number;
+  readonly samples: number;
+}
+
+### build/cpu-profile.d.ts#HiddenCost
+export interface HiddenCost {
+  readonly name: string;
+  readonly url: string;
+  readonly ms: number;
+}
+
+### build/cpu-profile.d.ts#ProfileCostOptions
+export interface ProfileCostOptions {
+  readonly own?: (url: string) => boolean;
+  readonly fromMs?: number;
+  readonly untilMs?: number;
+}
+
+### build/cpu-profile.d.ts#ProfileCosts
+export interface ProfileCosts {
+  readonly ms: number;
+  readonly samples: number;
+  readonly functions: readonly FunctionCost[];
+  readonly gcMs: number;
+  readonly programMs: number;
+  readonly idleMs: number;
+  readonly restMs: number;
+}
+
+### build/cpu-profile.d.ts#ProfileFrame
+export interface ProfileFrame {
+  readonly name: string;
+  readonly url: string;
+  readonly line: number;
+}
+
+### build/cpu-profile.d.ts#ProfileSample
+export interface ProfileSample {
+  readonly atMs: number;
+  readonly ms: number;
+  readonly stack: readonly ProfileFrame[];
+}
+
+### build/cpu-profile.d.ts#profileCostLines
+export declare function profileCostLines(costs: ProfileCosts, top?: number): string[];
+
+### build/cpu-profile.d.ts#profileCosts
+export declare function profileCosts(profile: CpuProfile, options?: ProfileCostOptions): ProfileCosts;
+
+### build/cpu-profile.d.ts#readCpuProfile
+export declare function readCpuProfile(text: string): CpuProfile;
 
 ### build/file-budget.d.ts#FILE_BUDGET_RUNS
 export declare const FILE_BUDGET_RUNS = 5;

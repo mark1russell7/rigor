@@ -202,6 +202,7 @@ v.comparison;                                     // the cases that gain and dro
 | `FileBudgetReporter` | From `/file-budget`: a reporter of vitest that holds each test file to a time budget. |
 | `readFileBudgets(text)`, `staleFileBudgets(budgets, files)` | From `/file-budget`: the checked budgets of a package, and the entries with no test file. |
 | `fileReadings(log, prefix)`, `fileBudgetsOf(runs, defaultSeconds)` | From `/file-budget`: the time of each passed file in the log of a run, and the budgets of the logs of some runs. |
+| `readCpuProfile(text)`, `profileCosts(profile, options)`, `profileCostLines(costs, top)` | From `/cpu-profile`: the cost of each function in a CPU profile, with the time that a native frame hides. |
 | `superviseCases(options)` | From `/supervise`: each case in a child process, held to a time budget, with a hard stop and a resume. |
 | `caseProgress(file)` | From `/supervise`: the writer of the progress file of a child. |
 | `startSupervisedProcess(argv, options)` | From `/supervise`: a child process that `superviseCases` can stop with its tree. |
@@ -1818,6 +1819,30 @@ const budgets = fileBudgetsOf(logs.map((log) => fileReadings(log, "packages/web 
 ```
 
 `staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
+
+## The cost that a native frame hides
+
+A CPU profile has a frame for each native function and for each function of Node.js. A list of the self times of your functions leaves these frames out. So a function that calls `structuredClone` on a large value looks cheap. The entry `@mark1russell7/rigor-bench/cpu-profile` gives that time to the function that calls it:
+
+```sh
+node --cpu-prof --cpu-prof-name=run.cpuprofile --cpu-prof-interval=500 work.mjs
+```
+
+```ts
+import { readFileSync } from "node:fs";
+import { profileCostLines, profileCosts, readCpuProfile } from "@mark1russell7/rigor-bench/cpu-profile";
+
+const costs = profileCosts(readCpuProfile(readFileSync("run.cpuprofile", "utf8")), { fromMs: 40 });
+for (const line of profileCostLines(costs)) process.stdout.write(`${line}\n`);
+// cpu-profile:  41.4%  self 0.6 ms, hidden 174.4 ms (structuredClone 174.4 ms), samples 299  copyAll work.mjs:3
+```
+
+- `selfMs` is the time in the code of the function. `hiddenMs` is the time below it in frames that are not your code, and `hidden` names them.
+- The option `own` tells which files are your code. With a rule that refuses `node_modules`, a function also gets the time of the packages that it calls.
+- The parts of a window add up to its time: the functions, the garbage collector, the program, the idle time and the rest.
+- `fromMs` and `untilMs` select a window. A process has a start that is not the work under test.
+- Read `samples` before you compare two profiles. A window of 10 ms with a sample for each millisecond has approximately 10 samples, so one sample is 10% of it.
+- A profile tells where the time goes. A paired run tells if a change made the code faster.
 
 ## The time window of each failed test
 
