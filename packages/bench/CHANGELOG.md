@@ -1,5 +1,17 @@
 # @mark1russell7/rigor-bench
 
+## 0.5.5
+
+### Patch Changes
+
+- 65eddea: New entry `/cpu-profile`: `readCpuProfile` reads a CPU profile of V8, and `profileCosts` gives the cost of each function in a window of it. The time of a native frame, for example `structuredClone`, goes to the function that calls it. So a list of your functions does not hide that cost.
+- 65eddea: New exports for the readers of CI runs. `cpuModelLine`, `cpuFactsOfLog` and `cpuModelOfLog` write and read the CPU line of a job log. `speedsOfModels` tells if one CPU model name has two speeds, with the facts that tell the speeds apart. `measuredRows` divides the rows of a probe into gate rows and catch rows, and `ratioRead` reads a ratio against its A/A ratios. The option `target` of `runLimit` keeps a limit at a target.
+  
+  The new entry `/test-failures` has a reporter for `node --test` and one for vitest. Each writes the time window of each failed test, so a runner can tell a paused test from a real failure.
+- Updated dependencies [65eddea]
+- Updated dependencies [65eddea]
+  - @mark1russell7/rigor-statistics@0.2.50
+
 ## 0.5.4
 
 ### Patch Changes
