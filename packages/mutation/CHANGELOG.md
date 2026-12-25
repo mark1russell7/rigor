@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-mutation
 
+## 0.4.5
+
+### Patch Changes
+
+- 1791ce8: New entry `/node-test`: a stand-in of `node:test` on Vitest. With an alias in the Vitest config of a lane, Stryker gives a score to a suite on `node:test`, and the test files do not change.
+
 ## 0.4.4
 
 ### Patch Changes
