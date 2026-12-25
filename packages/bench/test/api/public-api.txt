@@ -810,6 +810,15 @@ nodeFailureReporter: build/test-failures.d.ts#nodeFailureReporter
 ranEach: build/test-failures.d.ts#ranEach
 readFailureReport: build/test-failures.d.ts#readFailureReport
 
+## ./allocated (build/allocated.d.ts): names
+
+AllocatedRead: build/allocated.d.ts#AllocatedRead
+AllocatedStatistics: build/allocated.d.ts#AllocatedStatistics
+NoAllocatedCountError: build/allocated.d.ts#NoAllocatedCountError
+allocatedBy: build/allocated.d.ts#allocatedBy
+allocatedSkip: build/allocated.d.ts#allocatedSkip
+allocatedTotal: build/allocated.d.ts#allocatedTotal
+
 ## bin: 3 commands
 
 rigor-gate-line: ./build/cli.js
@@ -817,6 +826,34 @@ rigor-pinned: ./build/pinned-bin.js
 rigor-stamp: ./build/stamp-bin.js
 
 ## Declarations
+
+### build/allocated.d.ts#AllocatedRead
+export interface AllocatedRead<T> {
+  readonly value: T;
+  readonly bytes: number;
+  readonly readBytes: number;
+}
+
+### build/allocated.d.ts#AllocatedStatistics
+export interface AllocatedStatistics {
+  readonly total_allocated_bytes?: number;
+}
+
+### build/allocated.d.ts#NoAllocatedCountError
+export declare class NoAllocatedCountError extends Error {
+  readonly version: string;
+  constructor(version: string);
+}
+
+### build/allocated.d.ts#allocatedBy
+export declare function allocatedBy<T>(run: () => Promise<T>): Promise<AllocatedRead<T>>;
+export declare function allocatedBy<T>(run: () => T): AllocatedRead<T>;
+
+### build/allocated.d.ts#allocatedSkip
+export declare function allocatedSkip(env?: NodeJS.ProcessEnv, read?: () => AllocatedStatistics): string | false;
+
+### build/allocated.d.ts#allocatedTotal
+export declare function allocatedTotal(read?: () => AllocatedStatistics): number;
 
 ### build/bandwidth-node.d.ts#nodeLanes
 export declare function nodeLanes(source?: string): LaneFactory;

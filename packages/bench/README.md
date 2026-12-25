@@ -1844,6 +1844,25 @@ for (const line of profileCostLines(costs)) process.stdout.write(`${line}\n`);
 - Read `samples` before you compare two profiles. A window of 10 ms with a sample for each millisecond has approximately 10 samples, so one sample is 10% of it.
 - A profile tells where the time goes. A paired run tells if a change made the code faster.
 
+## The bytes that a piece of work allocates
+
+The heap size falls at each garbage collection, so two heap sizes do not give the cost of a piece of work. V8 also counts each byte that it allocates, and that count only grows. The entry `@mark1russell7/rigor-bench/allocated` reads it, for Node only:
+
+```ts no-run
+import { allocatedBy, allocatedSkip } from "@mark1russell7/rigor-bench/allocated";
+
+test("a row costs 200 bytes or less", { skip: allocatedSkip() }, () => {
+  const { bytes } = allocatedBy(() => parseRows(text));
+  assert.ok(bytes / 100_000 <= 200);
+});
+```
+
+- Node.js gives the count from version 26. On an older version, `allocatedTotal` and `allocatedBy` throw a `NoAllocatedCountError`. Without this check, the difference is `NaN`, and a record is wrong with no fault.
+- `allocatedSkip()` gives the reason to skip a test on an older version. In CI it gives false, so the gate fails there and does not go away.
+- A read allocates some tens of kilobytes, and `readBytes` gives that cost. `allocatedBy` takes it off. Repeat small work, so that its bytes are much more than `readBytes`.
+- The count leaves out the memory outside the heap, for example the bytes of a `Buffer`. It is the count of one thread.
+- Other work of the thread counts too. Do not start two reads at one time.
+
 ## The time window of each failed test
 
 A runner of suites can pause a job on a shared computer. A test that a pause cuts can pass its time limit with no fault of its own. The entry `@mark1russell7/rigor-bench/test-failures` gives the window of each failed test, so the runner can compare it with the pauses. It is for Node only.
