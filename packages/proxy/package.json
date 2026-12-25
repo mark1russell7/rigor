@@ -68,7 +68,7 @@
     "@mark1russell7/rigor-chaos": "workspace:^"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^6.0.0",
+    "@mark1russell7/cue": "^7.0.0",
     "@types/node": "^26.6.5",
     "@vitest/coverage-v8": "^5.0.3",
     "tsdown": "^0.23.1",
