@@ -521,10 +521,11 @@ The build has one file for each source file, and `package.json` states `"sideEff
 | Import | Build with one file | This build |
 | --- | --- | --- |
 | `median` | 755 | 332 |
+| `quantile` | 1,323 | 900 |
 | `holm` | 772 | 362 |
 | `wilson` | 854 | 444 |
 
-The difference is the values at the top of the other files, for example the frozen record `EMPTY_RUNNING`. A bundler cannot drop a value that comes from a call. The test `tree-shake.test.ts` holds a limit for each row.
+The difference is the values at the top of the other files, for example the frozen record `EMPTY_RUNNING`. A bundler cannot drop a value that comes from a call. The test `tree-shake.test.ts` holds a limit for each row. Thus a page that needs only `quantile` imports it from the main entry, and no small entry is necessary.
 
 ## Moves from the copies
 

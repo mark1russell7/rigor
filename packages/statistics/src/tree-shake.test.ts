@@ -38,9 +38,10 @@ describe("the bundle of a user of this package", () => {
     rmSync(outDir, { recursive: true, force: true });
   });
 
-  // The limits are between the bytes of this build and the bytes of a build with one file: 332 and 755, 362 and 772, 444 and 854.
+  // The limits are between the bytes of this build and the bytes of a build with one file: 332 and 755, 900 and 1323, 362 and 772, 444 and 854.
   it.each([
     ["median", 540],
+    ["quantile", 1100],
     ["holm", 560],
     ["wilson", 640],
   ])("%s holds no value of another function", async (name, limit) => {
