@@ -13,6 +13,7 @@
  * - The cells after the stop cost 0. Each count of cells in the result is an expected count, so it is not always a whole number.
  * - The bench step of a job costs more than its calls: the start, the checks and the writes. `overhead` and `jobMinutes` add it.
  */
+import { mean } from "@mark1russell7/rigor-statistics";
 
 /** The cells of one job at one size that the run measures. */
 export interface CostCells {
@@ -93,11 +94,6 @@ export interface RunCost {
   readonly low: number | undefined;
   /** The largest cost over the models with no missing job, or `undefined` when each model has a missing job. */
   readonly high: number | undefined;
-}
-
-/** This function gives the mean of a list that is not empty. A sum over cells follows the mean, and not the median. */
-function mean(values: readonly number[]): number {
-  return values.reduce((sum, value) => sum + value, 0) / values.length;
 }
 
 /** This function gives the time at `size` on the line through two probes, on log scales of size and time. */

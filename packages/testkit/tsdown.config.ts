@@ -39,9 +39,12 @@ import { defineConfig } from "tsdown";
 // clock-shift/setup is its preload. They import only node: modules, because each Node.js child of a test can load the preload.
 // The entry document is a small page for tests in Node.js, and indexed-db is a fake of IndexedDB and of the locks. They have no dependency.
 // The entry program-faults applies a plan of rigor-chaos (an optional peer dependency) to a fake program.
+// The entry otel-active adds the async context and the propagator of a host to the entry otel. It uses two more optional peers
+// (context-async-hooks and core), so the entry otel does not load it.
+// The entry network-quiet waits until a page has no open request. It imports no browser library.
 // The entry screen checks the layout width of a page before a screenshot. It imports no browser library.
 export default defineConfig({
-  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/http-peer.ts", "src/peer-cli.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts", "src/test-plan.ts", "src/test-plan-vitest.ts", "src/warm-pool.ts", "src/screen.ts", "src/run-guards.ts", "src/document.ts", "src/indexed-db.ts", "src/program-faults.ts", "src/clock-shift.ts", "src/clock-shift-setup.ts"],
+  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/http-peer.ts", "src/peer-cli.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts", "src/test-plan.ts", "src/test-plan-vitest.ts", "src/warm-pool.ts", "src/screen.ts", "src/run-guards.ts", "src/document.ts", "src/indexed-db.ts", "src/program-faults.ts", "src/clock-shift.ts", "src/clock-shift-setup.ts", "src/network-quiet.ts", "src/otel-active.ts"],
   outDir: "build",
   format: "esm",
   platform: "node",

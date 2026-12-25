@@ -43,6 +43,11 @@
         "import": "./build/index.js",
         "default": "./build/index.js"
       },
+      "./node-test": {
+        "types": "./build/node-test.d.ts",
+        "import": "./build/node-test.js",
+        "default": "./build/node-test.js"
+      },
       "./package.json": "./package.json"
     },
     "bin": {
@@ -72,5 +77,18 @@
     "tsdown": "^0.23.1",
     "typescript": "^7.0.2",
     "vitest": "^5.0.3"
+  },
+  "exports": {
+    ".": "./src/index.ts",
+    "./node-test": "./src/node-test.ts",
+    "./package.json": "./package.json"
+  },
+  "peerDependencies": {
+    "vitest": "^5.0.0"
+  },
+  "peerDependenciesMeta": {
+    "vitest": {
+      "optional": true
+    }
   }
 }

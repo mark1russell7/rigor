@@ -45,6 +45,7 @@
     "./file-budget": "./src/file-budget.ts",
     "./cpu-profile": "./src/cpu-profile.ts",
     "./test-failures": "./src/test-failures.ts",
+    "./allocated": "./src/allocated.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -119,6 +120,11 @@
         "types": "./build/test-failures.d.ts",
         "import": "./build/test-failures.js",
         "default": "./build/test-failures.js"
+      },
+      "./allocated": {
+        "types": "./build/allocated.d.ts",
+        "import": "./build/allocated.js",
+        "default": "./build/allocated.js"
       },
       "./package.json": "./package.json"
     },

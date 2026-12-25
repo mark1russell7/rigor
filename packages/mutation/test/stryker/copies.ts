@@ -1,5 +1,6 @@
 // Real runs on a lane with copies (copies.json). The mutated package has no test: only the test of a different package
-// detects its mutants, so a score of 100 % shows that Stryker reads the copy of that test. Then two faults give exit
+// detects its mutants, so a score of 100 % shows that Stryker reads the copy of that test. One of the two tests is on
+// `node:test`, so the score also shows that the stand-in of the entry `/node-test` works in Stryker. Then two faults give exit
 // code 1: a lane with no copy of the test, and a setup file that loads the mutated file.
 import { spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -46,7 +47,7 @@ if (start("config", "pair", "--lane", lane, "--concurrency", "1", "--out", confi
 const run = spawnSync("pnpm", ["exec", "stryker", "run", config], { cwd: pkg, encoding: "utf8" });
 if (run.status !== 0) fail(`Stryker exited with ${String(run.status)}:\n${run.stdout}\n${run.stderr}`);
 const score = start("scores", "pair", "--lane", lane, "--test-files");
-if (score.status !== 0 || !score.text.startsWith("pair: 100.00 % (2 of 2")) fail("the test of the different package did not detect each mutant of the copy.");
+if (score.status !== 0 || !score.text.startsWith("pair: 100.00 % (4 of 4")) fail("the test of the different package did not detect each mutant of the copies, or the test on node:test did not start.");
 
 writeFileSync(noTest, readFileSync(lane, "utf8").replace('        { "from": "pair/user", "to": "work/user" },\n', ""));
 rmSync(join(pkg, "work"), { recursive: true, force: true });

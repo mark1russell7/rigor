@@ -27,6 +27,8 @@ Test helpers:
 - `planTests` splits a suite over CI jobs from the time of each test, and `reachedTests` selects the tests of a change. They are in the entry `@mark1russell7/rigor-testkit/test-plan`, and `/test-plan/vitest` has the sequencer for vitest.
 - `warmPool` keeps browsers, servers and containers warm from test to test, from the entry `@mark1russell7/rigor-testkit/warm-pool`.
 - `expectScreenWidth` checks the layout width of a page before a screenshot, from the entry `@mark1russell7/rigor-testkit/screen`.
+- `watchNetwork` waits until a page has no open request, and it leaves out the streams. It is in the entry `@mark1russell7/rigor-testkit/network-quiet`.
+- `startCapture` starts a capture with the async context and the propagator of a host, from the entry `@mark1russell7/rigor-testkit/otel-active`.
 - `shiftClocks` moves all clocks of a process by some days, from the entry `@mark1russell7/rigor-testkit/clock-shift`. Its preload finds the tests that depend on the day.
 - `refuseFetches`, `countFlushes`, `dropExportSettings` and `limitedTry` guard the runs of a test program, from the entry `@mark1russell7/rigor-testkit/run-guards`.
 - `faultedProgram` applies a fault plan of rigor-chaos to a fake program, from the entry `@mark1russell7/rigor-testkit/program-faults`.
@@ -353,6 +355,22 @@ const report = await propagationGate({ key: "request.id", capture, transports })
 - The SDK 3 uses the logs API of `@opentelemetry/api` 1.10, and the SDK 2 uses `@opentelemetry/api-logs`. The kit loads `@opentelemetry/api-logs` only when the program installs it.
 - `register()` sets the logger provider in each logs API of the program. With `sdk: "external"`, `logRecords()` flushes the provider of each API. The propagation gate writes its log record through each API that has a provider.
 - The support of `@opentelemetry/api-logs` is a bridge for the programs on the SDK 2. It ends when no user of the kit is on the SDK 2.
+
+### A capture with the context and the headers
+
+`register()` sets only the three providers. With no context manager, a child span has no parent after an `await`, and a log record has no trace. With no propagator, a call has no `traceparent` header. The entry `@mark1russell7/rigor-testkit/otel-active` sets all the parts:
+
+```ts no-run
+import { startCapture } from "@mark1russell7/rigor-testkit/otel-active";
+
+const { capture, stop } = startCapture();
+afterAll(stop);
+```
+
+- Install `@opentelemetry/context-async-hooks` and `@opentelemetry/core` too. The entry `/otel` does not load them.
+- The default propagator writes the trace context and the baggage of the W3C. The options `contextManager` and `propagator` replace the defaults, and the other options go to `captureTelemetry`.
+- The OpenTelemetry API keeps the first global part of each kind. `startCapture` throws when a context manager, a propagator or a tracer provider is already set, and it changes nothing. Without this check, the capture stays empty and no line tells it.
+- `stop` removes the global parts. A test can read the capture after it.
 
 ### The probe of the span ends
 
@@ -1207,6 +1225,24 @@ await page.screenshot({ path: "phone.png" });
 - `expectScreenWidth(page, width)` reads `innerWidth` in the page. It rejects with a `ScreenWidthError` when the layout has a different width. The page is a `Page` of Playwright or of Puppeteer.
 - `screenWidthFaults(shots)` reads a report: the `name`, the `width` and the `innerWidth` of each shot. It gives one line for each fault. A shot with no `innerWidth` is a fault.
 - Playwright sets the screen through the device metrics, so its pages do not have the smallest width of 500 px. For the command line of Chrome, open the page in an `iframe` of the asked width.
+
+## The wait for a quiet network
+
+The state `networkidle` of Playwright counts each open request. A page that follows a stream keeps its request open, so `networkidle` does not come. The test then waits its whole time limit. The entry `@mark1russell7/rigor-testkit/network-quiet` leaves the streams out:
+
+```ts no-run
+import { watchNetwork } from "@mark1russell7/rigor-testkit/network-quiet";
+
+const network = watchNetwork(page, { ignore: (url) => url.pathname === "/api/follow" });
+await page.goto(url);
+await network.expectQuiet(20_000);
+```
+
+- Call `watchNetwork` before the page loads, so that the watch sees each request.
+- The network is quiet after 500 ms with no open request, as in Playwright. The option `quietMs` changes the time.
+- `expectQuiet(limitMs)` rejects with a `NetworkBusyError` that names the open requests. `quiet(limitMs)` gives false in its place.
+- `open()` gives the addresses of the open requests at each time.
+- The option `clock` takes a test clock, for example a clock of `@mark1russell7/algebra/clock`.
 
 ## A run on a later day
 

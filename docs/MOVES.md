@@ -15,25 +15,25 @@ A copy with a different algorithm, or with different constants, is not a move. K
 
 ## The copies
 
-The states come from a search of the main branch of each repository on 2026-12-22.
+The states come from a search of the main branch of each repository on 2026-12-25. Each row is done. The constant `0x6D2B79F5` is now only in this repository and in tests that keep the old code as a reference.
 
 | Repository | Files | State |
 | --- | --- | --- |
 | AsyncBrowserContext | `test/interleave/order-variation.test.ts` | done |
 | client | `packages/client/test/faults/random.ts` | done. `faults-random.test.ts` keeps the old code as a reference |
 | coeval | `packages/core/src/generate.ts` | done |
-| crawler | `packages/polite-crawler/bench/find.mts`, `packages/site/src/lib/daemon-sim.ts`, `pace-compare.ts`, `site-visit.ts` | in a pull request (crawler#356) |
+| crawler | `packages/polite-crawler/bench/find.mts`, `packages/site/src/lib/daemon-sim.ts`, `pace-compare.ts`, `site-visit.ts` | done (crawler#356) |
 | grafana-infra | `scripts/send-sample-data.mjs` | the file is not in the repository any more |
 | highways | `packages/core/src/fixtures.ts`, `src/highways/search/index.ts`, `src/plugs/assign/index.test.ts`, `src/routers/frames.test.ts`, `scripts/queue.ts`, `packages/site/src/boards.ts` | done. `homes.test.ts` keeps the old code as a reference |
-| ireko | `packages/site/src/playground/fuzz.ts` | in a pull request (metrograph-labs/ireko#215) |
-| lag | `packages/load/src/rng.ts`, `packages/site/src/fixtures/sample-results.ts` | done |
-| lag | `packages/site/build/og-image.ts` (also `hashText`: `fnv1a32` with the input `utf16`) | in a pull request (lag#276) |
+| ireko | `packages/site/src/playground/fuzz.ts` | done (metrograph-labs/ireko#215) |
+| lag | `packages/load/src/rng.ts`, `packages/site/src/fixtures/sample-results.ts` | done. `rng.test.ts` and `sample-results.test.ts` keep the old code as a reference |
+| lag | `packages/site/build/og-image.ts` (also `hashText`: `fnv1a32` with the input `utf16`) | done (lag#276) |
 | layout-contract | `packages/layout-contract/src/random.ts` and the tests of the package | done |
-| packing | `packages/packing/src/free.test.ts`, `pack.test.ts`, `shelf.test.ts`, `bench/coverage.ts`, `packages/site/src/model.ts` | in a pull request (metrograph-labs/packing#620) |
+| packing | `packages/packing/src/free.test.ts`, `pack.test.ts`, `shelf.test.ts`, `bench/coverage.ts`, `packages/site/src/model.ts` | done (metrograph-labs/packing#620) |
 | systems | `packages/service/src/fakes.ts` | done |
-| vex | `packages/testkit/src/fc-budget.test.ts` | in a pull request (metrograph-labs/vex#572) |
+| vex | `packages/testkit/src/fc-budget.test.ts` | done (metrograph-labs/vex#572) |
 
-The repository Jqy is now ireko. When each row is done, the atlas shows no class of mulberry32 across the repositories.
+The repository Jqy is now ireko. Each row is done, so the next run of the atlas shows no class of mulberry32 across the repositories.
 
 ## The statistics copies (rigor-statistics)
 
@@ -41,14 +41,15 @@ The package README has the function for each copy, and the tests prove the numbe
 
 | Repository | Files | State |
 | --- | --- | --- |
-| AsyncBrowserContext | `bench/run.ts` (`median`) | in a pull request (AsyncBrowserContext#173) |
+| AsyncBrowserContext | `bench/run.ts` (`median`) | done (AsyncBrowserContext#173) |
 | coeval | `packages/core/bench/cases.ts` (`median`) | done |
-| crawler | `packages/site/src/lib/eval-b.ts`, `packages/polite-crawler/bench/find.mts`, `eval/measure.mts`, `eval/session-result.mts` (`median`) | in a pull request (crawler#356) |
+| crawler | `packages/site/src/lib/eval-b.ts`, `packages/polite-crawler/bench/find.mts`, `eval/measure.mts`, `eval/session-result.mts` (`median`) | done (crawler#356) |
 | highways | `src/bench/measures/stats.ts` (`kendallTau`), `src/bench/screen/gap.ts` (`bootstrapMedian`), `src/bench/screen/set.ts` (`signTestPower`), `scripts/search-objective.ts` (`spearman`) | done |
 | lag | `packages/experiments/src/e8-async-context/runner/stats.ts` (`median`, `quantile`), `packages/site/src/lib/stats.ts` (`percentile`) | done |
 | lag-hud | `packages/hud/src/meter.ts` (`quantile`) | done |
 | layout-contract | `packages/joint/src/joint-measures.ts` (`spearman`), `packages/layout-contract/src/verdict.ts` (the bootstraps, the permutation test, the sign test) | done |
-| packing | `bench/coverage.ts`, `portfolio.ts`, `sample-space.ts`, `snapshot.ts` (`medianOf`) | in a pull request (metrograph-labs/packing#620) |
+| packing | `bench/coverage.ts`, `portfolio.ts`, `sample-space.ts`, `snapshot.ts` (`medianOf`) | done (metrograph-labs/packing#620) |
+| rigor | `scripts/bench-canonical.ts`, `scripts/bench-sha256.ts` (`median`), `scripts/recorded-tables.ts` (`medianOf`), `packages/bench/src/run-cost.ts` (`mean`) | done. The two bench scripts gave the higher of the two middle times for an even count of rounds, and now they give the midpoint |
 | vex | `packages/core/bench/measure.ts` (`median`, `quantile`) | done (vex#414) |
 
 Some copies stay, each for the reason in this table:
