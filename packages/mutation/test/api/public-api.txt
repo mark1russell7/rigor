@@ -112,6 +112,27 @@ textInCopy: build/index.d.ts#textInCopy
 weightedFiles: build/index.d.ts#weightedFiles
 withCopiedPaths: build/index.d.ts#withCopiedPaths
 
+## ./node-test (build/node-test.d.ts): names
+
+NodeHookFn: build/node-test.d.ts#NodeHookFn
+NodeSuiteFn: build/node-test.d.ts#NodeSuiteFn
+NodeTestAdd: build/node-test.d.ts#NodeTestAdd
+NodeTestApi: build/node-test.d.ts#NodeTestApi
+NodeTestContext: build/node-test.d.ts#NodeTestContext
+NodeTestDone: build/node-test.d.ts#NodeTestDone
+NodeTestFn: build/node-test.d.ts#NodeTestFn
+NodeTestOptions: build/node-test.d.ts#NodeTestOptions
+after: build/node-test.d.ts#after
+afterEach: build/node-test.d.ts#afterEach
+before: build/node-test.d.ts#before
+beforeEach: build/node-test.d.ts#beforeEach
+default: build/node-test.d.ts#all
+describe: build/node-test.d.ts#describe
+it: build/node-test.d.ts#it
+mock: build/node-test.d.ts#mock
+suite: build/node-test.d.ts#suite
+test: build/node-test.d.ts#test
+
 ## bin: 1 commands
 
 rigor-mutation: ./build/cli.js
@@ -542,6 +563,101 @@ export declare function weightedFiles(texts: readonly {
 
 ### build/index.d.ts#withCopiedPaths
 export declare function withCopiedPaths(packages: Iterable<CopiesOf>, changed: readonly string[]): string[];
+
+### build/node-test.d.ts#NodeHookFn
+export type NodeHookFn = (t: unknown, done: NodeTestDone) => unknown;
+
+### build/node-test.d.ts#NodeSuiteFn
+export type NodeSuiteFn = (suite: {
+  readonly name: string;
+}) => unknown;
+
+### build/node-test.d.ts#NodeTestAdd
+export interface NodeTestAdd<F> {
+  (name: string, options: NodeTestOptions, fn?: F): Promise<void>;
+  (name: string, fn?: F): Promise<void>;
+  (options: NodeTestOptions, fn?: F): Promise<void>;
+  (fn: F): Promise<void>;
+}
+
+### build/node-test.d.ts#NodeTestApi
+export interface NodeTestApi<F> extends NodeTestAdd<F> {
+  readonly skip: NodeTestAdd<F>;
+  readonly todo: NodeTestAdd<F>;
+  readonly only: NodeTestAdd<F>;
+}
+
+### build/node-test.d.ts#NodeTestContext
+export interface NodeTestContext {
+  readonly name: string;
+  readonly signal: AbortSignal;
+  readonly mock: MockTracker;
+  skip(message?: string): void;
+  todo(message?: string): void;
+  diagnostic(message: string): void;
+  after(fn: NodeHookFn): void;
+  beforeEach(fn: NodeHookFn): void;
+  afterEach(fn: NodeHookFn): void;
+  test(name: string, options: NodeTestOptions, fn: NodeTestFn): Promise<void>;
+  test(name: string, fn: NodeTestFn): Promise<void>;
+  test(fn: NodeTestFn): Promise<void>;
+}
+
+### build/node-test.d.ts#NodeTestDone
+export type NodeTestDone = (error?: unknown) => void;
+
+### build/node-test.d.ts#NodeTestFn
+export type NodeTestFn = (t: NodeTestContext, done: NodeTestDone) => unknown;
+
+### build/node-test.d.ts#NodeTestOptions
+export interface NodeTestOptions {
+  readonly skip?: boolean | string | undefined;
+  readonly todo?: boolean | string | undefined;
+  readonly only?: boolean | undefined;
+  readonly timeout?: number | undefined;
+  readonly concurrency?: number | boolean | null | undefined;
+  readonly signal?: AbortSignal | undefined;
+}
+
+### build/node-test.d.ts#after
+export declare const after: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### build/node-test.d.ts#afterEach
+export declare const afterEach: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### build/node-test.d.ts#all
+declare const all: NodeTestApi<NodeTestFn> & {
+  readonly test: NodeTestApi<NodeTestFn>;
+  readonly it: NodeTestApi<NodeTestFn>;
+  readonly describe: NodeTestApi<NodeSuiteFn>;
+  readonly suite: NodeTestApi<NodeSuiteFn>;
+  readonly before: typeof before;
+  readonly after: typeof after;
+  readonly beforeEach: typeof beforeEach;
+  readonly afterEach: typeof afterEach;
+  readonly mock: MockTracker;
+};
+
+### build/node-test.d.ts#before
+export declare const before: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### build/node-test.d.ts#beforeEach
+export declare const beforeEach: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### build/node-test.d.ts#describe
+export declare const describe: NodeTestApi<NodeSuiteFn>;
+
+### build/node-test.d.ts#it
+export declare const it: NodeTestApi<NodeTestFn>;
+
+### build/node-test.d.ts#mock
+export declare const mock: MockTracker;
+
+### build/node-test.d.ts#suite
+export declare const suite: NodeTestApi<NodeSuiteFn>;
+
+### build/node-test.d.ts#test
+export declare const test: NodeTestApi<NodeTestFn>;
 
 ### build/reporter.chunk.d.ts#DryRun
 export interface DryRun {

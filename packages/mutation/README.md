@@ -300,6 +300,36 @@ On a fault, the check fails with a line that starts with `No read`. A score of t
 rigor-mutation load-check --collect --runner reports/runner.json
 ```
 
+## A suite on `node:test`
+
+Stryker starts the tests with Vitest. A test file on `node:test` holds no test for Vitest, so it detects no mutant. The entry `@mark1russell7/rigor-mutation/node-test` is a stand-in of `node:test` on Vitest. An alias in the Vitest config of the lane gives it to the test files, and the files do not change:
+
+```ts
+// vitest.mutation.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  resolve: { alias: { "node:test": "@mark1russell7/rigor-mutation/node-test" } },
+  test: { include: ["src/**/*.test.ts"] },
+});
+```
+
+Vitest differs from `node:test` in some rules, and there the stand-in follows `node:test`:
+
+- `t.skip()` marks the test, and the function goes on. An error after the mark does not fail the test.
+- A hook can give a value. Vitest calls a function that a hook gives, and `node:test` does not.
+- `t.test` runs a subtest as a part of its test. A failed subtest fails the test at its end, and the next subtest runs.
+- `t.after`, `t.beforeEach`, `t.afterEach` and `t.mock` apply to one test. The end of the test puts back what `t.mock` replaced.
+- A test or a hook with a second parameter ends at the call of `done`.
+
+These rules stay different:
+
+- A test with the option `todo` does not run.
+- A test with no `timeout` has the time limit of the Vitest config. In `node:test` it has none.
+- The exports `run`, `snapshot` and `assert` are not in the stand-in, and nor is `t.assert`.
+
+One test file runs on the two runners in the tests of this package, and each test has the same outcome. The workflow `stryker-stop.yml` also gives a score to a mutated file that only a test on `node:test` reads.
+
 ## The disabled mutants
 
 A comment `// Stryker disable next-line <Mutator>: <reason>` disables a mutant that is equivalent. The disable raises the score, so each one is also in the list, with its reason. `rigor-mutation disables` compares the comments of the sources of each package with the list. It fails when they are not the same, or when a comment has no reason. After you add or remove a disable, start `rigor-mutation disables --write` and examine the diff of the list.
