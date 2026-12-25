@@ -52,11 +52,11 @@ jobs:
           ref: 65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
           path: replay/template
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@de98e2dd929b496b1feee16b4b6af58faf970670 # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: mark1russell7/template/.github/actions/pnpm-install@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@de98e2dd929b496b1feee16b4b6af58faf970670 # main
       - name: Test the counts
         run: node --test scripts/selection-change.test.ts
       - name: Replay
