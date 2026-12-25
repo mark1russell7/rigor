@@ -8,6 +8,7 @@
 // The script does not fetch a source, so the two reads stay at the commits of the tables.
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { median } from "../packages/statistics/src/describe.ts";
 
 interface ElkNode {
   readonly width?: number;
@@ -34,13 +35,6 @@ function midpoints(values: readonly number[]): number[] {
   return Array.from({ length: 100 }, (_, i) => Math.round(sorted[Math.floor((sorted.length * (i + 0.5)) / 100)]!));
 }
 
-/** This function gives the median of the values. */
-function medianOf(values: readonly number[]): number {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
-}
-
 const [elk, treeFile] = process.argv.slice(2);
 if (elk === undefined || treeFile === undefined) throw new RangeError("Give the folder of elk-models and the file of the git tree.");
 
@@ -53,5 +47,5 @@ for (const file of readdirSync(flattened).filter((name) => name.endsWith(".json"
 const tree = JSON.parse(readFileSync(treeFile, "utf8")) as { readonly tree: readonly TreeEntry[] };
 const sizes = tree.tree.flatMap((entry) => (entry.type === "blob" && (entry.size ?? 0) > 0 ? [entry.size ?? 0] : []));
 
-const table = (values: readonly number[]): object => ({ count: values.length, median: medianOf(values), quantiles: midpoints(values) });
+const table = (values: readonly number[]): object => ({ count: values.length, median: median(values), quantiles: midpoints(values) });
 console.log(JSON.stringify({ "diagram-box-area": table(areas), "git-blob-bytes": table(sizes) }, null, 2));

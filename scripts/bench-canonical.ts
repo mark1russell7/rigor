@@ -7,6 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { benchEnv, freshArms } from "../packages/bench/src/fresh.ts";
 import { bootstrapMedianRatio } from "../packages/statistics/src/bootstrap.ts";
+import { median } from "../packages/statistics/src/describe.ts";
 
 const arg = (name: string, fallback: string): string => {
   const i = process.argv.indexOf(name);
@@ -39,7 +40,6 @@ const aa = times("main-aa");
 const next = times("new");
 const speed = bootstrapMedianRatio(next, main, { seed: 1 });
 const noise = bootstrapMedianRatio(aa, main, { seed: 2 });
-const median = (xs: number[]): number => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)]!;
 const aaLow = Math.min(noise.low, 1);
 
 const lines = [
