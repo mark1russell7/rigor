@@ -42,6 +42,7 @@ jobs:
             scripts/rig-map.ts
             packages/testkit/src/rigs.ts
             .github/workflows/rig-map.yml
+            pnpm-lock.yaml
 
   map:
     name: Rig map

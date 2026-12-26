@@ -766,7 +766,7 @@ expect(db.rows("shelf", "parts")).toEqual([]);
 
 ## A server in a child process
 
-The entry `@mark1russell7/rigor-testkit/child` starts a server of a test in a child process. The child listens on the port 0 and reports the port that it got. The test reads that port. It uses only `node:child_process` and `node:fs`.
+The entry `@mark1russell7/rigor-testkit/child` starts a server of a test in a child process. The child listens on the port 0 and reports the port that it got. The test reads that port. It uses only modules of Node.js.
 
 Do not pick a free port, close it and give it to a child. Another process can take the port before the child listens. With the port 0, the system gives the port at the listen.
 
@@ -804,6 +804,25 @@ const response = await fetch(`http://localhost:${server.port}/health`);
 - `stop()` sends `SIGTERM`, then `SIGKILL` after `stopGraceMs` (2 000 by default). Each call gives the same promise.
 - `childServerGroup()` keeps each child that it starts. `stopAll()` stops them, for the end of each test.
 - `output()` gives the last 256 KiB of the standard output and the standard error of the child.
+
+### A program that needs its port before its start
+
+Some programs do not accept the port 0, or they do not tell the port that they got. `reservePort` gives a port for such a program:
+
+```ts no-run
+import { reservePort } from "@mark1russell7/rigor-testkit/child";
+
+const { port, release } = await reservePort();
+// Start the program with the port, and stop it at the end of the test
+await release();
+```
+
+- The port is below the ports that the system gives by itself. Thus no server with the port 0 and no outgoing connection gets it.
+- The function holds a guard until `release()`: a listener on the port before it. Each other call on the computer sees the guard and takes another pair.
+- A port with a user gives the next pair. When each pair has a user, the promise rejects.
+- `from` and `to` set the range of the ports. The default is 10 240 to 32 767, or less when the system starts its own ports below 32 768.
+- Call `release()` after the end of the program. The end of the process also closes the guard.
+- A program with a fixed port in the range can still take the port before your program does. So use the port 0 where you can.
 
 ## A stop of a process
 

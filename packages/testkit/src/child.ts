@@ -62,6 +62,7 @@ export interface ChildServerOptions {
 }
 
 export type { ChildExit } from "./child-exit.ts";
+export { type ReservePortOptions, type ReservedPort, reservePort } from "./reserve-port.ts";
 
 /** A child server with the port that it reported. */
 export interface ChildServer {

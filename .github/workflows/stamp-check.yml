@@ -49,7 +49,7 @@ jobs:
           fi
           if [ "$EVENT" != pull_request ]; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "A push or a release does not repeat the stamp reads. The pull request of the change ran them." >> "$GITHUB_STEP_SUMMARY"
+            echo "The jobs stamp-read and stamp-compare do not run. A push or a release does not repeat the stamp reads. The pull request of the change ran them." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           if ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
@@ -61,7 +61,7 @@ jobs:
             echo "run=true" >> "$GITHUB_OUTPUT"
           else
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "No stamp code, lock file or stamp workflow changed, so the stamp reads did not run." >> "$GITHUB_STEP_SUMMARY"
+            echo "No stamp code, lock file or stamp workflow changed, so the jobs stamp-read and stamp-compare do not run." >> "$GITHUB_STEP_SUMMARY"
           fi
 
   stamp-read:

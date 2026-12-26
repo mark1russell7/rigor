@@ -174,8 +174,11 @@ ChildServerGroup: build/child.d.ts#ChildServerGroup
 ChildServerOptions: build/child.d.ts#ChildServerOptions
 PORT_LINE: build/child.d.ts#PORT_LINE
 PortReport: build/child.d.ts#PortReport
+type ReservePortOptions: build/reserve-port.d.ts#ReservePortOptions
+type ReservedPort: build/reserve-port.d.ts#ReservedPort
 childServerGroup: build/child.d.ts#childServerGroup
 portOfText: build/child.d.ts#portOfText
+reservePort: build/reserve-port.d.ts#reservePort
 startChildServer: build/child.d.ts#startChildServer
 
 ## ./stop (build/stop.d.ts): names
@@ -2324,6 +2327,22 @@ export declare function propertyTimeLimitMs(options?: PropertyTimeLimitOptions):
 
 ### build/rejects.d.ts#rejects
 export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;
+
+### build/reserve-port.d.ts#ReservePortOptions
+export interface ReservePortOptions {
+  readonly host?: string;
+  readonly from?: number;
+  readonly to?: number;
+}
+
+### build/reserve-port.d.ts#ReservedPort
+export interface ReservedPort {
+  readonly port: number;
+  release(): Promise<void>;
+}
+
+### build/reserve-port.d.ts#reservePort
+export declare function reservePort(options?: ReservePortOptions): Promise<ReservedPort>;
 
 ### build/rigs-gate.d.ts#GATE_EVENTS
 export declare const GATE_EVENTS: readonly string[];

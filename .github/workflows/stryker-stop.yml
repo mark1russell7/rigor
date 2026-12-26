@@ -41,6 +41,7 @@ jobs:
           paths: |
             packages/mutation/**
             .github/workflows/stryker-stop.yml
+            pnpm-lock.yaml
 
   stop:
     needs: changes
