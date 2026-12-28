@@ -945,10 +945,12 @@ export declare function cusumAlarm(failed: Iterable<boolean>, plan: Pick<CusumPl
 export declare function cusumPlan(healthy: number, faulty: number, runLength: number): CusumPlan;
 
 ### build/describe.d.ts#NanPolicy
-export type NanPolicy = "raise" | "propagate" | "omit";
+export type NanPolicy =
+"raise" |   "propagate" |   "omit";
 
 ### build/describe.d.ts#QuantileMethod
-export type QuantileMethod = "linear" | "nearest-rank" | "higher";
+export type QuantileMethod =
+"linear" |   "nearest-rank" |   "higher";
 
 ### build/describe.d.ts#QuantileOptions
 export interface QuantileOptions {
