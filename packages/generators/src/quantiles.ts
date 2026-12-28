@@ -570,10 +570,11 @@ function valueInTail(law: TailDistribution, done: number, p: number, above: numb
 export function remainderQuantile(d: Distribution, done: number, p: number): number {
   if (!Number.isFinite(done)) throw new RangeError(`remainderQuantile: done is ${done}, and it must be a finite number.`);
   unit(p);
-  const law = hasTail(d) ? d : undefined;
-  const above = law === undefined ? 0 : law.survival(done);
-  if (law !== undefined && (1 - p) * above < TAIL) return above <= 0 ? 0 : Math.max(0, valueInTail(law, done, p, above) - done);
   const below = d.cdf(done);
+  if ((1 - p) * (1 - below) < TAIL && hasTail(d)) {
+    const above = d.survival(done);
+    return above <= 0 ? 0 : Math.max(0, valueInTail(d, done, p, above) - done);
+  }
   if (below >= 1) return 0;
   // This path works on the probability below the value: 1 - p rounds, so for a p of 0.8 it moves a tie of a recorded law to the next value.
   let u = Math.min(1, below + p * (1 - below));
