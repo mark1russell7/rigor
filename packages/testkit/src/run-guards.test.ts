@@ -3,7 +3,7 @@ import { open } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { type FetchHost, type TryClock, RefusedFetchError, countFlushes, dropExportSettings, limitedTry, refuseFetches, withoutExportSettings } from "./run-guards.ts";
+import { type FetchHost, type TryClock, RefusedFetchError, countFlushes, dropExportSettings, limitedTry, refuseFetches, stepTimes, withoutExportSettings } from "./run-guards.ts";
 
 type Fetch = (input: unknown, init?: unknown) => Promise<unknown>;
 function host(): { readonly object: FetchHost; readonly calls: unknown[][]; get: Fetch } {
@@ -110,6 +110,46 @@ describe("limitedTry", () => {
     expect(value).toBe("ok");
     expect(lines).toEqual(['page a: no answer in 50 ms at the step "the load" (try 1 of 2)']);
     expect([drops, runs, fake.stops()]).toEqual([1, 2, 2]);
+  });
+
+  it("sums the time of each step over the tries, also of a try with no answer, and leaves out a step after the end of its try", async () => {
+    let now = 0;
+    const times = stepTimes(() => now);
+    let late = (_name: string): void => undefined;
+    let runs = 0;
+    const value = await limitedTry({
+      name: "page a",
+      limitMs: 2000,
+      clock: { after: (ms, run) => (runs === 1 && queueMicrotask(() => ((now += ms), run())), () => undefined) },
+      times,
+      drop: () => undefined,
+      log: () => undefined,
+      run: (step) => {
+        runs += 1;
+        step("the load");
+        if (runs === 1) {
+          late = step;
+          return never;
+        }
+        now += 500;
+        step("the fonts");
+        late("the late step");
+        now += 250;
+        return Promise.resolve("ok");
+      },
+    });
+    late("the last step");
+    now += 1000;
+    expect(value).toBe("ok");
+    expect(times.sums()).toEqual([["the load", 2500], ["the fonts", 250]]);
+    expect(times.line()).toBe("2 tries, seconds of each step: the load 2.5, the fonts 0.3");
+  });
+
+  it("reads the clock of the process, and ends the open step of an error", async () => {
+    const times = stepTimes();
+    const work = limitedTry({ name: "f", limitMs: 1000, times, drop: () => undefined, log: () => undefined, run: (step) => (step("the load"), Promise.reject(new Error("wrong"))) });
+    await expect(work).rejects.toThrow("wrong");
+    expect(times.sums()).toEqual([["the load", expect.any(Number)]]);
   });
 
   it("throws the line of the last try with no answer", async () => {

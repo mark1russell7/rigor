@@ -516,11 +516,13 @@ FetchHost: build/run-guards.d.ts#FetchHost
 FlushCount: build/run-guards.d.ts#FlushCount
 LimitedTry: build/run-guards.d.ts#LimitedTry
 RefusedFetchError: build/run-guards.d.ts#RefusedFetchError
+StepTimes: build/run-guards.d.ts#StepTimes
 type TryClock: build/try-clock.d.ts#TryClock
 countFlushes: build/run-guards.d.ts#countFlushes
 dropExportSettings: build/run-guards.d.ts#dropExportSettings
 limitedTry: build/run-guards.d.ts#limitedTry
 refuseFetches: build/run-guards.d.ts#refuseFetches
+stepTimes: build/run-guards.d.ts#stepTimes
 withoutExportSettings: build/run-guards.d.ts#withoutExportSettings
 
 ## ./document (build/document.d.ts): names
@@ -1003,6 +1005,8 @@ export declare class TestElement extends TestParent implements SelectorNode {
   get options(): readonly TestElement[];
   get value(): string;
   set value(text: string);
+  get selectedIndex(): number;
+  set selectedIndex(index: number);
   get checked(): boolean;
   set checked(on: boolean);
   get form(): TestElement | null;
@@ -2627,6 +2631,7 @@ export interface LimitedTry<T> {
   readonly drop: () => void;
   readonly log: (line: string) => void;
   readonly tries?: number;
+  readonly times?: StepTimes;
   readonly clock?: TryClock;
 }
 
@@ -2634,6 +2639,16 @@ export interface LimitedTry<T> {
 export declare class RefusedFetchError extends Error {
   readonly url: string;
   constructor(url: string, reason: string);
+}
+
+### build/run-guards.d.ts#StepTimes
+export interface StepTimes {
+  start(): {
+    readonly step: (name: string) => void;
+    readonly end: () => void;
+  };
+  sums(): readonly (readonly [name: string, ms: number])[];
+  line(): string;
 }
 
 ### build/run-guards.d.ts#countFlushes
@@ -2647,6 +2662,9 @@ export declare function limitedTry<T>(options: LimitedTry<T>): Promise<T>;
 
 ### build/run-guards.d.ts#refuseFetches
 export declare function refuseFetches(options: FetchGateOptions): FetchGate;
+
+### build/run-guards.d.ts#stepTimes
+export declare function stepTimes(now?: () => number): StepTimes;
 
 ### build/run-guards.d.ts#withoutExportSettings
 export declare function withoutExportSettings(env: NodeJS.ProcessEnv, prefix?: string): NodeJS.ProcessEnv;

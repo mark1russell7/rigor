@@ -1278,6 +1278,7 @@ afterEach(() => expect(gate.take()).toEqual([]));
 - `refuseFetches` rejects a refused fetch with `RefusedFetchError`, and keeps its URL. The code under test can catch the error, so the hook reads the list.
 - `countFlushes` counts each flush of the process to the disk. A limit on this count holds under each load of the computer.
 - `limitedTry` ends a try with no answer, writes its last step and starts it again. Use it for work with no limit of its own, for example `page.evaluate` of Playwright.
+- `stepTimes` sums the time of each step. Give it to `limitedTry` as `times`, and write `line()` at the end of the file. The line tells which step of a slow test file takes the time.
 
 ## The faults of a program
 
