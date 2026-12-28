@@ -14,6 +14,10 @@ export interface Distribution {
   cdf(x: number): number;
   /** This function gives the smallest value whose `cdf` is `u` or more. `u` is from 0 to 1. */
   quantile(u: number): number;
+}
+
+/** One point of a family with the probability above a value. `distributionOf` gives it for each family. */
+export interface TailDistribution extends Distribution {
   /**
    * This function gives the probability of a value above `x`. It is `1 - cdf(x)`, but it keeps its relative digits far in the tail.
    * There, `cdf(x)` rounds to 1, and the difference is 0.
@@ -372,7 +376,7 @@ function unit(u: number): void {
  * the order of `sampler`. Thus the same seed gives the same point of the family as `sampler`.
  * The values use `Math.exp`, `Math.log` or `Math.pow` when `dependsOnLibm` of the family is true.
  */
-export function distributionOf(spec: DistributionSpec, r: Random): Distribution {
+export function distributionOf(spec: DistributionSpec, r: Random): TailDistribution {
   switch (spec.family) {
     case "lognormal": {
       checked("lognormal", "sigma", spec.sigma, (v) => v >= 0, "0 or more");
@@ -524,6 +528,11 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
 /** Below this probability above a value, `remainderQuantile` works on that probability. Above it, `1 - TAIL` keeps 43 bits of the probability. */
 const TAIL = 0.001;
 
+/** This function tells if a law gives the probability above a value. */
+function hasTail(d: Distribution): d is TailDistribution {
+  return "survival" in d && "survivalQuantile" in d;
+}
+
 /**
  * This function gives a quantile of the remainder of a value after a done part: the quantile of `X - done`, given `X > done`.
  * An example is the rest of the size of a job that did a part of its work.
@@ -536,7 +545,7 @@ const TAIL = 0.001;
  * - At `p` 0, the remainder of a discrete law is the distance from `done` to the next value of the law.
  * - The remainder is not below 0.
  *
- * @param d - The law, from `distributionOf`.
+ * @param d - The law, from `distributionOf`. A law of your own with no `survival` also works. Its remainder comes from `cdf` only, so it loses its digits far in the tail.
  * @param done - The done part. It is a finite number.
  * @param p - The probability, from 0 to 1. The value 0.5 gives the median of the remainder.
  * @throws RangeError when `done` is not finite or `p` is not from 0 to 1
@@ -544,19 +553,20 @@ const TAIL = 0.001;
 export function remainderQuantile(d: Distribution, done: number, p: number): number {
   if (!Number.isFinite(done)) throw new RangeError(`remainderQuantile: done is ${done}, and it must be a finite number.`);
   unit(p);
-  const above = d.survival(done);
+  const below = d.cdf(done);
+  const law = hasTail(d) ? d : undefined;
+  const above = law === undefined ? 1 - below : law.survival(done);
   if (above <= 0) return 0;
   // The probability above the value is `rest`. Below TAIL, the double nearest to 1 - rest has too few digits of it.
   // Elsewhere, the probability below the value decides: 1 - p rounds, so for a p of 0.8 it moves a tie of a recorded law to the next value.
   const rest = (1 - p) * above;
-  const tail = rest < TAIL;
-  const below = d.cdf(done);
-  let at = tail ? rest : below + p * (1 - below);
-  let value = tail ? d.survivalQuantile(at) : d.quantile(at);
+  const tail = rest < TAIL ? law : undefined;
+  let at = tail === undefined ? below + p * (1 - below) : rest;
+  let value = tail === undefined ? d.quantile(at) : tail.survivalQuantile(at);
   // At p 0, the value is done or a value below it. The values above done start at the next probabilities.
   for (let step = 0; value <= done && at > 0 && step < 8; step++) {
-    at = tail ? nextDown(at) : nextUp(at);
-    value = tail ? d.survivalQuantile(at) : d.quantile(at);
+    at = tail === undefined ? nextUp(at) : nextDown(at);
+    value = tail === undefined ? d.quantile(at) : tail.survivalQuantile(at);
   }
   return Math.max(0, value - done);
 }

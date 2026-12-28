@@ -2,7 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sampler, type DistributionSpec } from "./distributions.ts";
 import { normalCdf, normalQuantile } from "./normal.ts";
-import { betaCdf, betaShares, type BetaShares, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
+import { betaCdf, betaShares, type BetaShares, type Distribution, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
 import { random, seedOf } from "./random.ts";
 
 const relative = (got: number, want: number): number => Math.abs(got - want) / Math.abs(want);
@@ -494,6 +494,13 @@ describe("the quantile of the remainder after a done part", () => {
       }),
       { seed: seedOf("remainderQuantile order"), numRuns: 300 },
     );
+  });
+
+  it("takes a law with only cdf and quantile, and gives the same rest away from the tail", () => {
+    const law = distributionOf({ family: "pareto", scale: 1, shape: 3 }, random(1));
+    const plain: Distribution = { family: law.family, discrete: law.discrete, cdf: law.cdf, quantile: law.quantile };
+    for (const done of [0, 1, 2.5, 6]) for (const p of [0, 0.1, 0.5, 0.75]) expect(remainderQuantile(plain, done, p)).toBe(remainderQuantile(law, done, p));
+    expect(remainderQuantile(plain, 1e9, 0.5)).toBe(0);
   });
 
   it("refuses a done part that is not finite, and p outside 0 to 1", () => {
