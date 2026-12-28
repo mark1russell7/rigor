@@ -6,132 +6,132 @@
 
 ## . (build/index.d.ts): names
 
-COPY_MARK: build/index.d.ts#COPY_MARK
-type CliIo: build/index.d.ts#CliIo
-type Collected: build/index.d.ts#Collected
-type CollectedFile: build/index.d.ts#CollectedFile
-type ComputedImport: build/index.d.ts#ComputedImport
-type ConfigOptions: build/index.d.ts#ConfigOptions
-type CopiesOf: build/index.d.ts#CopiesOf
-type Copy: build/index.d.ts#Copy
-type CostMap: build/index.d.ts#CostMap
-type CostMaps: build/index.d.ts#CostMaps
-type CutGroup: build/index.d.ts#CutGroup
-type CutOf: build/index.d.ts#CutOf
-type CutPart: build/index.d.ts#CutPart
-DRY_RUN_TIMEOUT_MINUTES: build/index.d.ts#DRY_RUN_TIMEOUT_MINUTES
-type Disable: build/index.d.ts#Disable
-type DisableCheck: build/index.d.ts#DisableCheck
-type DryRun: build/reporter.chunk.d.ts#DryRun
-type FilePlan: build/reporter.chunk.d.ts#FilePlan
-HELP: build/index.d.ts#HELP
-type Lane: build/index.d.ts#Lane
-type LeavingPath: build/index.d.ts#LeavingPath
-type LinePlan: build/reporter.chunk.d.ts#LinePlan
-type Mutant: build/index.d.ts#Mutant
-type MutatedSetup: build/index.d.ts#MutatedSetup
-type MutationReport: build/index.d.ts#MutationReport
-NO_TSCONFIG: build/index.d.ts#NO_TSCONFIG
-PARTIAL_FILE: build/reporter.chunk.d.ts#PARTIAL_FILE
-PARTIAL_PLUGIN: build/index.d.ts#PARTIAL_PLUGIN
-PLAN_FILE: build/reporter.chunk.d.ts#PLAN_FILE
-PLAN_PER_CLOCK: build/reporter.chunk.d.ts#PLAN_PER_CLOCK
-type PackageFile: build/index.d.ts#PackageFile
-type PackageLane: build/index.d.ts#PackageLane
-type PartialCosts: build/index.d.ts#PartialCosts
-type PartialLine: build/reporter.chunk.d.ts#PartialLine
-PartialReporter: build/reporter.chunk.d.ts#PartialReporter
-type PartialRun: build/index.d.ts#PartialRun
-type PlanLimits: build/reporter.chunk.d.ts#PlanLimits
-type PlanOfMutant: build/reporter.chunk.d.ts#PlanOfMutant
-type PlanRead: build/reporter.chunk.d.ts#PlanRead
-REPORT_DIR: build/index.d.ts#REPORT_DIR
-type ReporterOptions: build/reporter.chunk.d.ts#ReporterOptions
-type RunnerPlan: build/reporter.chunk.d.ts#RunnerPlan
-SPEED_MIN_MS: build/reporter.chunk.d.ts#SPEED_MIN_MS
-STOP_MINUTES: build/reporter.chunk.d.ts#STOP_MINUTES
-STRYKER_OWNED: build/index.d.ts#STRYKER_OWNED
-type Score: build/index.d.ts#Score
-type ScoreOutcome: build/index.d.ts#ScoreOutcome
-type Segment: build/index.d.ts#Segment
-type Selection: build/index.d.ts#Selection
-type SelectionPlan: build/reporter.chunk.d.ts#SelectionPlan
-type StrykerConfig: build/index.d.ts#StrykerConfig
-TARGET_MINUTES: build/reporter.chunk.d.ts#TARGET_MINUTES
-TIMEOUT_MS: build/index.d.ts#TIMEOUT_MS
-type TestOfDryRun: build/reporter.chunk.d.ts#TestOfDryRun
-type TestPlan: build/reporter.chunk.d.ts#TestPlan
-type WeightedFile: build/index.d.ts#WeightedFile
-changedFiles: build/index.d.ts#changedFiles
-clockMinutes: build/reporter.chunk.d.ts#clockMinutes
-collectFaults: build/index.d.ts#collectFaults
-compareDisables: build/index.d.ts#compareDisables
-computedImports: build/index.d.ts#computedImports
-copyErrors: build/index.d.ts#copyErrors
-costMapOf: build/index.d.ts#costMapOf
-cutByCost: build/index.d.ts#cutByCost
-dryRunOf: build/reporter.chunk.d.ts#dryRunOf
-filePlans: build/reporter.chunk.d.ts#filePlans
-findDisables: build/index.d.ts#findDisables
-formatScore: build/index.d.ts#formatScore
-isConfigFile: build/index.d.ts#isConfigFile
-isHitLimit: build/index.d.ts#isHitLimit
-leavingPaths: build/index.d.ts#leavingPaths
-lineWeights: build/index.d.ts#lineWeights
-makeCopies: build/index.d.ts#makeCopies
-mutatedSetups: build/index.d.ts#mutatedSetups
-packageRuns: build/index.d.ts#packageRuns
-packageScore: build/index.d.ts#packageScore
-parseCostMaps: build/index.d.ts#parseCostMaps
-parseLane: build/index.d.ts#parseLane
-parsePartial: build/index.d.ts#parsePartial
-parsePlan: build/reporter.chunk.d.ts#parsePlan
-parseReport: build/index.d.ts#parseReport
-partErrors: build/index.d.ts#partErrors
-partialScore: build/index.d.ts#partialScore
-plannedMs: build/index.d.ts#plannedMs
-readPartial: build/index.d.ts#readPartial
-readPlan: build/reporter.chunk.d.ts#readPlan
-relatedTestFiles: build/index.d.ts#relatedTestFiles
-rewritesTsconfig: build/index.d.ts#rewritesTsconfig
-runCli: build/index.d.ts#runCli
-runSelections: build/index.d.ts#runSelections
-runsInPlace: build/index.d.ts#runsInPlace
-scoreReport: build/index.d.ts#scoreReport
-segmentsOf: build/index.d.ts#segmentsOf
-select: build/index.d.ts#select
-selectionNames: build/index.d.ts#selectionNames
-sharedWorkerFaults: build/index.d.ts#sharedWorkerFaults
-sourceOfCopy: build/index.d.ts#sourceOfCopy
-speedFactors: build/reporter.chunk.d.ts#speedFactors
-staticFaults: build/reporter.chunk.d.ts#staticFaults
-strykerConfig: build/index.d.ts#strykerConfig
-summaryMarkdown: build/index.d.ts#summaryMarkdown
-testPlans: build/reporter.chunk.d.ts#testPlans
-textInCopy: build/index.d.ts#textInCopy
-weightedFiles: build/index.d.ts#weightedFiles
-withCopiedPaths: build/index.d.ts#withCopiedPaths
+COPY_MARK: .#COPY_MARK
+type CliIo: .#CliIo
+type Collected: .#Collected
+type CollectedFile: .#CollectedFile
+type ComputedImport: .#ComputedImport
+type ConfigOptions: .#ConfigOptions
+type CopiesOf: .#CopiesOf
+type Copy: .#Copy
+type CostMap: .#CostMap
+type CostMaps: .#CostMaps
+type CutGroup: .#CutGroup
+type CutOf: .#CutOf
+type CutPart: .#CutPart
+DRY_RUN_TIMEOUT_MINUTES: .#DRY_RUN_TIMEOUT_MINUTES
+type Disable: .#Disable
+type DisableCheck: .#DisableCheck
+type DryRun: .#DryRun
+type FilePlan: .#FilePlan
+HELP: .#HELP
+type Lane: .#Lane
+type LeavingPath: .#LeavingPath
+type LinePlan: .#LinePlan
+type Mutant: .#Mutant
+type MutatedSetup: .#MutatedSetup
+type MutationReport: .#MutationReport
+NO_TSCONFIG: .#NO_TSCONFIG
+PARTIAL_FILE: .#PARTIAL_FILE
+PARTIAL_PLUGIN: .#PARTIAL_PLUGIN
+PLAN_FILE: .#PLAN_FILE
+PLAN_PER_CLOCK: .#PLAN_PER_CLOCK
+type PackageFile: .#PackageFile
+type PackageLane: .#PackageLane
+type PartialCosts: .#PartialCosts
+type PartialLine: .#PartialLine
+PartialReporter: .#PartialReporter
+type PartialRun: .#PartialRun
+type PlanLimits: .#PlanLimits
+type PlanOfMutant: .#PlanOfMutant
+type PlanRead: .#PlanRead
+REPORT_DIR: .#REPORT_DIR
+type ReporterOptions: .#ReporterOptions
+type RunnerPlan: .#RunnerPlan
+SPEED_MIN_MS: .#SPEED_MIN_MS
+STOP_MINUTES: .#STOP_MINUTES
+STRYKER_OWNED: .#STRYKER_OWNED
+type Score: .#Score
+type ScoreOutcome: .#ScoreOutcome
+type Segment: .#Segment
+type Selection: .#Selection
+type SelectionPlan: .#SelectionPlan
+type StrykerConfig: .#StrykerConfig
+TARGET_MINUTES: .#TARGET_MINUTES
+TIMEOUT_MS: .#TIMEOUT_MS
+type TestOfDryRun: .#TestOfDryRun
+type TestPlan: .#TestPlan
+type WeightedFile: .#WeightedFile
+changedFiles: .#changedFiles
+clockMinutes: .#clockMinutes
+collectFaults: .#collectFaults
+compareDisables: .#compareDisables
+computedImports: .#computedImports
+copyErrors: .#copyErrors
+costMapOf: .#costMapOf
+cutByCost: .#cutByCost
+dryRunOf: .#dryRunOf
+filePlans: .#filePlans
+findDisables: .#findDisables
+formatScore: .#formatScore
+isConfigFile: .#isConfigFile
+isHitLimit: .#isHitLimit
+leavingPaths: .#leavingPaths
+lineWeights: .#lineWeights
+makeCopies: .#makeCopies
+mutatedSetups: .#mutatedSetups
+packageRuns: .#packageRuns
+packageScore: .#packageScore
+parseCostMaps: .#parseCostMaps
+parseLane: .#parseLane
+parsePartial: .#parsePartial
+parsePlan: .#parsePlan
+parseReport: .#parseReport
+partErrors: .#partErrors
+partialScore: .#partialScore
+plannedMs: .#plannedMs
+readPartial: .#readPartial
+readPlan: .#readPlan
+relatedTestFiles: .#relatedTestFiles
+rewritesTsconfig: .#rewritesTsconfig
+runCli: .#runCli
+runSelections: .#runSelections
+runsInPlace: .#runsInPlace
+scoreReport: .#scoreReport
+segmentsOf: .#segmentsOf
+select: .#select
+selectionNames: .#selectionNames
+sharedWorkerFaults: .#sharedWorkerFaults
+sourceOfCopy: .#sourceOfCopy
+speedFactors: .#speedFactors
+staticFaults: .#staticFaults
+strykerConfig: .#strykerConfig
+summaryMarkdown: .#summaryMarkdown
+testPlans: .#testPlans
+textInCopy: .#textInCopy
+weightedFiles: .#weightedFiles
+withCopiedPaths: .#withCopiedPaths
 
 ## ./node-test (build/node-test.d.ts): names
 
-NodeHookFn: build/node-test.d.ts#NodeHookFn
-NodeSuiteFn: build/node-test.d.ts#NodeSuiteFn
-NodeTestAdd: build/node-test.d.ts#NodeTestAdd
-NodeTestApi: build/node-test.d.ts#NodeTestApi
-NodeTestContext: build/node-test.d.ts#NodeTestContext
-NodeTestDone: build/node-test.d.ts#NodeTestDone
-NodeTestFn: build/node-test.d.ts#NodeTestFn
-NodeTestOptions: build/node-test.d.ts#NodeTestOptions
-after: build/node-test.d.ts#after
-afterEach: build/node-test.d.ts#afterEach
-before: build/node-test.d.ts#before
-beforeEach: build/node-test.d.ts#beforeEach
-default: build/node-test.d.ts#all
-describe: build/node-test.d.ts#describe
-it: build/node-test.d.ts#it
-mock: build/node-test.d.ts#mock
-suite: build/node-test.d.ts#suite
-test: build/node-test.d.ts#test
+NodeHookFn: ./node-test#NodeHookFn
+NodeSuiteFn: ./node-test#NodeSuiteFn
+NodeTestAdd: ./node-test#NodeTestAdd
+NodeTestApi: ./node-test#NodeTestApi
+NodeTestContext: ./node-test#NodeTestContext
+NodeTestDone: ./node-test#NodeTestDone
+NodeTestFn: ./node-test#NodeTestFn
+NodeTestOptions: ./node-test#NodeTestOptions
+after: ./node-test#after
+afterEach: ./node-test#afterEach
+before: ./node-test#before
+beforeEach: ./node-test#beforeEach
+default: ./node-test:default#all
+describe: ./node-test#describe
+it: ./node-test#it
+mock: ./node-test#mock
+suite: ./node-test#suite
+test: ./node-test#test
 
 ## bin: 1 commands
 
@@ -139,10 +139,10 @@ rigor-mutation: ./build/cli.js
 
 ## Declarations
 
-### build/index.d.ts#COPY_MARK
+### .#COPY_MARK
 export declare const COPY_MARK = ".rigor-mutation-copy";
 
-### build/index.d.ts#CliIo
+### .#CliIo
 interface CliIo {
   readonly cwd: string;
   readonly stdout: (text: string) => void;
@@ -150,7 +150,7 @@ interface CliIo {
   readonly env?: Readonly<Record<string, string | undefined>>;
 }
 
-### build/index.d.ts#Collected
+### .#Collected
 interface Collected {
   readonly version: string;
   readonly path: string;
@@ -161,20 +161,20 @@ interface Collected {
   readonly sharedWorkers?: readonly string[];
 }
 
-### build/index.d.ts#CollectedFile
+### .#CollectedFile
 interface CollectedFile {
   readonly file: string;
   readonly errors: readonly string[];
   readonly children: number;
 }
 
-### build/index.d.ts#ComputedImport
+### .#ComputedImport
 interface ComputedImport {
   readonly file: string;
   readonly line: number;
 }
 
-### build/index.d.ts#ConfigOptions
+### .#ConfigOptions
 interface ConfigOptions {
   readonly concurrency?: number;
   readonly reportDir?: string;
@@ -183,13 +183,13 @@ interface ConfigOptions {
   readonly tsconfigRewrite?: boolean;
 }
 
-### build/index.d.ts#CopiesOf
+### .#CopiesOf
 interface CopiesOf {
   readonly dir: string;
   readonly copies?: readonly Copy[] | undefined;
 }
 
-### build/index.d.ts#Copy
+### .#Copy
 interface Copy {
   readonly from: string;
   readonly to: string;
@@ -197,41 +197,41 @@ interface Copy {
   readonly imports?: Readonly<Record<string, string>>;
 }
 
-### build/index.d.ts#CostMap
+### .#CostMap
 interface CostMap {
   readonly run: string;
   readonly segments: Readonly<Record<string, number>>;
 }
 
-### build/index.d.ts#CostMaps
+### .#CostMaps
 type CostMaps = Readonly<Record<string, Readonly<Record<string, CostMap>>>>;
 
-### build/index.d.ts#CutGroup
+### .#CutGroup
 interface CutGroup {
   readonly files: readonly string[];
   readonly count: number;
 }
 
-### build/index.d.ts#CutOf
+### .#CutOf
 type CutOf = (pkg: string, cut: CutPart, globs: readonly string[]) => readonly string[];
 
-### build/index.d.ts#CutPart
+### .#CutPart
 interface CutPart {
   readonly group: string;
   readonly count: number;
   readonly index: number;
 }
 
-### build/index.d.ts#DRY_RUN_TIMEOUT_MINUTES
+### .#DRY_RUN_TIMEOUT_MINUTES
 export declare const DRY_RUN_TIMEOUT_MINUTES = 15;
 
-### build/index.d.ts#Disable
+### .#Disable
 interface Disable {
   readonly file: string;
   readonly comment: string;
 }
 
-### build/index.d.ts#DisableCheck
+### .#DisableCheck
 interface DisableCheck {
   readonly added: readonly string[];
   readonly removed: readonly string[];
@@ -239,10 +239,26 @@ interface DisableCheck {
   readonly ok: boolean;
 }
 
-### build/index.d.ts#HELP
+### .#DryRun
+export interface DryRun {
+  readonly tests: number;
+  readonly netMs: number;
+}
+
+### .#FilePlan
+export interface FilePlan {
+  readonly mutants: number;
+  readonly runs: number;
+  readonly static: number;
+  readonly netMs: number;
+  readonly limitMs: number;
+  readonly lines: readonly LinePlan[];
+}
+
+### .#HELP
 export declare const HELP: string;
 
-### build/index.d.ts#Lane
+### .#Lane
 interface Lane {
   readonly packages: Readonly<Record<string, PackageLane>>;
   readonly disables?: string;
@@ -254,14 +270,17 @@ interface Lane {
   readonly costs?: string;
 }
 
-### build/index.d.ts#LeavingPath
+### .#LeavingPath
 interface LeavingPath {
   readonly file: string;
   readonly line: number;
   readonly path: string;
 }
 
-### build/index.d.ts#Mutant
+### .#LinePlan
+export type LinePlan = readonly [line: number, runs: number, staticRuns: number, netMs: number];
+
+### .#Mutant
 interface Mutant {
   readonly status: string;
   readonly mutatorName: string;
@@ -273,13 +292,13 @@ interface Mutant {
   };
 }
 
-### build/index.d.ts#MutatedSetup
+### .#MutatedSetup
 interface MutatedSetup {
   readonly setup: string;
   readonly file: string;
 }
 
-### build/index.d.ts#MutationReport
+### .#MutationReport
 interface MutationReport {
   readonly files: Readonly<Record<string, {
     readonly mutants: readonly Mutant[];
@@ -291,19 +310,28 @@ interface MutationReport {
   }>> | undefined;
 }
 
-### build/index.d.ts#NO_TSCONFIG
+### .#NO_TSCONFIG
 export declare const NO_TSCONFIG = "tsconfig.no-stryker-rewrite.json";
 
-### build/index.d.ts#PARTIAL_PLUGIN
+### .#PARTIAL_FILE
+export declare const PARTIAL_FILE = "partial.jsonl";
+
+### .#PARTIAL_PLUGIN
 export declare const PARTIAL_PLUGIN: string;
 
-### build/index.d.ts#PackageFile
+### .#PLAN_FILE
+export declare const PLAN_FILE = "plan.json";
+
+### .#PLAN_PER_CLOCK
+export declare const PLAN_PER_CLOCK = 9.8;
+
+### .#PackageFile
 interface PackageFile {
   readonly file: string;
   readonly text: string;
 }
 
-### build/index.d.ts#PackageLane
+### .#PackageLane
 interface PackageLane {
   readonly dir: string;
   readonly mutate: readonly string[];
@@ -322,7 +350,7 @@ interface PackageLane {
   readonly cuts?: Readonly<Record<string, CutGroup>>;
 }
 
-### build/index.d.ts#PartialCosts
+### .#PartialCosts
 interface PartialCosts {
   readonly tested: number;
   readonly planned: number | undefined;
@@ -330,19 +358,124 @@ interface PartialCosts {
   readonly estimate: number | undefined;
 }
 
-### build/index.d.ts#PartialRun
+### .#PartialLine
+export type PartialLine = {
+  readonly event: "start";
+  readonly at: number;
+} | {
+  readonly event: "plan";
+  readonly at: number;
+  readonly mutants: number;
+  readonly run: number;
+} | {
+  readonly event: "mutant";
+  readonly at: number;
+  readonly file: string;
+  readonly status: string;
+  readonly statusReason?: string;
+  readonly mutatorName: string;
+  readonly line: number;
+  readonly netMs?: number;
+  readonly limitMs?: number;
+  readonly static?: boolean;
+} | {
+  readonly event: "done";
+  readonly at: number;
+};
+
+### .#PartialReporter
+export declare class PartialReporter {
+  static readonly inject: readonly ["options"];
+  readonly file: string;
+  readonly planFile: string;
+  constructor(options: ReporterOptions, now?: () => number, cwd?: string, exit?: (code: number) => void);
+  onDryRunCompleted(event: {
+    readonly result: {
+      readonly tests: readonly TestOfDryRun[];
+    };
+  }): void;
+  onMutationTestingPlanReady(event: {
+    readonly mutantPlans: readonly PlanOfMutant[];
+  }): void;
+  onMutantTested(result: TestedMutant): void;
+  onMutationTestReportReady(): void;
+}
+
+### .#PartialRun
 interface PartialRun extends PartialCosts {
   readonly report: MutationReport;
   readonly done: boolean;
 }
 
-### build/index.d.ts#REPORT_DIR
+### .#PlanLimits
+export interface PlanLimits {
+  readonly planPerClock?: number;
+  readonly targetMinutes?: number;
+  readonly stopMinutes?: number;
+  readonly staticLimits?: Readonly<Record<string, number>>;
+}
+
+### .#PlanOfMutant
+export interface PlanOfMutant {
+  readonly plan: string;
+  readonly mutant: {
+    readonly id: string;
+    readonly fileName: string;
+    readonly static?: boolean;
+    readonly location?: {
+      readonly start: {
+        readonly line: number;
+      };
+    };
+  };
+  readonly netTime?: number;
+  readonly runOptions?: {
+    readonly timeout?: number;
+    readonly testFilter?: readonly string[];
+  };
+}
+
+### .#PlanRead
+export interface PlanRead {
+  readonly runs: number;
+  readonly static: number;
+  readonly netMs: number;
+  readonly minutes: number;
+  readonly faults: readonly string[];
+  readonly warnings: readonly string[];
+  readonly line: string;
+}
+
+### .#REPORT_DIR
 export declare const REPORT_DIR = "reports/mutation";
 
-### build/index.d.ts#STRYKER_OWNED
+### .#ReporterOptions
+export interface ReporterOptions {
+  readonly jsonReporter?: {
+    readonly fileName?: string;
+  };
+  readonly rigorPartial?: {
+    readonly stopAfterPlan?: boolean;
+  };
+}
+
+### .#RunnerPlan
+export interface RunnerPlan {
+  readonly name: string;
+  readonly group: string;
+  readonly plan: SelectionPlan;
+}
+
+### .#SPEED_MIN_MS
+export declare const SPEED_MIN_MS = 200;
+
+### .#STOP_MINUTES
+export declare const STOP_MINUTES = 140;
+
+### .#STRYKER_OWNED
 export declare const STRYKER_OWNED: readonly string[];
 
-### build/index.d.ts#Score
+### .#Score
 interface Score {
   readonly name: string;
   readonly gate: number | undefined;
@@ -360,17 +493,17 @@ interface Score {
   readonly partial?: PartialCosts;
 }
 
-### build/index.d.ts#ScoreOutcome
+### .#ScoreOutcome
 type ScoreOutcome = "pass" | "block" | "no read";
 
-### build/index.d.ts#Segment
+### .#Segment
 interface Segment {
   readonly key: string;
   readonly start: number;
   readonly end: number;
 }
 
-### build/index.d.ts#Selection
+### .#Selection
 interface Selection {
   readonly name: string;
   readonly pkg: string;
@@ -384,7 +517,14 @@ interface Selection {
   readonly cut?: CutPart;
 }
 
-### build/index.d.ts#StrykerConfig
+### .#SelectionPlan
+export interface SelectionPlan {
+  readonly files: Readonly<Record<string, FilePlan>>;
+  readonly tests: readonly TestPlan[];
+  readonly dryRun?: DryRun;
+}
+
+### .#StrykerConfig
 interface StrykerConfig {
   readonly [key: string]: unknown;
   readonly testRunner: "vitest";
@@ -417,162 +557,200 @@ interface StrykerConfig {
   };
 }
 
-### build/index.d.ts#TIMEOUT_MS
+### .#TARGET_MINUTES
+export declare const TARGET_MINUTES = 100;
+
+### .#TIMEOUT_MS
 export declare const TIMEOUT_MS = 12e4;
 
-### build/index.d.ts#WeightedFile
+### .#TestOfDryRun
+export interface TestOfDryRun {
+  readonly id: string;
+  readonly name: string;
+  readonly fileName?: string;
+  readonly timeSpentMs: number;
+}
+
+### .#TestPlan
+export type TestPlan = readonly [name: string, file: string, ms: number, runs: number, costMs: number];
+
+### .#WeightedFile
 interface WeightedFile {
   readonly path: string;
   readonly lines: readonly string[];
   readonly weights: readonly number[];
 }
 
-### build/index.d.ts#changedFiles
+### .#changedFiles
 export declare function changedFiles(selection: Selection, changed: readonly string[], exists?: (file: string) => boolean): string[];
 
-### build/index.d.ts#collectFaults
+### .#clockMinutes
+export declare function clockMinutes(netMs: number, planPerClock?: number): number;
+
+### .#collectFaults
 export declare function collectFaults(collected: Collected): string[];
 
-### build/index.d.ts#compareDisables
+### .#compareDisables
 export declare function compareDisables(found: readonly Disable[], listed: readonly Disable[]): DisableCheck;
 
-### build/index.d.ts#computedImports
+### .#computedImports
 export declare function computedImports(files: readonly PackageFile[], vitestConfig?: string): ComputedImport[];
 
-### build/index.d.ts#copyErrors
+### .#copyErrors
 export declare function copyErrors(name: string, dir: unknown, copies: unknown): string[];
 
-### build/index.d.ts#costMapOf
+### .#costMapOf
 export declare function costMapOf(text: string, run: string, lines: readonly LinePlan[]): CostMap;
 
-### build/index.d.ts#cutByCost
+### .#cutByCost
 export declare function cutByCost(files: readonly WeightedFile[], count: number): string[][];
 
-### build/index.d.ts#findDisables
+### .#dryRunOf
+export declare function dryRunOf(tests: readonly TestOfDryRun[]): DryRun;
+
+### .#filePlans
+export declare function filePlans(plans: readonly PlanOfMutant[], path?: (fileName: string) => string): Record<string, FilePlan>;
+
+### .#findDisables
 export declare function findDisables(files: readonly {
   readonly file: string;
   readonly text: string;
 }[]): Disable[];
 
-### build/index.d.ts#formatScore
+### .#formatScore
 export declare function formatScore(s: Score): string;
 
-### build/index.d.ts#isConfigFile
+### .#isConfigFile
 export declare function isConfigFile(file: string, vitestConfig?: string): boolean;
 
-### build/index.d.ts#isHitLimit
+### .#isHitLimit
 export declare const isHitLimit: (m: Mutant) => boolean;
 
-### build/index.d.ts#leavingPaths
+### .#leavingPaths
 export declare function leavingPaths(files: readonly PackageFile[], vitestConfig?: string): LeavingPath[];
 
-### build/index.d.ts#lineWeights
+### .#lineWeights
 export declare function lineWeights(text: string, map: CostMap): number[];
 
-### build/index.d.ts#makeCopies
+### .#makeCopies
 export declare function makeCopies(laneDir: string, packages: Iterable<CopiesOf>): void;
 
-### build/index.d.ts#mutatedSetups
+### .#mutatedSetups
 export declare function mutatedSetups(files: readonly PackageFile[], setupFiles: readonly string[], mutated: (file: string) => boolean): MutatedSetup[];
 
-### build/index.d.ts#packageRuns
+### .#packageRuns
 export declare function packageRuns(lane: Lane, pkg: string): string[];
 
-### build/index.d.ts#packageScore
+### .#packageScore
 export declare function packageScore(name: string, gate: number | undefined, parts: readonly Score[], missing?: readonly string[]): Score;
 
-### build/index.d.ts#parseCostMaps
+### .#parseCostMaps
 export declare function parseCostMaps(json: unknown): CostMaps;
 
-### build/index.d.ts#parseLane
+### .#parseLane
 export declare function parseLane(json: unknown): Lane;
 
-### build/index.d.ts#parsePartial
+### .#parsePartial
 export declare function parsePartial(text: string): PartialRun;
 
-### build/index.d.ts#parseReport
+### .#parsePlan
+export declare function parsePlan(json: unknown): SelectionPlan;
+
+### .#parseReport
 export declare function parseReport(json: unknown): MutationReport;
 
-### build/index.d.ts#partErrors
+### .#partErrors
 export declare function partErrors(lane: Lane, pkg: string, files: readonly string[], lines?: (file: string) => number): string[];
 
-### build/index.d.ts#partialScore
+### .#partialScore
 export declare function partialScore(run: PartialRun, selection: {
   readonly name: string;
   readonly gate: number | undefined;
 }): Score;
 
-### build/index.d.ts#plannedMs
+### .#plannedMs
 export declare function plannedMs(entries: readonly string[], files: readonly WeightedFile[]): number;
 
-### build/index.d.ts#readPartial
+### .#readPartial
 export declare function readPartial(lines: AsyncIterable<string> | Iterable<string>): Promise<PartialRun>;
 
-### build/index.d.ts#relatedTestFiles
+### .#readPlan
+export declare function readPlan(name: string, plan: SelectionPlan, limits?: PlanLimits): PlanRead;
+
+### .#relatedTestFiles
 export declare function relatedTestFiles(files: readonly PackageFile[], selected: (file: string) => boolean): string[];
 
-### build/index.d.ts#rewritesTsconfig
+### .#rewritesTsconfig
 export declare function rewritesTsconfig(major: number | undefined): boolean;
 
-### build/index.d.ts#runCli
+### .#runCli
 export declare function runCli(argv: readonly string[], io: CliIo): Promise<number>;
 
-### build/index.d.ts#runSelections
+### .#runSelections
 export declare function runSelections(lane: Lane): string[];
 
-### build/index.d.ts#runsInPlace
+### .#runsInPlace
 export declare function runsInPlace(p: {
   readonly stryker?: Readonly<Record<string, unknown>> | undefined;
 }): boolean;
 
-### build/index.d.ts#scoreReport
+### .#scoreReport
 export declare function scoreReport(report: MutationReport, selection: {
   readonly name: string;
   readonly gate: number | undefined;
 }): Score;
 
-### build/index.d.ts#segmentsOf
+### .#segmentsOf
 export declare function segmentsOf(text: string): Segment[];
 
-### build/index.d.ts#select
+### .#select
 export declare function select(lane: Lane, name: string, cutOf?: CutOf): Selection;
 
-### build/index.d.ts#selectionNames
+### .#selectionNames
 export declare function selectionNames(lane: Lane): string[];
 
-### build/index.d.ts#sharedWorkerFaults
+### .#sharedWorkerFaults
 export declare function sharedWorkerFaults(collected: Pick<Collected, "sharedWorkers">): string[];
 
-### build/index.d.ts#sourceOfCopy
+### .#sourceOfCopy
 export declare function sourceOfCopy(p: CopiesOf, file: string): string;
 
-### build/index.d.ts#strykerConfig
+### .#speedFactors
+export declare function speedFactors(plans: readonly RunnerPlan[]): Map<string, number>;
+
+### .#staticFaults
+export declare function staticFaults(files: Readonly<Record<string, FilePlan>>, limits?: Readonly<Record<string, number>>): string[];
+
+### .#strykerConfig
 export declare function strykerConfig(selection: Selection, options?: ConfigOptions): StrykerConfig;
 
-### build/index.d.ts#summaryMarkdown
+### .#summaryMarkdown
 export declare function summaryMarkdown(scores: readonly Score[]): string;
 
-### build/index.d.ts#textInCopy
+### .#testPlans
+export declare function testPlans(plans: readonly PlanOfMutant[], tests: readonly TestOfDryRun[], path?: (fileName: string) => string, top?: number): TestPlan[];
+
+### .#textInCopy
 export declare function textInCopy(copy: Copy, text: string): string;
 
-### build/index.d.ts#weightedFiles
+### .#weightedFiles
 export declare function weightedFiles(texts: readonly {
   readonly path: string;
   readonly text: string;
 }[], maps?: Readonly<Record<string, CostMap>>): WeightedFile[];
 
-### build/index.d.ts#withCopiedPaths
+### .#withCopiedPaths
 export declare function withCopiedPaths(packages: Iterable<CopiesOf>, changed: readonly string[]): string[];
 
-### build/node-test.d.ts#NodeHookFn
+### ./node-test#NodeHookFn
 export type NodeHookFn = (t: unknown, done: NodeTestDone) => unknown;
 
-### build/node-test.d.ts#NodeSuiteFn
+### ./node-test#NodeSuiteFn
 export type NodeSuiteFn = (suite: {
   readonly name: string;
 }) => unknown;
 
-### build/node-test.d.ts#NodeTestAdd
+### ./node-test#NodeTestAdd
 export interface NodeTestAdd<F> {
   (name: string, options: NodeTestOptions, fn?: F): Promise<void>;
   (name: string, fn?: F): Promise<void>;
@@ -580,14 +758,14 @@ export interface NodeTestAdd<F> {
   (fn: F): Promise<void>;
 }
 
-### build/node-test.d.ts#NodeTestApi
+### ./node-test#NodeTestApi
 export interface NodeTestApi<F> extends NodeTestAdd<F> {
   readonly skip: NodeTestAdd<F>;
   readonly todo: NodeTestAdd<F>;
   readonly only: NodeTestAdd<F>;
 }
 
-### build/node-test.d.ts#NodeTestContext
+### ./node-test#NodeTestContext
 export interface NodeTestContext {
   readonly name: string;
   readonly signal: AbortSignal;
@@ -603,13 +781,13 @@ export interface NodeTestContext {
   test(fn: NodeTestFn): Promise<void>;
 }
 
-### build/node-test.d.ts#NodeTestDone
+### ./node-test#NodeTestDone
 export type NodeTestDone = (error?: unknown) => void;
 
-### build/node-test.d.ts#NodeTestFn
+### ./node-test#NodeTestFn
 export type NodeTestFn = (t: NodeTestContext, done: NodeTestDone) => unknown;
 
-### build/node-test.d.ts#NodeTestOptions
+### ./node-test#NodeTestOptions
 export interface NodeTestOptions {
   readonly skip?: boolean | string | undefined;
   readonly todo?: boolean | string | undefined;
@@ -619,13 +797,34 @@ export interface NodeTestOptions {
   readonly signal?: AbortSignal | undefined;
 }
 
-### build/node-test.d.ts#after
+### ./node-test#after
 export declare const after: (fn: NodeHookFn, options?: NodeTestOptions) => void;
 
-### build/node-test.d.ts#afterEach
+### ./node-test#afterEach
 export declare const afterEach: (fn: NodeHookFn, options?: NodeTestOptions) => void;
 
-### build/node-test.d.ts#all
+### ./node-test#before
+export declare const before: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### ./node-test#beforeEach
+export declare const beforeEach: (fn: NodeHookFn, options?: NodeTestOptions) => void;
+
+### ./node-test#describe
+export declare const describe: NodeTestApi<NodeSuiteFn>;
+
+### ./node-test#it
+export declare const it: NodeTestApi<NodeTestFn>;
+
+### ./node-test#mock
+export declare const mock: MockTracker;
+
+### ./node-test#suite
+export declare const suite: NodeTestApi<NodeSuiteFn>;
+
+### ./node-test#test
+export declare const test: NodeTestApi<NodeTestFn>;
+
+### ./node-test:default#all
 declare const all: NodeTestApi<NodeTestFn> & {
   readonly test: NodeTestApi<NodeTestFn>;
   readonly it: NodeTestApi<NodeTestFn>;
@@ -637,202 +836,3 @@ declare const all: NodeTestApi<NodeTestFn> & {
   readonly afterEach: typeof afterEach;
   readonly mock: MockTracker;
 };
-
-### build/node-test.d.ts#before
-export declare const before: (fn: NodeHookFn, options?: NodeTestOptions) => void;
-
-### build/node-test.d.ts#beforeEach
-export declare const beforeEach: (fn: NodeHookFn, options?: NodeTestOptions) => void;
-
-### build/node-test.d.ts#describe
-export declare const describe: NodeTestApi<NodeSuiteFn>;
-
-### build/node-test.d.ts#it
-export declare const it: NodeTestApi<NodeTestFn>;
-
-### build/node-test.d.ts#mock
-export declare const mock: MockTracker;
-
-### build/node-test.d.ts#suite
-export declare const suite: NodeTestApi<NodeSuiteFn>;
-
-### build/node-test.d.ts#test
-export declare const test: NodeTestApi<NodeTestFn>;
-
-### build/reporter.chunk.d.ts#DryRun
-export interface DryRun {
-  readonly tests: number;
-  readonly netMs: number;
-}
-
-### build/reporter.chunk.d.ts#FilePlan
-export interface FilePlan {
-  readonly mutants: number;
-  readonly runs: number;
-  readonly static: number;
-  readonly netMs: number;
-  readonly limitMs: number;
-  readonly lines: readonly LinePlan[];
-}
-
-### build/reporter.chunk.d.ts#LinePlan
-export type LinePlan = readonly [line: number, runs: number, staticRuns: number, netMs: number];
-
-### build/reporter.chunk.d.ts#PARTIAL_FILE
-export declare const PARTIAL_FILE = "partial.jsonl";
-
-### build/reporter.chunk.d.ts#PLAN_FILE
-export declare const PLAN_FILE = "plan.json";
-
-### build/reporter.chunk.d.ts#PLAN_PER_CLOCK
-export declare const PLAN_PER_CLOCK = 9.8;
-
-### build/reporter.chunk.d.ts#PartialLine
-export type PartialLine = {
-  readonly event: "start";
-  readonly at: number;
-} | {
-  readonly event: "plan";
-  readonly at: number;
-  readonly mutants: number;
-  readonly run: number;
-} | {
-  readonly event: "mutant";
-  readonly at: number;
-  readonly file: string;
-  readonly status: string;
-  readonly statusReason?: string;
-  readonly mutatorName: string;
-  readonly line: number;
-  readonly netMs?: number;
-  readonly limitMs?: number;
-  readonly static?: boolean;
-} | {
-  readonly event: "done";
-  readonly at: number;
-};
-
-### build/reporter.chunk.d.ts#PartialReporter
-export declare class PartialReporter {
-  static readonly inject: readonly ["options"];
-  readonly file: string;
-  readonly planFile: string;
-  constructor(options: ReporterOptions, now?: () => number, cwd?: string, exit?: (code: number) => void);
-  onDryRunCompleted(event: {
-    readonly result: {
-      readonly tests: readonly TestOfDryRun[];
-    };
-  }): void;
-  onMutationTestingPlanReady(event: {
-    readonly mutantPlans: readonly PlanOfMutant[];
-  }): void;
-  onMutantTested(result: TestedMutant): void;
-  onMutationTestReportReady(): void;
-}
-
-### build/reporter.chunk.d.ts#PlanLimits
-export interface PlanLimits {
-  readonly planPerClock?: number;
-  readonly targetMinutes?: number;
-  readonly stopMinutes?: number;
-  readonly staticLimits?: Readonly<Record<string, number>>;
-}
-
-### build/reporter.chunk.d.ts#PlanOfMutant
-export interface PlanOfMutant {
-  readonly plan: string;
-  readonly mutant: {
-    readonly id: string;
-    readonly fileName: string;
-    readonly static?: boolean;
-    readonly location?: {
-      readonly start: {
-        readonly line: number;
-      };
-    };
-  };
-  readonly netTime?: number;
-  readonly runOptions?: {
-    readonly timeout?: number;
-    readonly testFilter?: readonly string[];
-  };
-}
-
-### build/reporter.chunk.d.ts#PlanRead
-export interface PlanRead {
-  readonly runs: number;
-  readonly static: number;
-  readonly netMs: number;
-  readonly minutes: number;
-  readonly faults: readonly string[];
-  readonly warnings: readonly string[];
-  readonly line: string;
-}
-
-### build/reporter.chunk.d.ts#ReporterOptions
-export interface ReporterOptions {
-  readonly jsonReporter?: {
-    readonly fileName?: string;
-  };
-  readonly rigorPartial?: {
-    readonly stopAfterPlan?: boolean;
-  };
-}
-
-### build/reporter.chunk.d.ts#RunnerPlan
-export interface RunnerPlan {
-  readonly name: string;
-  readonly group: string;
-  readonly plan: SelectionPlan;
-}
-
-### build/reporter.chunk.d.ts#SPEED_MIN_MS
-export declare const SPEED_MIN_MS = 200;
-
-### build/reporter.chunk.d.ts#STOP_MINUTES
-export declare const STOP_MINUTES = 140;
-
-### build/reporter.chunk.d.ts#SelectionPlan
-export interface SelectionPlan {
-  readonly files: Readonly<Record<string, FilePlan>>;
-  readonly tests: readonly TestPlan[];
-  readonly dryRun?: DryRun;
-}
-
-### build/reporter.chunk.d.ts#TARGET_MINUTES
-export declare const TARGET_MINUTES = 100;
-
-### build/reporter.chunk.d.ts#TestOfDryRun
-export interface TestOfDryRun {
-  readonly id: string;
-  readonly name: string;
-  readonly fileName?: string;
-  readonly timeSpentMs: number;
-}
-
-### build/reporter.chunk.d.ts#TestPlan
-export type TestPlan = readonly [name: string, file: string, ms: number, runs: number, costMs: number];
-
-### build/reporter.chunk.d.ts#clockMinutes
-export declare function clockMinutes(netMs: number, planPerClock?: number): number;
-
-### build/reporter.chunk.d.ts#dryRunOf
-export declare function dryRunOf(tests: readonly TestOfDryRun[]): DryRun;
-
-### build/reporter.chunk.d.ts#filePlans
-export declare function filePlans(plans: readonly PlanOfMutant[], path?: (fileName: string) => string): Record<string, FilePlan>;
-
-### build/reporter.chunk.d.ts#parsePlan
-export declare function parsePlan(json: unknown): SelectionPlan;
-
-### build/reporter.chunk.d.ts#readPlan
-export declare function readPlan(name: string, plan: SelectionPlan, limits?: PlanLimits): PlanRead;
-
-### build/reporter.chunk.d.ts#speedFactors
-export declare function speedFactors(plans: readonly RunnerPlan[]): Map<string, number>;
-
-### build/reporter.chunk.d.ts#staticFaults
-export declare function staticFaults(files: Readonly<Record<string, FilePlan>>, limits?: Readonly<Record<string, number>>): string[];
-
-### build/reporter.chunk.d.ts#testPlans
-export declare function testPlans(plans: readonly PlanOfMutant[], tests: readonly TestOfDryRun[], path?: (fileName: string) => string, top?: number): TestPlan[];

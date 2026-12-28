@@ -6,442 +6,442 @@
 
 ## . (build/index.d.ts): names
 
-type FencedBlock: build/markdown-examples.d.ts#FencedBlock
-type MarkdownExample: build/markdown-examples.d.ts#MarkdownExample
-type MarkdownExampleOptions: build/markdown-examples.d.ts#MarkdownExampleOptions
-fencedBlocks: build/markdown-examples.d.ts#fencedBlocks
-mapImports: build/markdown-examples.d.ts#mapImports
-markdownExamples: build/markdown-examples.d.ts#markdownExamples
-rejects: build/rejects.d.ts#rejects
+type FencedBlock: .#FencedBlock
+type MarkdownExample: .#MarkdownExample
+type MarkdownExampleOptions: .#MarkdownExampleOptions
+fencedBlocks: .#fencedBlocks
+mapImports: .#mapImports
+markdownExamples: .#markdownExamples
+rejects: .#rejects
 
 ## ./model (build/model.d.ts): names
 
-AsyncStep: build/model.d.ts#AsyncStep
-RunModelAsyncOptions: build/model.d.ts#RunModelAsyncOptions
-RunModelOptions: build/model.d.ts#RunModelOptions
-Step: build/model.d.ts#Step
-asyncStep: build/model.d.ts#asyncStep
-runModel: build/model.d.ts#runModel
-runModelAsync: build/model.d.ts#runModelAsync
-step: build/model.d.ts#step
+AsyncStep: ./model#AsyncStep
+RunModelAsyncOptions: ./model#RunModelAsyncOptions
+RunModelOptions: ./model#RunModelOptions
+Step: ./model#Step
+asyncStep: ./model#asyncStep
+runModel: ./model#runModel
+runModelAsync: ./model#runModelAsync
+step: ./model#step
 
 ## ./metamorphic (build/metamorphic.d.ts): names
 
-CheckRelationsOptions: build/metamorphic.d.ts#CheckRelationsOptions
-ComposeOptions: build/metamorphic.d.ts#ComposeOptions
-EquivariantOptions: build/metamorphic.d.ts#EquivariantOptions
-EquivariantRelation: build/metamorphic.d.ts#EquivariantRelation
-InvariantOptions: build/metamorphic.d.ts#InvariantOptions
-PermutationOptions: build/metamorphic.d.ts#PermutationOptions
-Relation: build/metamorphic.d.ts#Relation
-RelationCase: build/metamorphic.d.ts#RelationCase
-RelationVerdict: build/metamorphic.d.ts#RelationVerdict
-Tolerance: build/metamorphic.d.ts#Tolerance
-checkRelations: build/metamorphic.d.ts#checkRelations
-checkRelationsAsync: build/metamorphic.d.ts#checkRelationsAsync
-composeRelations: build/metamorphic.d.ts#composeRelations
-equivariant: build/metamorphic.d.ts#equivariant
-invariant: build/metamorphic.d.ts#invariant
-permutationInvariant: build/metamorphic.d.ts#permutationInvariant
-relationCases: build/metamorphic.d.ts#relationCases
-relationProperty: build/metamorphic.d.ts#relationProperty
-relationPropertyAsync: build/metamorphic.d.ts#relationPropertyAsync
-withinTolerance: build/metamorphic.d.ts#withinTolerance
+CheckRelationsOptions: ./metamorphic#CheckRelationsOptions
+ComposeOptions: ./metamorphic#ComposeOptions
+EquivariantOptions: ./metamorphic#EquivariantOptions
+EquivariantRelation: ./metamorphic#EquivariantRelation
+InvariantOptions: ./metamorphic#InvariantOptions
+PermutationOptions: ./metamorphic#PermutationOptions
+Relation: ./metamorphic#Relation
+RelationCase: ./metamorphic#RelationCase
+RelationVerdict: ./metamorphic#RelationVerdict
+Tolerance: ./metamorphic#Tolerance
+checkRelations: ./metamorphic#checkRelations
+checkRelationsAsync: ./metamorphic#checkRelationsAsync
+composeRelations: ./metamorphic#composeRelations
+equivariant: ./metamorphic#equivariant
+invariant: ./metamorphic#invariant
+permutationInvariant: ./metamorphic#permutationInvariant
+relationCases: ./metamorphic#relationCases
+relationProperty: ./metamorphic#relationProperty
+relationPropertyAsync: ./metamorphic#relationPropertyAsync
+withinTolerance: ./metamorphic#withinTolerance
 
 ## ./arbitrary (build/arbitrary.d.ts): names
 
-UniformDoubleOptions: build/arbitrary.d.ts#UniformDoubleOptions
-uniformDouble: build/arbitrary.d.ts#uniformDouble
+UniformDoubleOptions: ./arbitrary#UniformDoubleOptions
+uniformDouble: ./arbitrary#uniformDouble
 
 ## ./propagation (build/propagation.d.ts): names
 
-GATE_NAMES: build/propagation.d.ts#GATE_NAMES
-PropagationCapture: build/propagation.d.ts#PropagationCapture
-PropagationGateOptions: build/propagation.d.ts#PropagationGateOptions
-PropagationLine: build/propagation.d.ts#PropagationLine
-PropagationLogRecord: build/propagation.d.ts#PropagationLogRecord
-PropagationMetricPoint: build/propagation.d.ts#PropagationMetricPoint
-PropagationReport: build/propagation.d.ts#PropagationReport
-PropagationSpan: build/propagation.d.ts#PropagationSpan
-PropagationTransport: build/propagation.d.ts#PropagationTransport
-formatPropagationReport: build/propagation.d.ts#formatPropagationReport
-localTransport: build/propagation.d.ts#localTransport
-losingContext: build/propagation.d.ts#losingContext
-propagationGate: build/propagation.d.ts#propagationGate
+GATE_NAMES: ./propagation#GATE_NAMES
+PropagationCapture: ./propagation#PropagationCapture
+PropagationGateOptions: ./propagation#PropagationGateOptions
+PropagationLine: ./propagation#PropagationLine
+PropagationLogRecord: ./propagation#PropagationLogRecord
+PropagationMetricPoint: ./propagation#PropagationMetricPoint
+PropagationReport: ./propagation#PropagationReport
+PropagationSpan: ./propagation#PropagationSpan
+PropagationTransport: ./propagation#PropagationTransport
+formatPropagationReport: ./propagation#formatPropagationReport
+localTransport: ./propagation#localTransport
+losingContext: ./propagation#losingContext
+propagationGate: ./propagation#propagationGate
 
 ## ./otel (build/otel.d.ts): names
 
-ExternalSdkCaptureOptions: build/otel.d.ts#ExternalSdkCaptureOptions
-OtelExponentialHistogramPoint: build/otel.d.ts#OtelExponentialHistogramPoint
-OtelHistogramPoint: build/otel.d.ts#OtelHistogramPoint
-OtelMetricPoint: build/otel.d.ts#OtelMetricPoint
-OtelNumberPoint: build/otel.d.ts#OtelNumberPoint
-OwnSdkCaptureOptions: build/otel.d.ts#OwnSdkCaptureOptions
-OwnSdkTelemetryCapture: build/otel.d.ts#OwnSdkTelemetryCapture
-SpanEndFaults: build/otel.d.ts#SpanEndFaults
-SpanEndProbe: build/otel.d.ts#SpanEndProbe
-SpanEndRecord: build/otel.d.ts#SpanEndRecord
-SpanEndSource: build/otel.d.ts#SpanEndSource
-TelemetryCapture: build/otel.d.ts#TelemetryCapture
-assertSpansEnded: build/otel.d.ts#assertSpansEnded
-captureTelemetry: build/otel.d.ts#captureTelemetry
-createSpanEndProbe: build/otel.d.ts#createSpanEndProbe
-metricPointsOf: build/otel.d.ts#metricPointsOf
-spanEndFaults: build/otel.d.ts#spanEndFaults
+ExternalSdkCaptureOptions: ./otel#ExternalSdkCaptureOptions
+OtelExponentialHistogramPoint: ./otel#OtelExponentialHistogramPoint
+OtelHistogramPoint: ./otel#OtelHistogramPoint
+OtelMetricPoint: ./otel#OtelMetricPoint
+OtelNumberPoint: ./otel#OtelNumberPoint
+OwnSdkCaptureOptions: ./otel#OwnSdkCaptureOptions
+OwnSdkTelemetryCapture: ./otel#OwnSdkTelemetryCapture
+SpanEndFaults: ./otel#SpanEndFaults
+SpanEndProbe: ./otel#SpanEndProbe
+SpanEndRecord: ./otel#SpanEndRecord
+SpanEndSource: ./otel#SpanEndSource
+TelemetryCapture: ./otel#TelemetryCapture
+assertSpansEnded: ./otel#assertSpansEnded
+captureTelemetry: ./otel#captureTelemetry
+createSpanEndProbe: ./otel#createSpanEndProbe
+metricPointsOf: ./otel#metricPointsOf
+spanEndFaults: ./otel#spanEndFaults
 
 ## ./http (build/http.d.ts): names
 
-BodyPart: build/http.d.ts#BodyPart
-type CloseStep: build/websocket.d.ts#CloseStep
-type ConnectionLedger: build/connection-ledger.d.ts#ConnectionLedger
-type ConnectionLedgerOptions: build/connection-ledger.d.ts#ConnectionLedgerOptions
-type ConnectionRecord: build/connection-ledger.d.ts#ConnectionRecord
-type DestroyStep: build/websocket.d.ts#DestroyStep
-type EndKind: build/connection-ledger.d.ts#EndKind
-type EndSide: build/connection-ledger.d.ts#EndSide
-type EndStep: build/websocket.d.ts#EndStep
-FRAMINGS: build/http.d.ts#FRAMINGS
-Framing: build/http.d.ts#Framing
-HANDSHAKE_RESERVED_FIELDS: build/websocket.d.ts#HANDSHAKE_RESERVED_FIELDS
-type LedgerEnd: build/connection-ledger.d.ts#LedgerEnd
-type LedgerEvent: build/connection-ledger.d.ts#LedgerEvent
-type LedgerOpen: build/connection-ledger.d.ts#LedgerOpen
-type NextEventOptions: build/connection-ledger.d.ts#NextEventOptions
-type QuietOptions: build/connection-ledger.d.ts#QuietOptions
-type QuietReport: build/connection-ledger.d.ts#QuietReport
-REPLY_RESERVED_FIELDS: build/http.d.ts#REPLY_RESERVED_FIELDS
-type RawStep: build/websocket.d.ts#RawStep
-type ReceiveStep: build/websocket.d.ts#ReceiveStep
-type ReceivedWebSocketFrame: build/websocket.d.ts#ReceivedWebSocketFrame
-ReplyWire: build/http.d.ts#ReplyWire
-ScriptedReply: build/http.d.ts#ScriptedReply
-ScriptedRequest: build/http.d.ts#ScriptedRequest
-ScriptedRoute: build/http.d.ts#ScriptedRoute
-ScriptedServer: build/http.d.ts#ScriptedServer
-ScriptedServerOptions: build/http.d.ts#ScriptedServerOptions
-type SendStep: build/websocket.d.ts#SendStep
-type WebSocketConnection: build/websocket.d.ts#WebSocketConnection
-type WebSocketHandshake: build/websocket.d.ts#WebSocketHandshake
-type WebSocketRoute: build/websocket.d.ts#WebSocketRoute
-type WebSocketSession: build/websocket.d.ts#WebSocketSession
-type WebSocketStep: build/websocket.d.ts#WebSocketStep
-type WebSocketWire: build/websocket.d.ts#WebSocketWire
-checkScriptedReply: build/http.d.ts#checkScriptedReply
-checkScriptedServer: build/http.d.ts#checkScriptedServer
-checkWebSocketHandshake: build/websocket.d.ts#checkWebSocketHandshake
-checkWebSocketRoutes: build/websocket.d.ts#checkWebSocketRoutes
-checkWebSocketStep: build/websocket.d.ts#checkWebSocketStep
-connectionsOf: build/connection-ledger.d.ts#connectionsOf
-createConnectionLedger: build/connection-ledger.d.ts#createConnectionLedger
-messagesOf: build/websocket.d.ts#messagesOf
-nextEvent: build/connection-ledger.d.ts#nextEvent
-quietWithin: build/connection-ledger.d.ts#quietWithin
-startScriptedServer: build/http.d.ts#startScriptedServer
-webSocketAccept: build/websocket.d.ts#webSocketAccept
+BodyPart: ./http#BodyPart
+type CloseStep: ./http#CloseStep
+type ConnectionLedger: ./http#ConnectionLedger
+type ConnectionLedgerOptions: ./http#ConnectionLedgerOptions
+type ConnectionRecord: ./http#ConnectionRecord
+type DestroyStep: ./http#DestroyStep
+type EndKind: ./http#EndKind
+type EndSide: ./http#EndSide
+type EndStep: ./http#EndStep
+FRAMINGS: ./http#FRAMINGS
+Framing: ./http#Framing
+HANDSHAKE_RESERVED_FIELDS: ./http#HANDSHAKE_RESERVED_FIELDS
+type LedgerEnd: ./http#LedgerEnd
+type LedgerEvent: ./http#LedgerEvent
+type LedgerOpen: ./http#LedgerOpen
+type NextEventOptions: ./http#NextEventOptions
+type QuietOptions: ./http#QuietOptions
+type QuietReport: ./http#QuietReport
+REPLY_RESERVED_FIELDS: ./http#REPLY_RESERVED_FIELDS
+type RawStep: ./http#RawStep
+type ReceiveStep: ./http#ReceiveStep
+type ReceivedWebSocketFrame: ./http#ReceivedWebSocketFrame
+ReplyWire: ./http#ReplyWire
+ScriptedReply: ./http#ScriptedReply
+ScriptedRequest: ./http#ScriptedRequest
+ScriptedRoute: ./http#ScriptedRoute
+ScriptedServer: ./http#ScriptedServer
+ScriptedServerOptions: ./http#ScriptedServerOptions
+type SendStep: ./http#SendStep
+type WebSocketConnection: ./http#WebSocketConnection
+type WebSocketHandshake: ./http#WebSocketHandshake
+type WebSocketRoute: ./http#WebSocketRoute
+type WebSocketSession: ./http#WebSocketSession
+type WebSocketStep: ./http#WebSocketStep
+type WebSocketWire: ./http#WebSocketWire
+checkScriptedReply: ./http#checkScriptedReply
+checkScriptedServer: ./http#checkScriptedServer
+checkWebSocketHandshake: ./http#checkWebSocketHandshake
+checkWebSocketRoutes: ./http#checkWebSocketRoutes
+checkWebSocketStep: ./http#checkWebSocketStep
+connectionsOf: ./http#connectionsOf
+createConnectionLedger: ./http#createConnectionLedger
+messagesOf: ./http#messagesOf
+nextEvent: ./http#nextEvent
+quietWithin: ./http#quietWithin
+startScriptedServer: ./http#startScriptedServer
+webSocketAccept: ./http#webSocketAccept
 
 ## ./http-peer (build/http-peer.d.ts): names
 
-PeerControl: build/http-peer.d.ts#PeerControl
-PeerControlOptions: build/http-peer.d.ts#PeerControlOptions
-PeerRecords: build/http-peer.d.ts#PeerRecords
-PeerScript: build/http-peer.d.ts#PeerScript
-RemotePeer: build/http-peer.d.ts#RemotePeer
-RemotePeerOptions: build/http-peer.d.ts#RemotePeerOptions
-startPeerControl: build/http-peer.d.ts#startPeerControl
-startRemotePeer: build/http-peer.d.ts#startRemotePeer
+PeerControl: ./http-peer#PeerControl
+PeerControlOptions: ./http-peer#PeerControlOptions
+PeerRecords: ./http-peer#PeerRecords
+PeerScript: ./http-peer#PeerScript
+RemotePeer: ./http-peer#RemotePeer
+RemotePeerOptions: ./http-peer#RemotePeerOptions
+startPeerControl: ./http-peer#startPeerControl
+startRemotePeer: ./http-peer#startRemotePeer
 
 ## ./otlp (build/otlp.d.ts): names
 
-OTLP_SIGNALS: build/otlp.d.ts#OTLP_SIGNALS
-OtlpCollector: build/otlp.d.ts#OtlpCollector
-OtlpSignal: build/otlp.d.ts#OtlpSignal
-OtlpWaitOptions: build/otlp.d.ts#OtlpWaitOptions
-startOtlpCollector: build/otlp.d.ts#startOtlpCollector
+OTLP_SIGNALS: ./otlp#OTLP_SIGNALS
+OtlpCollector: ./otlp#OtlpCollector
+OtlpSignal: ./otlp#OtlpSignal
+OtlpWaitOptions: ./otlp#OtlpWaitOptions
+startOtlpCollector: ./otlp#startOtlpCollector
 
 ## ./fakes (build/fakes.d.ts): names
 
-FakeEventTarget: build/fakes.d.ts#FakeEventTarget
-FakeListener: build/fakes.d.ts#FakeListener
-FakeListenerOptions: build/fakes.d.ts#FakeListenerOptions
-FakeRegistration: build/fakes.d.ts#FakeRegistration
-createFakeEventTarget: build/fakes.d.ts#createFakeEventTarget
+FakeEventTarget: ./fakes#FakeEventTarget
+FakeListener: ./fakes#FakeListener
+FakeListenerOptions: ./fakes#FakeListenerOptions
+FakeRegistration: ./fakes#FakeRegistration
+createFakeEventTarget: ./fakes#createFakeEventTarget
 
 ## ./child (build/child.d.ts): names
 
-type ChildExit: build/child-exit.d.ts#ChildExit
-ChildServer: build/child.d.ts#ChildServer
-ChildServerError: build/child.d.ts#ChildServerError
-ChildServerGroup: build/child.d.ts#ChildServerGroup
-ChildServerOptions: build/child.d.ts#ChildServerOptions
-PORT_LINE: build/child.d.ts#PORT_LINE
-PortReport: build/child.d.ts#PortReport
-childServerGroup: build/child.d.ts#childServerGroup
-portOfText: build/child.d.ts#portOfText
-startChildServer: build/child.d.ts#startChildServer
+type ChildExit: ./child#ChildExit
+ChildServer: ./child#ChildServer
+ChildServerError: ./child#ChildServerError
+ChildServerGroup: ./child#ChildServerGroup
+ChildServerOptions: ./child#ChildServerOptions
+PORT_LINE: ./child#PORT_LINE
+PortReport: ./child#PortReport
+childServerGroup: ./child#childServerGroup
+portOfText: ./child#portOfText
+startChildServer: ./child#startChildServer
 
 ## ./stop (build/stop.d.ts): names
 
-type ProgressLine: build/stop-point.d.ts#ProgressLine
-STOP_ENV: build/stop-point.d.ts#STOP_ENV
-StopEvidence: build/stop.d.ts#StopEvidence
-type StopOrder: build/stop-point.d.ts#StopOrder
-StopRun: build/stop.d.ts#StopRun
-StopRunOptions: build/stop.d.ts#StopRunOptions
-countStops: build/stop.d.ts#countStops
-parseProgress: build/stop-point.d.ts#parseProgress
-runToStop: build/stop.d.ts#runToStop
-stopOccurred: build/stop.d.ts#stopOccurred
-stopOrderOf: build/stop.d.ts#stopOrderOf
-stopPoint: build/stop-point.d.ts#stopPoint
+type ProgressLine: ./stop#ProgressLine
+STOP_ENV: ./stop#STOP_ENV
+StopEvidence: ./stop#StopEvidence
+type StopOrder: ./stop#StopOrder
+StopRun: ./stop#StopRun
+StopRunOptions: ./stop#StopRunOptions
+countStops: ./stop#countStops
+parseProgress: ./stop#parseProgress
+runToStop: ./stop#runToStop
+stopOccurred: ./stop#stopOccurred
+stopOrderOf: ./stop#stopOrderOf
+stopPoint: ./stop#stopPoint
 
 ## ./stop-point (build/stop-point.d.ts): names
 
-ProgressLine: build/stop-point.d.ts#ProgressLine
-STOP_ENV: build/stop-point.d.ts#STOP_ENV
-StopOrder: build/stop-point.d.ts#StopOrder
-parseProgress: build/stop-point.d.ts#parseProgress
-stopPoint: build/stop-point.d.ts#stopPoint
+ProgressLine: ./stop#ProgressLine
+STOP_ENV: ./stop#STOP_ENV
+StopOrder: ./stop#StopOrder
+parseProgress: ./stop#parseProgress
+stopPoint: ./stop#stopPoint
 
 ## ./behavior (build/behavior.d.ts): names
 
-BEHAVIOR_DIGEST_FORMAT: build/behavior.d.ts#BEHAVIOR_DIGEST_FORMAT
-BehaviorCheckOptions: build/behavior.d.ts#BehaviorCheckOptions
-BehaviorCheckResult: build/behavior.d.ts#BehaviorCheckResult
-BehaviorCounts: build/behavior.d.ts#BehaviorCounts
-BehaviorDesign: build/behavior.d.ts#BehaviorDesign
-BehaviorDifference: build/behavior.d.ts#BehaviorDifference
-BehaviorDigest: build/behavior.d.ts#BehaviorDigest
-BehaviorDigestOptions: build/behavior.d.ts#BehaviorDigestOptions
-BehaviorFamilyDraws: build/behavior.d.ts#BehaviorFamilyDraws
-BehaviorListDraws: build/behavior.d.ts#BehaviorListDraws
-BehaviorOutcome: build/behavior.d.ts#BehaviorOutcome
-DigestComparison: build/behavior.d.ts#DigestComparison
-DigestDifference: build/behavior.d.ts#DigestDifference
-DrawDigest: build/behavior.d.ts#DrawDigest
-behaviorCheck: build/behavior.d.ts#behaviorCheck
-behaviorDigest: build/behavior.d.ts#behaviorDigest
-behaviorDraws: build/behavior.d.ts#behaviorDraws
-behaviorForm: build/behavior.d.ts#behaviorForm
-compareDigests: build/behavior.d.ts#compareDigests
+BEHAVIOR_DIGEST_FORMAT: ./behavior#BEHAVIOR_DIGEST_FORMAT
+BehaviorCheckOptions: ./behavior#BehaviorCheckOptions
+BehaviorCheckResult: ./behavior#BehaviorCheckResult
+BehaviorCounts: ./behavior#BehaviorCounts
+BehaviorDesign: ./behavior#BehaviorDesign
+BehaviorDifference: ./behavior#BehaviorDifference
+BehaviorDigest: ./behavior#BehaviorDigest
+BehaviorDigestOptions: ./behavior#BehaviorDigestOptions
+BehaviorFamilyDraws: ./behavior#BehaviorFamilyDraws
+BehaviorListDraws: ./behavior#BehaviorListDraws
+BehaviorOutcome: ./behavior#BehaviorOutcome
+DigestComparison: ./behavior#DigestComparison
+DigestDifference: ./behavior#DigestDifference
+DrawDigest: ./behavior#DrawDigest
+behaviorCheck: ./behavior#behaviorCheck
+behaviorDigest: ./behavior#behaviorDigest
+behaviorDraws: ./behavior#behaviorDraws
+behaviorForm: ./behavior#behaviorForm
+compareDigests: ./behavior#compareDigests
 
 ## ./xmpp (build/xmpp.d.ts): names
 
-SASL_FAILURES: build/xmpp.d.ts#SASL_FAILURES
-START_TLS_MODES: build/xmpp.d.ts#START_TLS_MODES
-STREAM_ERRORS: build/xmpp.d.ts#STREAM_ERRORS
-SaslAnswer: build/xmpp.d.ts#SaslAnswer
-StartTls: build/xmpp.d.ts#StartTls
-XMPP_TOKENS: build/xmpp.d.ts#XMPP_TOKENS
-XmppAccount: build/xmpp.d.ts#XmppAccount
-XmppCloseStep: build/xmpp.d.ts#XmppCloseStep
-XmppConnection: build/xmpp.d.ts#XmppConnection
-XmppDestroyStep: build/xmpp.d.ts#XmppDestroyStep
-XmppEndStep: build/xmpp.d.ts#XmppEndStep
-XmppRawStep: build/xmpp.d.ts#XmppRawStep
-XmppReceiveStep: build/xmpp.d.ts#XmppReceiveStep
-XmppSendStep: build/xmpp.d.ts#XmppSendStep
-XmppServer: build/xmpp.d.ts#XmppServer
-XmppServerOptions: build/xmpp.d.ts#XmppServerOptions
-XmppSession: build/xmpp.d.ts#XmppSession
-XmppStanza: build/xmpp.d.ts#XmppStanza
-XmppStep: build/xmpp.d.ts#XmppStep
-XmppWire: build/xmpp.d.ts#XmppWire
-checkXmppServer: build/xmpp.d.ts#checkXmppServer
-checkXmppStep: build/xmpp.d.ts#checkXmppStep
-startXmppServer: build/xmpp.d.ts#startXmppServer
+SASL_FAILURES: ./xmpp#SASL_FAILURES
+START_TLS_MODES: ./xmpp#START_TLS_MODES
+STREAM_ERRORS: ./xmpp#STREAM_ERRORS
+SaslAnswer: ./xmpp#SaslAnswer
+StartTls: ./xmpp#StartTls
+XMPP_TOKENS: ./xmpp#XMPP_TOKENS
+XmppAccount: ./xmpp#XmppAccount
+XmppCloseStep: ./xmpp#XmppCloseStep
+XmppConnection: ./xmpp#XmppConnection
+XmppDestroyStep: ./xmpp#XmppDestroyStep
+XmppEndStep: ./xmpp#XmppEndStep
+XmppRawStep: ./xmpp#XmppRawStep
+XmppReceiveStep: ./xmpp#XmppReceiveStep
+XmppSendStep: ./xmpp#XmppSendStep
+XmppServer: ./xmpp#XmppServer
+XmppServerOptions: ./xmpp#XmppServerOptions
+XmppSession: ./xmpp#XmppSession
+XmppStanza: ./xmpp#XmppStanza
+XmppStep: ./xmpp#XmppStep
+XmppWire: ./xmpp#XmppWire
+checkXmppServer: ./xmpp#checkXmppServer
+checkXmppStep: ./xmpp#checkXmppStep
+startXmppServer: ./xmpp#startXmppServer
 
 ## ./tls (build/tls.d.ts): names
 
-TestCertificateOptions: build/tls.d.ts#TestCertificateOptions
-TestCertificates: build/tls.d.ts#TestCertificates
-checkTestCertificateOptions: build/tls.d.ts#checkTestCertificateOptions
-testCertificates: build/tls.d.ts#testCertificates
-trustCertificate: build/tls.d.ts#trustCertificate
+TestCertificateOptions: ./tls#TestCertificateOptions
+TestCertificates: ./tls#TestCertificates
+checkTestCertificateOptions: ./tls#checkTestCertificateOptions
+testCertificates: ./tls#testCertificates
+trustCertificate: ./tls#trustCertificate
 
 ## ./process-starts (build/process-starts.d.ts): names
 
-FileStarts: build/process-starts.d.ts#FileStarts
-GitTrace: build/process-starts.d.ts#GitTrace
-START_TEXTS: build/process-starts.d.ts#START_TEXTS
-StartBudgetOptions: build/process-starts.d.ts#StartBudgetOptions
-StartBudgets: build/process-starts.d.ts#StartBudgets
-StartListOptions: build/process-starts.d.ts#StartListOptions
-SuiteTask: build/process-starts.d.ts#SuiteTask
-budgetOf: build/process-starts.d.ts#budgetOf
-commandName: build/process-starts.d.ts#commandName
-countProcessStarts: build/process-starts.d.ts#countProcessStarts
-lineCommandName: build/process-starts.d.ts#lineCommandName
-parseStartBudgets: build/process-starts.d.ts#parseStartBudgets
-ranInFull: build/process-starts.d.ts#ranInFull
-startBudgetBreak: build/process-starts.d.ts#startBudgetBreak
-startKey: build/process-starts.d.ts#startKey
-startListProblems: build/process-starts.d.ts#startListProblems
-startsIn: build/process-starts.d.ts#startsIn
-startsOf: build/process-starts.d.ts#startsOf
-startsReport: build/process-starts.d.ts#startsReport
-traceGitStarts: build/process-starts.d.ts#traceGitStarts
+FileStarts: ./process-starts#FileStarts
+GitTrace: ./process-starts#GitTrace
+START_TEXTS: ./process-starts#START_TEXTS
+StartBudgetOptions: ./process-starts#StartBudgetOptions
+StartBudgets: ./process-starts#StartBudgets
+StartListOptions: ./process-starts#StartListOptions
+SuiteTask: ./process-starts#SuiteTask
+budgetOf: ./process-starts#budgetOf
+commandName: ./process-starts#commandName
+countProcessStarts: ./process-starts#countProcessStarts
+lineCommandName: ./process-starts#lineCommandName
+parseStartBudgets: ./process-starts#parseStartBudgets
+ranInFull: ./process-starts#ranInFull
+startBudgetBreak: ./process-starts#startBudgetBreak
+startKey: ./process-starts#startKey
+startListProblems: ./process-starts#startListProblems
+startsIn: ./process-starts#startsIn
+startsOf: ./process-starts#startsOf
+startsReport: ./process-starts#startsReport
+traceGitStarts: ./process-starts#traceGitStarts
 
 ## ./git-fixture (build/git-fixture.d.ts): names
 
-GitFixtureOptions: build/git-fixture.d.ts#GitFixtureOptions
-GitFixtures: build/git-fixture.d.ts#GitFixtures
-ImportedCommit: build/git-fixture.d.ts#ImportedCommit
-gitFixtures: build/git-fixture.d.ts#gitFixtures
+GitFixtureOptions: ./git-fixture#GitFixtureOptions
+GitFixtures: ./git-fixture#GitFixtures
+ImportedCommit: ./git-fixture#ImportedCommit
+gitFixtures: ./git-fixture#gitFixtures
 
 ## ./folder-fixture (build/folder-fixture.d.ts): names
 
-FolderEntryKind: build/folder-fixture.d.ts#FolderEntryKind
-FolderFixture: build/folder-fixture.d.ts#FolderFixture
-FolderFixtureCounts: build/folder-fixture.d.ts#FolderFixtureCounts
-FolderFixtureError: build/folder-fixture.d.ts#FolderFixtureError
-FolderFixtureFault: build/folder-fixture.d.ts#FolderFixtureFault
-FolderFixtureOptions: build/folder-fixture.d.ts#FolderFixtureOptions
-FolderUndo: build/folder-fixture.d.ts#FolderUndo
-folderFixture: build/folder-fixture.d.ts#folderFixture
+FolderEntryKind: ./folder-fixture#FolderEntryKind
+FolderFixture: ./folder-fixture#FolderFixture
+FolderFixtureCounts: ./folder-fixture#FolderFixtureCounts
+FolderFixtureError: ./folder-fixture#FolderFixtureError
+FolderFixtureFault: ./folder-fixture#FolderFixtureFault
+FolderFixtureOptions: ./folder-fixture#FolderFixtureOptions
+FolderUndo: ./folder-fixture#FolderUndo
+folderFixture: ./folder-fixture#folderFixture
 
 ## ./outcome-pins (build/outcome-pins.d.ts): names
 
-MEASURED_MARK: build/outcome-pins.d.ts#MEASURED_MARK
-OutcomePin: build/outcome-pins.d.ts#OutcomePin
-OutcomePinError: build/outcome-pins.d.ts#OutcomePinError
-OutcomePins: build/outcome-pins.d.ts#OutcomePins
-PinBuild: build/outcome-pins.d.ts#PinBuild
-PinProblem: build/outcome-pins.d.ts#PinProblem
-PinProblemKind: build/outcome-pins.d.ts#PinProblemKind
-PinReader: build/outcome-pins.d.ts#PinReader
-PinRecord: build/outcome-pins.d.ts#PinRecord
-PinRule: build/outcome-pins.d.ts#PinRule
-PinSkip: build/outcome-pins.d.ts#PinSkip
-PinSource: build/outcome-pins.d.ts#PinSource
-PinsFile: build/outcome-pins.d.ts#PinsFile
-RunReports: build/outcome-pins.d.ts#RunReports
-holdOutcomePins: build/outcome-pins.d.ts#holdOutcomePins
-measuredHolds: build/outcome-pins.d.ts#measuredHolds
-pinHolds: build/outcome-pins.d.ts#pinHolds
-pinProblemText: build/outcome-pins.d.ts#pinProblemText
-pinProblems: build/outcome-pins.d.ts#pinProblems
-pinSetProblems: build/outcome-pins.d.ts#pinSetProblems
-pinsFromRuns: build/outcome-pins.d.ts#pinsFromRuns
-pinsOf: build/outcome-pins.d.ts#pinsOf
+MEASURED_MARK: ./outcome-pins#MEASURED_MARK
+OutcomePin: ./outcome-pins#OutcomePin
+OutcomePinError: ./outcome-pins#OutcomePinError
+OutcomePins: ./outcome-pins#OutcomePins
+PinBuild: ./outcome-pins#PinBuild
+PinProblem: ./outcome-pins#PinProblem
+PinProblemKind: ./outcome-pins#PinProblemKind
+PinReader: ./outcome-pins#PinReader
+PinRecord: ./outcome-pins#PinRecord
+PinRule: ./outcome-pins#PinRule
+PinSkip: ./outcome-pins#PinSkip
+PinSource: ./outcome-pins#PinSource
+PinsFile: ./outcome-pins#PinsFile
+RunReports: ./outcome-pins#RunReports
+holdOutcomePins: ./outcome-pins#holdOutcomePins
+measuredHolds: ./outcome-pins#measuredHolds
+pinHolds: ./outcome-pins#pinHolds
+pinProblemText: ./outcome-pins#pinProblemText
+pinProblems: ./outcome-pins#pinProblems
+pinSetProblems: ./outcome-pins#pinSetProblems
+pinsFromRuns: ./outcome-pins#pinsFromRuns
+pinsOf: ./outcome-pins#pinsOf
 
 ## ./rigs (build/rigs.d.ts): names
 
-CELL_STATES: build/rigs.d.ts#CELL_STATES
-CellChange: build/rigs.d.ts#CellChange
-CellCover: build/rigs.d.ts#CellCover
-CellSet: build/rigs.d.ts#CellSet
-CellState: build/rigs.d.ts#CellState
-CoverageChange: build/rigs.d.ts#CoverageChange
-GATE_EVENTS: build/rigs-gate.d.ts#GATE_EVENTS
-type GateFilters: build/rigs-gate.d.ts#GateFilters
-type GateJob: build/rigs-gate.d.ts#GateJob
-type GateOptions: build/rigs-gate.d.ts#GateOptions
-type GateRig: build/rigs-gate.d.ts#GateRig
-type GateStep: build/rigs-gate.d.ts#GateStep
-type GateWorkflow: build/rigs-gate.d.ts#GateWorkflow
-JoinedRigs: build/rigs.d.ts#JoinedRigs
-MatrixSquare: build/rigs.d.ts#MatrixSquare
-PlanFrom: build/rigs.d.ts#PlanFrom
-PlanRun: build/rigs.d.ts#PlanRun
-RIG_BASELINE_FORMAT: build/rigs.d.ts#RIG_BASELINE_FORMAT
-RIG_MAP_FORMAT: build/rigs.d.ts#RIG_MAP_FORMAT
-RIG_RECORDS_FORMAT: build/rigs.d.ts#RIG_RECORDS_FORMAT
-Rig: build/rigs.d.ts#Rig
-RigBaseline: build/rigs.d.ts#RigBaseline
-RigCoverage: build/rigs.d.ts#RigCoverage
-RigCoverageOptions: build/rigs.d.ts#RigCoverageOptions
-RigMap: build/rigs.d.ts#RigMap
-RigPlan: build/rigs.d.ts#RigPlan
-RigPlanOptions: build/rigs.d.ts#RigPlanOptions
-RigRecords: build/rigs.d.ts#RigRecords
-RigSource: build/rigs.d.ts#RigSource
-RigSourceCheck: build/rigs.d.ts#RigSourceCheck
-RigState: build/rigs.d.ts#RigState
-SourceRead: build/rigs.d.ts#SourceRead
-ValueTraits: build/rigs.d.ts#ValueTraits
-checkRigBaseline: build/rigs.d.ts#checkRigBaseline
-checkRigSource: build/rigs.d.ts#checkRigSource
-compareCoverage: build/rigs.d.ts#compareCoverage
-gateFiles: build/rigs-gate.d.ts#gateFiles
-gateProblems: build/rigs-gate.d.ts#gateProblems
-joinRigs: build/rigs.d.ts#joinRigs
-mapRules: build/rigs.d.ts#mapRules
-passesPathFilter: build/rigs-gate.d.ts#passesPathFilter
-readRigSources: build/rigs.d.ts#readRigSources
-rigBaseline: build/rigs.d.ts#rigBaseline
-rigCoverage: build/rigs.d.ts#rigCoverage
-rigMatrix: build/rigs.d.ts#rigMatrix
-rigPaths: build/rigs-gate.d.ts#rigPaths
-rigPlan: build/rigs.d.ts#rigPlan
-rigProblems: build/rigs.d.ts#rigProblems
-sharedWordProblems: build/rigs.d.ts#sharedWordProblems
-traitRules: build/rigs.d.ts#traitRules
-workflowsStartedBy: build/rigs-gate.d.ts#workflowsStartedBy
+CELL_STATES: ./rigs#CELL_STATES
+CellChange: ./rigs#CellChange
+CellCover: ./rigs#CellCover
+CellSet: ./rigs#CellSet
+CellState: ./rigs#CellState
+CoverageChange: ./rigs#CoverageChange
+GATE_EVENTS: ./rigs#GATE_EVENTS
+type GateFilters: ./rigs#GateFilters
+type GateJob: ./rigs#GateJob
+type GateOptions: ./rigs#GateOptions
+type GateRig: ./rigs#GateRig
+type GateStep: ./rigs#GateStep
+type GateWorkflow: ./rigs#GateWorkflow
+JoinedRigs: ./rigs#JoinedRigs
+MatrixSquare: ./rigs#MatrixSquare
+PlanFrom: ./rigs#PlanFrom
+PlanRun: ./rigs#PlanRun
+RIG_BASELINE_FORMAT: ./rigs#RIG_BASELINE_FORMAT
+RIG_MAP_FORMAT: ./rigs#RIG_MAP_FORMAT
+RIG_RECORDS_FORMAT: ./rigs#RIG_RECORDS_FORMAT
+Rig: ./rigs#Rig
+RigBaseline: ./rigs#RigBaseline
+RigCoverage: ./rigs#RigCoverage
+RigCoverageOptions: ./rigs#RigCoverageOptions
+RigMap: ./rigs#RigMap
+RigPlan: ./rigs#RigPlan
+RigPlanOptions: ./rigs#RigPlanOptions
+RigRecords: ./rigs#RigRecords
+RigSource: ./rigs#RigSource
+RigSourceCheck: ./rigs#RigSourceCheck
+RigState: ./rigs#RigState
+SourceRead: ./rigs#SourceRead
+ValueTraits: ./rigs#ValueTraits
+checkRigBaseline: ./rigs#checkRigBaseline
+checkRigSource: ./rigs#checkRigSource
+compareCoverage: ./rigs#compareCoverage
+gateFiles: ./rigs#gateFiles
+gateProblems: ./rigs#gateProblems
+joinRigs: ./rigs#joinRigs
+mapRules: ./rigs#mapRules
+passesPathFilter: ./rigs#passesPathFilter
+readRigSources: ./rigs#readRigSources
+rigBaseline: ./rigs#rigBaseline
+rigCoverage: ./rigs#rigCoverage
+rigMatrix: ./rigs#rigMatrix
+rigPaths: ./rigs#rigPaths
+rigPlan: ./rigs#rigPlan
+rigProblems: ./rigs#rigProblems
+sharedWordProblems: ./rigs#sharedWordProblems
+traitRules: ./rigs#traitRules
+workflowsStartedBy: ./rigs#workflowsStartedBy
 
 ## ./flip (build/flip.d.ts): names
 
-Flip: build/flip.d.ts#Flip
-FlipCheck: build/flip.d.ts#FlipCheck
-FlipCommand: build/flip.d.ts#FlipCommand
-FlipEdit: build/flip.d.ts#FlipEdit
-FlipFault: build/flip.d.ts#FlipFault
-FlipOptions: build/flip.d.ts#FlipOptions
-FlipResult: build/flip.d.ts#FlipResult
-FlipRow: build/flip.d.ts#FlipRow
-FlipRun: build/flip.d.ts#FlipRun
-FlipText: build/flip.d.ts#FlipText
-FlipVerdict: build/flip.d.ts#FlipVerdict
-flipReport: build/flip.d.ts#flipReport
-judgeFault: build/flip.d.ts#judgeFault
-runFlip: build/flip.d.ts#runFlip
+Flip: ./flip#Flip
+FlipCheck: ./flip#FlipCheck
+FlipCommand: ./flip#FlipCommand
+FlipEdit: ./flip#FlipEdit
+FlipFault: ./flip#FlipFault
+FlipOptions: ./flip#FlipOptions
+FlipResult: ./flip#FlipResult
+FlipRow: ./flip#FlipRow
+FlipRun: ./flip#FlipRun
+FlipText: ./flip#FlipText
+FlipVerdict: ./flip#FlipVerdict
+flipReport: ./flip#flipReport
+judgeFault: ./flip#judgeFault
+runFlip: ./flip#runFlip
 
 ## ./test-cpu (build/test-cpu.d.ts): names
 
-CpuReportOptions: build/test-cpu.d.ts#CpuReportOptions
-DEFAULT_CPU_FACTOR: build/test-cpu.d.ts#DEFAULT_CPU_FACTOR
-TEST_CPU_META_KEY: build/test-cpu.d.ts#TEST_CPU_META_KEY
-TestCpuHooks: build/test-cpu.d.ts#TestCpuHooks
-TestCpuMeta: build/test-cpu.d.ts#TestCpuMeta
-TestCpuRecord: build/test-cpu.d.ts#TestCpuRecord
-TestCpuReporter: build/test-cpu.d.ts#TestCpuReporter
-TestCpuReporterOptions: build/test-cpu.d.ts#TestCpuReporterOptions
-TestCpuVerdict: build/test-cpu.d.ts#TestCpuVerdict
-TestWallRecord: build/test-cpu.d.ts#TestWallRecord
-TestWallVerdict: build/test-cpu.d.ts#TestWallVerdict
-cpuReport: build/test-cpu.d.ts#cpuReport
-cpuVerdicts: build/test-cpu.d.ts#cpuVerdicts
-recordTestCpu: build/test-cpu.d.ts#recordTestCpu
-wallReport: build/test-cpu.d.ts#wallReport
-wallVerdicts: build/test-cpu.d.ts#wallVerdicts
-ambient: build/test-cpu.d.ts#declare module "vitest"
+CpuReportOptions: ./test-cpu#CpuReportOptions
+DEFAULT_CPU_FACTOR: ./test-cpu#DEFAULT_CPU_FACTOR
+TEST_CPU_META_KEY: ./test-cpu#TEST_CPU_META_KEY
+TestCpuHooks: ./test-cpu#TestCpuHooks
+TestCpuMeta: ./test-cpu#TestCpuMeta
+TestCpuRecord: ./test-cpu#TestCpuRecord
+TestCpuReporter: ./test-cpu#TestCpuReporter
+TestCpuReporterOptions: ./test-cpu#TestCpuReporterOptions
+TestCpuVerdict: ./test-cpu#TestCpuVerdict
+TestWallRecord: ./test-cpu#TestWallRecord
+TestWallVerdict: ./test-cpu#TestWallVerdict
+cpuReport: ./test-cpu#cpuReport
+cpuVerdicts: ./test-cpu#cpuVerdicts
+recordTestCpu: ./test-cpu#recordTestCpu
+wallReport: ./test-cpu#wallReport
+wallVerdicts: ./test-cpu#wallVerdicts
+ambient: ./test-cpu#declare module "vitest"
 
 ## ./test-cpu/setup (build/test-cpu-setup.d.ts): names
 
 
 ## ./property-limit (build/property-limit.d.ts): names
 
-DEFAULT_PROPERTY_TIME_LIMIT_MS: build/property-limit.d.ts#DEFAULT_PROPERTY_TIME_LIMIT_MS
-PROPERTY_TIME_LIMIT_ENV: build/property-limit.d.ts#PROPERTY_TIME_LIMIT_ENV
-PropertyTimeLimitOptions: build/property-limit.d.ts#PropertyTimeLimitOptions
-applyPropertyTimeLimit: build/property-limit.d.ts#applyPropertyTimeLimit
-propertyTimeLimitMs: build/property-limit.d.ts#propertyTimeLimitMs
+DEFAULT_PROPERTY_TIME_LIMIT_MS: ./property-limit#DEFAULT_PROPERTY_TIME_LIMIT_MS
+PROPERTY_TIME_LIMIT_ENV: ./property-limit#PROPERTY_TIME_LIMIT_ENV
+PropertyTimeLimitOptions: ./property-limit#PropertyTimeLimitOptions
+applyPropertyTimeLimit: ./property-limit#applyPropertyTimeLimit
+propertyTimeLimitMs: ./property-limit#propertyTimeLimitMs
 
 ## ./property-limit/setup (build/property-limit-setup.d.ts): names
 
 
 ## ./test-inputs (build/test-inputs.d.ts): names
 
-InputTrace: build/test-inputs.d.ts#InputTrace
-TEST_INPUTS_ENV: build/test-inputs.d.ts#TEST_INPUTS_ENV
-TEST_INPUTS_FORMAT: build/test-inputs.d.ts#TEST_INPUTS_FORMAT
-TestInputs: build/test-inputs.d.ts#TestInputs
-TestInputsSettings: build/test-inputs.d.ts#TestInputsSettings
-pathFromRoot: build/test-inputs.d.ts#pathFromRoot
-testInputsSettings: build/test-inputs.d.ts#testInputsSettings
-traceChild: build/test-inputs.d.ts#traceChild
-traceChildren: build/test-inputs.d.ts#traceChildren
-traceInputs: build/test-inputs.d.ts#traceInputs
-writeTestInputs: build/test-inputs.d.ts#writeTestInputs
+InputTrace: ./test-inputs#InputTrace
+TEST_INPUTS_ENV: ./test-inputs#TEST_INPUTS_ENV
+TEST_INPUTS_FORMAT: ./test-inputs#TEST_INPUTS_FORMAT
+TestInputs: ./test-inputs#TestInputs
+TestInputsSettings: ./test-inputs#TestInputsSettings
+pathFromRoot: ./test-inputs#pathFromRoot
+testInputsSettings: ./test-inputs#testInputsSettings
+traceChild: ./test-inputs#traceChild
+traceChildren: ./test-inputs#traceChildren
+traceInputs: ./test-inputs#traceInputs
+writeTestInputs: ./test-inputs#writeTestInputs
 
 ## ./test-inputs/setup (build/test-inputs-setup.d.ts): names
 
@@ -451,155 +451,155 @@ writeTestInputs: build/test-inputs.d.ts#writeTestInputs
 
 ## ./test-plan (build/test-plan.d.ts): names
 
-FileSeconds: build/test-plan.d.ts#FileSeconds
-LimitVerdict: build/test-plan.d.ts#LimitVerdict
-MarkedCaseOptions: build/test-plan.d.ts#MarkedCaseOptions
-PlanLimit: build/test-plan.d.ts#PlanLimit
-PlannedTest: build/test-plan.d.ts#PlannedTest
-ReachedTest: build/test-plan.d.ts#ReachedTest
-ReachedTests: build/test-plan.d.ts#ReachedTests
-Shard: build/test-plan.d.ts#Shard
-TestJob: build/test-plan.d.ts#TestJob
-TestPlan: build/test-plan.d.ts#TestPlan
-TestPlanOptions: build/test-plan.d.ts#TestPlanOptions
-TestReach: build/test-plan.d.ts#TestReach
-caseShare: build/test-plan.d.ts#caseShare
-joinSeconds: build/test-plan.d.ts#joinSeconds
-markedCaseShare: build/test-plan.d.ts#markedCaseShare
-parseShard: build/test-plan.d.ts#parseShard
-planTests: build/test-plan.d.ts#planTests
-playwrightArgs: build/test-plan.d.ts#playwrightArgs
-playwrightSeconds: build/test-plan.d.ts#playwrightSeconds
-reachOf: build/test-plan.d.ts#reachOf
-reachedTests: build/test-plan.d.ts#reachedTests
-shardFromEnv: build/test-plan.d.ts#shardFromEnv
-slowestShare: build/test-plan.d.ts#slowestShare
-vitestSeconds: build/test-plan.d.ts#vitestSeconds
+FileSeconds: ./test-plan#FileSeconds
+LimitVerdict: ./test-plan#LimitVerdict
+MarkedCaseOptions: ./test-plan#MarkedCaseOptions
+PlanLimit: ./test-plan#PlanLimit
+PlannedTest: ./test-plan#PlannedTest
+ReachedTest: ./test-plan#ReachedTest
+ReachedTests: ./test-plan#ReachedTests
+Shard: ./test-plan#Shard
+TestJob: ./test-plan#TestJob
+TestPlan: ./test-plan#TestPlan
+TestPlanOptions: ./test-plan#TestPlanOptions
+TestReach: ./test-plan#TestReach
+caseShare: ./test-plan#caseShare
+joinSeconds: ./test-plan#joinSeconds
+markedCaseShare: ./test-plan#markedCaseShare
+parseShard: ./test-plan#parseShard
+planTests: ./test-plan#planTests
+playwrightArgs: ./test-plan#playwrightArgs
+playwrightSeconds: ./test-plan#playwrightSeconds
+reachOf: ./test-plan#reachOf
+reachedTests: ./test-plan#reachedTests
+shardFromEnv: ./test-plan#shardFromEnv
+slowestShare: ./test-plan#slowestShare
+vitestSeconds: ./test-plan#vitestSeconds
 
 ## ./test-plan/vitest (build/test-plan-vitest.d.ts): names
 
-PlanSequencerOptions: build/test-plan-vitest.d.ts#PlanSequencerOptions
-planSequencer: build/test-plan-vitest.d.ts#planSequencer
+PlanSequencerOptions: ./test-plan/vitest#PlanSequencerOptions
+planSequencer: ./test-plan/vitest#planSequencer
 
 ## ./warm-pool (build/warm-pool.d.ts): names
 
-BrowserLike: build/warm-pool.d.ts#BrowserLike
-WarmContainer: build/warm-pool.d.ts#WarmContainer
-WarmContainerOptions: build/warm-pool.d.ts#WarmContainerOptions
-WarmLease: build/warm-pool.d.ts#WarmLease
-WarmPool: build/warm-pool.d.ts#WarmPool
-WarmPoolOptions: build/warm-pool.d.ts#WarmPoolOptions
-WarmPoolStoppedError: build/warm-pool.d.ts#WarmPoolStoppedError
-WarmPools: build/warm-pool.d.ts#WarmPools
-WarmResource: build/warm-pool.d.ts#WarmResource
-WarmStart: build/warm-pool.d.ts#WarmStart
-warmBrowser: build/warm-pool.d.ts#warmBrowser
-warmContainer: build/warm-pool.d.ts#warmContainer
-warmPool: build/warm-pool.d.ts#warmPool
-warmPools: build/warm-pool.d.ts#warmPools
-warmServer: build/warm-pool.d.ts#warmServer
-workerIndex: build/warm-pool.d.ts#workerIndex
+BrowserLike: ./warm-pool#BrowserLike
+WarmContainer: ./warm-pool#WarmContainer
+WarmContainerOptions: ./warm-pool#WarmContainerOptions
+WarmLease: ./warm-pool#WarmLease
+WarmPool: ./warm-pool#WarmPool
+WarmPoolOptions: ./warm-pool#WarmPoolOptions
+WarmPoolStoppedError: ./warm-pool#WarmPoolStoppedError
+WarmPools: ./warm-pool#WarmPools
+WarmResource: ./warm-pool#WarmResource
+WarmStart: ./warm-pool#WarmStart
+warmBrowser: ./warm-pool#warmBrowser
+warmContainer: ./warm-pool#warmContainer
+warmPool: ./warm-pool#warmPool
+warmPools: ./warm-pool#warmPools
+warmServer: ./warm-pool#warmServer
+workerIndex: ./warm-pool#workerIndex
 
 ## ./screen (build/screen.d.ts): names
 
-ScreenPage: build/screen.d.ts#ScreenPage
-ScreenWidth: build/screen.d.ts#ScreenWidth
-ScreenWidthError: build/screen.d.ts#ScreenWidthError
-expectScreenWidth: build/screen.d.ts#expectScreenWidth
-screenWidthFaults: build/screen.d.ts#screenWidthFaults
+ScreenPage: ./screen#ScreenPage
+ScreenWidth: ./screen#ScreenWidth
+ScreenWidthError: ./screen#ScreenWidthError
+expectScreenWidth: ./screen#expectScreenWidth
+screenWidthFaults: ./screen#screenWidthFaults
 
 ## ./run-guards (build/run-guards.d.ts): names
 
-EXPORT_SETTING_PREFIX: build/run-guards.d.ts#EXPORT_SETTING_PREFIX
-FetchGate: build/run-guards.d.ts#FetchGate
-FetchGateOptions: build/run-guards.d.ts#FetchGateOptions
-FetchHost: build/run-guards.d.ts#FetchHost
-FlushCount: build/run-guards.d.ts#FlushCount
-LimitedTry: build/run-guards.d.ts#LimitedTry
-RefusedFetchError: build/run-guards.d.ts#RefusedFetchError
-StepTimes: build/run-guards.d.ts#StepTimes
-type TryClock: build/try-clock.d.ts#TryClock
-countFlushes: build/run-guards.d.ts#countFlushes
-dropExportSettings: build/run-guards.d.ts#dropExportSettings
-limitedTry: build/run-guards.d.ts#limitedTry
-refuseFetches: build/run-guards.d.ts#refuseFetches
-stepTimes: build/run-guards.d.ts#stepTimes
-withoutExportSettings: build/run-guards.d.ts#withoutExportSettings
+EXPORT_SETTING_PREFIX: ./run-guards#EXPORT_SETTING_PREFIX
+FetchGate: ./run-guards#FetchGate
+FetchGateOptions: ./run-guards#FetchGateOptions
+FetchHost: ./run-guards#FetchHost
+FlushCount: ./run-guards#FlushCount
+LimitedTry: ./run-guards#LimitedTry
+RefusedFetchError: ./run-guards#RefusedFetchError
+StepTimes: ./run-guards#StepTimes
+type TryClock: ./run-guards#TryClock
+countFlushes: ./run-guards#countFlushes
+dropExportSettings: ./run-guards#dropExportSettings
+limitedTry: ./run-guards#limitedTry
+refuseFetches: ./run-guards#refuseFetches
+stepTimes: ./run-guards#stepTimes
+withoutExportSettings: ./run-guards#withoutExportSettings
 
 ## ./document (build/document.d.ts): names
 
-type SelectorNode: build/document-selector.d.ts#SelectorNode
-type TestBox: build/document-nodes.d.ts#TestBox
-type TestClassList: build/document-nodes.d.ts#TestClassList
-TestDocument: build/document-nodes.d.ts#TestDocument
-TestElement: build/document-nodes.d.ts#TestElement
-TestFragment: build/document-nodes.d.ts#TestFragment
-type TestListener: build/document-nodes.d.ts#TestListener
-type TestListenerOptions: build/document-nodes.d.ts#TestListenerOptions
-TestMedia: build/document.d.ts#TestMedia
-type TestMutation: build/document-nodes.d.ts#TestMutation
-TestNode: build/document-nodes.d.ts#TestNode
-TestPage: build/document.d.ts#TestPage
-TestPageLeft: build/document.d.ts#TestPageLeft
-TestPageOptions: build/document.d.ts#TestPageOptions
-TestParent: build/document-nodes.d.ts#TestParent
-TestShadowRoot: build/document-nodes.d.ts#TestShadowRoot
-TestStyle: build/document-nodes.d.ts#TestStyle
-TestStyleSheet: build/document-nodes.d.ts#TestStyleSheet
-TestSvgElement: build/document-nodes.d.ts#TestSvgElement
-TestTarget: build/document-nodes.d.ts#TestTarget
-TestText: build/document-nodes.d.ts#TestText
-appendMarkup: build/document.d.ts#appendMarkup
-openTestPage: build/document.d.ts#openTestPage
+type SelectorNode: ./document#SelectorNode
+type TestBox: ./document#TestBox
+type TestClassList: ./document#TestClassList
+TestDocument: ./document#TestDocument
+TestElement: ./document#TestElement
+TestFragment: ./document#TestFragment
+type TestListener: ./document#TestListener
+type TestListenerOptions: ./document#TestListenerOptions
+TestMedia: ./document#TestMedia
+type TestMutation: ./document#TestMutation
+TestNode: ./document#TestNode
+TestPage: ./document#TestPage
+TestPageLeft: ./document#TestPageLeft
+TestPageOptions: ./document#TestPageOptions
+TestParent: ./document#TestParent
+TestShadowRoot: ./document#TestShadowRoot
+TestStyle: ./document#TestStyle
+TestStyleSheet: ./document#TestStyleSheet
+TestSvgElement: ./document#TestSvgElement
+TestTarget: ./document#TestTarget
+TestText: ./document#TestText
+appendMarkup: ./document#appendMarkup
+openTestPage: ./document#openTestPage
 
 ## ./indexed-db (build/indexed-db.d.ts): names
 
-FakeDatabase: build/indexed-db.d.ts#FakeDatabase
-FakeDbRequest: build/indexed-db.d.ts#FakeDbRequest
-FakeIndexedDb: build/indexed-db.d.ts#FakeIndexedDb
-FakeKey: build/indexed-db.d.ts#FakeKey
-FakeObjectStore: build/indexed-db.d.ts#FakeObjectStore
-FakeOpenRequest: build/indexed-db.d.ts#FakeOpenRequest
-FakeTabLocks: build/indexed-db.d.ts#FakeTabLocks
-FakeTransaction: build/indexed-db.d.ts#FakeTransaction
-compareKeys: build/indexed-db.d.ts#compareKeys
-fakeIndexedDb: build/indexed-db.d.ts#fakeIndexedDb
-fakeLocks: build/indexed-db.d.ts#fakeLocks
+FakeDatabase: ./indexed-db#FakeDatabase
+FakeDbRequest: ./indexed-db#FakeDbRequest
+FakeIndexedDb: ./indexed-db#FakeIndexedDb
+FakeKey: ./indexed-db#FakeKey
+FakeObjectStore: ./indexed-db#FakeObjectStore
+FakeOpenRequest: ./indexed-db#FakeOpenRequest
+FakeTabLocks: ./indexed-db#FakeTabLocks
+FakeTransaction: ./indexed-db#FakeTransaction
+compareKeys: ./indexed-db#compareKeys
+fakeIndexedDb: ./indexed-db#fakeIndexedDb
+fakeLocks: ./indexed-db#fakeLocks
 
 ## ./program-faults (build/program-faults.d.ts): names
 
-FaultedProgramOptions: build/program-faults.d.ts#FaultedProgramOptions
-ProgramResult: build/program-faults.d.ts#ProgramResult
-faultedProgram: build/program-faults.d.ts#faultedProgram
+FaultedProgramOptions: ./program-faults#FaultedProgramOptions
+ProgramResult: ./program-faults#ProgramResult
+faultedProgram: ./program-faults#faultedProgram
 
 ## ./clock-shift (build/clock-shift.d.ts): names
 
-CLOCK_SHIFT_ENV: build/clock-shift.d.ts#CLOCK_SHIFT_ENV
-CLOCK_SHIFT_SETUP: build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
-clockShiftEnv: build/clock-shift.d.ts#clockShiftEnv
-shiftClocks: build/clock-shift.d.ts#shiftClocks
-shiftClocksFromEnv: build/clock-shift.d.ts#shiftClocksFromEnv
-shiftDaysOf: build/clock-shift.d.ts#shiftDaysOf
+CLOCK_SHIFT_ENV: ./clock-shift#CLOCK_SHIFT_ENV
+CLOCK_SHIFT_SETUP: ./clock-shift#CLOCK_SHIFT_SETUP
+clockShiftEnv: ./clock-shift#clockShiftEnv
+shiftClocks: ./clock-shift#shiftClocks
+shiftClocksFromEnv: ./clock-shift#shiftClocksFromEnv
+shiftDaysOf: ./clock-shift#shiftDaysOf
 
 ## ./clock-shift/setup (build/clock-shift-setup.d.ts): names
 
 
 ## ./network-quiet (build/network-quiet.d.ts): names
 
-NETWORK_QUIET_MS: build/network-quiet.d.ts#NETWORK_QUIET_MS
-NetworkBusyError: build/network-quiet.d.ts#NetworkBusyError
-NetworkWatch: build/network-quiet.d.ts#NetworkWatch
-QuietPage: build/network-quiet.d.ts#QuietPage
-QuietRequest: build/network-quiet.d.ts#QuietRequest
-type TryClock: build/try-clock.d.ts#TryClock
-WatchNetworkOptions: build/network-quiet.d.ts#WatchNetworkOptions
-watchNetwork: build/network-quiet.d.ts#watchNetwork
+NETWORK_QUIET_MS: ./network-quiet#NETWORK_QUIET_MS
+NetworkBusyError: ./network-quiet#NetworkBusyError
+NetworkWatch: ./network-quiet#NetworkWatch
+QuietPage: ./network-quiet#QuietPage
+QuietRequest: ./network-quiet#QuietRequest
+type TryClock: ./run-guards#TryClock
+WatchNetworkOptions: ./network-quiet#WatchNetworkOptions
+watchNetwork: ./network-quiet#watchNetwork
 
 ## ./otel-active (build/otel-active.d.ts): names
 
-ActiveCapture: build/otel-active.d.ts#ActiveCapture
-ActiveCaptureOptions: build/otel-active.d.ts#ActiveCaptureOptions
-startCapture: build/otel-active.d.ts#startCapture
+ActiveCapture: ./otel-active#ActiveCapture
+ActiveCaptureOptions: ./otel-active#ActiveCaptureOptions
+startCapture: ./otel-active#startCapture
 
 ## bin: 3 commands
 
@@ -609,30 +609,68 @@ rigor-rigs: ./build/rigs-cli.js
 
 ## Declarations
 
-### build/arbitrary.d.ts#UniformDoubleOptions
+### .#FencedBlock
+export interface FencedBlock {
+  readonly lang: string;
+  readonly flags: readonly string[];
+  readonly line: number;
+  readonly code: string;
+}
+
+### .#MarkdownExample
+export interface MarkdownExample {
+  readonly name: string;
+  readonly file: string;
+  readonly line: number;
+  readonly lang: string;
+  readonly code: string;
+  readonly run: () => Promise<void>;
+}
+
+### .#MarkdownExampleOptions
+export interface MarkdownExampleOptions {
+  readonly imports?: Readonly<Record<string, string>> | undefined;
+  readonly lang?: readonly string[] | undefined;
+  readonly root?: string | undefined;
+  readonly cacheDir?: string | undefined;
+}
+
+### .#fencedBlocks
+export declare function fencedBlocks(text: string): FencedBlock[];
+
+### .#mapImports
+export declare function mapImports(code: string, imports: Readonly<Record<string, string>>, root: string): string;
+
+### .#markdownExamples
+export declare function markdownExamples(files: readonly string[], options?: MarkdownExampleOptions): MarkdownExample[];
+
+### .#rejects
+export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;
+
+### ./arbitrary#UniformDoubleOptions
 export interface UniformDoubleOptions {
   readonly min: number;
   readonly max: number;
 }
 
-### build/arbitrary.d.ts#uniformDouble
+### ./arbitrary#uniformDouble
 export declare function uniformDouble(options: UniformDoubleOptions): fc.Arbitrary<number>;
 
-### build/behavior.d.ts#BEHAVIOR_DIGEST_FORMAT
+### ./behavior#BEHAVIOR_DIGEST_FORMAT
 export declare const BEHAVIOR_DIGEST_FORMAT = "rigor-behavior-digest/1";
 
-### build/behavior.d.ts#BehaviorCheckOptions
+### ./behavior#BehaviorCheckOptions
 export interface BehaviorCheckOptions<I> {
   readonly equal?: (a: unknown, b: unknown) => boolean;
   readonly copy?: (input: I) => I;
 }
 
-### build/behavior.d.ts#BehaviorCheckResult
+### ./behavior#BehaviorCheckResult
 export interface BehaviorCheckResult<I> extends BehaviorCounts {
   readonly firstDifference?: BehaviorDifference<I>;
 }
 
-### build/behavior.d.ts#BehaviorCounts
+### ./behavior#BehaviorCounts
 export interface BehaviorCounts {
   readonly count: number;
   readonly equal: number;
@@ -642,10 +680,10 @@ export interface BehaviorCounts {
   readonly onlyBThrew: readonly number[];
 }
 
-### build/behavior.d.ts#BehaviorDesign
+### ./behavior#BehaviorDesign
 export type BehaviorDesign = "latin" | "random";
 
-### build/behavior.d.ts#BehaviorDifference
+### ./behavior#BehaviorDifference
 export interface BehaviorDifference<I> {
   readonly index: number;
   readonly input: I;
@@ -653,7 +691,7 @@ export interface BehaviorDifference<I> {
   readonly b: BehaviorOutcome;
 }
 
-### build/behavior.d.ts#BehaviorDigest
+### ./behavior#BehaviorDigest
 export interface BehaviorDigest {
   readonly format: typeof BEHAVIOR_DIGEST_FORMAT;
   readonly family?: string;
@@ -664,12 +702,12 @@ export interface BehaviorDigest {
   readonly outputs: readonly DrawDigest[];
 }
 
-### build/behavior.d.ts#BehaviorDigestOptions
+### ./behavior#BehaviorDigestOptions
 export interface BehaviorDigestOptions<I> {
   readonly copy?: (input: I) => I;
 }
 
-### build/behavior.d.ts#BehaviorFamilyDraws
+### ./behavior#BehaviorFamilyDraws
 export interface BehaviorFamilyDraws {
   readonly family: InputFamily;
   readonly seed: number | string;
@@ -677,12 +715,12 @@ export interface BehaviorFamilyDraws {
   readonly design?: BehaviorDesign;
 }
 
-### build/behavior.d.ts#BehaviorListDraws
+### ./behavior#BehaviorListDraws
 export interface BehaviorListDraws<I> {
   readonly inputs: readonly I[];
 }
 
-### build/behavior.d.ts#BehaviorOutcome
+### ./behavior#BehaviorOutcome
 export type BehaviorOutcome = {
   readonly threw: false;
   readonly value: unknown;
@@ -691,50 +729,50 @@ export type BehaviorOutcome = {
   readonly error: unknown;
 };
 
-### build/behavior.d.ts#DigestComparison
+### ./behavior#DigestComparison
 export interface DigestComparison extends BehaviorCounts {
   readonly firstDifference?: DigestDifference;
 }
 
-### build/behavior.d.ts#DigestDifference
+### ./behavior#DigestDifference
 export interface DigestDifference {
   readonly index: number;
   readonly a: DrawDigest;
   readonly b: DrawDigest;
 }
 
-### build/behavior.d.ts#DrawDigest
+### ./behavior#DrawDigest
 export type DrawDigest = {
   readonly output: string;
 } | {
   readonly threw: string;
 };
 
-### build/behavior.d.ts#behaviorCheck
+### ./behavior#behaviorCheck
 export declare function behaviorCheck(a: (input: Point) => unknown, b: (input: Point) => unknown, options: BehaviorFamilyDraws & BehaviorCheckOptions<Point>): BehaviorCheckResult<Point>;
 export declare function behaviorCheck<I>(a: (input: I) => unknown, b: (input: I) => unknown, options: BehaviorListDraws<I> & BehaviorCheckOptions<I>): BehaviorCheckResult<I>;
 
-### build/behavior.d.ts#behaviorDigest
+### ./behavior#behaviorDigest
 export declare function behaviorDigest(fn: (input: Point) => unknown, options: BehaviorFamilyDraws & BehaviorDigestOptions<Point>): BehaviorDigest;
 export declare function behaviorDigest<I>(fn: (input: I) => unknown, options: BehaviorListDraws<I> & BehaviorDigestOptions<I>): BehaviorDigest;
 
-### build/behavior.d.ts#behaviorDraws
+### ./behavior#behaviorDraws
 export declare function behaviorDraws(options: BehaviorFamilyDraws): Point[];
 export declare function behaviorDraws<I>(options: BehaviorListDraws<I>): I[];
 
-### build/behavior.d.ts#behaviorForm
+### ./behavior#behaviorForm
 export declare function behaviorForm(value: unknown): string;
 
-### build/behavior.d.ts#compareDigests
+### ./behavior#compareDigests
 export declare function compareDigests(x: BehaviorDigest, y: BehaviorDigest): DigestComparison;
 
-### build/child-exit.d.ts#ChildExit
+### ./child#ChildExit
 export interface ChildExit {
   readonly code: number | null;
   readonly signal: NodeJS.Signals | null;
 }
 
-### build/child.d.ts#ChildServer
+### ./child#ChildServer
 export interface ChildServer {
   readonly port: number;
   readonly child: ChildProcess;
@@ -742,7 +780,7 @@ export interface ChildServer {
   stop(): Promise<ChildExit>;
 }
 
-### build/child.d.ts#ChildServerError
+### ./child#ChildServerError
 export declare class ChildServerError extends Error {
   readonly pid: number | undefined;
   readonly output: string;
@@ -754,13 +792,13 @@ export declare class ChildServerError extends Error {
   }, options?: ErrorOptions);
 }
 
-### build/child.d.ts#ChildServerGroup
+### ./child#ChildServerGroup
 export interface ChildServerGroup {
   start(options: ChildServerOptions): Promise<ChildServer>;
   stopAll(): Promise<void>;
 }
 
-### build/child.d.ts#ChildServerOptions
+### ./child#ChildServerOptions
 export interface ChildServerOptions {
   readonly command: string;
   readonly args?: readonly string[];
@@ -774,10 +812,10 @@ export interface ChildServerOptions {
   readonly signal?: AbortSignal;
 }
 
-### build/child.d.ts#PORT_LINE
+### ./child#PORT_LINE
 export declare const PORT_LINE: RegExp;
 
-### build/child.d.ts#PortReport
+### ./child#PortReport
 export type PortReport = {
   readonly from: "stdout" | "stderr";
   readonly pattern?: RegExp;
@@ -790,124 +828,41 @@ export type PortReport = {
   readonly read: (child: ChildProcess) => number | undefined | Promise<number | undefined>;
 };
 
-### build/child.d.ts#childServerGroup
+### ./child#childServerGroup
 export declare function childServerGroup(): ChildServerGroup;
 
-### build/child.d.ts#portOfText
+### ./child#portOfText
 export declare function portOfText(text: string): number | undefined;
 
-### build/child.d.ts#startChildServer
+### ./child#startChildServer
 export declare function startChildServer(options: ChildServerOptions): Promise<ChildServer>;
 
-### build/clock-shift.d.ts#CLOCK_SHIFT_ENV
+### ./clock-shift#CLOCK_SHIFT_ENV
 export declare const CLOCK_SHIFT_ENV = "RIGOR_CLOCK_SHIFT_DAYS";
 
-### build/clock-shift.d.ts#CLOCK_SHIFT_SETUP
+### ./clock-shift#CLOCK_SHIFT_SETUP
 export declare const CLOCK_SHIFT_SETUP = "@mark1russell7/rigor-testkit/clock-shift/setup";
 
-### build/clock-shift.d.ts#clockShiftEnv
+### ./clock-shift#clockShiftEnv
 export declare function clockShiftEnv(days: number, env?: NodeJS.ProcessEnv, setup?: string): NodeJS.ProcessEnv;
 
-### build/clock-shift.d.ts#shiftClocks
+### ./clock-shift#shiftClocks
 export declare function shiftClocks(ms: number): () => void;
 
-### build/clock-shift.d.ts#shiftClocksFromEnv
+### ./clock-shift#shiftClocksFromEnv
 export declare function shiftClocksFromEnv(env?: NodeJS.ProcessEnv): void;
 
-### build/clock-shift.d.ts#shiftDaysOf
+### ./clock-shift#shiftDaysOf
 export declare function shiftDaysOf(text: string | undefined): number;
 
-### build/connection-ledger.d.ts#ConnectionLedger
-export interface ConnectionLedger {
-  now(): number;
-  track(socket: Socket): number;
-  attach(server: Server): () => void;
-  end(connection: number, how?: EndKind): boolean;
-  records(): readonly ConnectionRecord[];
-  openConnections(): readonly number[];
-  events(): AsyncIterable<LedgerEvent>;
-  finish(): void;
-  readonly finished: boolean;
+### ./document#SelectorNode
+export interface SelectorNode {
+  readonly localName: string;
+  readonly parentElement: SelectorNode | null;
+  getAttribute(name: string): string | null;
 }
 
-### build/connection-ledger.d.ts#ConnectionLedgerOptions
-export interface ConnectionLedgerOptions {
-  readonly now?: () => number;
-}
-
-### build/connection-ledger.d.ts#ConnectionRecord
-export interface ConnectionRecord {
-  readonly connection: number;
-  readonly openedAt: number;
-  readonly endedAt: number | null;
-  readonly by: EndSide | null;
-  readonly how: EndKind | null;
-  readonly error: string | null;
-  readonly bytesUp: number;
-  readonly bytesDown: number;
-}
-
-### build/connection-ledger.d.ts#EndKind
-export type EndKind = "fin" | "reset";
-
-### build/connection-ledger.d.ts#EndSide
-export type EndSide = "peer" | "client";
-
-### build/connection-ledger.d.ts#LedgerEnd
-export interface LedgerEnd {
-  readonly kind: "end";
-  readonly connection: number;
-  readonly at: number;
-  readonly by: EndSide;
-  readonly how: EndKind;
-  readonly error: string | null;
-  readonly bytesUp: number;
-  readonly bytesDown: number;
-}
-
-### build/connection-ledger.d.ts#LedgerEvent
-export type LedgerEvent = LedgerOpen | LedgerEnd;
-
-### build/connection-ledger.d.ts#LedgerOpen
-export interface LedgerOpen {
-  readonly kind: "open";
-  readonly connection: number;
-  readonly at: number;
-}
-
-### build/connection-ledger.d.ts#NextEventOptions
-export interface NextEventOptions {
-  readonly limitMs: number;
-}
-
-### build/connection-ledger.d.ts#QuietOptions
-export interface QuietOptions {
-  readonly after: number;
-  readonly limitMs: number;
-  readonly now?: () => number;
-  readonly hold?: boolean;
-}
-
-### build/connection-ledger.d.ts#QuietReport
-export interface QuietReport {
-  readonly open: readonly number[];
-  readonly late: readonly number[];
-  readonly ends: readonly LedgerEnd[];
-}
-
-### build/connection-ledger.d.ts#connectionsOf
-export declare function connectionsOf(events: Iterable<LedgerEvent>): ConnectionRecord[];
-
-### build/connection-ledger.d.ts#createConnectionLedger
-export declare function createConnectionLedger(options?: ConnectionLedgerOptions): ConnectionLedger;
-
-### build/connection-ledger.d.ts#nextEvent
-export declare function nextEvent(events: AsyncIterable<LedgerEvent>, match: (event: LedgerEvent) => boolean, options: NextEventOptions): Promise<LedgerEvent | undefined>;
-
-### build/connection-ledger.d.ts#quietWithin
-export declare function quietWithin(events: AsyncIterable<LedgerEvent>, options: QuietOptions): Promise<QuietReport>;
-
-### build/document-nodes.d.ts#TestBox
+### ./document#TestBox
 export interface TestBox {
   readonly left: number;
   readonly top: number;
@@ -915,7 +870,7 @@ export interface TestBox {
   readonly height: number;
 }
 
-### build/document-nodes.d.ts#TestClassList
+### ./document#TestClassList
 export interface TestClassList extends Iterable<string> {
   readonly length: number;
   contains(name: string): boolean;
@@ -924,7 +879,7 @@ export interface TestClassList extends Iterable<string> {
   toggle(name: string, on?: boolean): boolean;
 }
 
-### build/document-nodes.d.ts#TestDocument
+### ./document#TestDocument
 export declare class TestDocument extends TestParent {
   readonly nodeType = 9;
   readonly nodeName = "#document";
@@ -951,7 +906,7 @@ export declare class TestDocument extends TestParent {
   cloneNode(): TestNode;
 }
 
-### build/document-nodes.d.ts#TestElement
+### ./document#TestElement
 export declare class TestElement extends TestParent implements SelectorNode {
   readonly nodeType = 1;
   readonly localName: string;
@@ -1044,19 +999,19 @@ export declare class TestElement extends TestParent implements SelectorNode {
   click(): void;
 }
 
-### build/document-nodes.d.ts#TestFragment
+### ./document#TestFragment
 export declare class TestFragment extends TestParent {
   readonly nodeType = 11;
   readonly nodeName: string;
   cloneNode(deep?: boolean): TestFragment;
 }
 
-### build/document-nodes.d.ts#TestListener
+### ./document#TestListener
 export type TestListener = ((event: Event) => unknown) | {
   handleEvent(event: Event): unknown;
 };
 
-### build/document-nodes.d.ts#TestListenerOptions
+### ./document#TestListenerOptions
 export type TestListenerOptions = boolean | {
   readonly capture?: boolean;
   readonly once?: boolean;
@@ -1064,7 +1019,15 @@ export type TestListenerOptions = boolean | {
   readonly signal?: AbortSignal;
 };
 
-### build/document-nodes.d.ts#TestMutation
+### ./document#TestMedia
+export interface TestMedia {
+  readonly media: string;
+  readonly matches: boolean;
+  readonly listenerCount: number;
+  set(matches: boolean): void;
+}
+
+### ./document#TestMutation
 export interface TestMutation {
   readonly type: "attributes" | "childList" | "characterData";
   readonly target: TestNode;
@@ -1074,7 +1037,7 @@ export interface TestMutation {
   readonly removedNodes: readonly TestNode[];
 }
 
-### build/document-nodes.d.ts#TestNode
+### ./document#TestNode
 export declare abstract class TestNode extends TestTarget {
   abstract readonly nodeType: number;
   abstract readonly nodeName: string;
@@ -1100,7 +1063,41 @@ export declare abstract class TestNode extends TestTarget {
   protected override targetFor(at: TestTarget): TestTarget;
 }
 
-### build/document-nodes.d.ts#TestParent
+### ./document#TestPage
+export interface TestPage {
+  readonly document: TestDocument;
+  readonly window: TestTarget & Readonly<Record<string, unknown>>;
+  readonly body: TestElement;
+  findAll(selector: string): TestElement[];
+  find(selector: string): TestElement;
+  focused(): TestElement | null;
+  media(query: string): TestMedia;
+  resize(node: TestElement, size: Partial<TestBox>): void;
+  cross(node: TestElement, isIntersecting: boolean): void;
+  send(node: TestTarget, type: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  press(node: TestTarget, key: string, fields?: Readonly<Record<string, unknown>>): boolean;
+  type(node: TestElement, text: string): void;
+  settle(): Promise<void>;
+  left(): TestPageLeft;
+  close(): void;
+}
+
+### ./document#TestPageLeft
+export interface TestPageLeft {
+  readonly listeners: number;
+  readonly observers: number;
+  readonly frames: number;
+}
+
+### ./document#TestPageOptions
+export interface TestPageOptions {
+  readonly body?: string;
+  readonly url?: string;
+  readonly tokens?: Readonly<Record<string, string>>;
+  readonly install?: boolean;
+}
+
+### ./document#TestParent
 export declare abstract class TestParent extends TestNode {
   get childNodes(): readonly TestNode[];
   get children(): readonly TestElement[];
@@ -1123,7 +1120,7 @@ export declare abstract class TestParent extends TestNode {
   querySelector(selector: string): TestElement | null;
 }
 
-### build/document-nodes.d.ts#TestShadowRoot
+### ./document#TestShadowRoot
 export declare class TestShadowRoot extends TestFragment {
   override readonly nodeName: string;
   readonly host: TestElement;
@@ -1133,7 +1130,7 @@ export declare class TestShadowRoot extends TestFragment {
   get activeElement(): TestElement | null;
 }
 
-### build/document-nodes.d.ts#TestStyle
+### ./document#TestStyle
 export declare class TestStyle {
   constructor(changed: (text: string) => void);
   get cssText(): string;
@@ -1144,7 +1141,7 @@ export declare class TestStyle {
   removeProperty(name: string): string;
 }
 
-### build/document-nodes.d.ts#TestStyleSheet
+### ./document#TestStyleSheet
 export declare class TestStyleSheet {
   text: string;
   readonly cssRules: readonly {
@@ -1153,10 +1150,10 @@ export declare class TestStyleSheet {
   replaceSync(text: string): void;
 }
 
-### build/document-nodes.d.ts#TestSvgElement
+### ./document#TestSvgElement
 export declare class TestSvgElement extends TestElement {}
 
-### build/document-nodes.d.ts#TestTarget
+### ./document#TestTarget
 export declare class TestTarget {
   addEventListener(type: string, listener: TestListener | null, options?: TestListenerOptions): void;
   removeEventListener(type: string, listener: TestListener | null, options?: boolean | {
@@ -1168,7 +1165,7 @@ export declare class TestTarget {
   dispatchEvent(event: Event): boolean;
 }
 
-### build/document-nodes.d.ts#TestText
+### ./document#TestText
 export declare class TestText extends TestNode {
   readonly nodeType = 3;
   readonly nodeName = "#text";
@@ -1180,62 +1177,13 @@ export declare class TestText extends TestNode {
   cloneNode(): TestText;
 }
 
-### build/document-selector.d.ts#SelectorNode
-export interface SelectorNode {
-  readonly localName: string;
-  readonly parentElement: SelectorNode | null;
-  getAttribute(name: string): string | null;
-}
-
-### build/document.d.ts#TestMedia
-export interface TestMedia {
-  readonly media: string;
-  readonly matches: boolean;
-  readonly listenerCount: number;
-  set(matches: boolean): void;
-}
-
-### build/document.d.ts#TestPage
-export interface TestPage {
-  readonly document: TestDocument;
-  readonly window: TestTarget & Readonly<Record<string, unknown>>;
-  readonly body: TestElement;
-  findAll(selector: string): TestElement[];
-  find(selector: string): TestElement;
-  focused(): TestElement | null;
-  media(query: string): TestMedia;
-  resize(node: TestElement, size: Partial<TestBox>): void;
-  cross(node: TestElement, isIntersecting: boolean): void;
-  send(node: TestTarget, type: string, fields?: Readonly<Record<string, unknown>>): boolean;
-  press(node: TestTarget, key: string, fields?: Readonly<Record<string, unknown>>): boolean;
-  type(node: TestElement, text: string): void;
-  settle(): Promise<void>;
-  left(): TestPageLeft;
-  close(): void;
-}
-
-### build/document.d.ts#TestPageLeft
-export interface TestPageLeft {
-  readonly listeners: number;
-  readonly observers: number;
-  readonly frames: number;
-}
-
-### build/document.d.ts#TestPageOptions
-export interface TestPageOptions {
-  readonly body?: string;
-  readonly url?: string;
-  readonly tokens?: Readonly<Record<string, string>>;
-  readonly install?: boolean;
-}
-
-### build/document.d.ts#appendMarkup
+### ./document#appendMarkup
 export declare function appendMarkup(parent: TestParent, markup: string): void;
 
-### build/document.d.ts#openTestPage
+### ./document#openTestPage
 export declare function openTestPage(options?: TestPageOptions): TestPage;
 
-### build/fakes.d.ts#FakeEventTarget
+### ./fakes#FakeEventTarget
 export interface FakeEventTarget {
   addEventListener(type: string, listener: FakeListener, options?: FakeListenerOptions): void;
   removeEventListener(type: string, listener: FakeListener, options?: boolean | {
@@ -1245,16 +1193,16 @@ export interface FakeEventTarget {
   listeners(): FakeRegistration[];
 }
 
-### build/fakes.d.ts#FakeListener
+### ./fakes#FakeListener
 export type FakeListener = (event?: unknown) => void;
 
-### build/fakes.d.ts#FakeListenerOptions
+### ./fakes#FakeListenerOptions
 export type FakeListenerOptions = boolean | {
   readonly capture?: boolean;
   readonly once?: boolean;
 };
 
-### build/fakes.d.ts#FakeRegistration
+### ./fakes#FakeRegistration
 export interface FakeRegistration {
   readonly type: string;
   readonly listener: FakeListener;
@@ -1262,10 +1210,10 @@ export interface FakeRegistration {
   readonly once: boolean;
 }
 
-### build/fakes.d.ts#createFakeEventTarget
+### ./fakes#createFakeEventTarget
 export declare function createFakeEventTarget(): FakeEventTarget;
 
-### build/flip.d.ts#Flip
+### ./flip#Flip
 export interface Flip {
   readonly gate: string;
   readonly check: FlipCheck;
@@ -1274,17 +1222,17 @@ export interface Flip {
   readonly faults: readonly FlipFault[];
 }
 
-### build/flip.d.ts#FlipCheck
+### ./flip#FlipCheck
 export type FlipCheck = FlipCommand | (() => FlipRun | Promise<FlipRun>);
 
-### build/flip.d.ts#FlipCommand
+### ./flip#FlipCommand
 export interface FlipCommand {
   readonly argv: readonly [string, ...string[]];
   readonly cwd?: string;
   readonly env?: Readonly<Record<string, string>>;
 }
 
-### build/flip.d.ts#FlipEdit
+### ./flip#FlipEdit
 export type FlipEdit = {
   readonly file: string;
   readonly from: string;
@@ -1294,7 +1242,7 @@ export type FlipEdit = {
   readonly text: string;
 };
 
-### build/flip.d.ts#FlipFault
+### ./flip#FlipFault
 export interface FlipFault {
   readonly name: string;
   readonly reasons: readonly FlipText[];
@@ -1302,7 +1250,7 @@ export interface FlipFault {
   readonly check?: FlipCheck;
 }
 
-### build/flip.d.ts#FlipOptions
+### ./flip#FlipOptions
 export interface FlipOptions {
   readonly root?: string;
   readonly timeoutMs?: number;
@@ -1310,14 +1258,14 @@ export interface FlipOptions {
   readonly onRun?: (name: string, run: FlipRun) => void;
 }
 
-### build/flip.d.ts#FlipResult
+### ./flip#FlipResult
 export interface FlipResult {
   readonly gate: string;
   readonly holds: boolean;
   readonly rows: readonly FlipRow[];
 }
 
-### build/flip.d.ts#FlipRow
+### ./flip#FlipRow
 export interface FlipRow {
   readonly fault: string;
   readonly verdict: FlipVerdict;
@@ -1326,31 +1274,31 @@ export interface FlipRow {
   readonly faultCode?: number | null;
 }
 
-### build/flip.d.ts#FlipRun
+### ./flip#FlipRun
 export interface FlipRun {
   readonly code: number | null;
   readonly output: string;
 }
 
-### build/flip.d.ts#FlipText
+### ./flip#FlipText
 export type FlipText = string | RegExp;
 
-### build/flip.d.ts#FlipVerdict
+### ./flip#FlipVerdict
 export type FlipVerdict = "holds" | "clean-red" | "clean-empty" | "reason-in-clean" | "stays-green" | "other-reason" | "no-read";
 
-### build/flip.d.ts#flipReport
+### ./flip#flipReport
 export declare function flipReport(result: FlipResult): string;
 
-### build/flip.d.ts#judgeFault
+### ./flip#judgeFault
 export declare function judgeFault(fault: Pick<FlipFault, "name" | "reasons">, clean: FlipRun, faulty: FlipRun, passes?: FlipText): FlipRow;
 
-### build/flip.d.ts#runFlip
+### ./flip#runFlip
 export declare function runFlip(flip: Flip, options?: FlipOptions): Promise<FlipResult>;
 
-### build/folder-fixture.d.ts#FolderEntryKind
+### ./folder-fixture#FolderEntryKind
 export type FolderEntryKind = "file" | "folder" | "link";
 
-### build/folder-fixture.d.ts#FolderFixture
+### ./folder-fixture#FolderFixture
 export interface FolderFixture {
   readonly source: string;
   readonly root: string;
@@ -1360,7 +1308,7 @@ export interface FolderFixture {
   close(): void;
 }
 
-### build/folder-fixture.d.ts#FolderFixtureCounts
+### ./folder-fixture#FolderFixtureCounts
 export interface FolderFixtureCounts {
   readonly copies: number;
   readonly files: number;
@@ -1373,7 +1321,7 @@ export interface FolderFixtureCounts {
   readonly undoBytes: number;
 }
 
-### build/folder-fixture.d.ts#FolderFixtureError
+### ./folder-fixture#FolderFixtureError
 export declare class FolderFixtureError extends Error {
   override readonly name = "FolderFixtureError";
   readonly fault: FolderFixtureFault;
@@ -1381,17 +1329,17 @@ export declare class FolderFixtureError extends Error {
   constructor(fault: FolderFixtureFault, path: string, message: string);
 }
 
-### build/folder-fixture.d.ts#FolderFixtureFault
+### ./folder-fixture#FolderFixtureFault
 export type FolderFixtureFault = "source-changed" | "closed" | "not-a-folder";
 
-### build/folder-fixture.d.ts#FolderFixtureOptions
+### ./folder-fixture#FolderFixtureOptions
 export interface FolderFixtureOptions {
   readonly filter?: (path: string, kind: FolderEntryKind) => boolean;
   readonly hash?: "racy" | "all";
   readonly prefix?: string;
 }
 
-### build/folder-fixture.d.ts#FolderUndo
+### ./folder-fixture#FolderUndo
 export interface FolderUndo {
   readonly restored: readonly string[];
   readonly removed: readonly string[];
@@ -1400,15 +1348,15 @@ export interface FolderUndo {
   readonly bytes: number;
 }
 
-### build/folder-fixture.d.ts#folderFixture
+### ./folder-fixture#folderFixture
 export declare function folderFixture(source: string, options?: FolderFixtureOptions): FolderFixture;
 
-### build/git-fixture.d.ts#GitFixtureOptions
+### ./git-fixture#GitFixtureOptions
 export interface GitFixtureOptions {
   readonly config?: boolean;
 }
 
-### build/git-fixture.d.ts#GitFixtures
+### ./git-fixture#GitFixtures
 export interface GitFixtures {
   readonly temp: string;
   folder(): string;
@@ -1426,7 +1374,7 @@ export interface GitFixtures {
   remove(): void;
 }
 
-### build/git-fixture.d.ts#ImportedCommit
+### ./git-fixture#ImportedCommit
 export interface ImportedCommit {
   readonly ref: string;
   readonly from?: string;
@@ -1434,70 +1382,147 @@ export interface ImportedCommit {
   readonly files: Readonly<Record<string, string | null>>;
 }
 
-### build/git-fixture.d.ts#gitFixtures
+### ./git-fixture#gitFixtures
 export declare function gitFixtures(prefix: string, options?: GitFixtureOptions): GitFixtures;
 
-### build/http-peer.d.ts#PeerControl
-export interface PeerControl {
-  readonly url: string;
-  readonly port: number;
-  peers(): number;
-  close(): Promise<void>;
-}
-
-### build/http-peer.d.ts#PeerControlOptions
-export interface PeerControlOptions {
-  readonly listen?: {
-    readonly host?: string;
-    readonly port?: number;
-  };
-  readonly peerHost?: string;
-  readonly maxBytes?: number;
-}
-
-### build/http-peer.d.ts#PeerRecords
-export interface PeerRecords {
-  readonly requests: readonly ScriptedRequest[];
-  readonly webSockets: readonly WebSocketConnection[];
-}
-
-### build/http-peer.d.ts#PeerScript
-export type PeerScript = Omit<ScriptedServerOptions, "ledger">;
-
-### build/http-peer.d.ts#RemotePeer
-export interface RemotePeer {
-  readonly url: string;
-  readonly webSocketUrl: string;
-  readonly port: number;
-  records(): Promise<PeerRecords>;
-  close(): Promise<PeerRecords>;
-}
-
-### build/http-peer.d.ts#RemotePeerOptions
-export interface RemotePeerOptions {
-  readonly host?: string;
-  readonly limitMs?: number;
-}
-
-### build/http-peer.d.ts#startPeerControl
-export declare function startPeerControl(options?: PeerControlOptions): Promise<PeerControl>;
-
-### build/http-peer.d.ts#startRemotePeer
-export declare function startRemotePeer(controlUrl: string, script: PeerScript, options?: RemotePeerOptions): Promise<RemotePeer>;
-
-### build/http.d.ts#BodyPart
+### ./http#BodyPart
 export type BodyPart = string | Uint8Array;
 
-### build/http.d.ts#FRAMINGS
+### ./http#CloseStep
+export interface CloseStep {
+  readonly close: {
+    readonly code?: number;
+    readonly reason?: string;
+  };
+  readonly delayMs?: number;
+}
+
+### ./http#ConnectionLedger
+export interface ConnectionLedger {
+  now(): number;
+  track(socket: Socket): number;
+  attach(server: Server): () => void;
+  end(connection: number, how?: EndKind): boolean;
+  records(): readonly ConnectionRecord[];
+  openConnections(): readonly number[];
+  events(): AsyncIterable<LedgerEvent>;
+  finish(): void;
+  readonly finished: boolean;
+}
+
+### ./http#ConnectionLedgerOptions
+export interface ConnectionLedgerOptions {
+  readonly now?: () => number;
+}
+
+### ./http#ConnectionRecord
+export interface ConnectionRecord {
+  readonly connection: number;
+  readonly openedAt: number;
+  readonly endedAt: number | null;
+  readonly by: EndSide | null;
+  readonly how: EndKind | null;
+  readonly error: string | null;
+  readonly bytesUp: number;
+  readonly bytesDown: number;
+}
+
+### ./http#DestroyStep
+export interface DestroyStep {
+  readonly destroy: true;
+  readonly delayMs?: number;
+}
+
+### ./http#EndKind
+export type EndKind = "fin" | "reset";
+
+### ./http#EndSide
+export type EndSide = "peer" | "client";
+
+### ./http#EndStep
+export interface EndStep {
+  readonly end: true;
+  readonly delayMs?: number;
+}
+
+### ./http#FRAMINGS
 export declare const FRAMINGS: readonly Framing[];
 
-### build/http.d.ts#Framing
+### ./http#Framing
 export type Framing = "length" | "chunked" | "close";
 
-### build/http.d.ts#REPLY_RESERVED_FIELDS
+### ./http#HANDSHAKE_RESERVED_FIELDS
+export declare const HANDSHAKE_RESERVED_FIELDS: readonly ["upgrade", "connection", "sec-websocket-accept", "sec-websocket-protocol", "content-length"];
+
+### ./http#LedgerEnd
+export interface LedgerEnd {
+  readonly kind: "end";
+  readonly connection: number;
+  readonly at: number;
+  readonly by: EndSide;
+  readonly how: EndKind;
+  readonly error: string | null;
+  readonly bytesUp: number;
+  readonly bytesDown: number;
+}
+
+### ./http#LedgerEvent
+export type LedgerEvent = LedgerOpen | LedgerEnd;
+
+### ./http#LedgerOpen
+export interface LedgerOpen {
+  readonly kind: "open";
+  readonly connection: number;
+  readonly at: number;
+}
+
+### ./http#NextEventOptions
+export interface NextEventOptions {
+  readonly limitMs: number;
+}
+
+### ./http#QuietOptions
+export interface QuietOptions {
+  readonly after: number;
+  readonly limitMs: number;
+  readonly now?: () => number;
+  readonly hold?: boolean;
+}
+
+### ./http#QuietReport
+export interface QuietReport {
+  readonly open: readonly number[];
+  readonly late: readonly number[];
+  readonly ends: readonly LedgerEnd[];
+}
+
+### ./http#REPLY_RESERVED_FIELDS
 export declare const REPLY_RESERVED_FIELDS: readonly ["connection", "content-length", "transfer-encoding"];
 
-### build/http.d.ts#ReplyWire
+### ./http#RawStep
+export interface RawStep {
+  readonly raw: string | Uint8Array;
+  readonly delayMs?: number;
+}
+
+### ./http#ReceiveStep
+export interface ReceiveStep {
+  readonly receive: number;
+  readonly limitMs?: number;
+  readonly delayMs?: number;
+}
+
+### ./http#ReceivedWebSocketFrame
+export interface ReceivedWebSocketFrame {
+  readonly at: number;
+  readonly fin: boolean;
+  readonly rsv: number;
+  readonly opcode: number;
+  readonly mask: Uint8Array | undefined;
+  readonly payload: Uint8Array;
+}
+
+### ./http#ReplyWire
 export interface ReplyWire {
   readonly offset: number;
   readonly head: number;
@@ -1505,7 +1530,7 @@ export interface ReplyWire {
   readonly whole: boolean;
 }
 
-### build/http.d.ts#ScriptedReply
+### ./http#ScriptedReply
 export interface ScriptedReply {
   readonly status?: number;
   readonly fields?: Readonly<Record<string, string>>;
@@ -1516,7 +1541,7 @@ export interface ScriptedReply {
   readonly stopAfter?: number;
 }
 
-### build/http.d.ts#ScriptedRequest
+### ./http#ScriptedRequest
 export interface ScriptedRequest {
   readonly connection: number;
   readonly method: string;
@@ -1528,14 +1553,14 @@ export interface ScriptedRequest {
   readonly wire: ReplyWire;
 }
 
-### build/http.d.ts#ScriptedRoute
+### ./http#ScriptedRoute
 export interface ScriptedRoute {
   readonly method?: string;
   readonly path: string;
   readonly replies: readonly ScriptedReply[];
 }
 
-### build/http.d.ts#ScriptedServer
+### ./http#ScriptedServer
 export interface ScriptedServer {
   readonly url: string;
   readonly host: string;
@@ -1546,7 +1571,7 @@ export interface ScriptedServer {
   close(): Promise<void>;
 }
 
-### build/http.d.ts#ScriptedServerOptions
+### ./http#ScriptedServerOptions
 export interface ScriptedServerOptions {
   readonly routes: readonly ScriptedRoute[];
   readonly unmatched?: ScriptedReply;
@@ -1558,16 +1583,148 @@ export interface ScriptedServerOptions {
   readonly ledger?: ConnectionLedger;
 }
 
-### build/http.d.ts#checkScriptedReply
+### ./http#SendStep
+export interface SendStep {
+  readonly send: string | Uint8Array;
+  readonly opcode?: number;
+  readonly fin?: boolean;
+  readonly rsv?: number;
+  readonly mask?: Uint8Array;
+  readonly delayMs?: number;
+}
+
+### ./http#WebSocketConnection
+export interface WebSocketConnection {
+  readonly connection: number;
+  readonly target: string;
+  readonly fields: Readonly<Record<string, string>>;
+  readonly route: number;
+  readonly session: number;
+  readonly frames: readonly ReceivedWebSocketFrame[];
+  readonly wire: readonly WebSocketWire[];
+  readonly steps: number;
+  readonly invalid: boolean;
+  readonly closedAt: number | undefined;
+}
+
+### ./http#WebSocketHandshake
+export interface WebSocketHandshake {
+  readonly status?: number;
+  readonly fields?: Readonly<Record<string, string>>;
+  readonly accept?: "right" | "wrong" | "none";
+  readonly protocol?: string;
+  readonly delayMs?: number;
+}
+
+### ./http#WebSocketRoute
+export interface WebSocketRoute {
+  readonly path: string;
+  readonly sessions: readonly WebSocketSession[];
+}
+
+### ./http#WebSocketSession
+export interface WebSocketSession {
+  readonly handshake?: WebSocketHandshake;
+  readonly steps?: readonly WebSocketStep[];
+  readonly answerPing?: boolean;
+  readonly answerClose?: boolean;
+}
+
+### ./http#WebSocketStep
+export type WebSocketStep = SendStep | RawStep | ReceiveStep | CloseStep | EndStep | DestroyStep;
+
+### ./http#WebSocketWire
+export interface WebSocketWire {
+  readonly step: number;
+  readonly offset: number;
+  readonly length: number;
+}
+
+### ./http#checkScriptedReply
 export declare function checkScriptedReply(reply: ScriptedReply): readonly string[];
 
-### build/http.d.ts#checkScriptedServer
+### ./http#checkScriptedServer
 export declare function checkScriptedServer(options: ScriptedServerOptions): readonly string[];
 
-### build/http.d.ts#startScriptedServer
+### ./http#checkWebSocketHandshake
+export declare function checkWebSocketHandshake(handshake: WebSocketHandshake): readonly string[];
+
+### ./http#checkWebSocketRoutes
+export declare function checkWebSocketRoutes(routes: readonly WebSocketRoute[]): readonly string[];
+
+### ./http#checkWebSocketStep
+export declare function checkWebSocketStep(step: WebSocketStep): readonly string[];
+
+### ./http#connectionsOf
+export declare function connectionsOf(events: Iterable<LedgerEvent>): ConnectionRecord[];
+
+### ./http#createConnectionLedger
+export declare function createConnectionLedger(options?: ConnectionLedgerOptions): ConnectionLedger;
+
+### ./http#messagesOf
+export declare function messagesOf(frames: readonly Pick<ReceivedWebSocketFrame, "fin" | "opcode" | "payload">[]): (string | Uint8Array)[];
+
+### ./http#nextEvent
+export declare function nextEvent(events: AsyncIterable<LedgerEvent>, match: (event: LedgerEvent) => boolean, options: NextEventOptions): Promise<LedgerEvent | undefined>;
+
+### ./http#quietWithin
+export declare function quietWithin(events: AsyncIterable<LedgerEvent>, options: QuietOptions): Promise<QuietReport>;
+
+### ./http#startScriptedServer
 export declare function startScriptedServer(options: ScriptedServerOptions): Promise<ScriptedServer>;
 
-### build/indexed-db.d.ts#FakeDatabase
+### ./http#webSocketAccept
+export declare function webSocketAccept(key: string): string;
+
+### ./http-peer#PeerControl
+export interface PeerControl {
+  readonly url: string;
+  readonly port: number;
+  peers(): number;
+  close(): Promise<void>;
+}
+
+### ./http-peer#PeerControlOptions
+export interface PeerControlOptions {
+  readonly listen?: {
+    readonly host?: string;
+    readonly port?: number;
+  };
+  readonly peerHost?: string;
+  readonly maxBytes?: number;
+}
+
+### ./http-peer#PeerRecords
+export interface PeerRecords {
+  readonly requests: readonly ScriptedRequest[];
+  readonly webSockets: readonly WebSocketConnection[];
+}
+
+### ./http-peer#PeerScript
+export type PeerScript = Omit<ScriptedServerOptions, "ledger">;
+
+### ./http-peer#RemotePeer
+export interface RemotePeer {
+  readonly url: string;
+  readonly webSocketUrl: string;
+  readonly port: number;
+  records(): Promise<PeerRecords>;
+  close(): Promise<PeerRecords>;
+}
+
+### ./http-peer#RemotePeerOptions
+export interface RemotePeerOptions {
+  readonly host?: string;
+  readonly limitMs?: number;
+}
+
+### ./http-peer#startPeerControl
+export declare function startPeerControl(options?: PeerControlOptions): Promise<PeerControl>;
+
+### ./http-peer#startRemotePeer
+export declare function startRemotePeer(controlUrl: string, script: PeerScript, options?: RemotePeerOptions): Promise<RemotePeer>;
+
+### ./indexed-db#FakeDatabase
 export interface FakeDatabase {
   readonly name: string;
   readonly version: number;
@@ -1581,7 +1738,7 @@ export interface FakeDatabase {
   close(): void;
 }
 
-### build/indexed-db.d.ts#FakeDbRequest
+### ./indexed-db#FakeDbRequest
 export interface FakeDbRequest {
   readonly result: unknown;
   readonly error: Error | null;
@@ -1589,7 +1746,7 @@ export interface FakeDbRequest {
   onerror: Handler;
 }
 
-### build/indexed-db.d.ts#FakeIndexedDb
+### ./indexed-db#FakeIndexedDb
 export interface FakeIndexedDb {
   full: boolean;
   open(name: string, version?: number): FakeOpenRequest;
@@ -1597,10 +1754,10 @@ export interface FakeIndexedDb {
   rows(name: string, store: string): unknown[];
 }
 
-### build/indexed-db.d.ts#FakeKey
+### ./indexed-db#FakeKey
 export type FakeKey = number | string | Date | readonly FakeKey[];
 
-### build/indexed-db.d.ts#FakeObjectStore
+### ./indexed-db#FakeObjectStore
 export interface FakeObjectStore {
   readonly name: string;
   readonly keyPath: KeyPath;
@@ -1614,7 +1771,7 @@ export interface FakeObjectStore {
   clear(): FakeDbRequest;
 }
 
-### build/indexed-db.d.ts#FakeOpenRequest
+### ./indexed-db#FakeOpenRequest
 export interface FakeOpenRequest extends FakeDbRequest {
   onupgradeneeded: ((event: {
     readonly type: string;
@@ -1624,13 +1781,13 @@ export interface FakeOpenRequest extends FakeDbRequest {
   }) => void) | null;
 }
 
-### build/indexed-db.d.ts#FakeTabLocks
+### ./indexed-db#FakeTabLocks
 export interface FakeTabLocks {
   request<T>(name: string, run: () => Promise<T> | T): Promise<T>;
   close(): void;
 }
 
-### build/indexed-db.d.ts#FakeTransaction
+### ./indexed-db#FakeTransaction
 export interface FakeTransaction {
   readonly mode: string;
   readonly error: Error | null;
@@ -1641,62 +1798,27 @@ export interface FakeTransaction {
   abort(): void;
 }
 
-### build/indexed-db.d.ts#compareKeys
+### ./indexed-db#compareKeys
 export declare function compareKeys(a: FakeKey, b: FakeKey): number;
 
-### build/indexed-db.d.ts#fakeIndexedDb
+### ./indexed-db#fakeIndexedDb
 export declare function fakeIndexedDb(): FakeIndexedDb;
 
-### build/indexed-db.d.ts#fakeLocks
+### ./indexed-db#fakeLocks
 export declare function fakeLocks(): () => FakeTabLocks;
 
-### build/markdown-examples.d.ts#FencedBlock
-export interface FencedBlock {
-  readonly lang: string;
-  readonly flags: readonly string[];
-  readonly line: number;
-  readonly code: string;
-}
-
-### build/markdown-examples.d.ts#MarkdownExample
-export interface MarkdownExample {
-  readonly name: string;
-  readonly file: string;
-  readonly line: number;
-  readonly lang: string;
-  readonly code: string;
-  readonly run: () => Promise<void>;
-}
-
-### build/markdown-examples.d.ts#MarkdownExampleOptions
-export interface MarkdownExampleOptions {
-  readonly imports?: Readonly<Record<string, string>> | undefined;
-  readonly lang?: readonly string[] | undefined;
-  readonly root?: string | undefined;
-  readonly cacheDir?: string | undefined;
-}
-
-### build/markdown-examples.d.ts#fencedBlocks
-export declare function fencedBlocks(text: string): FencedBlock[];
-
-### build/markdown-examples.d.ts#mapImports
-export declare function mapImports(code: string, imports: Readonly<Record<string, string>>, root: string): string;
-
-### build/markdown-examples.d.ts#markdownExamples
-export declare function markdownExamples(files: readonly string[], options?: MarkdownExampleOptions): MarkdownExample[];
-
-### build/metamorphic.d.ts#CheckRelationsOptions
+### ./metamorphic#CheckRelationsOptions
 export interface CheckRelationsOptions<I = unknown> {
   numRuns?: number;
   parameters?: fc.Parameters<[RelationCase<I, unknown>]>;
 }
 
-### build/metamorphic.d.ts#ComposeOptions
+### ./metamorphic#ComposeOptions
 export interface ComposeOptions<O> {
   equal?: (a: O, b: O) => boolean;
 }
 
-### build/metamorphic.d.ts#EquivariantOptions
+### ./metamorphic#EquivariantOptions
 export interface EquivariantOptions<I, O, P> {
   param: fc.Arbitrary<P> | ((input: I) => fc.Arbitrary<P>);
   change: (input: I, param: P) => I;
@@ -1704,22 +1826,22 @@ export interface EquivariantOptions<I, O, P> {
   equal?: (a: O, b: O) => boolean;
 }
 
-### build/metamorphic.d.ts#EquivariantRelation
+### ./metamorphic#EquivariantRelation
 export interface EquivariantRelation<I, O, P> extends Relation<I, O, P> {
   map(output: O, param: P): O;
   equal(a: O, b: O): boolean;
 }
 
-### build/metamorphic.d.ts#InvariantOptions
+### ./metamorphic#InvariantOptions
 export type InvariantOptions<I, O, P> = Omit<EquivariantOptions<I, O, P>, "map">;
 
-### build/metamorphic.d.ts#PermutationOptions
+### ./metamorphic#PermutationOptions
 export interface PermutationOptions<O> {
   name?: string;
   equal?: (a: O, b: O) => boolean;
 }
 
-### build/metamorphic.d.ts#Relation
+### ./metamorphic#Relation
 export interface Relation<I, O, P> {
   readonly name: string;
   readonly param: fc.Arbitrary<P> | ((input: I) => fc.Arbitrary<P>);
@@ -1727,59 +1849,59 @@ export interface Relation<I, O, P> {
   holds(source: O, followUp: O, test: RelationCase<I, P>): RelationVerdict;
 }
 
-### build/metamorphic.d.ts#RelationCase
+### ./metamorphic#RelationCase
 export interface RelationCase<I, P> {
   readonly input: I;
   readonly param: P;
   readonly followUp: I;
 }
 
-### build/metamorphic.d.ts#RelationVerdict
+### ./metamorphic#RelationVerdict
 export type RelationVerdict = boolean | string;
 
-### build/metamorphic.d.ts#Tolerance
+### ./metamorphic#Tolerance
 export interface Tolerance {
   absolute?: number;
   relative?: number;
 }
 
-### build/metamorphic.d.ts#checkRelations
+### ./metamorphic#checkRelations
 export declare function checkRelations<I, O>(f: (input: I) => O, relations: readonly Relation<I, O, unknown>[], inputs: fc.Arbitrary<I>, options?: CheckRelationsOptions<I>): void;
 
-### build/metamorphic.d.ts#checkRelationsAsync
+### ./metamorphic#checkRelationsAsync
 export declare function checkRelationsAsync<I, O>(f: (input: I) => Promise<O> | O, relations: readonly Relation<I, O, unknown>[], inputs: fc.Arbitrary<I>, options?: CheckRelationsOptions<I>): Promise<void>;
 
-### build/metamorphic.d.ts#composeRelations
+### ./metamorphic#composeRelations
 export declare function composeRelations<I, O, P, Q>(first: EquivariantRelation<I, O, P>, second: EquivariantRelation<I, O, Q>, options?: ComposeOptions<O>): EquivariantRelation<I, O, readonly [P, Q]>;
 
-### build/metamorphic.d.ts#equivariant
+### ./metamorphic#equivariant
 export declare function equivariant<I, O, P>(name: string, options: EquivariantOptions<I, O, P>): EquivariantRelation<I, O, P>;
 
-### build/metamorphic.d.ts#invariant
+### ./metamorphic#invariant
 export declare function invariant<I, O, P>(name: string, options: InvariantOptions<I, O, P>): EquivariantRelation<I, O, P>;
 
-### build/metamorphic.d.ts#permutationInvariant
+### ./metamorphic#permutationInvariant
 export declare function permutationInvariant<T, O>(options?: PermutationOptions<O>): EquivariantRelation<readonly T[], O, readonly number[]>;
 
-### build/metamorphic.d.ts#relationCases
+### ./metamorphic#relationCases
 export declare function relationCases<I, O, P>(relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.Arbitrary<RelationCase<I, P>>;
 
-### build/metamorphic.d.ts#relationProperty
+### ./metamorphic#relationProperty
 export declare function relationProperty<I, O, P>(f: (input: I) => O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.IPropertyWithHooks<[RelationCase<I, P>]>;
 
-### build/metamorphic.d.ts#relationPropertyAsync
+### ./metamorphic#relationPropertyAsync
 export declare function relationPropertyAsync<I, O, P>(f: (input: I) => Promise<O> | O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.IAsyncPropertyWithHooks<[RelationCase<I, P>]>;
 
-### build/metamorphic.d.ts#withinTolerance
+### ./metamorphic#withinTolerance
 export declare function withinTolerance(tolerance?: Tolerance): (a: unknown, b: unknown) => boolean;
 
-### build/model.d.ts#AsyncStep
+### ./model#AsyncStep
 export interface AsyncStep<S, M> {
   readonly label: string;
   run(sut: S, model: M): Promise<void> | void;
 }
 
-### build/model.d.ts#RunModelAsyncOptions
+### ./model#RunModelAsyncOptions
 export interface RunModelAsyncOptions<S, M> {
   create: () => Promise<{
     sut: S;
@@ -1797,7 +1919,7 @@ export interface RunModelAsyncOptions<S, M> {
   parameters?: fc.Parameters<[AsyncStep<S, M>[]]>;
 }
 
-### build/model.d.ts#RunModelOptions
+### ./model#RunModelOptions
 export interface RunModelOptions<S, M> {
   create: () => {
     sut: S;
@@ -1812,103 +1934,88 @@ export interface RunModelOptions<S, M> {
   parameters?: fc.Parameters<[Step<S, M>[]]>;
 }
 
-### build/model.d.ts#Step
+### ./model#Step
 export interface Step<S, M> {
   readonly label: string;
   run(sut: S, model: M): void;
 }
 
-### build/model.d.ts#asyncStep
+### ./model#asyncStep
 export declare function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promise<void> | void): AsyncStep<S, M>;
 
-### build/model.d.ts#runModel
+### ./model#runModel
 export declare function runModel<S, M>(options: RunModelOptions<S, M>): void;
 
-### build/model.d.ts#runModelAsync
+### ./model#runModelAsync
 export declare function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>): Promise<void>;
 
-### build/model.d.ts#step
+### ./model#step
 export declare function step<S, M>(label: string, run: (sut: S, model: M) => void): Step<S, M>;
 
-### build/network-quiet.d.ts#NETWORK_QUIET_MS
+### ./network-quiet#NETWORK_QUIET_MS
 export declare const NETWORK_QUIET_MS = 500;
 
-### build/network-quiet.d.ts#NetworkBusyError
+### ./network-quiet#NetworkBusyError
 export declare class NetworkBusyError extends Error {
   readonly open: readonly string[];
   readonly limitMs: number;
   constructor(limitMs: number, open: readonly string[]);
 }
 
-### build/network-quiet.d.ts#NetworkWatch
+### ./network-quiet#NetworkWatch
 export interface NetworkWatch {
   open(): string[];
   quiet(limitMs: number): Promise<boolean>;
   expectQuiet(limitMs: number): Promise<void>;
 }
 
-### build/network-quiet.d.ts#QuietPage
+### ./network-quiet#QuietPage
 export interface QuietPage {
   on(event: "request" | "requestfinished" | "requestfailed", listener: (request: QuietRequest) => void): unknown;
 }
 
-### build/network-quiet.d.ts#QuietRequest
+### ./network-quiet#QuietRequest
 export interface QuietRequest {
   url(): string;
 }
 
-### build/network-quiet.d.ts#WatchNetworkOptions
+### ./network-quiet#WatchNetworkOptions
 export interface WatchNetworkOptions {
   readonly ignore?: (url: URL) => boolean;
   readonly quietMs?: number;
   readonly clock?: TryClock;
 }
 
-### build/network-quiet.d.ts#watchNetwork
+### ./network-quiet#watchNetwork
 export declare function watchNetwork(page: QuietPage, options?: WatchNetworkOptions): NetworkWatch;
 
-### build/otel-active.d.ts#ActiveCapture
-export interface ActiveCapture {
-  readonly capture: OwnSdkTelemetryCapture;
-  readonly stop: () => void;
-}
-
-### build/otel-active.d.ts#ActiveCaptureOptions
-export interface ActiveCaptureOptions extends OwnSdkCaptureOptions {
-  readonly contextManager?: ContextManager;
-  readonly propagator?: TextMapPropagator;
-}
-
-### build/otel-active.d.ts#startCapture
-export declare function startCapture(options?: ActiveCaptureOptions): ActiveCapture;
-
-### build/otel.d.ts#ExternalSdkCaptureOptions
+### ./otel#ExternalSdkCaptureOptions
 export interface ExternalSdkCaptureOptions {
   readonly sdk: "external";
 }
 
-### build/otel.d.ts#OtelExponentialHistogramPoint
+### ./otel#OtelExponentialHistogramPoint
 export interface OtelExponentialHistogramPoint extends OtelPointFields {
   readonly type: "exponential-histogram";
   readonly value: ExponentialHistogram;
 }
 
-### build/otel.d.ts#OtelHistogramPoint
+### ./otel#OtelHistogramPoint
 export interface OtelHistogramPoint extends OtelPointFields {
   readonly type: "histogram";
   readonly value: Histogram;
 }
 
-### build/otel.d.ts#OtelMetricPoint
+### ./otel#OtelMetricPoint
 export type OtelMetricPoint = OtelNumberPoint | OtelHistogramPoint | OtelExponentialHistogramPoint;
 
-### build/otel.d.ts#OtelNumberPoint
+### ./otel#OtelNumberPoint
 export interface OtelNumberPoint extends OtelPointFields {
   readonly type: "sum" | "gauge";
   readonly value: number;
 }
 
-### build/otel.d.ts#OwnSdkCaptureOptions
+### ./otel#OwnSdkCaptureOptions
 export interface OwnSdkCaptureOptions {
   readonly sdk?: "own";
   readonly spanProcessors?: readonly SpanProcessor[];
@@ -1916,7 +2023,7 @@ export interface OwnSdkCaptureOptions {
   readonly views?: readonly ViewOptions[];
 }
 
-### build/otel.d.ts#OwnSdkTelemetryCapture
+### ./otel#OwnSdkTelemetryCapture
 export interface OwnSdkTelemetryCapture extends TelemetryCapture {
   readonly tracerProvider: TracerProvider;
   readonly loggerProvider: LoggerProvider;
@@ -1925,19 +2032,19 @@ export interface OwnSdkTelemetryCapture extends TelemetryCapture {
   shutdown(): Promise<void>;
 }
 
-### build/otel.d.ts#SpanEndFaults
+### ./otel#SpanEndFaults
 export interface SpanEndFaults {
   readonly open: readonly SpanEndRecord[];
   readonly endedAgain: readonly SpanEndRecord[];
 }
 
-### build/otel.d.ts#SpanEndProbe
+### ./otel#SpanEndProbe
 export interface SpanEndProbe extends SpanProcessor {
   records(): readonly SpanEndRecord[];
   reset(): void;
 }
 
-### build/otel.d.ts#SpanEndRecord
+### ./otel#SpanEndRecord
 export interface SpanEndRecord {
   readonly name: string;
   readonly traceId: string;
@@ -1946,12 +2053,12 @@ export interface SpanEndRecord {
   readonly ended: boolean;
 }
 
-### build/otel.d.ts#SpanEndSource
+### ./otel#SpanEndSource
 export type SpanEndSource = SpanEndProbe | {
   readonly spanEnds: SpanEndProbe;
 };
 
-### build/otel.d.ts#TelemetryCapture
+### ./otel#TelemetryCapture
 export interface TelemetryCapture {
   readonly spanExporter: InMemorySpanExporter;
   readonly logExporter: InMemoryLogRecordExporter;
@@ -1963,26 +2070,41 @@ export interface TelemetryCapture {
   reset(): Promise<void>;
 }
 
-### build/otel.d.ts#assertSpansEnded
+### ./otel#assertSpansEnded
 export declare function assertSpansEnded(source: SpanEndSource): void;
 
-### build/otel.d.ts#captureTelemetry
+### ./otel#captureTelemetry
 export declare function captureTelemetry(options?: OwnSdkCaptureOptions): OwnSdkTelemetryCapture;
 export declare function captureTelemetry(options: ExternalSdkCaptureOptions): TelemetryCapture;
 
-### build/otel.d.ts#createSpanEndProbe
+### ./otel#createSpanEndProbe
 export declare function createSpanEndProbe(): SpanEndProbe;
 
-### build/otel.d.ts#metricPointsOf
+### ./otel#metricPointsOf
 export declare function metricPointsOf(collections: readonly ResourceMetrics[]): readonly OtelMetricPoint[];
 
-### build/otel.d.ts#spanEndFaults
+### ./otel#spanEndFaults
 export declare function spanEndFaults(source: SpanEndSource): SpanEndFaults;
 
-### build/otlp.d.ts#OTLP_SIGNALS
+### ./otel-active#ActiveCapture
+export interface ActiveCapture {
+  readonly capture: OwnSdkTelemetryCapture;
+  readonly stop: () => void;
+}
+
+### ./otel-active#ActiveCaptureOptions
+export interface ActiveCaptureOptions extends OwnSdkCaptureOptions {
+  readonly contextManager?: ContextManager;
+  readonly propagator?: TextMapPropagator;
+}
+
+### ./otel-active#startCapture
+export declare function startCapture(options?: ActiveCaptureOptions): ActiveCapture;
+
+### ./otlp#OTLP_SIGNALS
 export declare const OTLP_SIGNALS: readonly OtlpSignal[];
 
-### build/otlp.d.ts#OtlpCollector
+### ./otlp#OtlpCollector
 export interface OtlpCollector {
   readonly endpoint: string;
   exports(signal?: OtlpSignal): number;
@@ -1994,10 +2116,10 @@ export interface OtlpCollector {
   close(): Promise<void>;
 }
 
-### build/otlp.d.ts#OtlpSignal
+### ./otlp#OtlpSignal
 export type OtlpSignal = "traces" | "metrics" | "logs";
 
-### build/otlp.d.ts#OtlpWaitOptions
+### ./otlp#OtlpWaitOptions
 export interface OtlpWaitOptions {
   readonly signal?: OtlpSignal;
   readonly timeoutMs?: number;
@@ -2005,13 +2127,13 @@ export interface OtlpWaitOptions {
   readonly poke?: () => Promise<unknown>;
 }
 
-### build/otlp.d.ts#startOtlpCollector
+### ./otlp#startOtlpCollector
 export declare function startOtlpCollector(): Promise<OtlpCollector>;
 
-### build/outcome-pins.d.ts#MEASURED_MARK
+### ./outcome-pins#MEASURED_MARK
 export declare const MEASURED_MARK = "{ms}";
 
-### build/outcome-pins.d.ts#OutcomePin
+### ./outcome-pins#OutcomePin
 export interface OutcomePin {
   readonly report: string;
   readonly line: string;
@@ -2020,7 +2142,7 @@ export interface OutcomePin {
   readonly reason?: string;
 }
 
-### build/outcome-pins.d.ts#OutcomePinError
+### ./outcome-pins#OutcomePinError
 export declare class OutcomePinError extends Error {
   override readonly name: string;
   readonly report: string;
@@ -2028,14 +2150,14 @@ export declare class OutcomePinError extends Error {
   constructor(report: string, problems: readonly PinProblem[]);
 }
 
-### build/outcome-pins.d.ts#OutcomePins
+### ./outcome-pins#OutcomePins
 export interface OutcomePins {
   readonly sources: readonly PinSource[];
   readonly skip: readonly PinSkip[];
   readonly pins: readonly OutcomePin[];
 }
 
-### build/outcome-pins.d.ts#PinBuild
+### ./outcome-pins#PinBuild
 export interface PinBuild<R> {
   readonly runs: readonly RunReports<R>[];
   readonly reader: PinReader<R>;
@@ -2043,7 +2165,7 @@ export interface PinBuild<R> {
   readonly skip?: readonly PinSkip[];
 }
 
-### build/outcome-pins.d.ts#PinProblem
+### ./outcome-pins#PinProblem
 export interface PinProblem {
   readonly kind: PinProblemKind;
   readonly report: string;
@@ -2052,17 +2174,17 @@ export interface PinProblem {
   readonly observed?: string;
 }
 
-### build/outcome-pins.d.ts#PinProblemKind
+### ./outcome-pins#PinProblemKind
 export type PinProblemKind = "changed" | "unpinned" | "gone";
 
-### build/outcome-pins.d.ts#PinReader
+### ./outcome-pins#PinReader
 export interface PinReader<R> {
   readonly failed: (result: R) => boolean;
   readonly line: (result: R) => string;
   readonly observation: (result: R) => string;
 }
 
-### build/outcome-pins.d.ts#PinRecord
+### ./outcome-pins#PinRecord
 export interface PinRecord {
   readonly line: string;
   readonly outcome?: string;
@@ -2071,74 +2193,74 @@ export interface PinRecord {
   readonly reason?: string;
 }
 
-### build/outcome-pins.d.ts#PinRule
+### ./outcome-pins#PinRule
 export type PinRule = "exact" | "one-of" | "measured";
 
-### build/outcome-pins.d.ts#PinSkip
+### ./outcome-pins#PinSkip
 export interface PinSkip {
   readonly prefix: string;
   readonly reason: string;
 }
 
-### build/outcome-pins.d.ts#PinSource
+### ./outcome-pins#PinSource
 export interface PinSource {
   readonly run: number | string;
   readonly date: string;
 }
 
-### build/outcome-pins.d.ts#PinsFile
+### ./outcome-pins#PinsFile
 export interface PinsFile {
   readonly sources: readonly PinSource[];
   readonly skip: readonly PinSkip[];
   readonly reports: Readonly<Record<string, readonly PinRecord[]>>;
 }
 
-### build/outcome-pins.d.ts#RunReports
+### ./outcome-pins#RunReports
 export interface RunReports<R> {
   readonly source: PinSource;
   readonly reports: ReadonlyMap<string, readonly R[]>;
 }
 
-### build/outcome-pins.d.ts#holdOutcomePins
+### ./outcome-pins#holdOutcomePins
 export declare function holdOutcomePins<R>(report: string, results: Iterable<R>, pins: OutcomePins, reader: PinReader<R>): void;
 
-### build/outcome-pins.d.ts#measuredHolds
+### ./outcome-pins#measuredHolds
 export declare function measuredHolds(template: string, observed: string): boolean;
 
-### build/outcome-pins.d.ts#pinHolds
+### ./outcome-pins#pinHolds
 export declare function pinHolds(pin: OutcomePin, observed: string): boolean;
 
-### build/outcome-pins.d.ts#pinProblemText
+### ./outcome-pins#pinProblemText
 export declare function pinProblemText(problem: PinProblem): string;
 
-### build/outcome-pins.d.ts#pinProblems
+### ./outcome-pins#pinProblems
 export declare function pinProblems<R>(report: string, results: Iterable<R>, pins: OutcomePins, reader: PinReader<R>): PinProblem[];
 
-### build/outcome-pins.d.ts#pinSetProblems
+### ./outcome-pins#pinSetProblems
 export declare function pinSetProblems(pins: OutcomePins): string[];
 
-### build/outcome-pins.d.ts#pinsFromRuns
+### ./outcome-pins#pinsFromRuns
 export declare function pinsFromRuns<R>(build: PinBuild<R>): PinsFile;
 
-### build/outcome-pins.d.ts#pinsOf
+### ./outcome-pins#pinsOf
 export declare function pinsOf(file: PinsFile): OutcomePins;
 
-### build/process-starts.d.ts#FileStarts
+### ./process-starts#FileStarts
 export interface FileStarts {
   readonly file: string;
   readonly counts: Readonly<Record<string, number>>;
 }
 
-### build/process-starts.d.ts#GitTrace
+### ./process-starts#GitTrace
 export interface GitTrace {
   count(): number;
   stop(): number;
 }
 
-### build/process-starts.d.ts#START_TEXTS
+### ./process-starts#START_TEXTS
 export declare const START_TEXTS: readonly RegExp[];
 
-### build/process-starts.d.ts#StartBudgetOptions
+### ./process-starts#StartBudgetOptions
 export interface StartBudgetOptions {
   readonly command?: string;
   readonly source?: string;
@@ -2147,20 +2269,20 @@ export interface StartBudgetOptions {
   readonly step?: number;
 }
 
-### build/process-starts.d.ts#StartBudgets
+### ./process-starts#StartBudgets
 export interface StartBudgets {
   readonly default: number;
   readonly files: Readonly<Record<string, number>>;
 }
 
-### build/process-starts.d.ts#StartListOptions
+### ./process-starts#StartListOptions
 export interface StartListOptions {
   readonly texts?: readonly RegExp[];
   readonly fixtures?: RegExp;
   readonly source?: string;
 }
 
-### build/process-starts.d.ts#SuiteTask
+### ./process-starts#SuiteTask
 export interface SuiteTask {
   readonly type: string;
   readonly mode: string;
@@ -2170,62 +2292,62 @@ export interface SuiteTask {
   readonly tasks?: readonly SuiteTask[];
 }
 
-### build/process-starts.d.ts#budgetOf
+### ./process-starts#budgetOf
 export declare function budgetOf(count: number, step?: number): number;
 
-### build/process-starts.d.ts#commandName
+### ./process-starts#commandName
 export declare function commandName(file: unknown): string;
 
-### build/process-starts.d.ts#countProcessStarts
+### ./process-starts#countProcessStarts
 export declare function countProcessStarts(): Map<string, number>;
 
-### build/process-starts.d.ts#lineCommandName
+### ./process-starts#lineCommandName
 export declare function lineCommandName(line: unknown): string;
 
-### build/process-starts.d.ts#parseStartBudgets
+### ./process-starts#parseStartBudgets
 export declare function parseStartBudgets(text: string, source?: string): StartBudgets;
 
-### build/process-starts.d.ts#ranInFull
+### ./process-starts#ranInFull
 export declare function ranInFull(tasks: readonly SuiteTask[]): boolean;
 
-### build/process-starts.d.ts#startBudgetBreak
+### ./process-starts#startBudgetBreak
 export declare function startBudgetBreak(file: string, counts: ReadonlyMap<string, number>, budgets: StartBudgets, options?: StartBudgetOptions): string | undefined;
 
-### build/process-starts.d.ts#startKey
+### ./process-starts#startKey
 export declare function startKey(name: string, args: unknown): string;
 
-### build/process-starts.d.ts#startListProblems
+### ./process-starts#startListProblems
 export declare function startListProblems(files: readonly string[], listed: readonly string[], read: (path: string) => string, options?: StartListOptions): string[];
 
-### build/process-starts.d.ts#startsIn
+### ./process-starts#startsIn
 export declare function startsIn(counts: ReadonlyMap<string, number>, name: string): number;
 
-### build/process-starts.d.ts#startsOf
+### ./process-starts#startsOf
 export declare function startsOf(name: string): number;
 
-### build/process-starts.d.ts#startsReport
+### ./process-starts#startsReport
 export declare function startsReport(rows: readonly FileStarts[]): string[];
 
-### build/process-starts.d.ts#traceGitStarts
+### ./process-starts#traceGitStarts
 export declare function traceGitStarts(env?: NodeJS.ProcessEnv): GitTrace;
 
-### build/program-faults.d.ts#FaultedProgramOptions
+### ./program-faults#FaultedProgramOptions
 export interface FaultedProgramOptions {
   readonly failed?: (fault: Fault) => ProgramResult;
   readonly wait?: (ms: number) => Promise<void>;
 }
 
-### build/program-faults.d.ts#ProgramResult
+### ./program-faults#ProgramResult
 export interface ProgramResult {
   readonly code: number | null;
   readonly stdout: string;
   readonly stderr: string;
 }
 
-### build/program-faults.d.ts#faultedProgram
+### ./program-faults#faultedProgram
 export declare function faultedProgram(plan: FaultPlan, answer: (args: readonly string[]) => ProgramResult | Promise<ProgramResult>, options?: FaultedProgramOptions): (args: readonly string[], call?: number) => Promise<ProgramResult>;
 
-### build/propagation.d.ts#GATE_NAMES
+### ./propagation#GATE_NAMES
 export declare const GATE_NAMES: {
   readonly tracer: "@mark1russell7/rigor-testkit/propagation";
   readonly clientSpan: "rigor.gate.client";
@@ -2235,7 +2357,7 @@ export declare const GATE_NAMES: {
   readonly transportAttribute: "rigor.gate.transport";
 };
 
-### build/propagation.d.ts#PropagationCapture
+### ./propagation#PropagationCapture
 export interface PropagationCapture {
   spans(): readonly PropagationSpan[] | Promise<readonly PropagationSpan[]>;
   logRecords(): readonly PropagationLogRecord[] | Promise<readonly PropagationLogRecord[]>;
@@ -2243,7 +2365,7 @@ export interface PropagationCapture {
   reset(): void | Promise<void>;
 }
 
-### build/propagation.d.ts#PropagationGateOptions
+### ./propagation#PropagationGateOptions
 export interface PropagationGateOptions {
   readonly key: string;
   readonly transports: readonly PropagationTransport[];
@@ -2255,14 +2377,14 @@ export interface PropagationGateOptions {
   readonly flip?: false | ((transport: PropagationTransport) => PropagationTransport);
 }
 
-### build/propagation.d.ts#PropagationLine
+### ./propagation#PropagationLine
 export interface PropagationLine {
   readonly transport: string;
   readonly verdict: "pass" | "fail" | "no read";
   readonly faults: readonly string[];
 }
 
-### build/propagation.d.ts#PropagationLogRecord
+### ./propagation#PropagationLogRecord
 export interface PropagationLogRecord {
   readonly body?: unknown;
   readonly attributes: Readonly<Record<string, unknown>>;
@@ -2271,20 +2393,20 @@ export interface PropagationLogRecord {
   } | undefined;
 }
 
-### build/propagation.d.ts#PropagationMetricPoint
+### ./propagation#PropagationMetricPoint
 export interface PropagationMetricPoint {
   readonly name: string;
   readonly attributes: Readonly<Record<string, unknown>>;
 }
 
-### build/propagation.d.ts#PropagationReport
+### ./propagation#PropagationReport
 export interface PropagationReport {
   readonly key: string;
   readonly lines: readonly PropagationLine[];
   readonly ok: boolean;
 }
 
-### build/propagation.d.ts#PropagationSpan
+### ./propagation#PropagationSpan
 export interface PropagationSpan {
   readonly name: string;
   readonly attributes: Readonly<Record<string, unknown>>;
@@ -2293,117 +2415,54 @@ export interface PropagationSpan {
   };
 }
 
-### build/propagation.d.ts#PropagationTransport
+### ./propagation#PropagationTransport
 export interface PropagationTransport {
   readonly name: string;
   readonly call?: (handler: () => Promise<void>) => Promise<void>;
   readonly noRead?: string;
 }
 
-### build/propagation.d.ts#formatPropagationReport
+### ./propagation#formatPropagationReport
 export declare function formatPropagationReport(report: PropagationReport): string;
 
-### build/propagation.d.ts#localTransport
+### ./propagation#localTransport
 export declare function localTransport(internalCall?: <T>(fn: () => T) => T): PropagationTransport;
 
-### build/propagation.d.ts#losingContext
+### ./propagation#losingContext
 export declare function losingContext(transport: PropagationTransport): PropagationTransport;
 
-### build/propagation.d.ts#propagationGate
+### ./propagation#propagationGate
 export declare function propagationGate(options: PropagationGateOptions): Promise<PropagationReport>;
 
-### build/property-limit.d.ts#DEFAULT_PROPERTY_TIME_LIMIT_MS
+### ./property-limit#DEFAULT_PROPERTY_TIME_LIMIT_MS
 export declare const DEFAULT_PROPERTY_TIME_LIMIT_MS = 1e4;
 
-### build/property-limit.d.ts#PROPERTY_TIME_LIMIT_ENV
+### ./property-limit#PROPERTY_TIME_LIMIT_ENV
 export declare const PROPERTY_TIME_LIMIT_ENV = "RIGOR_PROPERTY_TIME_LIMIT_MS";
 
-### build/property-limit.d.ts#PropertyTimeLimitOptions
+### ./property-limit#PropertyTimeLimitOptions
 export interface PropertyTimeLimitOptions {
   limitMs?: number;
   env?: Readonly<Record<string, string | undefined>>;
 }
 
-### build/property-limit.d.ts#applyPropertyTimeLimit
+### ./property-limit#applyPropertyTimeLimit
 export declare function applyPropertyTimeLimit(options?: PropertyTimeLimitOptions): number;
 
-### build/property-limit.d.ts#propertyTimeLimitMs
+### ./property-limit#propertyTimeLimitMs
 export declare function propertyTimeLimitMs(options?: PropertyTimeLimitOptions): number;
 
-### build/rejects.d.ts#rejects
-export declare function rejects(start: () => PromiseLike<unknown>, what: string): Promise<unknown>;
-
-### build/rigs-gate.d.ts#GATE_EVENTS
-export declare const GATE_EVENTS: readonly string[];
-
-### build/rigs-gate.d.ts#GateFilters
-export interface GateFilters {
-  readonly paths?: readonly string[];
-  readonly "paths-ignore"?: readonly string[];
-}
-
-### build/rigs-gate.d.ts#GateJob
-export interface GateJob {
-  readonly id: string;
-  readonly if: string;
-  readonly uses: string;
-  readonly steps: readonly GateStep[];
-}
-
-### build/rigs-gate.d.ts#GateOptions
-export interface GateOptions {
-  readonly mayRun?: (condition: string, event: string) => boolean;
-}
-
-### build/rigs-gate.d.ts#GateRig
-export interface GateRig {
-  readonly id: string;
-  readonly state: string;
-  readonly gated: boolean;
-  readonly runs?: readonly string[];
-  readonly path?: string;
-}
-
-### build/rigs-gate.d.ts#GateStep
-export interface GateStep {
-  readonly uses: string;
-  readonly with: Readonly<Record<string, string>>;
-}
-
-### build/rigs-gate.d.ts#GateWorkflow
-export interface GateWorkflow {
-  readonly file: string;
-  readonly triggers: readonly string[];
-  readonly filters: Readonly<Record<string, GateFilters>>;
-  readonly jobs: readonly GateJob[];
-}
-
-### build/rigs-gate.d.ts#gateFiles
-export declare function gateFiles(rig: GateRig): string[];
-
-### build/rigs-gate.d.ts#gateProblems
-export declare function gateProblems(rig: GateRig, workflows: readonly GateWorkflow[], options?: GateOptions): string[];
-
-### build/rigs-gate.d.ts#passesPathFilter
-export declare function passesPathFilter(file: string, paths: readonly string[] | undefined, ignore: readonly string[] | undefined): boolean;
-
-### build/rigs-gate.d.ts#rigPaths
-export declare function rigPaths(rig: GateRig): string[];
-
-### build/rigs-gate.d.ts#workflowsStartedBy
-export declare function workflowsStartedBy(file: string, workflows: readonly GateWorkflow[], options?: GateOptions): Set<string>;
-
-### build/rigs.d.ts#CELL_STATES
+### ./rigs#CELL_STATES
 export declare const CELL_STATES: readonly CellState[];
 
-### build/rigs.d.ts#CellChange
+### ./rigs#CellChange
 export interface CellChange {
   readonly key: string;
   readonly from: CellState | undefined;
   readonly to: CellState | undefined;
 }
 
-### build/rigs.d.ts#CellCover
+### ./rigs#CellCover
 export interface CellCover {
   readonly key: string;
   readonly values: Readonly<Record<string, string>>;
@@ -2411,13 +2470,13 @@ export interface CellCover {
   readonly rigs: readonly string[];
 }
 
-### build/rigs.d.ts#CellSet
+### ./rigs#CellSet
 export type CellSet = Readonly<Record<string, readonly string[]>>;
 
-### build/rigs.d.ts#CellState
+### ./rigs#CellState
 export type CellState = "gated" | "ungated" | "planned" | "gap";
 
-### build/rigs.d.ts#CoverageChange
+### ./rigs#CoverageChange
 export interface CoverageChange {
   readonly worse: readonly CellChange[];
   readonly better: readonly CellChange[];
@@ -2427,13 +2486,58 @@ export interface CoverageChange {
   readonly holds: boolean;
 }
 
-### build/rigs.d.ts#JoinedRigs
+### ./rigs#GATE_EVENTS
+export declare const GATE_EVENTS: readonly string[];
+
+### ./rigs#GateFilters
+export interface GateFilters {
+  readonly paths?: readonly string[];
+  readonly "paths-ignore"?: readonly string[];
+}
+
+### ./rigs#GateJob
+export interface GateJob {
+  readonly id: string;
+  readonly if: string;
+  readonly uses: string;
+  readonly steps: readonly GateStep[];
+}
+
+### ./rigs#GateOptions
+export interface GateOptions {
+  readonly mayRun?: (condition: string, event: string) => boolean;
+}
+
+### ./rigs#GateRig
+export interface GateRig {
+  readonly id: string;
+  readonly state: string;
+  readonly gated: boolean;
+  readonly runs?: readonly string[];
+  readonly path?: string;
+}
+
+### ./rigs#GateStep
+export interface GateStep {
+  readonly uses: string;
+  readonly with: Readonly<Record<string, string>>;
+}
+
+### ./rigs#GateWorkflow
+export interface GateWorkflow {
+  readonly file: string;
+  readonly triggers: readonly string[];
+  readonly filters: Readonly<Record<string, GateFilters>>;
+  readonly jobs: readonly GateJob[];
+}
+
+### ./rigs#JoinedRigs
 export interface JoinedRigs {
   readonly map: RigMap;
   readonly problems: readonly string[];
 }
 
-### build/rigs.d.ts#MatrixSquare
+### ./rigs#MatrixSquare
 export interface MatrixSquare {
   readonly row: string;
   readonly column: string;
@@ -2442,26 +2546,26 @@ export interface MatrixSquare {
   readonly missing: readonly string[];
 }
 
-### build/rigs.d.ts#PlanFrom
+### ./rigs#PlanFrom
 export type PlanFrom = "gated" | "built" | "all";
 
-### build/rigs.d.ts#PlanRun
+### ./rigs#PlanRun
 export interface PlanRun {
   readonly key: string;
   readonly cell: Readonly<Record<string, string>>;
   readonly rig: string;
 }
 
-### build/rigs.d.ts#RIG_BASELINE_FORMAT
+### ./rigs#RIG_BASELINE_FORMAT
 export declare const RIG_BASELINE_FORMAT = "rigor-rig-baseline/1";
 
-### build/rigs.d.ts#RIG_MAP_FORMAT
+### ./rigs#RIG_MAP_FORMAT
 export declare const RIG_MAP_FORMAT = "rigor-rigs/1";
 
-### build/rigs.d.ts#RIG_RECORDS_FORMAT
+### ./rigs#RIG_RECORDS_FORMAT
 export declare const RIG_RECORDS_FORMAT = "rigor-rig-records/1";
 
-### build/rigs.d.ts#Rig
+### ./rigs#Rig
 export interface Rig {
   readonly id: string;
   readonly title?: string;
@@ -2474,14 +2578,14 @@ export interface Rig {
   readonly note?: string;
 }
 
-### build/rigs.d.ts#RigBaseline
+### ./rigs#RigBaseline
 export interface RigBaseline {
   readonly format: typeof RIG_BASELINE_FORMAT;
   readonly strength: number;
   readonly cells: Readonly<Record<string, CellState>>;
 }
 
-### build/rigs.d.ts#RigCoverage
+### ./rigs#RigCoverage
 export interface RigCoverage {
   readonly strength: number;
   readonly tuples: number;
@@ -2493,12 +2597,12 @@ export interface RigCoverage {
   readonly problems: readonly string[];
 }
 
-### build/rigs.d.ts#RigCoverageOptions
+### ./rigs#RigCoverageOptions
 export interface RigCoverageOptions {
   readonly strength?: number;
 }
 
-### build/rigs.d.ts#RigMap
+### ./rigs#RigMap
 export interface RigMap {
   readonly format: typeof RIG_MAP_FORMAT;
   readonly dimensions: Readonly<Record<string, readonly string[]>>;
@@ -2508,7 +2612,7 @@ export interface RigMap {
   readonly sources?: readonly RigSource[];
 }
 
-### build/rigs.d.ts#RigPlan
+### ./rigs#RigPlan
 export interface RigPlan {
   readonly strength: number;
   readonly from: PlanFrom;
@@ -2518,26 +2622,26 @@ export interface RigPlan {
   readonly problems: readonly string[];
 }
 
-### build/rigs.d.ts#RigPlanOptions
+### ./rigs#RigPlanOptions
 export interface RigPlanOptions {
   readonly strength?: number;
   readonly from?: PlanFrom;
   readonly cost?: (cell: Readonly<Record<string, string>>, rig: Rig) => number;
 }
 
-### build/rigs.d.ts#RigRecords
+### ./rigs#RigRecords
 export interface RigRecords {
   readonly format: typeof RIG_RECORDS_FORMAT;
   readonly rigs: readonly Rig[];
 }
 
-### build/rigs.d.ts#RigSource
+### ./rigs#RigSource
 export interface RigSource {
   readonly repo: string;
   readonly path: string;
 }
 
-### build/rigs.d.ts#RigSourceCheck
+### ./rigs#RigSourceCheck
 export interface RigSourceCheck {
   readonly source: RigSource;
   readonly problems: readonly string[];
@@ -2545,89 +2649,104 @@ export interface RigSourceCheck {
   readonly holds: boolean;
 }
 
-### build/rigs.d.ts#RigState
+### ./rigs#RigState
 export type RigState = "built" | "planned";
 
-### build/rigs.d.ts#SourceRead
+### ./rigs#SourceRead
 export interface SourceRead {
   readonly source: RigSource;
   readonly text?: string;
   readonly error?: string;
 }
 
-### build/rigs.d.ts#ValueTraits
+### ./rigs#ValueTraits
 export interface ValueTraits {
   readonly gives?: readonly string[];
   readonly needs?: readonly string[];
 }
 
-### build/rigs.d.ts#checkRigBaseline
+### ./rigs#checkRigBaseline
 export declare function checkRigBaseline(baseline: unknown): string[];
 
-### build/rigs.d.ts#checkRigSource
+### ./rigs#checkRigSource
 export declare function checkRigSource(map: RigMap, reads: readonly SourceRead[], local: SourceRead, options?: RigCoverageOptions): RigSourceCheck;
 
-### build/rigs.d.ts#compareCoverage
+### ./rigs#compareCoverage
 export declare function compareCoverage(baseline: RigBaseline, coverage: RigCoverage): CoverageChange;
 
-### build/rigs.d.ts#joinRigs
+### ./rigs#gateFiles
+export declare function gateFiles(rig: GateRig): string[];
+
+### ./rigs#gateProblems
+export declare function gateProblems(rig: GateRig, workflows: readonly GateWorkflow[], options?: GateOptions): string[];
+
+### ./rigs#joinRigs
 export declare function joinRigs(map: RigMap, reads: readonly SourceRead[]): JoinedRigs;
 
-### build/rigs.d.ts#mapRules
+### ./rigs#mapRules
 export declare function mapRules(map: RigMap): Forbid[];
 
-### build/rigs.d.ts#readRigSources
+### ./rigs#passesPathFilter
+export declare function passesPathFilter(file: string, paths: readonly string[] | undefined, ignore: readonly string[] | undefined): boolean;
+
+### ./rigs#readRigSources
 export declare function readRigSources(map: RigMap, read: (source: RigSource) => Promise<string>): Promise<SourceRead[]>;
 
-### build/rigs.d.ts#rigBaseline
+### ./rigs#rigBaseline
 export declare function rigBaseline(coverage: RigCoverage): RigBaseline;
 
-### build/rigs.d.ts#rigCoverage
+### ./rigs#rigCoverage
 export declare function rigCoverage(map: RigMap, options?: RigCoverageOptions): RigCoverage;
 
-### build/rigs.d.ts#rigMatrix
+### ./rigs#rigMatrix
 export declare function rigMatrix(map: RigMap, rows: string, columns: string): MatrixSquare[][];
 
-### build/rigs.d.ts#rigPlan
+### ./rigs#rigPaths
+export declare function rigPaths(rig: GateRig): string[];
+
+### ./rigs#rigPlan
 export declare function rigPlan(map: RigMap, options?: RigPlanOptions): RigPlan;
 
-### build/rigs.d.ts#rigProblems
+### ./rigs#rigProblems
 export declare function rigProblems(map: RigMap): string[];
 
-### build/rigs.d.ts#sharedWordProblems
+### ./rigs#sharedWordProblems
 export declare function sharedWordProblems(map: RigMap, other: RigMap, dimension: string): string[];
 
-### build/rigs.d.ts#traitRules
+### ./rigs#traitRules
 export declare function traitRules(dimensions: RigMap["dimensions"], traits: NonNullable<RigMap["traits"]>): Forbid[];
 
-### build/run-guards.d.ts#EXPORT_SETTING_PREFIX
+### ./rigs#workflowsStartedBy
+export declare function workflowsStartedBy(file: string, workflows: readonly GateWorkflow[], options?: GateOptions): Set<string>;
+
+### ./run-guards#EXPORT_SETTING_PREFIX
 export declare const EXPORT_SETTING_PREFIX = "OTEL_";
 
-### build/run-guards.d.ts#FetchGate
+### ./run-guards#FetchGate
 export interface FetchGate {
   take(): string[];
   restore(): void;
 }
 
-### build/run-guards.d.ts#FetchGateOptions
+### ./run-guards#FetchGateOptions
 export interface FetchGateOptions {
   readonly refuse: (url: URL) => string | undefined;
   readonly host?: FetchHost;
   readonly name?: string;
 }
 
-### build/run-guards.d.ts#FetchHost
+### ./run-guards#FetchHost
 export interface FetchHost {
   fetch: (input: never, init?: never) => Promise<Response>;
 }
 
-### build/run-guards.d.ts#FlushCount
+### ./run-guards#FlushCount
 export interface FlushCount {
   count(): number;
   stop(): void;
 }
 
-### build/run-guards.d.ts#LimitedTry
+### ./run-guards#LimitedTry
 export interface LimitedTry<T> {
   readonly name: string;
   readonly limitMs: number;
@@ -2639,13 +2758,13 @@ export interface LimitedTry<T> {
   readonly clock?: TryClock;
 }
 
-### build/run-guards.d.ts#RefusedFetchError
+### ./run-guards#RefusedFetchError
 export declare class RefusedFetchError extends Error {
   readonly url: string;
   constructor(url: string, reason: string);
 }
 
-### build/run-guards.d.ts#StepTimes
+### ./run-guards#StepTimes
 export interface StepTimes {
   start(): {
     readonly step: (name: string) => void;
@@ -2655,37 +2774,42 @@ export interface StepTimes {
   line(): string;
 }
 
-### build/run-guards.d.ts#countFlushes
+### ./run-guards#TryClock
+export interface TryClock {
+  after(ms: number, run: () => void): () => void;
+}
+
+### ./run-guards#countFlushes
 export declare function countFlushes(): Promise<FlushCount>;
 
-### build/run-guards.d.ts#dropExportSettings
+### ./run-guards#dropExportSettings
 export declare function dropExportSettings(env?: NodeJS.ProcessEnv, prefix?: string): string[];
 
-### build/run-guards.d.ts#limitedTry
+### ./run-guards#limitedTry
 export declare function limitedTry<T>(options: LimitedTry<T>): Promise<T>;
 
-### build/run-guards.d.ts#refuseFetches
+### ./run-guards#refuseFetches
 export declare function refuseFetches(options: FetchGateOptions): FetchGate;
 
-### build/run-guards.d.ts#stepTimes
+### ./run-guards#stepTimes
 export declare function stepTimes(now?: () => number): StepTimes;
 
-### build/run-guards.d.ts#withoutExportSettings
+### ./run-guards#withoutExportSettings
 export declare function withoutExportSettings(env: NodeJS.ProcessEnv, prefix?: string): NodeJS.ProcessEnv;
 
-### build/screen.d.ts#ScreenPage
+### ./screen#ScreenPage
 export interface ScreenPage {
   evaluate(read: () => number): Promise<number>;
 }
 
-### build/screen.d.ts#ScreenWidth
+### ./screen#ScreenWidth
 export interface ScreenWidth {
   readonly name: string;
   readonly width: number;
   readonly innerWidth?: number | undefined;
 }
 
-### build/screen.d.ts#ScreenWidthError
+### ./screen#ScreenWidthError
 export declare class ScreenWidthError extends Error {
   override readonly name = "ScreenWidthError";
   readonly width: number;
@@ -2693,36 +2817,23 @@ export declare class ScreenWidthError extends Error {
   constructor(message: string, width: number, innerWidth: number);
 }
 
-### build/screen.d.ts#expectScreenWidth
+### ./screen#expectScreenWidth
 export declare function expectScreenWidth(page: ScreenPage, width: number): Promise<number>;
 
-### build/screen.d.ts#screenWidthFaults
+### ./screen#screenWidthFaults
 export declare function screenWidthFaults(shots: Iterable<ScreenWidth>): string[];
 
-### build/stop-point.d.ts#ProgressLine
+### ./stop#ProgressLine
 export interface ProgressLine {
   readonly step: number;
   readonly label?: string;
   readonly stop?: true;
 }
 
-### build/stop-point.d.ts#STOP_ENV
+### ./stop#STOP_ENV
 export declare const STOP_ENV = "RIGOR_STOP";
 
-### build/stop-point.d.ts#StopOrder
-export interface StopOrder {
-  readonly progress: string;
-  readonly step?: number;
-  readonly signal?: StopSignal;
-}
-
-### build/stop-point.d.ts#parseProgress
-export declare function parseProgress(text: string): ProgressLine[];
-
-### build/stop-point.d.ts#stopPoint
-export declare function stopPoint(label?: string): void;
-
-### build/stop.d.ts#StopEvidence
+### ./stop#StopEvidence
 export interface StopEvidence {
   readonly stop: Stop | undefined;
   readonly lines: readonly ProgressLine[];
@@ -2730,7 +2841,14 @@ export interface StopEvidence {
   readonly exit: ChildExit;
 }
 
-### build/stop.d.ts#StopRun
+### ./stop#StopOrder
+export interface StopOrder {
+  readonly progress: string;
+  readonly step?: number;
+  readonly signal?: StopSignal;
+}
+
+### ./stop#StopRun
 export interface StopRun {
   readonly stop: Stop | undefined;
   readonly exit: ChildExit;
@@ -2743,7 +2861,7 @@ export interface StopRun {
   readonly ms: number;
 }
 
-### build/stop.d.ts#StopRunOptions
+### ./stop#StopRunOptions
 export interface StopRunOptions {
   readonly command: string;
   readonly args?: readonly string[];
@@ -2753,41 +2871,47 @@ export interface StopRunOptions {
   readonly timeoutMs?: number;
 }
 
-### build/stop.d.ts#countStops
+### ./stop#countStops
 export declare function countStops(options: Omit<StopRunOptions, "stop">): Promise<number>;
 
-### build/stop.d.ts#runToStop
+### ./stop#parseProgress
+export declare function parseProgress(text: string): ProgressLine[];
+
+### ./stop#runToStop
 export declare function runToStop(options: StopRunOptions): Promise<StopRun>;
 
-### build/stop.d.ts#stopOccurred
+### ./stop#stopOccurred
 export declare function stopOccurred(evidence: StopEvidence): boolean;
 
-### build/stop.d.ts#stopOrderOf
+### ./stop#stopOrderOf
 export declare function stopOrderOf(stop: Stop | undefined, progress: string): StopOrder;
 
-### build/test-cpu.d.ts#CpuReportOptions
+### ./stop#stopPoint
+export declare function stopPoint(label?: string): void;
+
+### ./test-cpu#CpuReportOptions
 export interface CpuReportOptions {
   readonly top?: number;
 }
 
-### build/test-cpu.d.ts#DEFAULT_CPU_FACTOR
+### ./test-cpu#DEFAULT_CPU_FACTOR
 export declare const DEFAULT_CPU_FACTOR = 11;
 
-### build/test-cpu.d.ts#TEST_CPU_META_KEY
+### ./test-cpu#TEST_CPU_META_KEY
 export declare const TEST_CPU_META_KEY = "rigorTestCpu";
 
-### build/test-cpu.d.ts#TestCpuHooks
+### ./test-cpu#TestCpuHooks
 export interface TestCpuHooks {
   readonly beforeEach: typeof beforeEach;
   readonly afterEach: typeof afterEach;
 }
 
-### build/test-cpu.d.ts#TestCpuMeta
+### ./test-cpu#TestCpuMeta
 export interface TestCpuMeta {
   readonly cpuMs: number;
 }
 
-### build/test-cpu.d.ts#TestCpuRecord
+### ./test-cpu#TestCpuRecord
 export interface TestCpuRecord {
   readonly file: string;
   readonly test: string;
@@ -2796,7 +2920,7 @@ export interface TestCpuRecord {
   readonly timeoutMs: number;
 }
 
-### build/test-cpu.d.ts#TestCpuReporter
+### ./test-cpu#TestCpuReporter
 export declare class TestCpuReporter implements Reporter {
   constructor(options?: TestCpuReporterOptions);
   onInit(vitest: Vitest): void;
@@ -2805,7 +2929,7 @@ export declare class TestCpuReporter implements Reporter {
   onTestRunEnd(): void;
 }
 
-### build/test-cpu.d.ts#TestCpuReporterOptions
+### ./test-cpu#TestCpuReporterOptions
 export interface TestCpuReporterOptions {
   readonly factor?: number;
   readonly fail?: boolean;
@@ -2815,7 +2939,7 @@ export interface TestCpuReporterOptions {
   readonly wallOut?: string;
 }
 
-### build/test-cpu.d.ts#TestCpuVerdict
+### ./test-cpu#TestCpuVerdict
 export interface TestCpuVerdict extends TestCpuRecord {
   readonly factor: number;
   readonly needMs: number;
@@ -2823,7 +2947,7 @@ export interface TestCpuVerdict extends TestCpuRecord {
   readonly over: boolean;
 }
 
-### build/test-cpu.d.ts#TestWallRecord
+### ./test-cpu#TestWallRecord
 export interface TestWallRecord {
   readonly file: string;
   readonly test: string;
@@ -2831,36 +2955,36 @@ export interface TestWallRecord {
   readonly timeoutMs: number;
 }
 
-### build/test-cpu.d.ts#TestWallVerdict
+### ./test-cpu#TestWallVerdict
 export interface TestWallVerdict extends TestWallRecord {
   readonly limitShare: number;
   readonly share: number;
   readonly over: boolean;
 }
 
-### build/test-cpu.d.ts#cpuReport
+### ./test-cpu#cpuReport
 export declare function cpuReport(verdicts: readonly TestCpuVerdict[], options?: CpuReportOptions): string[];
 
-### build/test-cpu.d.ts#cpuVerdicts
+### ./test-cpu#cpuVerdicts
 export declare function cpuVerdicts(records: readonly TestCpuRecord[], factor: number): TestCpuVerdict[];
 
-### build/test-cpu.d.ts#declare module "vitest"
+### ./test-cpu#declare module "vitest"
 declare module "vitest" {
   interface TaskMeta {
     [TEST_CPU_META_KEY]?: TestCpuMeta;
   }
 }
 
-### build/test-cpu.d.ts#recordTestCpu
+### ./test-cpu#recordTestCpu
 export declare function recordTestCpu(hooks: TestCpuHooks): void;
 
-### build/test-cpu.d.ts#wallReport
+### ./test-cpu#wallReport
 export declare function wallReport(verdicts: readonly TestWallVerdict[], options?: CpuReportOptions): string[];
 
-### build/test-cpu.d.ts#wallVerdicts
+### ./test-cpu#wallVerdicts
 export declare function wallVerdicts(records: readonly TestWallRecord[], limitShare: number): TestWallVerdict[];
 
-### build/test-inputs.d.ts#InputTrace
+### ./test-inputs#InputTrace
 export interface InputTrace {
   readonly files: ReadonlySet<string>;
   readonly folders: ReadonlySet<string>;
@@ -2868,17 +2992,17 @@ export interface InputTrace {
   clear(): void;
 }
 
-### build/test-inputs.d.ts#TEST_INPUTS_ENV
+### ./test-inputs#TEST_INPUTS_ENV
 export declare const TEST_INPUTS_ENV: {
   readonly folder: "CI_TEST_INPUTS";
   readonly root: "CI_TEST_INPUTS_ROOT";
   readonly test: "CI_TEST_INPUTS_TEST";
 };
 
-### build/test-inputs.d.ts#TEST_INPUTS_FORMAT
+### ./test-inputs#TEST_INPUTS_FORMAT
 export declare const TEST_INPUTS_FORMAT = "test-inputs/1";
 
-### build/test-inputs.d.ts#TestInputs
+### ./test-inputs#TestInputs
 export interface TestInputs {
   readonly format: typeof TEST_INPUTS_FORMAT;
   readonly test: string;
@@ -2886,59 +3010,50 @@ export interface TestInputs {
   readonly folders: readonly string[];
 }
 
-### build/test-inputs.d.ts#TestInputsSettings
+### ./test-inputs#TestInputsSettings
 export interface TestInputsSettings {
   readonly folder: string;
   readonly root: string;
 }
 
-### build/test-inputs.d.ts#pathFromRoot
+### ./test-inputs#pathFromRoot
 export declare function pathFromRoot(root: string, path: string): string | undefined;
 
-### build/test-inputs.d.ts#testInputsSettings
+### ./test-inputs#testInputsSettings
 export declare function testInputsSettings(env?: Readonly<Record<string, string | undefined>>): TestInputsSettings | undefined;
 
-### build/test-inputs.d.ts#traceChild
+### ./test-inputs#traceChild
 export declare function traceChild(child: string, env?: Record<string, string | undefined>, main?: string | undefined): void;
 
-### build/test-inputs.d.ts#traceChildren
+### ./test-inputs#traceChildren
 export declare function traceChildren(env: Record<string, string | undefined>, settings: TestInputsSettings, test: string, child: string): void;
 
-### build/test-inputs.d.ts#traceInputs
+### ./test-inputs#traceInputs
 export declare function traceInputs(root: string): InputTrace;
 
-### build/test-inputs.d.ts#writeTestInputs
+### ./test-inputs#writeTestInputs
 export declare function writeTestInputs(folder: string, test: string, trace: Pick<InputTrace, "files" | "folders">, path?: string): string;
 
-### build/test-plan-vitest.d.ts#PlanSequencerOptions
-export interface PlanSequencerOptions extends Pick<TestPlanOptions, "workers" | "setupSeconds" | "unknownSeconds"> {
-  readonly root: string;
-  readonly factsOf: (path: string) => Omit<PlannedTest, "id">;
-}
-
-### build/test-plan-vitest.d.ts#planSequencer
-export declare function planSequencer(options: PlanSequencerOptions): TestSequencerConstructor;
-
-### build/test-plan.d.ts#FileSeconds
+### ./test-plan#FileSeconds
 export type FileSeconds = ReadonlyMap<string, number>;
 
-### build/test-plan.d.ts#LimitVerdict
+### ./test-plan#LimitVerdict
 export type LimitVerdict = "held" | "impossible" | "open";
 
-### build/test-plan.d.ts#MarkedCaseOptions
+### ./test-plan#MarkedCaseOptions
 export interface MarkedCaseOptions {
   readonly mark: string;
   readonly shard: Shard | undefined;
 }
 
-### build/test-plan.d.ts#PlanLimit
+### ./test-plan#PlanLimit
 export interface PlanLimit {
   readonly seconds: number;
   readonly verdict: LimitVerdict;
   readonly tooLong: readonly string[];
 }
 
-### build/test-plan.d.ts#PlannedTest
+### ./test-plan#PlannedTest
 export interface PlannedTest {
   readonly id: string;
   readonly seconds?: number | readonly number[];
@@ -2946,32 +3061,32 @@ export interface PlannedTest {
   readonly alone?: boolean;
 }
 
-### build/test-plan.d.ts#ReachedTest
+### ./test-plan#ReachedTest
 export interface ReachedTest {
   readonly id: string;
   readonly because?: string;
 }
 
-### build/test-plan.d.ts#ReachedTests
+### ./test-plan#ReachedTests
 export interface ReachedTests {
   readonly run: readonly ReachedTest[];
   readonly skipped: readonly string[];
 }
 
-### build/test-plan.d.ts#Shard
+### ./test-plan#Shard
 export interface Shard {
   readonly index: number;
   readonly count: number;
 }
 
-### build/test-plan.d.ts#TestJob
+### ./test-plan#TestJob
 export interface TestJob {
   readonly index: number;
   readonly tests: readonly string[];
   readonly seconds: number;
 }
 
-### build/test-plan.d.ts#TestPlan
+### ./test-plan#TestPlan
 export interface TestPlan {
   readonly format: "test-plan/1";
   readonly jobs: readonly TestJob[];
@@ -2980,7 +3095,7 @@ export interface TestPlan {
   readonly slowestShare: number;
 }
 
-### build/test-plan.d.ts#TestPlanOptions
+### ./test-plan#TestPlanOptions
 export interface TestPlanOptions {
   readonly jobs?: number;
   readonly limitSeconds?: number;
@@ -2990,92 +3105,96 @@ export interface TestPlanOptions {
   readonly unknownSeconds?: number;
 }
 
-### build/test-plan.d.ts#TestReach
+### ./test-plan#TestReach
 export interface TestReach {
   readonly id: string;
   readonly files?: readonly string[];
   readonly folders?: readonly string[];
 }
 
-### build/test-plan.d.ts#caseShare
+### ./test-plan#caseShare
 export declare function caseShare<T>(cases: readonly T[], shard: Shard | undefined): T[];
 
-### build/test-plan.d.ts#joinSeconds
+### ./test-plan#joinSeconds
 export declare function joinSeconds(jobs: readonly FileSeconds[]): Record<string, number | number[]>;
 
-### build/test-plan.d.ts#markedCaseShare
+### ./test-plan#markedCaseShare
 export declare function markedCaseShare<T>(file: string, text: string, cases: readonly T[], options: MarkedCaseOptions): T[];
 
-### build/test-plan.d.ts#parseShard
+### ./test-plan#parseShard
 export declare function parseShard(text: string): Shard;
 
-### build/test-plan.d.ts#planTests
+### ./test-plan#planTests
 export declare function planTests(tests: readonly PlannedTest[], options: TestPlanOptions): TestPlan;
 
-### build/test-plan.d.ts#playwrightArgs
+### ./test-plan#playwrightArgs
 export declare function playwrightArgs(files: readonly string[], root: string): string[];
 
-### build/test-plan.d.ts#playwrightSeconds
+### ./test-plan#playwrightSeconds
 export declare function playwrightSeconds(report: unknown, root: string): FileSeconds;
 
-### build/test-plan.d.ts#reachOf
+### ./test-plan#reachOf
 export declare function reachOf(tests: readonly string[], records: readonly TestInputs[], importsOf: (test: string) => readonly string[]): TestReach[];
 
-### build/test-plan.d.ts#reachedTests
+### ./test-plan#reachedTests
 export declare function reachedTests(tests: readonly TestReach[], changed: readonly string[], everything?: (path: string) => boolean): ReachedTests;
 
-### build/test-plan.d.ts#shardFromEnv
+### ./test-plan#shardFromEnv
 export declare function shardFromEnv(variable: string, env?: NodeJS.ProcessEnv): Shard | undefined;
 
-### build/test-plan.d.ts#slowestShare
+### ./test-plan#slowestShare
 export declare function slowestShare(seconds: readonly number[]): number;
 
-### build/test-plan.d.ts#vitestSeconds
+### ./test-plan#vitestSeconds
 export declare function vitestSeconds(report: unknown, root: string): FileSeconds;
 
-### build/tls.d.ts#TestCertificateOptions
+### ./test-plan/vitest#PlanSequencerOptions
+export interface PlanSequencerOptions extends Pick<TestPlanOptions, "workers" | "setupSeconds" | "unknownSeconds"> {
+  readonly root: string;
+  readonly factsOf: (path: string) => Omit<PlannedTest, "id">;
+}
+
+### ./test-plan/vitest#planSequencer
+export declare function planSequencer(options: PlanSequencerOptions): TestSequencerConstructor;
+
+### ./tls#TestCertificateOptions
 export interface TestCertificateOptions {
   readonly names: readonly string[];
   readonly from?: number;
   readonly days?: number;
 }
 
-### build/tls.d.ts#TestCertificates
+### ./tls#TestCertificates
 export interface TestCertificates {
   readonly ca: string;
   readonly cert: string;
   readonly key: string;
 }
 
-### build/tls.d.ts#checkTestCertificateOptions
+### ./tls#checkTestCertificateOptions
 export declare function checkTestCertificateOptions(options: TestCertificateOptions): readonly string[];
 
-### build/tls.d.ts#testCertificates
+### ./tls#testCertificates
 export declare function testCertificates(options: TestCertificateOptions): TestCertificates;
 
-### build/tls.d.ts#trustCertificate
+### ./tls#trustCertificate
 export declare function trustCertificate(ca: string): () => void;
 
-### build/try-clock.d.ts#TryClock
-export interface TryClock {
-  after(ms: number, run: () => void): () => void;
-}
-
-### build/warm-pool.d.ts#BrowserLike
+### ./warm-pool#BrowserLike
 export interface BrowserLike {
   isConnected?(): boolean;
   readonly connected?: boolean;
   close(): Promise<unknown>;
 }
 
-### build/warm-pool.d.ts#WarmContainer
+### ./warm-pool#WarmContainer
 export interface WarmContainer {
   readonly id: string;
   readonly host: "127.0.0.1";
   readonly port: number;
 }
 
-### build/warm-pool.d.ts#WarmContainerOptions
+### ./warm-pool#WarmContainerOptions
 export interface WarmContainerOptions {
   readonly image: string;
   readonly port: number;
@@ -3088,7 +3207,7 @@ export interface WarmContainerOptions {
   readonly docker?: readonly [string, ...string[]];
 }
 
-### build/warm-pool.d.ts#WarmLease
+### ./warm-pool#WarmLease
 export interface WarmLease<T> {
   readonly value: T;
   readonly slot: number;
@@ -3096,7 +3215,7 @@ export interface WarmLease<T> {
   drop(): Promise<void>;
 }
 
-### build/warm-pool.d.ts#WarmPool
+### ./warm-pool#WarmPool
 export interface WarmPool<T> {
   readonly name: string;
   use<R>(run: (value: T, lease: WarmLease<T>) => R | Promise<R>): Promise<R>;
@@ -3104,25 +3223,25 @@ export interface WarmPool<T> {
   stop(): Promise<void>;
 }
 
-### build/warm-pool.d.ts#WarmPoolOptions
+### ./warm-pool#WarmPoolOptions
 export interface WarmPoolOptions<T> extends WarmResource<T> {
   readonly name: string;
   readonly size?: number;
   readonly maxUses?: number;
 }
 
-### build/warm-pool.d.ts#WarmPoolStoppedError
+### ./warm-pool#WarmPoolStoppedError
 export declare class WarmPoolStoppedError extends Error {
   constructor(name: string, options?: ErrorOptions);
 }
 
-### build/warm-pool.d.ts#WarmPools
+### ./warm-pool#WarmPools
 export interface WarmPools {
   pool<T>(options: WarmPoolOptions<T>): WarmPool<T>;
   stopAll(): Promise<void>;
 }
 
-### build/warm-pool.d.ts#WarmResource
+### ./warm-pool#WarmResource
 export interface WarmResource<T> {
   start(facts: WarmStart): T | Promise<T>;
   check?(value: T): boolean | Promise<boolean>;
@@ -3131,177 +3250,58 @@ export interface WarmResource<T> {
   kill?(value: T): void;
 }
 
-### build/warm-pool.d.ts#WarmStart
+### ./warm-pool#WarmStart
 export interface WarmStart {
   readonly slot: number;
   readonly signal: AbortSignal;
 }
 
-### build/warm-pool.d.ts#warmBrowser
+### ./warm-pool#warmBrowser
 export declare function warmBrowser<B extends BrowserLike>(launch: (facts: WarmStart) => Promise<B>): WarmResource<B>;
 
-### build/warm-pool.d.ts#warmContainer
+### ./warm-pool#warmContainer
 export declare function warmContainer(options: WarmContainerOptions): WarmResource<WarmContainer>;
 
-### build/warm-pool.d.ts#warmPool
+### ./warm-pool#warmPool
 export declare function warmPool<T>(options: WarmPoolOptions<T>): WarmPool<T>;
 
-### build/warm-pool.d.ts#warmPools
+### ./warm-pool#warmPools
 export declare function warmPools(): WarmPools;
 
-### build/warm-pool.d.ts#warmServer
+### ./warm-pool#warmServer
 export declare function warmServer(options: ChildServerOptions | ((facts: WarmStart) => ChildServerOptions)): WarmResource<ChildServer>;
 
-### build/warm-pool.d.ts#workerIndex
+### ./warm-pool#workerIndex
 export declare function workerIndex(env?: Readonly<Record<string, string | undefined>>): number;
 
-### build/websocket.d.ts#CloseStep
-export interface CloseStep {
-  readonly close: {
-    readonly code?: number;
-    readonly reason?: string;
-  };
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#DestroyStep
-export interface DestroyStep {
-  readonly destroy: true;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#EndStep
-export interface EndStep {
-  readonly end: true;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#HANDSHAKE_RESERVED_FIELDS
-export declare const HANDSHAKE_RESERVED_FIELDS: readonly ["upgrade", "connection", "sec-websocket-accept", "sec-websocket-protocol", "content-length"];
-
-### build/websocket.d.ts#RawStep
-export interface RawStep {
-  readonly raw: string | Uint8Array;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#ReceiveStep
-export interface ReceiveStep {
-  readonly receive: number;
-  readonly limitMs?: number;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#ReceivedWebSocketFrame
-export interface ReceivedWebSocketFrame {
-  readonly at: number;
-  readonly fin: boolean;
-  readonly rsv: number;
-  readonly opcode: number;
-  readonly mask: Uint8Array | undefined;
-  readonly payload: Uint8Array;
-}
-
-### build/websocket.d.ts#SendStep
-export interface SendStep {
-  readonly send: string | Uint8Array;
-  readonly opcode?: number;
-  readonly fin?: boolean;
-  readonly rsv?: number;
-  readonly mask?: Uint8Array;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#WebSocketConnection
-export interface WebSocketConnection {
-  readonly connection: number;
-  readonly target: string;
-  readonly fields: Readonly<Record<string, string>>;
-  readonly route: number;
-  readonly session: number;
-  readonly frames: readonly ReceivedWebSocketFrame[];
-  readonly wire: readonly WebSocketWire[];
-  readonly steps: number;
-  readonly invalid: boolean;
-  readonly closedAt: number | undefined;
-}
-
-### build/websocket.d.ts#WebSocketHandshake
-export interface WebSocketHandshake {
-  readonly status?: number;
-  readonly fields?: Readonly<Record<string, string>>;
-  readonly accept?: "right" | "wrong" | "none";
-  readonly protocol?: string;
-  readonly delayMs?: number;
-}
-
-### build/websocket.d.ts#WebSocketRoute
-export interface WebSocketRoute {
-  readonly path: string;
-  readonly sessions: readonly WebSocketSession[];
-}
-
-### build/websocket.d.ts#WebSocketSession
-export interface WebSocketSession {
-  readonly handshake?: WebSocketHandshake;
-  readonly steps?: readonly WebSocketStep[];
-  readonly answerPing?: boolean;
-  readonly answerClose?: boolean;
-}
-
-### build/websocket.d.ts#WebSocketStep
-export type WebSocketStep = SendStep | RawStep | ReceiveStep | CloseStep | EndStep | DestroyStep;
-
-### build/websocket.d.ts#WebSocketWire
-export interface WebSocketWire {
-  readonly step: number;
-  readonly offset: number;
-  readonly length: number;
-}
-
-### build/websocket.d.ts#checkWebSocketHandshake
-export declare function checkWebSocketHandshake(handshake: WebSocketHandshake): readonly string[];
-
-### build/websocket.d.ts#checkWebSocketRoutes
-export declare function checkWebSocketRoutes(routes: readonly WebSocketRoute[]): readonly string[];
-
-### build/websocket.d.ts#checkWebSocketStep
-export declare function checkWebSocketStep(step: WebSocketStep): readonly string[];
-
-### build/websocket.d.ts#messagesOf
-export declare function messagesOf(frames: readonly Pick<ReceivedWebSocketFrame, "fin" | "opcode" | "payload">[]): (string | Uint8Array)[];
-
-### build/websocket.d.ts#webSocketAccept
-export declare function webSocketAccept(key: string): string;
-
-### build/xmpp.d.ts#SASL_FAILURES
+### ./xmpp#SASL_FAILURES
 export declare const SASL_FAILURES: readonly string[];
 
-### build/xmpp.d.ts#START_TLS_MODES
+### ./xmpp#START_TLS_MODES
 export declare const START_TLS_MODES: readonly StartTls[];
 
-### build/xmpp.d.ts#STREAM_ERRORS
+### ./xmpp#STREAM_ERRORS
 export declare const STREAM_ERRORS: readonly string[];
 
-### build/xmpp.d.ts#SaslAnswer
+### ./xmpp#SaslAnswer
 export type SaslAnswer = "check" | {
   readonly failure: string;
   readonly text?: string;
 };
 
-### build/xmpp.d.ts#StartTls
+### ./xmpp#StartTls
 export type StartTls = "required" | "optional" | "none";
 
-### build/xmpp.d.ts#XMPP_TOKENS
+### ./xmpp#XMPP_TOKENS
 export declare const XMPP_TOKENS: readonly string[];
 
-### build/xmpp.d.ts#XmppAccount
+### ./xmpp#XmppAccount
 export interface XmppAccount {
   readonly username: string;
   readonly password: string;
 }
 
-### build/xmpp.d.ts#XmppCloseStep
+### ./xmpp#XmppCloseStep
 export interface XmppCloseStep {
   readonly close: {
     readonly condition?: string;
@@ -3310,7 +3310,7 @@ export interface XmppCloseStep {
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppConnection
+### ./xmpp#XmppConnection
 export interface XmppConnection {
   readonly connection: number;
   readonly session: number;
@@ -3327,25 +3327,25 @@ export interface XmppConnection {
   readonly closedAt: number | undefined;
 }
 
-### build/xmpp.d.ts#XmppDestroyStep
+### ./xmpp#XmppDestroyStep
 export interface XmppDestroyStep {
   readonly destroy: true;
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppEndStep
+### ./xmpp#XmppEndStep
 export interface XmppEndStep {
   readonly end: true;
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppRawStep
+### ./xmpp#XmppRawStep
 export interface XmppRawStep {
   readonly raw: string | Uint8Array;
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppReceiveStep
+### ./xmpp#XmppReceiveStep
 export interface XmppReceiveStep {
   readonly receive: string;
   readonly attrs?: Readonly<Record<string, string>>;
@@ -3353,13 +3353,13 @@ export interface XmppReceiveStep {
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppSendStep
+### ./xmpp#XmppSendStep
 export interface XmppSendStep {
   readonly send: string;
   readonly delayMs?: number;
 }
 
-### build/xmpp.d.ts#XmppServer
+### ./xmpp#XmppServer
 export interface XmppServer {
   readonly url: string;
   readonly host: string;
@@ -3369,7 +3369,7 @@ export interface XmppServer {
   close(): Promise<void>;
 }
 
-### build/xmpp.d.ts#XmppServerOptions
+### ./xmpp#XmppServerOptions
 export interface XmppServerOptions {
   readonly domain: string;
   readonly tls?: {
@@ -3384,7 +3384,7 @@ export interface XmppServerOptions {
   };
 }
 
-### build/xmpp.d.ts#XmppSession
+### ./xmpp#XmppSession
 export interface XmppSession {
   readonly startTls?: StartTls;
   readonly sasl?: SaslAnswer;
@@ -3392,7 +3392,7 @@ export interface XmppSession {
   readonly answerClose?: boolean;
 }
 
-### build/xmpp.d.ts#XmppStanza
+### ./xmpp#XmppStanza
 export interface XmppStanza {
   readonly at: number;
   readonly name: string;
@@ -3400,10 +3400,10 @@ export interface XmppStanza {
   readonly xml: string;
 }
 
-### build/xmpp.d.ts#XmppStep
+### ./xmpp#XmppStep
 export type XmppStep = XmppSendStep | XmppRawStep | XmppReceiveStep | XmppCloseStep | XmppEndStep | XmppDestroyStep;
 
-### build/xmpp.d.ts#XmppWire
+### ./xmpp#XmppWire
 export interface XmppWire {
   readonly step: number;
   readonly offset: number;
@@ -3411,11 +3411,11 @@ export interface XmppWire {
   readonly xml: string;
 }
 
-### build/xmpp.d.ts#checkXmppServer
+### ./xmpp#checkXmppServer
 export declare function checkXmppServer(options: XmppServerOptions): readonly string[];
 
-### build/xmpp.d.ts#checkXmppStep
+### ./xmpp#checkXmppStep
 export declare function checkXmppStep(step: XmppStep): readonly string[];
 
-### build/xmpp.d.ts#startXmppServer
+### ./xmpp#startXmppServer
 export declare function startXmppServer(options: XmppServerOptions): Promise<XmppServer>;

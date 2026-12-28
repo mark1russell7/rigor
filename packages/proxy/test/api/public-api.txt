@@ -6,90 +6,84 @@
 
 ## . (build/index.d.ts): names
 
-type Applier: build/applier.d.ts#Applier
-type ConnectionClose: build/connection.d.ts#ConnectionClose
-type ConnectionEnd: build/proxy.d.ts#ConnectionEnd
-type ConnectionPause: build/connection.d.ts#ConnectionPause
-type ConnectionStep: build/connection.d.ts#ConnectionStep
-type ConnectionSummary: build/proxy.d.ts#ConnectionSummary
-type FaultConnection: build/connection.d.ts#FaultConnection
-type FaultProxy: build/proxy.d.ts#FaultProxy
-type FaultRecord: build/applier.d.ts#FaultRecord
-type FrameLink: build/frame-link.d.ts#FrameLink
-type FrameLinkOptions: build/frame-link.d.ts#FrameLinkOptions
-type Framer: build/framers.d.ts#Framer
-type FramerPair: build/framers.d.ts#FramerPair
-type HttpHead: build/framers.d.ts#HttpHead
-type LinkClock: build/frame-link.d.ts#LinkClock
-type Protocol: build/proxy.d.ts#Protocol
-type ProxyOptions: build/proxy.d.ts#ProxyOptions
-REASONS: build/answer.d.ts#REASONS
-type Send: build/applier.d.ts#Send
-type Step: build/applier.d.ts#Step
-WEBSOCKET_OPCODES: build/framers.d.ts#WEBSOCKET_OPCODES
-type WebSocketFrame: build/framers.d.ts#WebSocketFrame
-type WebSocketFrameInput: build/framers.d.ts#WebSocketFrameInput
-type WebSocketFrameRead: build/framers.d.ts#WebSocketFrameRead
-answerBytes: build/answer.d.ts#answerBytes
-applierOf: build/applier.d.ts#applierOf
-chunkFramer: build/framers.d.ts#chunkFramer
-connectionOf: build/connection.d.ts#connectionOf
-encodeWebSocketFrame: build/framers.d.ts#encodeWebSocketFrame
-frameLinkOf: build/frame-link.d.ts#frameLinkOf
-httpFramers: build/framers.d.ts#httpFramers
-readHttpHead: build/framers.d.ts#readHttpHead
-readWebSocketFrame: build/framers.d.ts#readWebSocketFrame
-resetSocket: build/reset-socket.d.ts#resetSocket
-splitBytes: build/applier.d.ts#splitBytes
-startFaultProxy: build/proxy.d.ts#startFaultProxy
-tcpFramers: build/framers.d.ts#tcpFramers
-webSocketFrameLength: build/framers.d.ts#webSocketFrameLength
-webSocketFramer: build/framers.d.ts#webSocketFramer
+type Applier: .#Applier
+type ConnectionClose: .#ConnectionClose
+type ConnectionEnd: .#ConnectionEnd
+type ConnectionPause: .#ConnectionPause
+type ConnectionStep: .#ConnectionStep
+type ConnectionSummary: .#ConnectionSummary
+type FaultConnection: .#FaultConnection
+type FaultProxy: .#FaultProxy
+type FaultRecord: .#FaultRecord
+type FrameLink: .#FrameLink
+type FrameLinkOptions: .#FrameLinkOptions
+type Framer: .#Framer
+type FramerPair: .#FramerPair
+type HttpHead: .#HttpHead
+type LinkClock: .#LinkClock
+type Protocol: .#Protocol
+type ProxyOptions: .#ProxyOptions
+REASONS: .#REASONS
+type Send: .#Send
+type Step: .#Step
+WEBSOCKET_OPCODES: .#WEBSOCKET_OPCODES
+type WebSocketFrame: .#WebSocketFrame
+type WebSocketFrameInput: .#WebSocketFrameInput
+type WebSocketFrameRead: .#WebSocketFrameRead
+answerBytes: .#answerBytes
+applierOf: .#applierOf
+chunkFramer: .#chunkFramer
+connectionOf: .#connectionOf
+encodeWebSocketFrame: .#encodeWebSocketFrame
+frameLinkOf: .#frameLinkOf
+httpFramers: .#httpFramers
+readHttpHead: .#readHttpHead
+readWebSocketFrame: .#readWebSocketFrame
+resetSocket: .#resetSocket
+splitBytes: .#splitBytes
+startFaultProxy: .#startFaultProxy
+tcpFramers: .#tcpFramers
+webSocketFrameLength: .#webSocketFrameLength
+webSocketFramer: .#webSocketFramer
 
 ## ./applier (build/applier-entry.d.ts): names
 
-type Applier: build/applier.d.ts#Applier
-type ConnectionClose: build/connection.d.ts#ConnectionClose
-type ConnectionPause: build/connection.d.ts#ConnectionPause
-type ConnectionStep: build/connection.d.ts#ConnectionStep
-type FaultConnection: build/connection.d.ts#FaultConnection
-type FaultRecord: build/applier.d.ts#FaultRecord
-type FrameLink: build/frame-link.d.ts#FrameLink
-type FrameLinkOptions: build/frame-link.d.ts#FrameLinkOptions
-type Framer: build/framers.d.ts#Framer
-type FramerPair: build/framers.d.ts#FramerPair
-type HttpHead: build/framers.d.ts#HttpHead
-type LinkClock: build/frame-link.d.ts#LinkClock
-REASONS: build/answer.d.ts#REASONS
-type Send: build/applier.d.ts#Send
-type Step: build/applier.d.ts#Step
-WEBSOCKET_OPCODES: build/framers.d.ts#WEBSOCKET_OPCODES
-type WebSocketFrame: build/framers.d.ts#WebSocketFrame
-type WebSocketFrameInput: build/framers.d.ts#WebSocketFrameInput
-type WebSocketFrameRead: build/framers.d.ts#WebSocketFrameRead
-answerBytes: build/answer.d.ts#answerBytes
-applierOf: build/applier.d.ts#applierOf
-chunkFramer: build/framers.d.ts#chunkFramer
-connectionOf: build/connection.d.ts#connectionOf
-encodeWebSocketFrame: build/framers.d.ts#encodeWebSocketFrame
-frameLinkOf: build/frame-link.d.ts#frameLinkOf
-httpFramers: build/framers.d.ts#httpFramers
-readHttpHead: build/framers.d.ts#readHttpHead
-readWebSocketFrame: build/framers.d.ts#readWebSocketFrame
-splitBytes: build/applier.d.ts#splitBytes
-tcpFramers: build/framers.d.ts#tcpFramers
-webSocketFrameLength: build/framers.d.ts#webSocketFrameLength
-webSocketFramer: build/framers.d.ts#webSocketFramer
+type Applier: .#Applier
+type ConnectionClose: .#ConnectionClose
+type ConnectionPause: .#ConnectionPause
+type ConnectionStep: .#ConnectionStep
+type FaultConnection: .#FaultConnection
+type FaultRecord: .#FaultRecord
+type FrameLink: .#FrameLink
+type FrameLinkOptions: .#FrameLinkOptions
+type Framer: .#Framer
+type FramerPair: .#FramerPair
+type HttpHead: .#HttpHead
+type LinkClock: .#LinkClock
+REASONS: .#REASONS
+type Send: .#Send
+type Step: .#Step
+WEBSOCKET_OPCODES: .#WEBSOCKET_OPCODES
+type WebSocketFrame: .#WebSocketFrame
+type WebSocketFrameInput: .#WebSocketFrameInput
+type WebSocketFrameRead: .#WebSocketFrameRead
+answerBytes: .#answerBytes
+applierOf: .#applierOf
+chunkFramer: .#chunkFramer
+connectionOf: .#connectionOf
+encodeWebSocketFrame: .#encodeWebSocketFrame
+frameLinkOf: .#frameLinkOf
+httpFramers: .#httpFramers
+readHttpHead: .#readHttpHead
+readWebSocketFrame: .#readWebSocketFrame
+splitBytes: .#splitBytes
+tcpFramers: .#tcpFramers
+webSocketFrameLength: .#webSocketFrameLength
+webSocketFramer: .#webSocketFramer
 
 ## Declarations
 
-### build/answer.d.ts#REASONS
-export declare const REASONS: Readonly<Record<number, string>>;
-
-### build/answer.d.ts#answerBytes
-export declare function answerBytes(answer: Omit<AnswerFault, "kind">): Uint8Array;
-
-### build/applier.d.ts#Applier
+### .#Applier
 export interface Applier {
   push(frame: Uint8Array, now: number): Step;
   tick(now: number): Step;
@@ -101,58 +95,24 @@ export interface Applier {
   }[];
 }
 
-### build/applier.d.ts#FaultRecord
-export interface FaultRecord {
-  readonly index: number;
-  readonly window?: true;
-  readonly connection: number;
-  readonly direction: Direction;
-  readonly kind: Fault["kind"];
-  readonly at: number;
-  readonly byte: number;
-  readonly frame: number;
-  readonly bytes: number;
-}
-
-### build/applier.d.ts#Send
-export interface Send {
-  readonly bytes: Uint8Array;
-  readonly at: number;
-}
-
-### build/applier.d.ts#Step
-export interface Step {
-  readonly sends: readonly Send[];
-  readonly records: readonly FaultRecord[];
-  readonly pauseUntil?: number;
-  readonly close?: {
-    readonly kind: "cut" | "reset";
-    readonly at: number;
-  };
-  readonly answer?: Send;
-}
-
-### build/applier.d.ts#applierOf
-export declare function applierOf(plan: FaultPlan, connection: number, direction: Direction, opened?: number): Applier;
-
-### build/applier.d.ts#splitBytes
-export declare function splitBytes(bytes: Uint8Array, pieces: number): Uint8Array[];
-
-### build/connection.d.ts#ConnectionClose
+### .#ConnectionClose
 export interface ConnectionClose {
   readonly kind: "cut" | "reset";
   readonly at: number;
   readonly direction: Direction;
 }
 
-### build/connection.d.ts#ConnectionPause
+### .#ConnectionEnd
+export type ConnectionEnd = "close" | "cut" | "reset" | "error";
+
+### .#ConnectionPause
 export interface ConnectionPause {
   readonly direction: Direction;
   readonly from: number;
   readonly until: number;
 }
 
-### build/connection.d.ts#ConnectionStep
+### .#ConnectionStep
 export interface ConnectionStep {
   readonly records: readonly FaultRecord[];
   readonly sends: Readonly<Record<Direction, readonly Send[]>>;
@@ -161,7 +121,22 @@ export interface ConnectionStep {
   readonly lost: Readonly<Record<Direction, readonly Send[]>>;
 }
 
-### build/connection.d.ts#FaultConnection
+### .#ConnectionSummary
+export interface ConnectionSummary {
+  readonly connection: number;
+  readonly opened: number;
+  readonly end: ConnectionEnd;
+  readonly bytes: {
+    readonly up: number;
+    readonly down: number;
+  };
+  readonly missed: readonly {
+    readonly index: number;
+    readonly fault: Fault;
+  }[];
+}
+
+### .#FaultConnection
 export interface FaultConnection {
   read(direction: Direction, frame: Uint8Array, now: number): ConnectionStep;
   tick(direction: Direction, now: number): ConnectionStep;
@@ -178,10 +153,29 @@ export interface FaultConnection {
   }[];
 }
 
-### build/connection.d.ts#connectionOf
-export declare function connectionOf(plan: FaultPlan, connection: number, opened?: number): FaultConnection;
+### .#FaultProxy
+export interface FaultProxy {
+  readonly host: string;
+  readonly port: number;
+  readonly records: readonly FaultRecord[];
+  readonly connections: readonly ConnectionSummary[];
+  close(): Promise<void>;
+}
 
-### build/frame-link.d.ts#FrameLink
+### .#FaultRecord
+export interface FaultRecord {
+  readonly index: number;
+  readonly window?: true;
+  readonly connection: number;
+  readonly direction: Direction;
+  readonly kind: Fault["kind"];
+  readonly at: number;
+  readonly byte: number;
+  readonly frame: number;
+  readonly bytes: number;
+}
+
+### .#FrameLink
 export interface FrameLink {
   send(direction: Direction, frame: Uint8Array): boolean;
   end(direction: Direction): void;
@@ -195,7 +189,7 @@ export interface FrameLink {
   }[];
 }
 
-### build/frame-link.d.ts#FrameLinkOptions
+### .#FrameLinkOptions
 export interface FrameLinkOptions {
   readonly plan: FaultPlan;
   readonly clock: LinkClock;
@@ -204,123 +198,35 @@ export interface FrameLinkOptions {
   readonly opened?: number;
 }
 
-### build/frame-link.d.ts#LinkClock
-export interface LinkClock {
-  now(): number;
-  after(ms: number, run: () => void): () => void;
-}
-
-### build/frame-link.d.ts#frameLinkOf
-export declare function frameLinkOf(options: FrameLinkOptions): FrameLink;
-
-### build/framers.d.ts#Framer
+### .#Framer
 export interface Framer {
   push(bytes: Uint8Array): Uint8Array[];
   end(): Uint8Array[];
 }
 
-### build/framers.d.ts#FramerPair
+### .#FramerPair
 export interface FramerPair {
   readonly up: Framer;
   readonly down: Framer;
 }
 
-### build/framers.d.ts#HttpHead
+### .#HttpHead
 export interface HttpHead {
   readonly method: string | null;
   readonly status: number | null;
   readonly fields: ReadonlyMap<string, string>;
 }
 
-### build/framers.d.ts#WEBSOCKET_OPCODES
-export declare const WEBSOCKET_OPCODES: {
-  readonly continuation: 0;
-  readonly text: 1;
-  readonly binary: 2;
-  readonly close: 8;
-  readonly ping: 9;
-  readonly pong: 10;
-};
-
-### build/framers.d.ts#WebSocketFrame
-export interface WebSocketFrame {
-  readonly fin: boolean;
-  readonly rsv: number;
-  readonly opcode: number;
-  readonly mask: Uint8Array | undefined;
-  readonly payload: Uint8Array;
+### .#LinkClock
+export interface LinkClock {
+  now(): number;
+  after(ms: number, run: () => void): () => void;
 }
 
-### build/framers.d.ts#WebSocketFrameInput
-export interface WebSocketFrameInput {
-  readonly fin?: boolean;
-  readonly rsv?: number;
-  readonly opcode: number;
-  readonly mask?: Uint8Array | undefined;
-  readonly payload?: Uint8Array;
-}
-
-### build/framers.d.ts#WebSocketFrameRead
-export interface WebSocketFrameRead {
-  readonly frame: WebSocketFrame;
-  readonly length: number;
-}
-
-### build/framers.d.ts#chunkFramer
-export declare function chunkFramer(): Framer;
-
-### build/framers.d.ts#encodeWebSocketFrame
-export declare function encodeWebSocketFrame(input: WebSocketFrameInput): Uint8Array;
-
-### build/framers.d.ts#httpFramers
-export declare function httpFramers(): FramerPair;
-
-### build/framers.d.ts#readHttpHead
-export declare function readHttpHead(head: Uint8Array): HttpHead | undefined;
-
-### build/framers.d.ts#readWebSocketFrame
-export declare function readWebSocketFrame(bytes: Uint8Array): WebSocketFrameRead | undefined | null;
-
-### build/framers.d.ts#tcpFramers
-export declare function tcpFramers(): FramerPair;
-
-### build/framers.d.ts#webSocketFrameLength
-export declare function webSocketFrameLength(bytes: Uint8Array): number | undefined | null;
-
-### build/framers.d.ts#webSocketFramer
-export declare function webSocketFramer(): Framer;
-
-### build/proxy.d.ts#ConnectionEnd
-export type ConnectionEnd = "close" | "cut" | "reset" | "error";
-
-### build/proxy.d.ts#ConnectionSummary
-export interface ConnectionSummary {
-  readonly connection: number;
-  readonly opened: number;
-  readonly end: ConnectionEnd;
-  readonly bytes: {
-    readonly up: number;
-    readonly down: number;
-  };
-  readonly missed: readonly {
-    readonly index: number;
-    readonly fault: Fault;
-  }[];
-}
-
-### build/proxy.d.ts#FaultProxy
-export interface FaultProxy {
-  readonly host: string;
-  readonly port: number;
-  readonly records: readonly FaultRecord[];
-  readonly connections: readonly ConnectionSummary[];
-  close(): Promise<void>;
-}
-
-### build/proxy.d.ts#Protocol
+### .#Protocol
 export type Protocol = "tcp" | "http" | "websocket";
 
-### build/proxy.d.ts#ProxyOptions
+### .#ProxyOptions
 export interface ProxyOptions {
   readonly target: {
     readonly host?: string;
@@ -339,8 +245,102 @@ export interface ProxyOptions {
   readonly onClose?: (summary: ConnectionSummary) => void;
 }
 
-### build/proxy.d.ts#startFaultProxy
+### .#REASONS
+export declare const REASONS: Readonly<Record<number, string>>;
+
+### .#Send
+export interface Send {
+  readonly bytes: Uint8Array;
+  readonly at: number;
+}
+
+### .#Step
+export interface Step {
+  readonly sends: readonly Send[];
+  readonly records: readonly FaultRecord[];
+  readonly pauseUntil?: number;
+  readonly close?: {
+    readonly kind: "cut" | "reset";
+    readonly at: number;
+  };
+  readonly answer?: Send;
+}
+
+### .#WEBSOCKET_OPCODES
+export declare const WEBSOCKET_OPCODES: {
+  readonly continuation: 0;
+  readonly text: 1;
+  readonly binary: 2;
+  readonly close: 8;
+  readonly ping: 9;
+  readonly pong: 10;
+};
+
+### .#WebSocketFrame
+export interface WebSocketFrame {
+  readonly fin: boolean;
+  readonly rsv: number;
+  readonly opcode: number;
+  readonly mask: Uint8Array | undefined;
+  readonly payload: Uint8Array;
+}
+
+### .#WebSocketFrameInput
+export interface WebSocketFrameInput {
+  readonly fin?: boolean;
+  readonly rsv?: number;
+  readonly opcode: number;
+  readonly mask?: Uint8Array | undefined;
+  readonly payload?: Uint8Array;
+}
+
+### .#WebSocketFrameRead
+export interface WebSocketFrameRead {
+  readonly frame: WebSocketFrame;
+  readonly length: number;
+}
+
+### .#answerBytes
+export declare function answerBytes(answer: Omit<AnswerFault, "kind">): Uint8Array;
+
+### .#applierOf
+export declare function applierOf(plan: FaultPlan, connection: number, direction: Direction, opened?: number): Applier;
+
+### .#chunkFramer
+export declare function chunkFramer(): Framer;
+
+### .#connectionOf
+export declare function connectionOf(plan: FaultPlan, connection: number, opened?: number): FaultConnection;
+
+### .#encodeWebSocketFrame
+export declare function encodeWebSocketFrame(input: WebSocketFrameInput): Uint8Array;
+
+### .#frameLinkOf
+export declare function frameLinkOf(options: FrameLinkOptions): FrameLink;
+
+### .#httpFramers
+export declare function httpFramers(): FramerPair;
+
+### .#readHttpHead
+export declare function readHttpHead(head: Uint8Array): HttpHead | undefined;
+
+### .#readWebSocketFrame
+export declare function readWebSocketFrame(bytes: Uint8Array): WebSocketFrameRead | undefined | null;
+
+### .#resetSocket
+export declare function resetSocket(socket: Socket): void;
+
+### .#splitBytes
+export declare function splitBytes(bytes: Uint8Array, pieces: number): Uint8Array[];
+
+### .#startFaultProxy
 export declare function startFaultProxy(options: ProxyOptions): Promise<FaultProxy>;
 
-### build/reset-socket.d.ts#resetSocket
-export declare function resetSocket(socket: Socket): void;
+### .#tcpFramers
+export declare function tcpFramers(): FramerPair;
+
+### .#webSocketFrameLength
+export declare function webSocketFrameLength(bytes: Uint8Array): number | undefined | null;
+
+### .#webSocketFramer
+export declare function webSocketFramer(): Framer;
