@@ -44,6 +44,34 @@ function records(): unknown[] {
   }));
 }
 
+/**
+ * This function gives a good response record in the shape of a large sweep: 100 dimensions, 60 of them with a condition,
+ * 10 measures and two folds with predictions. A parser that makes the text of an error for each good point is 3 times slower on it.
+ */
+function sweepRecord(count: number): unknown {
+  const r = random("speed-gate/sweep");
+  const dimension = (i: number): object => {
+    const common = { id: `dimension-${i}`, label: `Dimension ${i}`, unit: "", ...(i < 40 ? {} : { when: { dimension: `dimension-${2 * (i % 5)}`, levels: ["a", "b"] } }) };
+    return i % 2 === 0 ? { ...common, kind: "categorical", levels: ["a", "b", "c", "d"] } : { ...common, kind: "continuous", range: [0, 1] };
+  };
+  const measures = Array.from({ length: 10 }, (_, i) => ({ id: `measure-${i}`, label: `Measure ${i}`, unit: "", direction: "lower", range: [0, 1] }));
+  const points = Array.from({ length: count }, (_, i) => {
+    const values: Record<string, unknown> = {};
+    for (let d = 0; d < 100; d += 1) {
+      const absent = d >= 40 && !["a", "b"].includes(values[`dimension-${2 * (d % 5)}`] as string);
+      values[`dimension-${d}`] = absent ? null : d % 2 === 0 ? r.pick(["a", "b", "c", "d"]) : r.next();
+    }
+    return { id: `point-${i}`, group: `group-${i >> 2}`, values, measures: Object.fromEntries(measures.map(({ id }) => [id, r.next()])) };
+  });
+  const folds = [0, 1].map((fold) => {
+    const held = points.filter((_, i) => (i >> 2) % 2 === fold).map(({ id }) => id);
+    const each = (value: () => unknown): object => Object.fromEntries(measures.map(({ id }) => [id, value()]));
+    return { heldOut: held, errors: each(() => ({ n: held.length, mae: 0.25, rmse: 0.3, baselineMae: 0.25 })), predictions: each(() => Object.fromEntries(held.map((id) => [id, 0.5]))) };
+  });
+  const models = measures.map(({ id }) => ({ kind: "ridge", measure: id, scale: "linear", lambda: 1, inputs: [], intercept: 0.5, terms: [] }));
+  return { schema: "response-records/1", name: "sweep", dimensions: Array.from({ length: 100 }, (_, i) => dimension(i)), measures, points, models, folds };
+}
+
 /** The cases of the speed gate, by id. */
 export const SPEED_CASES: Readonly<Record<string, SpeedCase>> = {
   "canonicalJson of 100 records": caseOf<Generators, "canonicalJson">(GENERATORS, "canonicalJson", (canonicalJson) => {
@@ -69,5 +97,11 @@ export const SPEED_CASES: Readonly<Record<string, SpeedCase>> = {
     const a = numbers("speed-gate/a", 20).map((x) => 1 + x);
     const b = numbers("speed-gate/b", 20).map((x) => 1 + x);
     return () => bootstrapMedianRatio(a, b, { seed: 1 });
+  }),
+  "parseResponseRecord of 400 points": caseOf<Statistics, "parseResponseRecord">(STATISTICS, "parseResponseRecord", (parseResponseRecord) => {
+    const record = sweepRecord(400);
+    const first = parseResponseRecord(record);
+    if (!first.ok) throw new Error(`The record of this case is not good: ${JSON.stringify(first.faults.slice(0, 3))}`);
+    return () => parseResponseRecord(record).ok;
   }),
 };
