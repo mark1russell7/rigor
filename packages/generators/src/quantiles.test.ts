@@ -356,7 +356,7 @@ describe("the quantile of the remainder after a done part", () => {
     expect(remainderQuantile(d, 4.5, 0.5)).toBe(0.5);
     expect(remainderQuantile(d, 5, 0.5)).toBe(0);
     expect(remainderQuantile(d, 50, 0.9)).toBe(0);
-    // With 30 values, p 0.8 is the rank 24. The double of 1 - 0.8 is below 0.2, and it must not move the rank to 25.
+    // With 30 values, p 0.8 is the rank 24. This probability is not in the tail, so the double of 1 - 0.8 has no part in the rank.
     const ranks = distributionOf({ family: "recorded", values: Array.from({ length: 30 }, (_, i) => i + 1) }, random(1));
     expect([0.1, 0.2, 0.7, 0.8, 0.9].map((p) => remainderQuantile(ranks, 0, p))).toEqual([3, 6, 21, 24, 27]);
     // In a long list, the last values are far in the tail. The least rest is 1 there too, and the median of the last 4 is the second.
@@ -381,6 +381,26 @@ describe("the quantile of the remainder after a done part", () => {
         const want = Math.exp(mu - sigma * normalQuantile((1 - p) * normalCdf(-z))) - done;
         expect(Math.abs(remainderQuantile(d, done, p) - want) / (done + want), `${z} ${p}`).toBeLessThan(1e-9);
       }
+    }
+  });
+
+  it("stays finite where the probability above the done part is near the smallest double", () => {
+    const mixed = { family: "mixture", parts: [{ weight: 1, part: { family: "pareto", scale: 1, shape: 3 } }, { weight: 1, part: { family: "lognormal", mu: 1, sigma: 1 } }] } as const;
+    const ends = [
+      { d: distributionOf({ family: "pareto", scale: 1, shape: 3 }, random(1)), from: 1e106 },
+      { d: distributionOf({ family: "lognormal", mu: 1, sigma: 1 }, random(1)), from: Math.exp(1 + 38) },
+      { d: distributionOf(mixed, random(1)), from: 1e106 },
+    ];
+    for (const { d, from } of ends) {
+      let least = 0;
+      for (let done = from; d.survival(done) > 0; done *= 1.01) {
+        least = d.survival(done);
+        for (const p of [0, 0.5, 0.9, 1 - 2 ** -53]) expect(remainderQuantile(d, done, p), `${d.family} ${done} ${p}`).toBeLessThan(Infinity);
+        expect(remainderQuantile(d, done, 0) / done, `${d.family} ${done}`).toBeLessThan(0.5);
+        expect(remainderQuantile(d, done, 1)).toBe(Infinity);
+      }
+      // The steps came to the last probabilities above 0.
+      expect(least).toBeLessThan(1e-320);
     }
   });
 

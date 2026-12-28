@@ -541,9 +541,11 @@ function valueInTail(law: TailDistribution, done: number, p: number, above: numb
   let s = (1 - p) * above;
   // The double of p is near its decimal: at most half a step of the double away. The product rounds too. A law with steps has ties there, and a tie belongs to its lower value.
   if (law.discrete && p < 1) s += s * 2 * Number.EPSILON + (Math.min(p, 0.5) / 2) * Number.EPSILON * above;
+  // Near the smallest double, the product rounds to 0, and 0 is the probability above the end of the law. Only p 1 gives that end.
+  if (p < 1) s = Math.max(s, Number.MIN_VALUE);
   let value = law.survivalQuantile(s);
   // At p 0, the value is done or a value below it. The values above done start just below that probability.
-  for (let step = 0; value <= done && s > 0 && step < 8; step++) {
+  for (let step = 0; value <= done && s > Number.MIN_VALUE && step < 8; step++) {
     s = nextDown(s);
     value = law.survivalQuantile(s);
   }
@@ -559,6 +561,7 @@ function valueInTail(law: TailDistribution, done: number, p: number, above: numb
  *   The remainder is a difference of two values, so its error is relative to `done` plus the remainder.
  * - When no value of the law is above `done`, the remainder is 0.
  * - The remainder is also 0 when the probability above `done` is below the smallest double. A `lognormal` law comes there at 39 standard deviations.
+ * - A probability above `done` below 1e-307 has fewer digits, and so has the remainder there. The remainder stays finite for each `p` below 1.
  * - At `p` 0, the remainder of a discrete law is the distance from `done` to the next value of the law.
  * - The remainder is not below 0.
  *
