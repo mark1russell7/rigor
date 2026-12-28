@@ -35,6 +35,7 @@ import {
   type Histogram,
   type MetricData,
   type MetricProducer,
+  type ResourceMetrics,
   type ViewOptions,
 } from "@opentelemetry/sdk-metrics";
 import { InMemorySpanExporter, SimpleSpanProcessor, TracerProvider, type ReadableSpan, type Span, type SpanProcessor } from "@opentelemetry/sdk-trace";
@@ -85,6 +86,16 @@ const pointsOf = (metric: MetricData): OtelMetricPoint[] => {
       return metric.dataPoints.map(({ attributes, value }) => ({ name, attributes, type: "exponential-histogram", value }));
   }
 };
+
+/**
+ * This function gives each data point of the collections of a metric exporter, in the form of `metricPoints()`. Use it for a
+ * program with its own metric exporter. The points are then those after the views of the program.
+ *
+ * @param collections - The resource metrics, for example from `getMetrics()` of the `InMemoryMetricExporter` of the SDK.
+ */
+export function metricPointsOf(collections: readonly ResourceMetrics[]): readonly OtelMetricPoint[] {
+  return collections.flatMap(({ scopeMetrics }) => scopeMetrics.flatMap(({ metrics }) => metrics.flatMap(pointsOf)));
+}
 
 /** The record of one span that the probe of the span ends saw start */
 export interface SpanEndRecord {
@@ -284,7 +295,7 @@ export function captureTelemetry(options: OwnSdkCaptureOptions | ExternalSdkCapt
 
   const metricPoints = async (): Promise<readonly OtelMetricPoint[]> => {
     const { resourceMetrics } = await metricReader.collect();
-    return resourceMetrics.scopeMetrics.flatMap((scope) => scope.metrics.flatMap(pointsOf));
+    return metricPointsOf([resourceMetrics]);
   };
 
   /** This function removes the records, after a flush of the providers that `flushAll` names. */

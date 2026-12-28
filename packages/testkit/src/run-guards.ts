@@ -4,7 +4,7 @@
  * - `refuseFetches` rejects a fetch that a test must not start, for example the download of a large model file.
  * - `countFlushes` counts the flushes to the disk. A flush waits for the disk, so a test with many flushes fails under load.
  * - `dropExportSettings` removes the export settings of OpenTelemetry, so a test run sends no telemetry to a live collector.
- * - `limitedTry` ends a try with no answer, names its last step and starts it again.
+ * - `limitedTry` ends a try with no answer, names its last step and starts it again. `stepTimes` sums the time of each step.
  *
  * The module has no dependency and no import of a test runner.
  */
@@ -162,6 +162,52 @@ export function dropExportSettings(env: NodeJS.ProcessEnv = process.env, prefix:
   return names;
 }
 
+/** The time of each step over many tries. The log of a slow test file then tells which step takes its time. */
+export interface StepTimes {
+  /** This method starts the times of one try. `step` ends the step before and starts the next one. `end` ends the try, and a later step of it does not count. */
+  start(): { readonly step: (name: string) => void; readonly end: () => void };
+  /** This method gives the sum of each step in ms, the longest first. */
+  sums(): readonly (readonly [name: string, ms: number])[];
+  /** This method gives one line for a log: the count of the tries, and the seconds of each step, the longest first. */
+  line(): string;
+}
+
+/**
+ * This function starts the times of the steps, for example of one test file. Tries can run side by side, so the sum of the steps can
+ * be larger than the time of the file.
+ *
+ * @param now - The clock in ms. The default is `performance.now`.
+ */
+export function stepTimes(now: () => number = () => performance.now()): StepTimes {
+  const sums = new Map<string, number>();
+  let tries = 0;
+  const sorted = (): readonly (readonly [string, number])[] => [...sums].sort(([, a], [, b]) => b - a);
+  return {
+    start() {
+      tries += 1;
+      let open: { readonly name: string; readonly at: number } | undefined;
+      let ended = false;
+      const close = (): void => {
+        if (open !== undefined) sums.set(open.name, (sums.get(open.name) ?? 0) + now() - open.at);
+        open = undefined;
+      };
+      return {
+        step(name) {
+          close();
+          // A dropped try can go on after its end. Its steps do not count.
+          if (!ended) open = { name, at: now() };
+        },
+        end() {
+          close();
+          ended = true;
+        },
+      };
+    },
+    sums: sorted,
+    line: () => `${String(tries)} tries, seconds of each step: ${sorted().map(([name, ms]) => `${name} ${(ms / 1000).toFixed(1)}`).join(", ")}`,
+  };
+}
+
 /** The options of `limitedTry`. */
 export interface LimitedTry<T> {
   /** The name of the work in the log and in the error. */
@@ -176,6 +222,8 @@ export interface LimitedTry<T> {
   readonly log: (line: string) => void;
   /** The count of the tries. The default is 2. */
   readonly tries?: number;
+  /** The times of the steps, from `stepTimes`. Each try counts there, also a try with no answer. */
+  readonly times?: StepTimes;
   /** The clock of the limit. The default is the timer of Node.js, and it does not hold the process. */
   readonly clock?: TryClock;
 }
@@ -186,14 +234,19 @@ export interface LimitedTry<T> {
  * result of the work, so it throws at once and has no second try.
  */
 export async function limitedTry<T>(options: LimitedTry<T>): Promise<T> {
-  const { name, limitMs, run, drop, log, tries = 2, clock = TIMER } = options;
+  const { name, limitMs, run, drop, log, tries = 2, times, clock = TIMER } = options;
   if (!(Number.isSafeInteger(tries) && tries >= 1)) throw new RangeError(`limitedTry: tries is a whole number of 1 or more, not ${String(tries)}.`);
   for (let attempt = 1; ; attempt += 1) {
     let step = "the start";
     let stop = (): void => undefined;
-    const work = run((next) => {
-      step = next;
-    }).then((value) => ({ value }));
+    const timed = times?.start();
+    // The async function also catches an error that `run` throws before it gives a promise, so the try always ends its times.
+    const work = (async () => ({
+      value: await run((next) => {
+        step = next;
+        timed?.step(next);
+      }),
+    }))();
     // A dropped try can fail later, because the cleanup took its resources away.
     work.catch(() => undefined);
     const limit = new Promise<undefined>((resolve) => {
@@ -204,6 +257,7 @@ export async function limitedTry<T>(options: LimitedTry<T>): Promise<T> {
       if (outcome !== undefined) return outcome.value;
     } finally {
       stop();
+      timed?.end();
     }
     drop();
     const line = `${name}: no answer in ${String(limitMs)} ms at the step "${step}" (try ${String(attempt)} of ${String(tries)})`;

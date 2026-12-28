@@ -1,7 +1,7 @@
 import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sampler, type DistributionSpec } from "./distributions.ts";
-import { normalQuantile } from "./normal.ts";
+import { normalCdf, normalQuantile } from "./normal.ts";
 import { betaCdf, betaShares, type BetaShares, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
 import { random, seedOf } from "./random.ts";
 
@@ -275,6 +275,77 @@ describe("the quantile of the remainder after a done part", () => {
     expect(remainderQuantile(d, 4.5, 0.5)).toBe(0.5);
     expect(remainderQuantile(d, 5, 0.5)).toBe(0);
     expect(remainderQuantile(d, 50, 0.9)).toBe(0);
+  });
+
+  it("gives the closed form of a lognormal law, from the probability above the done part", () => {
+    const [mu, sigma] = [1, 0.5];
+    const d = distributionOf({ family: "lognormal", mu, sigma }, random(1));
+    for (const z of [-3, -1, 0, 1, 2.5]) {
+      const done = Math.exp(mu + sigma * z);
+      for (const p of [0.01, 0.1, 0.5, 0.9, 0.999]) {
+        // The share 1 - p of the probability above done is above the quantile. The normal law is symmetric.
+        const want = Math.exp(mu - sigma * normalQuantile((1 - p) * normalCdf(-z))) - done;
+        expect(Math.abs(remainderQuantile(d, done, p) - want) / (done + want), `${z} ${p}`).toBeLessThan(1e-9);
+      }
+    }
+  });
+
+  it("gives the closed forms of a beta law with a or b equal to 1", () => {
+    for (const shape of [0.5, 1, 3]) {
+      const low = distributionOf({ family: "beta", a: 1, b: shape }, random(1));
+      const high = distributionOf({ family: "beta", a: shape, b: 1 }, random(1));
+      for (const done of [0, 0.2, 0.7, 0.95]) {
+        for (const p of [0.01, 0.5, 0.9]) {
+          // With a = 1, the probability above x is (1 - x)^b. With b = 1, the probability below x is x^a.
+          expect(Math.abs(remainderQuantile(low, done, p) - (1 - done) * (1 - (1 - p) ** (1 / shape))), `b ${shape} ${done} ${p}`).toBeLessThan(1e-9);
+          const below = done ** shape;
+          expect(Math.abs(remainderQuantile(high, done, p) - ((below + p * (1 - below)) ** (1 / shape) - done)), `a ${shape} ${done} ${p}`).toBeLessThan(1e-9);
+        }
+      }
+    }
+  });
+
+  it("gives the exact rank of a zipf law, from the sum of the weights above the done part", () => {
+    const [n, exponent] = [40, 1.1];
+    const d = distributionOf({ family: "zipf", n, exponent }, random(1));
+    for (const done of [0, 1, 2.5, 17, 39]) {
+      const above = Array.from({ length: n }, (_, i) => i + 1).filter((rank) => rank > done);
+      const total = above.reduce((sum, rank) => sum + rank ** -exponent, 0);
+      for (const p of [0.013, 0.31, 0.57, 0.93]) {
+        let sum = 0;
+        const rank = above.find((k) => (sum += k ** -exponent) >= p * total)!;
+        expect(remainderQuantile(d, done, p), `${done} ${p}`).toBe(rank - done);
+      }
+    }
+  });
+
+  it("agrees with the samples of each family that are above the done part", () => {
+    const positive = fc.double({ min: 0.3, max: 4, noNaN: true });
+    const simple: fc.Arbitrary<DistributionSpec> = fc.oneof(
+      fc.record({ family: fc.constant("lognormal" as const), mu: fc.double({ min: -2, max: 2, noNaN: true }), sigma: positive }),
+      fc.record({ family: fc.constant("pareto" as const), scale: positive, shape: positive }),
+      fc.record({ family: fc.constant("beta" as const), a: positive, b: positive }),
+      fc.record({ family: fc.constant("zipf" as const), n: fc.integer({ min: 1, max: 60 }), exponent: positive }),
+      fc.record({ family: fc.constant("recorded" as const), values: fc.array(fc.integer({ min: 0, max: 30 }), { minLength: 1, maxLength: 12 }) }),
+    );
+    const spec: fc.Arbitrary<DistributionSpec> = fc.oneof(simple, fc.record({ family: fc.constant("mixture" as const), parts: fc.array(fc.record({ weight: positive, part: simple }), { minLength: 1, maxLength: 3 }) }));
+    fc.assert(
+      fc.property(spec, fc.double({ min: 0, max: 0.8, noNaN: true }), fc.double({ min: 0.05, max: 0.95, noNaN: true }), fc.integer(), (law, q, p, seed) => {
+        const d = distributionOf(law, random(seed));
+        const done = d.quantile(q);
+        const next = sampler(law, random(seed));
+        const rests = Array.from({ length: 4000 }, next).filter((x) => x > done).map((x) => x - done);
+        const rest = remainderQuantile(d, done, p);
+        if (rests.length === 0) return d.cdf(done) > 0.99;
+        // A share of the samples is within 5 standard errors of its probability. A relative step of 1e-9 covers the last digits.
+        const noise = 5 * Math.sqrt(0.25 / rests.length);
+        const step = 1e-9 * (done + rest);
+        const upTo = rests.filter((x) => x <= rest + step).length / rests.length;
+        const before = rests.filter((x) => x < rest - step).length / rests.length;
+        return upTo >= p - noise && before <= p + noise;
+      }),
+      { seed: seedOf("remainderQuantile samples"), numRuns: 200 },
+    );
   });
 
   it("keeps the probability of the rest: cdf(done + rest) is the share p of the probability above done", () => {

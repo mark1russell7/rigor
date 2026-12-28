@@ -3,10 +3,10 @@ import { afterEach, describe, expect, it } from "vitest";
 import { logs, metrics, trace } from "@opentelemetry/api";
 import { logs as sdk2Logs } from "@opentelemetry/api-logs";
 import { BatchLogRecordProcessor, LoggerProvider, SimpleLogRecordProcessor } from "@opentelemetry/sdk-logs";
-import { AggregationType, MeterProvider } from "@opentelemetry/sdk-metrics";
+import { AggregationTemporality, AggregationType, InMemoryMetricExporter, MeterProvider, PeriodicExportingMetricReader } from "@opentelemetry/sdk-metrics";
 import { SimpleSpanProcessor, TracerProvider, type SpanProcessor } from "@opentelemetry/sdk-trace";
 import { logsApis } from "./logs-api.ts";
-import { assertSpansEnded, captureTelemetry, createSpanEndProbe, spanEndFaults, type TelemetryCapture } from "./otel.ts";
+import { assertSpansEnded, captureTelemetry, createSpanEndProbe, metricPointsOf, spanEndFaults, type TelemetryCapture } from "./otel.ts";
 import type { PropagationCapture } from "./propagation.ts";
 
 /** This function writes one span, one log record and one metric point through the global API. */
@@ -141,6 +141,23 @@ describe("the value of each metric point", () => {
       { name: "level", attributes: {}, type: "gauge", value: 2.5 },
       { name: "depth", attributes: { queue: "a" }, type: "gauge", value: 7 },
     ]);
+  });
+
+  it("gives the points of each collection of an exporter of the program", async () => {
+    const exporter = new InMemoryMetricExporter(AggregationTemporality.DELTA);
+    const provider = new MeterProvider({ readers: [new PeriodicExportingMetricReader({ exporter, exportIntervalMillis: 3_600_000 })] });
+    cleanup = () => provider.shutdown();
+    expect(metricPointsOf(exporter.getMetrics())).toEqual([]);
+    provider.getMeter("a").createCounter("calls").add(2, { route: "/a" });
+    provider.getMeter("b").createGauge("level").record(3);
+    await provider.forceFlush();
+    provider.getMeter("a").createCounter("calls").add(5, { route: "/b" });
+    await provider.forceFlush();
+    expect(metricPointsOf(exporter.getMetrics()).filter(({ type }) => type === "sum")).toEqual([
+      { name: "calls", attributes: { route: "/a" }, type: "sum", value: 2 },
+      { name: "calls", attributes: { route: "/b" }, type: "sum", value: 5 },
+    ]);
+    expect(metricPointsOf(exporter.getMetrics())).toContainEqual({ name: "level", attributes: {}, type: "gauge", value: 3 });
   });
 
   it("gives the exponential histogram of a view", async () => {

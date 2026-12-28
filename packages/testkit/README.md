@@ -349,6 +349,7 @@ const report = await propagationGate({ key: "request.id", capture, transports })
 - With `sdk: "external"`, the program starts the SDK. `spans()` and `logRecords()` flush the global providers before they read.
 - The metric reader collects only when the test asks, with the delta temporality. Thus `metricPoints()` gives the points after the last collection.
 - Each metric point has its `name`, its `attributes`, its `type` and its `value`. For `"sum"` (a counter) and `"gauge"`, the value is a number. For `"histogram"` and `"exponential-histogram"`, it has the count, the sum, the smallest and largest value and the buckets.
+- `metricPointsOf(exporter.getMetrics())` gives the points of a metric exporter of the program in the same form.
 - `reset()` removes all spans, log records and metric points.
 - The capture is also a `PropagationCapture` of the propagation gate.
 - The providers of the capture are the providers of the SDK 3. A program on the SDK 2 can use them too, because it writes through the API.
@@ -1278,6 +1279,7 @@ afterEach(() => expect(gate.take()).toEqual([]));
 - `refuseFetches` rejects a refused fetch with `RefusedFetchError`, and keeps its URL. The code under test can catch the error, so the hook reads the list.
 - `countFlushes` counts each flush of the process to the disk. A limit on this count holds under each load of the computer.
 - `limitedTry` ends a try with no answer, writes its last step and starts it again. Use it for work with no limit of its own, for example `page.evaluate` of Playwright.
+- `stepTimes` sums the time of each step. Give it to `limitedTry` as `times`, and write `line()` at the end of the file. The line tells which step of a slow test file takes the time.
 
 ## The faults of a program
 

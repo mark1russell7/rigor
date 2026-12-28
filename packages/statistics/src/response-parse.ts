@@ -2,7 +2,7 @@
  * The validator of the format `response-records/1`. The functions here read unknown data and write faults. Thus a page
  * can show the reason that a file is bad.
  */
-import { RESPONSE_RECORDS_SCHEMA, type ResponseData, type ResponseDimension, type ResponseMeasure, type ResponsePoint, type ResponseRecord, type RidgeInput, groupKey, isNumberDimension, valueFault, whenHolds } from "./response.ts";
+import { RESPONSE_RECORDS_SCHEMA, type ResponseData, type ResponseDimension, type ResponseMeasure, type ResponsePoint, type ResponseRecord, type RidgeInput, isNumberDimension, valueFault, whenHolds } from "./response.ts";
 
 /** The largest power of a factor. A larger power of a coordinate from -1 to 1 adds almost nothing to a model. */
 export const RESPONSE_MAX_POWER = 8;
@@ -43,17 +43,37 @@ function need(ok: boolean, path: string, message: string, faults: Faults): void 
   if (!ok) faults.push({ path, message });
 }
 
+/** The keys of an object: the keys that it needs, and all the keys that it can have. */
+interface Shape {
+  readonly needed: ReadonlySet<string>;
+  readonly known: ReadonlySet<string>;
+}
+
+/** This function gives the shape of an object with these keys. A loop over many objects makes its shape one time. */
+const shapeOf = (keys: Iterable<string>, optional: Iterable<string>): Shape => ({ needed: new Set(keys), known: new Set([...keys, ...optional]) });
+
 /** This function gives the fields of a plain object. It writes a fault for another value, and for each wrong key. */
-function fields(value: unknown, path: string, keys: readonly string[], optional: readonly string[], faults: Faults): Fields | undefined {
+function shapedFields(value: unknown, path: string, shape: Shape, faults: Faults): Fields | undefined {
   if (typeof value !== "object" || value === null || Array.isArray(value)) {
     faults.push({ path, message: `this is an object, not ${shown(value)}.` });
     return undefined;
   }
   const object = value as Fields;
-  for (const key of keys) need(Object.hasOwn(object, key), at(path, key), "this field is missing.", faults);
-  for (const key of Object.keys(object)) need(keys.includes(key) || optional.includes(key), at(path, key), `${RESPONSE_RECORDS_SCHEMA} has no such field.`, faults);
+  const keys = Object.keys(object);
+  let found = 0;
+  let unknown = false;
+  for (const key of keys) {
+    if (shape.needed.has(key)) found += 1;
+    else if (!shape.known.has(key)) unknown = true;
+  }
+  // The search for the bad keys starts only when there is one, so a good object costs one loop.
+  if (found < shape.needed.size) for (const key of shape.needed) if (!Object.hasOwn(object, key)) faults.push({ path: at(path, key), message: "this field is missing." });
+  if (unknown) for (const key of keys) if (!shape.known.has(key)) faults.push({ path: at(path, key), message: `${RESPONSE_RECORDS_SCHEMA} has no such field.` });
   return object;
 }
+
+/** This function is `shapedFields` for one object: it makes the shape from the two lists of keys. */
+const fields = (value: unknown, path: string, keys: readonly string[], optional: readonly string[], faults: Faults): Fields | undefined => shapedFields(value, path, shapeOf(keys, optional), faults);
 
 /** This function gives the items of a list. It writes a fault for another value, and for a short list. */
 function list(value: unknown, path: string, least: number, faults: Faults): readonly unknown[] {
@@ -67,7 +87,7 @@ function list(value: unknown, path: string, least: number, faults: Faults): read
 
 /** This function examines a field when it is present. A missing field already has a fault, or it is optional. */
 function check(object: Fields, key: string, path: string, test: (value: unknown) => boolean, wanted: string, faults: Faults): void {
-  if (Object.hasOwn(object, key)) need(test(object[key]), at(path, key), `this is ${wanted}, not ${shown(object[key])}.`, faults);
+  if (Object.hasOwn(object, key) && !test(object[key])) faults.push({ path: at(path, key), message: `this is ${wanted}, not ${shown(object[key])}.` });
 }
 
 const isId = (v: unknown): boolean => typeof v === "string" && v !== "";
@@ -81,7 +101,7 @@ function uniqueIds(items: readonly unknown[], path: string, faults: Faults): Set
   items.forEach((item, i) => {
     const id = peek(item, "id");
     if (typeof id !== "string") return;
-    need(!ids.has(id), `${path}[${i}].id`, `an earlier item has the id ${shown(id)}.`, faults);
+    if (ids.has(id)) faults.push({ path: `${path}[${i}].id`, message: `an earlier item has the id ${shown(id)}.` });
     ids.add(id);
   });
   return ids;
@@ -159,11 +179,11 @@ function checkMeasure(value: unknown, path: string, faults: Faults): void {
 }
 
 /** This function refuses a measured value outside the range of its measure. */
-function checkMeasured(point: unknown, path: string, measures: readonly ResponseMeasure[], faults: Faults): void {
+function checkMeasured(point: unknown, measures: readonly ResponseMeasure[], faults: Faults): void {
   for (const { id, range } of measures) {
     const value = peek(peek(point, "measures"), id);
     if (range === undefined || typeof value !== "number") continue;
-    need(value >= range[0] && value <= range[1], at(at(path, "measures"), id), `this value is outside the range of the measure, [${range[0]}, ${range[1]}].`, faults);
+    if (value < range[0] || value > range[1]) faults.push({ path: at("measures", id), message: `this value is outside the range of the measure, [${range[0]}, ${range[1]}].` });
   }
 }
 
@@ -175,48 +195,76 @@ function checkReason(value: unknown, path: string, faults: Faults): void {
   check(object, "label", path, isString, "text", faults);
 }
 
+/** The rules of the points of a record. The parser makes them one time, because a record can have many thousand points. */
+interface PointRules {
+  readonly dimensions: readonly ResponseDimension[];
+  readonly reasons: ReadonlySet<string>;
+  readonly values: Shape;
+  readonly measures: Shape;
+  readonly absent: Shape;
+}
+
+/** The shape of a point. */
+const POINT: Shape = /* @__PURE__ */ shapeOf(["id", "values", "measures"], ["group", "absent"]);
+
+const isMeasured = (v: unknown): boolean => v === null || isNumber(v);
+
 /** This function examines the reasons of a point: each has a declaration, and each is on a measure with no number. */
-function checkAbsent(value: unknown, path: string, measuresOfPoint: unknown, measures: ReadonlySet<string>, reasons: ReadonlySet<string>, faults: Faults): void {
-  const absent = fields(value, path, [], [...measures], faults);
+function checkAbsent(value: unknown, measuresOfPoint: unknown, rules: PointRules, faults: Faults): void {
+  const absent = shapedFields(value, "absent", rules.absent, faults);
   if (absent === undefined) return;
-  for (const measure of measures) {
+  for (const measure of rules.absent.known) {
     if (!Object.hasOwn(absent, measure)) continue;
-    need(reasons.has(absent[measure] as string), at(path, measure), `the record declares no reason ${shown(absent[measure])}.`, faults);
-    need(typeof peek(measuresOfPoint, measure) !== "number", at(path, measure), "this measure has a number, so it has no reason.", faults);
+    if (!rules.reasons.has(absent[measure] as string)) faults.push({ path: at("absent", measure), message: `the record declares no reason ${shown(absent[measure])}.` });
+    if (typeof peek(measuresOfPoint, measure) === "number") faults.push({ path: at("absent", measure), message: "this measure has a number, so it has no reason." });
   }
 }
 
-/** This function examines one point, with the dimensions, the measures and the reasons of the record. */
-function checkPoint(value: unknown, path: string, dimensions: readonly ResponseDimension[], measures: ReadonlySet<string>, reasons: ReadonlySet<string>, faults: Faults): void {
-  const object = fields(value, path, ["id", "values", "measures"], ["group", "absent"], faults);
-  if (object === undefined) return;
-  check(object, "id", path, isId, "text with one character or more", faults);
-  check(object, "group", path, isId, "text with one character or more", faults);
-  if (Object.hasOwn(object, "values")) {
-    const inside = at(path, "values");
-    const ids = dimensions.map((d) => d.id);
-    const values = fields(object["values"], inside, ids, [], faults);
-    for (const dimension of dimensions) {
-      if (values === undefined || !Object.hasOwn(values, dimension.id)) continue;
-      const value = values[dimension.id];
-      const present = whenHolds(dimension, values);
+/** This function examines the values of a point against the dimensions of the record. */
+function checkValues(value: unknown, rules: PointRules, faults: Faults): void {
+  const values = shapedFields(value, "values", rules.values, faults);
+  if (values === undefined) return;
+  for (const dimension of rules.dimensions) {
+    if (!Object.hasOwn(values, dimension.id)) continue;
+    const value = values[dimension.id];
+    const present = whenHolds(dimension, values);
+    if (value === null && dimension.when !== undefined) {
+      if (present) faults.push({ path: at("values", dimension.id), message: `this needs a value when the dimension "${dimension.when.dimension}" is ${shown(values[dimension.when.dimension])}.` });
+      continue;
+    }
+    const fault = valueFault(dimension, value);
+    if (fault !== undefined) faults.push({ path: at("values", dimension.id), message: `${fault}.` });
+    else if (!present) {
       const parent = dimension.when?.dimension as string;
-      if (value === null && dimension.when !== undefined) {
-        need(!present, at(inside, dimension.id), `this needs a value when the dimension "${parent}" is ${shown(values[parent])}.`, faults);
-        continue;
-      }
-      const fault = valueFault(dimension, value);
-      if (fault !== undefined) faults.push({ path: at(inside, dimension.id), message: `${fault}.` });
-      else need(present, at(inside, dimension.id), `this is null when the dimension "${parent}" is ${shown(values[parent])}.`, faults);
+      faults.push({ path: at("values", dimension.id), message: `this is null when the dimension "${parent}" is ${shown(values[parent])}.` });
     }
   }
-  if (Object.hasOwn(object, "absent")) checkAbsent(object["absent"], at(path, "absent"), object["measures"], measures, reasons, faults);
-  if (Object.hasOwn(object, "measures")) {
-    const inside = at(path, "measures");
-    const values = fields(object["measures"], inside, [...measures], [], faults);
-    if (values === undefined) return;
-    for (const measure of measures) check(values, measure, inside, (v) => v === null || isNumber(v), "a finite number or null", faults);
-  }
+}
+
+/** This function examines one point. The path of each fault starts at the point, for example `values.size`. */
+function checkPoint(value: unknown, rules: PointRules, faults: Faults): void {
+  const object = shapedFields(value, "", POINT, faults);
+  if (object === undefined) return;
+  check(object, "id", "", isId, "text with one character or more", faults);
+  check(object, "group", "", isId, "text with one character or more", faults);
+  if (Object.hasOwn(object, "values")) checkValues(object["values"], rules, faults);
+  if (Object.hasOwn(object, "absent")) checkAbsent(object["absent"], object["measures"], rules, faults);
+  if (!Object.hasOwn(object, "measures")) return;
+  const values = shapedFields(object["measures"], "measures", rules.measures, faults);
+  if (values === undefined) return;
+  for (const measure of rules.measures.needed) check(values, measure, "measures", isMeasured, "a finite number or null", faults);
+}
+
+/**
+ * This function examines each point with `test`, and it puts the place of the point before the path of each fault.
+ * Thus a good point makes no text.
+ */
+function checkEach(points: readonly unknown[], test: (point: unknown, faults: Faults) => void, faults: Faults): void {
+  points.forEach((point, i) => {
+    const own: Faults = [];
+    test(point, own);
+    for (const { path, message } of own) faults.push({ path: path === "" ? `points[${i}]` : `points[${i}].${path}`, message });
+  });
 }
 
 /**
@@ -244,10 +292,12 @@ export function responseDataFaults(value: unknown, required: readonly string[], 
   const reasonIds = uniqueIds(reasons, "reasons", faults);
   if (faults.length > 0) return faults;
   const points = list(object["points"], "points", 1, faults);
-  points.forEach((p, i) => checkPoint(p, `points[${i}]`, dimensions as readonly ResponseDimension[], measureIds, reasonIds, faults));
+  const known = dimensions as readonly ResponseDimension[];
+  const rules: PointRules = { dimensions: known, reasons: reasonIds, values: shapeOf(known.map((d) => d.id), []), measures: shapeOf(measureIds, []), absent: shapeOf([], measureIds) };
+  checkEach(points, (point, own) => checkPoint(point, rules, own), faults);
   uniqueIds(points, "points", faults);
   if (faults.length > 0) return faults;
-  points.forEach((p, i) => checkMeasured(p, `points[${i}]`, measures as readonly ResponseMeasure[], faults));
+  checkEach(points, (point, own) => checkMeasured(point, measures as readonly ResponseMeasure[], own), faults);
   return faults;
 }
 
@@ -424,10 +474,10 @@ function checkPredictions(value: unknown, path: string, held: readonly ResponseP
     need(peek(errors, measure) !== undefined, inside, "this fold has no error of this measure.", faults);
     const scored = new Set(held.filter((p) => typeof p.measures[measure] === "number").map((p) => p.id));
     for (const id of Object.keys(stored)) {
-      need(scored.has(id), at(inside, id), `this fold has no held-out point ${shown(id)} with a value of the measure.`, faults);
+      if (!scored.has(id)) faults.push({ path: at(inside, id), message: `this fold has no held-out point ${shown(id)} with a value of the measure.` });
       check(stored, id, inside, isNumber, "a finite number", faults);
     }
-    for (const id of scored) need(Object.hasOwn(stored, id), at(inside, id), "this held-out point has no prediction.", faults);
+    for (const id of scored) if (!Object.hasOwn(stored, id)) faults.push({ path: at(inside, id), message: "this held-out point has no prediction." });
   }
 }
 
@@ -435,11 +485,10 @@ function checkPredictions(value: unknown, path: string, held: readonly ResponseP
 function heldPoints(value: unknown, path: string, f: number, points: ReadonlyMap<string, ResponsePoint>, foldOfPoint: Map<string, number>, faults: Faults): readonly ResponsePoint[] {
   const held: ResponsePoint[] = [];
   list(value, path, 1, faults).forEach((id, i) => {
-    const inside = `${path}[${i}]`;
     const point = points.get(id as string);
     const earlier = foldOfPoint.get(id as string);
-    if (point === undefined) faults.push({ path: inside, message: `the record has no point ${shown(id)}.` });
-    else if (earlier !== undefined) faults.push({ path: inside, message: `the point "${point.id}" is also in fold ${earlier}.` });
+    if (point === undefined) faults.push({ path: `${path}[${i}]`, message: `the record has no point ${shown(id)}.` });
+    else if (earlier !== undefined) faults.push({ path: `${path}[${i}]`, message: `the point "${point.id}" is also in fold ${earlier}.` });
     else {
       foldOfPoint.set(point.id, f);
       held.push(point);
@@ -448,10 +497,13 @@ function heldPoints(value: unknown, path: string, f: number, points: ReadonlyMap
   return held;
 }
 
-/** This function gives the number of points of each group in a list. */
+/**
+ * This function gives the number of points of each group in a list. A point with no group is not in the result: it is
+ * one point, so a split cannot divide it.
+ */
 function groupSizes(points: readonly ResponsePoint[]): Map<string, number> {
   const sizes = new Map<string, number>();
-  for (const p of points) sizes.set(groupKey(p), (sizes.get(groupKey(p)) ?? 0) + 1);
+  for (const { group } of points) if (group !== undefined) sizes.set(group, (sizes.get(group) ?? 0) + 1);
   return sizes;
 }
 
@@ -471,7 +523,7 @@ function checkFolds(value: unknown, data: ResponseData, faults: Faults): void {
     const held = Object.hasOwn(object, "heldOut") ? heldPoints(object["heldOut"], at(path, "heldOut"), f, points, foldOfPoint, faults) : [];
     for (const [group, count] of groupSizes(held)) {
       const size = sizes.get(group) as number;
-      need(count === size, at(path, "heldOut"), `the ${group} has ${count} of its ${size} points in this fold, so it is on both sides of the split.`, faults);
+      if (count !== size) faults.push({ path: at(path, "heldOut"), message: `the group ${JSON.stringify(group)} has ${count} of its ${size} points in this fold, so it is on both sides of the split.` });
     }
     if (Object.hasOwn(object, "predictions")) checkPredictions(object["predictions"], at(path, "predictions"), held, object["errors"], measures, faults);
     if (!Object.hasOwn(object, "errors")) return;

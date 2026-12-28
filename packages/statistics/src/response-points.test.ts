@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { random } from "@mark1russell7/rigor-generators";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   type ResponseData,
   type ResponseDimension,
@@ -229,6 +229,37 @@ describe("heldOutErrorAt", () => {
     expect(() => heldOutErrorAt(record, "y", ["p1", "p1"])).toThrow(/a repeated id/);
     expect(() => heldOutErrorAt(record, "y", [])).toThrow(/no chosen point has a prediction/);
     expect(() => heldOutErrorAt(record, "y", [missing])).toThrow(/no chosen point has a prediction/);
+  });
+});
+
+describe("parseResponseRecord of a good record", () => {
+  // Each error text shows a value through JSON.stringify. So a text for each good point makes the count of calls grow with the points.
+  it("makes no text of an error for a good point", () => {
+    const calls = (n: number): number => {
+      const record = JSON.parse(JSON.stringify(fitResponse(noisy(1, n), { outOfFold: true }))) as unknown;
+      const stringify = vi.spyOn(JSON, "stringify");
+      try {
+        expect(parseResponseRecord(record).ok).toBe(true);
+        return stringify.mock.calls.length;
+      } finally {
+        stringify.mockRestore();
+      }
+    };
+    expect(calls(240)).toBe(calls(60));
+  });
+
+  it("gives the same place and text for a bad point as before, also at the point itself", () => {
+    const record = JSON.parse(JSON.stringify(fitResponse(golden(), { outOfFold: true }))) as { points: unknown[] };
+    record.points[3] = 7;
+    record.points[5] = { id: "", values: { x: 11, toString: 1 }, measures: { y: "no" } };
+    expect(faults(record)).toEqual([
+      "points[3]: this is an object, not 7.",
+      'points[5].id: this is text with one character or more, not "".',
+      "points[5].values.arm: this field is missing.",
+      "points[5].values.toString: response-records/1 has no such field.",
+      "points[5].values.x: the value 11 is outside the range 0 to 10.",
+      'points[5].measures.y: this is a finite number or null, not "no".',
+    ]);
   });
 });
 
