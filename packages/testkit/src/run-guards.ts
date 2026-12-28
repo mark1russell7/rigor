@@ -240,10 +240,13 @@ export async function limitedTry<T>(options: LimitedTry<T>): Promise<T> {
     let step = "the start";
     let stop = (): void => undefined;
     const timed = times?.start();
-    const work = run((next) => {
-      step = next;
-      timed?.step(next);
-    }).then((value) => ({ value }));
+    // The async function also catches an error that `run` throws before it gives a promise, so the try always ends its times.
+    const work = (async () => ({
+      value: await run((next) => {
+        step = next;
+        timed?.step(next);
+      }),
+    }))();
     // A dropped try can fail later, because the cleanup took its resources away.
     work.catch(() => undefined);
     const limit = new Promise<undefined>((resolve) => {

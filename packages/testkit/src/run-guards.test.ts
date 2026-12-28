@@ -152,6 +152,16 @@ describe("limitedTry", () => {
     expect(times.sums()).toEqual([["the load", expect.any(Number)]]);
   });
 
+  it("ends the open step of a try that throws before it gives a promise", async () => {
+    const times = stepTimes();
+    const run = (step: (name: string) => void): Promise<never> => {
+      step("the load");
+      throw new Error("no promise");
+    };
+    await expect(limitedTry({ name: "g", limitMs: 1000, times, drop: () => undefined, log: () => undefined, run })).rejects.toThrow("no promise");
+    expect(times.sums()).toEqual([["the load", expect.any(Number)]]);
+  });
+
   it("throws the line of the last try with no answer", async () => {
     const lines: string[] = [];
     await expect(limitedTry({ name: "b", limitMs: 5, tries: 3, clock: clock([true, true, true]).clock, drop: () => undefined, log: (line) => lines.push(line), run: () => never })).rejects.toThrow('b: no answer in 5 ms at the step "the start" (try 3 of 3)');

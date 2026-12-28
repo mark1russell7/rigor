@@ -86,6 +86,7 @@ TelemetryCapture: build/otel.d.ts#TelemetryCapture
 assertSpansEnded: build/otel.d.ts#assertSpansEnded
 captureTelemetry: build/otel.d.ts#captureTelemetry
 createSpanEndProbe: build/otel.d.ts#createSpanEndProbe
+metricPointsOf: build/otel.d.ts#metricPointsOf
 spanEndFaults: build/otel.d.ts#spanEndFaults
 
 ## ./http (build/http.d.ts): names
@@ -1971,6 +1972,9 @@ export declare function captureTelemetry(options: ExternalSdkCaptureOptions): Te
 
 ### build/otel.d.ts#createSpanEndProbe
 export declare function createSpanEndProbe(): SpanEndProbe;
+
+### build/otel.d.ts#metricPointsOf
+export declare function metricPointsOf(collections: readonly ResourceMetrics[]): readonly OtelMetricPoint[];
 
 ### build/otel.d.ts#spanEndFaults
 export declare function spanEndFaults(source: SpanEndSource): SpanEndFaults;

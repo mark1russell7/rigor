@@ -247,6 +247,13 @@ describe("the default actions", () => {
     expect(find("p").selectedIndex).toBe(-1);
   });
 
+  it("keep the value of an input when a program sets its `selectedIndex`", () => {
+    const { find } = open(`<input value="markup">`);
+    find("input").value = "abc";
+    find("input").selectedIndex = 0;
+    expect([find("input").value, find("input").selectedIndex]).toEqual(["abc", -1]);
+  });
+
   it("open a details box, and give the value of a select", async () => {
     const { find, settle } = open(`<details><summary>s</summary></details><select><option>a</option><option value="2" selected>b</option></select>`);
     const toggled = vi.fn();

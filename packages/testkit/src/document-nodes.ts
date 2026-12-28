@@ -685,8 +685,9 @@ export class TestElement extends TestParent implements SelectorNode {
     return option === undefined ? -1 : this.options.indexOf(option);
   }
 
-  /** A place with no option selects nothing, as in a browser. */
+  /** A place with no option selects nothing, as in a browser. On an element that is not a `select`, this changes nothing. */
   set selectedIndex(index: number) {
+    if (this.localName !== "select") return;
     this.#value = undefined;
     this.#picked = this.options[index] ?? null;
   }
