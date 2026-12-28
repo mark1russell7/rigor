@@ -102,7 +102,7 @@ export function linearizable<State, Operation>(
   };
   // Each state gets a short number, thus a long state is in memory one time and not one time for each pair.
   const numbers = new Map<string, number>();
-  const numberOf = (state: State): number => {
+  const stateNumber = (state: State): number => {
     const key = model.key(state);
     const known = numbers.get(key);
     if (known !== undefined) return known;
@@ -118,7 +118,7 @@ export function linearizable<State, Operation>(
   const nameOf = (top: number, state: State): string => {
     let holes = "";
     for (let event = next[head]!; event !== -1 && event < top; event = next[event]!) holes += `${event},`;
-    return `${top}:${holes}:${numberOf(state)}`;
+    return `${top}:${holes}:${stateNumber(state)}`;
   };
 
   const seen = new Set<string>();
