@@ -242,3 +242,56 @@ const p99 = latencyQuantile(measureLoad(plan, completions, end), 0.99);
 - After a request with no reply, each hidden send is not sent, and its age at the end is a lower bound.
 
 The result is an estimate of the open loop, not a measure of it. A record of an open-loop driver stays the better measure.
+
+## A history of operations
+
+A run with faults gives a history: the operations of each client on a key-value store, with their times. `historyVerdict` tells if the history is linearizable. That is, one order of the operations explains each value that a client read, and the order keeps the time.
+
+```ts
+import { historyVerdict, parseHistory } from "@mark1russell7/rigor-chaos";
+
+const history = parseHistory(`
+{"client":0,"op":"put","key":"x","value":"1","call":0,"return":10,"result":"ok"}
+{"client":0,"op":"put","key":"x","value":"2","call":20,"return":30,"result":"ok"}
+{"client":1,"op":"get","key":"x","value":"1","call":40,"return":50,"result":"ok"}
+`);
+const verdict = historyVerdict(history, { timeoutMs: 60_000 });
+// verdict.result is "Illegal", and verdict.illegal is ["x"]: the get is a stale read.
+```
+
+A history is a list of records, or a text with one line of JSON for each record. A field with a different name is an error.
+
+| Field | Value |
+|---|---|
+| `client` | The client of the operation, a whole number from 0 |
+| `op` | `put`, `get` or `delete` |
+| `key` | The key of the operation |
+| `value` | The value of a put, or the value that a get read: `null` for a key with no value. A delete has no value. |
+| `call`, `return` | The times of the call and of the response, as whole numbers on one clock |
+| `result` | `ok`, `fail` or `unknown` |
+
+- A failed operation had no effect. The check does not use it.
+- An unknown operation got no response. It has no `return`, and it can take effect at each time after its call. The check does not use an unknown get.
+- An interval is closed: two operations that touch at one time are concurrent.
+- `parseHistory` keeps each digit of a time. A time larger than a number can hold is a `bigint`, for example the nanoseconds of a wall clock.
+
+The verdict is data, and `JSON.stringify` gives its line:
+
+```json
+{"ev":"checked","result":"Illegal","operations":3,"keys":1,"illegal":["x"],"undecided":[],"dropped":0,"unknown":0}
+```
+
+- `result` is `Ok`, `Illegal` or `Unknown`. `Unknown` tells that the search of a key met a limit before its answer.
+- `illegal` names each key with no linearization, and `undecided` each key at a limit.
+- `dropped` counts the operations that the check does not use, and `unknown` counts the open writes.
+
+The model is a register for each key, thus the check of each key is apart. `linearizable` is the same search for a different object: give it the sequential law of the object as a `SequentialModel`.
+
+The search is that of Wing and Gong, with the cache of Lowe, as in [Porcupine](https://github.com/anishathalye/porcupine). It is synchronous, and it has two limits for each key:
+
+- `timeoutMs` is the longest search. The default is 60,000, and 0 has no limit.
+- `maxPairs` is the largest count of the pairs in the cache, thus it limits the memory. The default is 2,000,000.
+
+A history with many concurrent operations on one key can meet a limit. The tests compare the search with the definition of a linearizable history on seeded histories of 1 to 6 operations.
+
+This package does not check transactions. A history of transactions with more than one key for each operation needs a different checker.
