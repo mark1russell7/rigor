@@ -15,7 +15,7 @@ Many engines make their own copies of these tools. The duplication atlas ([codea
 | statistics | planned | Bootstrap intervals, paired permutation tests, Holm, Wilson, Sobol, Brier and the noise rule of 5 seeds. |
 | testgen | planned | Property tests on fast-check, pairwise and covering arrays, metamorphic relations. |
 | [`@mark1russell7/rigor-testkit`](packages/testkit) | new | Test helpers: the code blocks of Markdown files as test cases. Property, pairwise and metamorphic helpers come here too. |
-| [`@mark1russell7/rigor-chaos`](packages/chaos) | 0.1.6 | Open-loop load schedules from a rate profile, seeded fault plans for a proxy, and a measure of latency from the planned time. |
+| [`@mark1russell7/rigor-chaos`](packages/chaos) | 0.1.6 | Open-loop load schedules from a rate profile, seeded fault plans for a proxy, a measure of latency from the planned time, and a check of a history for linearizability. |
 | [`@mark1russell7/rigor-proxy`](packages/proxy) | new | A TCP proxy that applies a fault plan to TCP, HTTP and WebSocket streams, and records each fault. |
 | [`@mark1russell7/rigor-mutation`](packages/mutation) | 0.1.0 | Mutation tests with Stryker for each package: the Stryker config of each package or part, a score with a gate for each package, and a check of the disabled mutants. |
 

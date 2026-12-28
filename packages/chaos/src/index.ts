@@ -30,6 +30,8 @@ export {
   type Trigger,
   type WindowFault,
 } from "./faults.ts";
+export { historyVerdict, parseHistory, type HistoryOperation, type HistoryVerdict } from "./history.ts";
+export { linearizable, type HistoryTime, type Linearization, type SearchLimits, type SequentialModel, type TimedOperation } from "./linearizable.ts";
 export { latencyQuantile, measureLoad, scheduleHeld, type Completion, type LoadMeasure, type ScheduleCheck, type SecondSample } from "./measure.ts";
 export {
   SCHEDULE_FORMAT,
