@@ -362,6 +362,10 @@ describe("the quantile of the remainder after a done part", () => {
     // In a long list, the last values are far in the tail. The least rest is 1 there too, and the median of the last 4 is the second.
     const long = distributionOf({ family: "recorded", values: Array.from({ length: 5000 }, (_, i) => i + 1) }, random(1));
     expect([0, 0.5, 1].map((p) => remainderQuantile(long, 4996, p))).toEqual([1, 2, 4]);
+    // Of the last 5 values and of the last 4, each step of p is one rank. No tie goes to the next value.
+    expect([0.2, 0.4, 0.6, 0.8, 1].map((p) => remainderQuantile(long, 4995, p))).toEqual([1, 2, 3, 4, 5]);
+    expect([0.25, 0.5, 0.75, 1].map((p) => remainderQuantile(long, 4996, p))).toEqual([1, 2, 3, 4]);
+    for (let last = 1; last <= 4; last++) for (let rank = 1; rank <= last; rank++) expect(remainderQuantile(long, 5000 - last, rank / last), `${rank} of ${last}`).toBe(rank);
   });
 
   it("gives the closed form of a lognormal law, from the probability above the done part", () => {
@@ -501,6 +505,13 @@ describe("the quantile of the remainder after a done part", () => {
     const plain: Distribution = { family: law.family, discrete: law.discrete, cdf: law.cdf, quantile: law.quantile };
     for (const done of [0, 1, 2.5, 6]) for (const p of [0, 0.1, 0.5, 0.75]) expect(remainderQuantile(plain, done, p)).toBe(remainderQuantile(law, done, p));
     expect(remainderQuantile(plain, 1e9, 0.5)).toBe(0);
+    // The cdf of this mixture ends one step below 1, because ten times 0.1 rounds. The probability does not go above 1.
+    const part = { family: "recorded", values: [1, 2, 3] } as const;
+    const mixture = distributionOf({ family: "mixture", parts: Array.from({ length: 10 }, () => ({ weight: 1, part })) }, random(1));
+    const ends: Distribution = { family: mixture.family, discrete: mixture.discrete, cdf: mixture.cdf, quantile: mixture.quantile };
+    expect(mixture.cdf(3)).toBeLessThan(1);
+    expect(remainderQuantile(ends, 3, 0)).toBe(0);
+    expect(remainderQuantile(mixture, 3, 0)).toBe(0);
   });
 
   it("refuses a done part that is not finite, and p outside 0 to 1", () => {

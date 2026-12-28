@@ -534,6 +534,23 @@ function hasTail(d: Distribution): d is TailDistribution {
 }
 
 /**
+ * This function gives the value of a law whose probability above it is `1 - p` of `above`, for a probability below `TAIL`.
+ * `above` is the probability above `done`. It is not 0.
+ */
+function valueInTail(law: TailDistribution, done: number, p: number, above: number): number {
+  // The doubles of p and of 1 - p are near their decimals, not equal to them. A law with steps has ties there, and a tie belongs to its lower value.
+  const tie = law.discrete && p < 1 ? Number.EPSILON : 0;
+  let s = (1 - p + tie) * above;
+  let value = law.survivalQuantile(s);
+  // At p 0, the value is done or a value below it. The values above done start just below that probability.
+  for (let step = 0; value <= done && s > 0 && step < 8; step++) {
+    s = nextDown(s);
+    value = law.survivalQuantile(s);
+  }
+  return value;
+}
+
+/**
  * This function gives a quantile of the remainder of a value after a done part: the quantile of `X - done`, given `X > done`.
  * An example is the rest of the size of a job that did a part of its work.
  *
@@ -553,20 +570,18 @@ function hasTail(d: Distribution): d is TailDistribution {
 export function remainderQuantile(d: Distribution, done: number, p: number): number {
   if (!Number.isFinite(done)) throw new RangeError(`remainderQuantile: done is ${done}, and it must be a finite number.`);
   unit(p);
-  const below = d.cdf(done);
   const law = hasTail(d) ? d : undefined;
-  const above = law === undefined ? 1 - below : law.survival(done);
-  if (above <= 0) return 0;
-  // The probability above the value is `rest`. Below TAIL, the double nearest to 1 - rest has too few digits of it.
-  // Elsewhere, the probability below the value decides: 1 - p rounds, so for a p of 0.8 it moves a tie of a recorded law to the next value.
-  const rest = (1 - p) * above;
-  const tail = rest < TAIL ? law : undefined;
-  let at = tail === undefined ? below + p * (1 - below) : rest;
-  let value = tail === undefined ? d.quantile(at) : tail.survivalQuantile(at);
-  // At p 0, the value is done or a value below it. The values above done start at the next probabilities.
-  for (let step = 0; value <= done && at > 0 && step < 8; step++) {
-    at = tail === undefined ? nextUp(at) : nextDown(at);
-    value = tail === undefined ? d.quantile(at) : tail.survivalQuantile(at);
+  const above = law === undefined ? 0 : law.survival(done);
+  if (law !== undefined && (1 - p) * above < TAIL) return above <= 0 ? 0 : Math.max(0, valueInTail(law, done, p, above) - done);
+  const below = d.cdf(done);
+  if (below >= 1) return 0;
+  // This path works on the probability below the value: 1 - p rounds, so for a p of 0.8 it moves a tie of a recorded law to the next value.
+  let u = Math.min(1, below + p * (1 - below));
+  let value = d.quantile(u);
+  // At p 0, u is cdf(done), and the quantile there is done or a value below it. The values above done start just above u.
+  for (let step = 0; value <= done && u < 1 && step < 8; step++) {
+    u = nextUp(u);
+    value = d.quantile(u);
   }
   return Math.max(0, value - done);
 }
