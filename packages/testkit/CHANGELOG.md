@@ -1,5 +1,15 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.9
+
+### Patch Changes
+
+- aad967e: The entry `/otel` has the new function `metricPointsOf`. It gives the data points of a metric exporter of the program under test, in the form of `metricPoints()` of the capture.
+- aad967e: An element of the page of `/document` has the new property `selectedIndex`. It gives and sets the place of the selected option of a `select`, also when two options have equal values.
+- aad967e: The entry `/run-guards` has the new function `stepTimes`, and `limitedTry` has the new optional field `times`. They sum the time of each step over the tries of a test file, and `line()` gives the sums for a log, the longest first.
+- Updated dependencies [aad967e]
+  - @mark1russell7/rigor-statistics@0.2.51
+
 ## 0.3.8
 
 ### Patch Changes
