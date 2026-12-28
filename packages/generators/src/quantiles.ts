@@ -561,7 +561,8 @@ function valueInTail(law: TailDistribution, done: number, p: number, above: numb
  *   The remainder is a difference of two values, so its error is relative to `done` plus the remainder.
  * - When no value of the law is above `done`, the remainder is 0.
  * - The remainder is also 0 when the probability above `done` is below the smallest double. A `lognormal` law comes there at 39 standard deviations.
- * - A probability above `done` below 1e-307 has fewer digits, and so has the remainder there. The remainder stays finite for each `p` below 1.
+ * - A probability above `done` below 1e-307 has fewer digits, and so has the remainder there.
+ * - For a `p` below 1, the remainder is `Infinity` only when the value itself is above the largest double.
  * - At `p` 0, the remainder of a discrete law is the distance from `done` to the next value of the law.
  * - The remainder is not below 0.
  *
