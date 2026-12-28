@@ -66,7 +66,7 @@
   "dependencies": {
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/rigor-statistics": "workspace:^",
-    "@mark1russell7/text": "^0.0.51"
+    "@mark1russell7/text": "^0.0.52"
   },
   "devDependencies": {
     "@mark1russell7/cue": "^7.0.0",
