@@ -40,6 +40,7 @@ type ShrinkStep: build/shrink.d.ts#ShrinkStep
 type Shrunk: build/shrink.d.ts#Shrunk
 type Source: build/random.d.ts#Source
 type SubsetOptions: build/covering.d.ts#SubsetOptions
+type TailDistribution: build/quantiles.d.ts#TailDistribution
 betaCdf: build/quantiles.d.ts#betaCdf
 betaShares: build/quantiles.d.ts#betaShares
 breaksRule: build/covering.d.ts#breaksRule
@@ -297,6 +298,12 @@ export interface Distribution {
   quantile(u: number): number;
 }
 
+### build/quantiles.d.ts#TailDistribution
+export interface TailDistribution extends Distribution {
+  survival(x: number): number;
+  survivalQuantile(s: number): number;
+}
+
 ### build/quantiles.d.ts#betaCdf
 export declare function betaCdf(x: number, a: number, b: number): number;
 
@@ -304,7 +311,7 @@ export declare function betaCdf(x: number, a: number, b: number): number;
 export declare function betaShares(x: number, y: number, a: number, b: number): BetaShares;
 
 ### build/quantiles.d.ts#distributionOf
-export declare function distributionOf(spec: DistributionSpec, r: Random): Distribution;
+export declare function distributionOf(spec: DistributionSpec, r: Random): TailDistribution;
 
 ### build/quantiles.d.ts#logBeta
 export declare function logBeta(a: number, b: number): number;
