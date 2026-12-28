@@ -14,6 +14,13 @@ export interface Distribution {
   cdf(x: number): number;
   /** This function gives the smallest value whose `cdf` is `u` or more. `u` is from 0 to 1. */
   quantile(u: number): number;
+  /**
+   * This function gives the probability of a value above `x`. It is `1 - cdf(x)`, but it keeps its relative digits far in the tail.
+   * There, `cdf(x)` rounds to 1, and the difference is 0.
+   */
+  survival(x: number): number;
+  /** This function gives the smallest value whose `survival` is `s` or less. `s` is from 0 to 1. It is `quantile(1 - s)` with the digits of a small `s`. */
+  survivalQuantile(s: number): number;
 }
 
 const LANCZOS = [
@@ -315,6 +322,18 @@ function bisect(cdf: (x: number) => number, u: number, lo: number, hi: number): 
   return cdf(lo) >= u ? lo : hi;
 }
 
+/** This function gives the first index from 0 to `n - 1` that passes `test`, by bisection. After the first index, each index passes. With no such index, it gives `n`. */
+function firstIndex(n: number, test: (i: number) => boolean): number {
+  let lo = 0;
+  let hi = n;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (test(mid)) hi = mid;
+    else lo = mid + 1;
+  }
+  return lo;
+}
+
 /** This function gives the next double toward minus infinity. */
 export function nextDown(x: number): number {
   if (x === 0) return -Number.MIN_VALUE;
@@ -343,7 +362,7 @@ function valueOf(param: Param, r: Random): number {
   return typeof param === "number" ? param : r.range(param[0], param[1]);
 }
 
-/** This function examines `u` of a quantile. */
+/** This function examines the probability of a quantile. */
 function unit(u: number): void {
   if (!(u >= 0 && u <= 1)) throw new RangeError(`quantile: u is ${u}, and it must be from 0 to 1.`);
 }
@@ -369,6 +388,12 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
           unit(u);
           return sigma === 0 ? median : Math.exp(mu + sigma * normalQuantile(u));
         },
+        // The normal law is symmetric, so the lower tail at the opposite point gives the upper tail with its digits.
+        survival: (x) => (Number.isNaN(x) ? Number.NaN : x <= 0 ? 1 : sigma === 0 ? (x >= median ? 0 : 1) : normalCdf((mu - Math.log(x)) / sigma)),
+        survivalQuantile: (s) => {
+          unit(s);
+          return sigma === 0 ? median : Math.exp(mu - sigma * normalQuantile(s));
+        },
       };
     }
     case "pareto": {
@@ -384,6 +409,11 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
           unit(u);
           return scale / Math.pow(1 - u, 1 / shape);
         },
+        survival: (x) => (x < scale ? 1 : Math.pow(scale / x, shape)),
+        survivalQuantile: (s) => {
+          unit(s);
+          return scale / Math.pow(s, 1 / shape);
+        },
       };
     }
     case "zipf": {
@@ -396,6 +426,9 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
         total += Math.pow(rank, -exponent);
         totals.push(total);
       }
+      // The weights above each rank. The sum starts at the smallest weight, so a far rank keeps its digits.
+      const aboves: number[] = new Array<number>(spec.n).fill(0);
+      for (let rank = spec.n - 1; rank >= 1; rank--) aboves[rank - 1] = aboves[rank]! + Math.pow(rank + 1, -exponent);
       return {
         family: "zipf",
         discrete: true,
@@ -403,14 +436,12 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
         quantile: (u) => {
           unit(u);
           const at = u * total;
-          let lo = 0;
-          let hi = spec.n - 1;
-          while (lo < hi) {
-            const mid = (lo + hi) >>> 1;
-            if (totals[mid]! >= at) hi = mid;
-            else lo = mid + 1;
-          }
-          return lo + 1;
+          return firstIndex(spec.n - 1, (i) => totals[i]! >= at) + 1;
+        },
+        survival: (x) => (x < 1 ? 1 : x >= spec.n ? 0 : aboves[Math.floor(x) - 1]! / total),
+        survivalQuantile: (s) => {
+          unit(s);
+          return firstIndex(spec.n - 1, (i) => aboves[i]! / total <= s) + 1;
         },
       };
     }
@@ -420,6 +451,7 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
       const a = valueOf(spec.a, r);
       const b = valueOf(spec.b, r);
       const cdf = (x: number): number => betaCdf(x, a, b);
+      const survival = (x: number): number => (Number.isNaN(x) ? Number.NaN : x <= 0 ? 1 : x >= 1 ? 0 : betaShares(x, 1 - x, a, b).above);
       return {
         family: "beta",
         discrete: false,
@@ -427,6 +459,11 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
         quantile: (u) => {
           unit(u);
           return u === 0 ? 0 : u === 1 ? 1 : bisect(cdf, u, 0, 1);
+        },
+        survival,
+        survivalQuantile: (s) => {
+          unit(s);
+          return s === 1 ? 0 : s === 0 ? 1 : bisect((x) => -survival(x), -s, 0, 1);
         },
       };
     }
@@ -437,6 +474,7 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
       const sum = spec.parts.reduce((s, { weight }) => s + weight, 0);
       const weights = spec.parts.map(({ weight }) => weight / sum);
       const cdf = (x: number): number => Math.min(1, parts.reduce((s, part, i) => s + weights[i]! * part.cdf(x), 0));
+      const survival = (x: number): number => Math.min(1, parts.reduce((s, part, i) => s + weights[i]! * part.survival(x), 0));
       return {
         family: "mixture",
         discrete: parts.every((part) => part.discrete),
@@ -448,6 +486,14 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
           const hi = Math.max(...ends);
           return lo === hi || !Number.isFinite(hi) ? hi : bisect(cdf, u, lo, hi);
         },
+        survival,
+        survivalQuantile: (s) => {
+          unit(s);
+          const ends = parts.map((part) => part.survivalQuantile(s));
+          const lo = Math.min(...ends);
+          const hi = Math.max(...ends);
+          return lo === hi || !Number.isFinite(hi) ? hi : bisect((x) => -survival(x), -s, lo, hi);
+        },
       };
     }
     case "recorded": {
@@ -455,37 +501,40 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
       for (const value of spec.values) checked("recorded", "value", value, () => true, "finite");
       const sorted = [...spec.values].sort((x, y) => x - y);
       const n = sorted.length;
+      const atOrBelow = (x: number): number => firstIndex(n, (i) => !(sorted[i]! <= x));
       return {
         family: "recorded",
         discrete: true,
-        cdf: (x) => {
-          let lo = 0;
-          let hi = n;
-          while (lo < hi) {
-            const mid = (lo + hi) >>> 1;
-            if (sorted[mid]! <= x) lo = mid + 1;
-            else hi = mid;
-          }
-          return lo / n;
-        },
+        cdf: (x) => atOrBelow(x) / n,
         quantile: (u) => {
           unit(u);
           return sorted[Math.max(0, Math.ceil(u * n) - 1)]!;
+        },
+        survival: (x) => (n - atOrBelow(x)) / n,
+        survivalQuantile: (s) => {
+          unit(s);
+          // The same division as in survival, so a probability that survival gives finds its own value.
+          return sorted[firstIndex(n - 1, (i) => (n - 1 - i) / n <= s)]!;
         },
       };
     }
   }
 }
 
+/** Below this probability above a value, `remainderQuantile` works on that probability. Above it, `1 - TAIL` keeps 43 bits of the probability. */
+const TAIL = 0.001;
+
 /**
  * This function gives a quantile of the remainder of a value after a done part: the quantile of `X - done`, given `X > done`.
  * An example is the rest of the size of a job that did a part of its work.
  *
- * - The function maps `p` onto the probabilities above `cdf(done)`, and it gives the quantile there, less `done`.
+ * - The function maps `p` onto the probabilities above `cdf(done)`, and it gives the value there, less `done`.
+ * - Where the probability above the value is below 0.001, it works on that probability (`survival`). Thus the remainder keeps its digits far in the tail.
+ *   The remainder is a difference of two values, so its error is relative to `done` plus the remainder.
  * - When no value of the law is above `done`, the remainder is 0.
+ * - The remainder is also 0 when the probability above `done` is below the smallest double. A `lognormal` law comes there at 39 standard deviations.
  * - At `p` 0, the remainder of a discrete law is the distance from `done` to the next value of the law.
  * - The remainder is not below 0.
- * - The function works on probabilities. So when `cdf(done)` is near 1, the remainder has fewer digits.
  *
  * @param d - The law, from `distributionOf`.
  * @param done - The done part. It is a finite number.
@@ -495,14 +544,19 @@ export function distributionOf(spec: DistributionSpec, r: Random): Distribution 
 export function remainderQuantile(d: Distribution, done: number, p: number): number {
   if (!Number.isFinite(done)) throw new RangeError(`remainderQuantile: done is ${done}, and it must be a finite number.`);
   unit(p);
+  const above = d.survival(done);
+  if (above <= 0) return 0;
+  // The probability above the value is `rest`. Below TAIL, the double nearest to 1 - rest has too few digits of it.
+  // Elsewhere, the probability below the value decides: 1 - p rounds, so for a p of 0.8 it moves a tie of a recorded law to the next value.
+  const rest = (1 - p) * above;
+  const tail = rest < TAIL;
   const below = d.cdf(done);
-  if (below >= 1) return 0;
-  let u = Math.min(1, below + p * (1 - below));
-  let value = d.quantile(u);
-  // At p 0, u is cdf(done), and the quantile there is done or a value below it. The values above done start just above u.
-  for (let step = 0; value <= done && u < 1 && step < 8; step++) {
-    u = nextUp(u);
-    value = d.quantile(u);
+  let at = tail ? rest : below + p * (1 - below);
+  let value = tail ? d.survivalQuantile(at) : d.quantile(at);
+  // At p 0, the value is done or a value below it. The values above done start at the next probabilities.
+  for (let step = 0; value <= done && at > 0 && step < 8; step++) {
+    at = tail ? nextDown(at) : nextUp(at);
+    value = tail ? d.survivalQuantile(at) : d.quantile(at);
   }
   return Math.max(0, value - done);
 }

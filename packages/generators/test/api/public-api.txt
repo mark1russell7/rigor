@@ -295,6 +295,8 @@ export interface Distribution {
   readonly discrete: boolean;
   cdf(x: number): number;
   quantile(u: number): number;
+  survival(x: number): number;
+  survivalQuantile(s: number): number;
 }
 
 ### build/quantiles.d.ts#betaCdf
