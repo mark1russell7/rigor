@@ -266,7 +266,7 @@ A history is a list of records, or a text with one line of JSON for each record.
 | `client` | The client of the operation, a whole number from 0 |
 | `op` | `put`, `get` or `delete` |
 | `key` | The key of the operation |
-| `value` | The value of a put, or the value that a get read: `null` for a key with no value. A delete has no value. |
+| `value` | The value of a put, or the value that a get read: `null` or no field for a key with no value. A delete has no value. |
 | `call`, `return` | The times of the call and of the response, as whole numbers on one clock |
 | `result` | `ok`, `fail` or `unknown` |
 
@@ -289,8 +289,8 @@ The model is a register for each key, thus the check of each key is apart. `line
 
 The search is that of Wing and Gong, with the cache of Lowe, as in [Porcupine](https://github.com/anishathalye/porcupine). It is synchronous, and it has two limits for each key:
 
-- `timeoutMs` is the longest search. The default is 60,000, and 0 has no limit.
-- `maxPairs` is the largest count of the pairs in the cache, thus it limits the memory. The default is 2,000,000.
+- `timeoutMs` is the longest search of one key. The default is 60,000, and 0 has no limit. The keys come one after the other in the same thread, thus the longest check is this limit for each key.
+- `maxPairs` is the largest count of the pairs in the cache of one key. The default is 2,000,000. A pair takes more memory when more operations are concurrent, and a long value is in memory one time.
 
 A history with many concurrent operations on one key can meet a limit. The tests compare the search with the definition of a linearizable history on seeded histories of 1 to 6 operations.
 

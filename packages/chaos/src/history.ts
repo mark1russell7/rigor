@@ -11,7 +11,7 @@ export interface HistoryOperation {
   readonly client: number;
   readonly op: "put" | "get" | "delete";
   readonly key: string;
-  /** The value of a put, or the value that a get read. A get of a key with no value has null, and a delete has no value. */
+  /** The value of a put, or the value that a get read. A get of a key with no value has null or no field, and a delete has no value. */
   readonly value?: string | null | undefined;
   /** The time of the call, a whole number. */
   readonly call: HistoryTime;
@@ -26,7 +26,7 @@ export interface HistoryVerdict {
   readonly ev: "checked";
   /** `Illegal` when a key has no linearization, then `Unknown` when a key is undecided, then `Ok`. */
   readonly result: "Ok" | "Illegal" | "Unknown";
-  /** The operations that the check uses. */
+  /** The operations of the history, less the dropped operations. It includes the open writes that the search can leave out. */
   readonly operations: number;
   readonly keys: number;
   /** Each key with no linearization. */

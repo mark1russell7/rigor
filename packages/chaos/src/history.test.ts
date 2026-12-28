@@ -2,7 +2,10 @@ import { type Random, random, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type HistoryOperation, historyVerdict, linearizable, parseHistory } from "./index.ts";
 
-/** The histories that the checker must judge, each with its verdict. A checker on Porcupine v1.3.1 gives the same verdicts. */
+/**
+ * The histories that the checker must judge, each with its verdict. They come from the tests of an earlier checker in Go, on
+ * Porcupine v1.3.1: packages/cells/checkers/linearizability of metrograph-labs/systems, at the commit 4803bf35.
+ */
 const HISTORIES = {
   sequential: `
 {"client":0,"op":"put","key":"x","value":"1","call":0,"return":10,"result":"ok"}
@@ -127,6 +130,12 @@ describe("the reader of a history", () => {
       expect(() => parseHistory(`${HISTORIES.sequential}\n${line}\n`)).toThrow("parseHistory: line 5: ");
     });
   }
+
+  it("reads a get with no value field as a get of no value", () => {
+    const line = '{"client":1,"op":"get","key":"x","call":0,"return":10,"result":"ok"}';
+    expect(verdictOf(line).result).toBe("Ok");
+    expect(verdictOf(HISTORIES.sequential + line.replace("0,", "40,").replace("10,", "50,")).result).toBe("Illegal");
+  });
 
   it("refuses the same operations as data", () => {
     for (const line of Object.values(REFUSED).filter((each) => each.startsWith("{"))) {

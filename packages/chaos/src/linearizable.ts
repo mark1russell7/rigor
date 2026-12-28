@@ -32,7 +32,7 @@ export interface SequentialModel<State, Operation> {
 export interface SearchLimits {
   /** The longest search, in milliseconds. The default is 60,000. The value 0 has no limit. */
   readonly timeoutMs?: number;
-  /** The largest count of the pairs in the cache. It holds the memory of the search. The default is 2,000,000. */
+  /** The largest count of the pairs in the cache. A pair takes more memory when more operations are concurrent. The default is 2,000,000. */
   readonly maxPairs?: number;
   /** The clock of the time limit, in milliseconds. The default is `performance.now`. */
   readonly now?: () => number;
@@ -100,6 +100,15 @@ export function linearizable<State, Operation>(
     next[previous[event]!] = event;
     if (next[event] !== -1) previous[next[event]!] = event;
   };
+  // Each state gets a short number, thus a long state is in memory one time and not one time for each pair.
+  const numbers = new Map<string, number>();
+  const numberOf = (state: State): number => {
+    const key = model.key(state);
+    const known = numbers.get(key);
+    if (known !== undefined) return known;
+    numbers.set(key, numbers.size);
+    return numbers.size - 1;
+  };
   const hasResponse = (at: number): boolean => sorted[at]!.return !== undefined;
 
   /**
@@ -109,7 +118,7 @@ export function linearizable<State, Operation>(
   const nameOf = (top: number, state: State): string => {
     let holes = "";
     for (let event = next[head]!; event !== -1 && event < top; event = next[event]!) holes += `${event},`;
-    return `${top}:${holes}:${model.key(state)}`;
+    return `${top}:${holes}:${numberOf(state)}`;
   };
 
   const seen = new Set<string>();
