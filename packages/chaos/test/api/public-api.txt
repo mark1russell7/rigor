@@ -37,8 +37,12 @@ type FaultSpec: build/faults.d.ts#FaultSpec
 type FaultWindow: build/faults.d.ts#FaultWindow
 type FsyncErrorFault: build/disk.d.ts#FsyncErrorFault
 type HealthSample: build/window.d.ts#HealthSample
+type HistoryOperation: build/history.d.ts#HistoryOperation
+type HistoryTime: build/linearizable.d.ts#HistoryTime
+type HistoryVerdict: build/history.d.ts#HistoryVerdict
 type Interval: build/faults.d.ts#Interval
 type LatencyOptions: build/fault-schedule.d.ts#LatencyOptions
+type Linearization: build/linearizable.d.ts#Linearization
 type LoadMeasure: build/measure.d.ts#LoadMeasure
 type LoopRequest: build/closed.d.ts#LoopRequest
 type LoseUnsyncedFault: build/disk.d.ts#LoseUnsyncedFault
@@ -50,13 +54,16 @@ STOP_SIGNALS: build/stops.d.ts#STOP_SIGNALS
 type Schedule: build/schedule.d.ts#Schedule
 type ScheduleCheck: build/measure.d.ts#ScheduleCheck
 type ScheduleOptions: build/schedule.d.ts#ScheduleOptions
+type SearchLimits: build/linearizable.d.ts#SearchLimits
 type SecondSample: build/measure.d.ts#SecondSample
+type SequentialModel: build/linearizable.d.ts#SequentialModel
 type SlowDiskFault: build/disk.d.ts#SlowDiskFault
 type Stop: build/stops.d.ts#Stop
 type StopPlan: build/stops.d.ts#StopPlan
 type StopSignal: build/stops.d.ts#StopSignal
 type StopSpec: build/stops.d.ts#StopSpec
 type StopTrigger: build/stops.d.ts#StopTrigger
+type TimedOperation: build/linearizable.d.ts#TimedOperation
 type TornWriteFault: build/disk.d.ts#TornWriteFault
 type Trigger: build/faults.d.ts#Trigger
 WINDOW_PLAN_FORMAT: build/faults.d.ts#WINDOW_PLAN_FORMAT
@@ -84,9 +91,12 @@ failureWindows: build/fault-schedule.d.ts#failureWindows
 faultPlan: build/faults.d.ts#faultPlan
 faultPlanOf: build/faults.d.ts#faultPlanOf
 faultsOf: build/faults.d.ts#faultsOf
+historyVerdict: build/history.d.ts#historyVerdict
 latencyQuantile: build/measure.d.ts#latencyQuantile
 latencyWindows: build/fault-schedule.d.ts#latencyWindows
+linearizable: build/linearizable.d.ts#linearizable
 measureLoad: build/measure.d.ts#measureLoad
+parseHistory: build/history.d.ts#parseHistory
 ramp: build/schedule.d.ts#ramp
 schedule: build/schedule.d.ts#schedule
 scheduleHeld: build/measure.d.ts#scheduleHeld
@@ -381,6 +391,65 @@ export declare function triggerOf(at: Trigger): {
   readonly measure: "ms" | "byte" | "frame";
   readonly value: number;
 } | undefined;
+
+### build/history.d.ts#HistoryOperation
+export interface HistoryOperation {
+  readonly client: number;
+  readonly op: "put" | "get" | "delete";
+  readonly key: string;
+  readonly value?: string | null | undefined;
+  readonly call: HistoryTime;
+  readonly return?: HistoryTime | null | undefined;
+  readonly result: "ok" | "fail" | "unknown";
+}
+
+### build/history.d.ts#HistoryVerdict
+export interface HistoryVerdict {
+  readonly ev: "checked";
+  readonly result: "Ok" | "Illegal" | "Unknown";
+  readonly operations: number;
+  readonly keys: number;
+  readonly illegal: readonly string[];
+  readonly undecided: readonly string[];
+  readonly dropped: number;
+  readonly unknown: number;
+}
+
+### build/history.d.ts#historyVerdict
+export declare function historyVerdict(history: Iterable<HistoryOperation>, limits?: SearchLimits): HistoryVerdict;
+
+### build/history.d.ts#parseHistory
+export declare function parseHistory(text: string): readonly HistoryOperation[];
+
+### build/linearizable.d.ts#HistoryTime
+export type HistoryTime = number | bigint;
+
+### build/linearizable.d.ts#Linearization
+export type Linearization = "Ok" | "Illegal" | "Unknown";
+
+### build/linearizable.d.ts#SearchLimits
+export interface SearchLimits {
+  readonly timeoutMs?: number;
+  readonly maxPairs?: number;
+  readonly now?: () => number;
+}
+
+### build/linearizable.d.ts#SequentialModel
+export interface SequentialModel<State, Operation> {
+  readonly initial: State;
+  readonly step: (state: State, operation: Operation) => State | undefined;
+  readonly key: (state: State) => string;
+}
+
+### build/linearizable.d.ts#TimedOperation
+export interface TimedOperation<Operation> {
+  readonly call: HistoryTime;
+  readonly return?: HistoryTime | undefined;
+  readonly operation: Operation;
+}
+
+### build/linearizable.d.ts#linearizable
+export declare function linearizable<State, Operation>(operations: readonly TimedOperation<Operation>[], model: SequentialModel<State, Operation>, limits?: SearchLimits): Linearization;
 
 ### build/measure.d.ts#Completion
 export interface Completion {

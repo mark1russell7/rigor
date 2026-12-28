@@ -62,6 +62,28 @@ describe("precisionOrder", () => {
     expect(precisionOrder([period("a", counts(1, 2), counts(3, 6))], { need: 1 }).holds).toBe(true);
   });
 
+  it("holds exactly when enough periods hold and the pooled fractions hold, for 600 seeded lists of periods", () => {
+    const seen = { holds: 0, fewPeriods: 0, pooledFails: 0 };
+    for (let i = 0; i < 600; i++) {
+      const r = random(seedOf(`precision-order/${i}`));
+      const need = r.int(1, 5);
+      const drawn = () => counts(r.int(0, 4), r.int(0, 4), r.int(0, 2), r.int(0, 2));
+      const periods = Array.from({ length: r.int(0, 9) }, (_, at) => period(`p${at}`, drawn(), drawn()));
+      // The definition: a / (a + b) is at least c / (c + d) exactly when a * d is at least c * b.
+      const atLeast = (high: VerdictCounts, low: VerdictCounts) => high.real * low.false >= low.real * high.false;
+      const counted = periods.filter(({ high, low }) => high.real + high.false > 0 && low.real + low.false > 0);
+      const held = counted.filter(({ high, low }) => atLeast(high, low));
+      const sum = (side: "high" | "low", kind: "real" | "false") => counted.reduce((total, each) => total + each[side][kind], 0);
+      const pooled = counted.length > 0 && atLeast(counts(sum("high", "real"), sum("high", "false")), counts(sum("low", "real"), sum("low", "false")));
+      const read = precisionOrder(periods, { need });
+      expect([read.periods, read.held]).toEqual([counted.map(({ id }) => id), held.map(({ id }) => id)]);
+      expect(read.holds).toBe(held.length >= need && pooled);
+      seen[read.holds ? "holds" : held.length < need ? "fewPeriods" : "pooledFails"]++;
+    }
+    // Each answer occurs, and so does the case where only the pooled fractions fail.
+    expect(Math.min(...Object.values(seen))).toBeGreaterThan(20);
+  });
+
   it("does not hold with no period, and refuses a bad need", () => {
     expect(precisionOrder([])).toMatchObject({ periods: [], held: [], holds: false, high: { precision: undefined } });
     for (const need of [0, 1.5]) expect(() => precisionOrder([], { need })).toThrow(RangeError);
