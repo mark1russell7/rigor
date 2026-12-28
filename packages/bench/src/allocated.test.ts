@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { median } from "@mark1russell7/rigor-statistics";
 import { NoAllocatedCountError, allocatedBy, allocatedSkip, allocatedTotal } from "./allocated.ts";
 
 const skip = allocatedSkip();
@@ -56,9 +57,10 @@ describe.skipIf(skip !== false)("allocatedBy", () => {
   });
 
   it("takes the cost of its own read off, so work with no objects is near 0", () => {
-    const { bytes, readBytes } = allocatedBy(() => 1);
-    expect(readBytes).toBeGreaterThan(0);
-    expect(bytes).toBeLessThan(400_000);
+    // V8 counts whole pages of 256 KiB. Thus one read can go up by a page or two with no object of the work, and the median is the safe value.
+    const reads = Array.from({ length: 9 }, () => allocatedBy(() => 1));
+    expect(median(reads.map(({ readBytes }) => readBytes))).toBeGreaterThan(0);
+    expect(median(reads.map(({ bytes }) => bytes))).toBeLessThan(400_000);
   });
 
   it("reads work that gives a promise at its result, and passes an error on", async () => {
