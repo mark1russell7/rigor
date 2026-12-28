@@ -496,6 +496,8 @@ export class TestElement extends TestParent implements SelectorNode {
   #shadow: TestShadowRoot | null = null;
   #value: string | undefined;
   #checked: boolean | undefined;
+  /** The option of the last `selectedIndex`, or `null` for a place with no option. */
+  #picked: TestElement | null | undefined;
 
   declare id: string;
   declare title: string;
@@ -658,17 +660,35 @@ export class TestElement extends TestParent implements SelectorNode {
 
   get value(): string {
     if (this.localName === "option") return this.getAttribute("value") ?? this.textContent;
-    if (this.localName === "select") {
-      const { options } = this;
-      const start = options.find((one) => one.hasAttribute("selected")) ?? (this.multiple ? undefined : options[0]);
-      return this.#value === undefined ? (start?.value ?? "") : (options.find((one) => one.value === this.#value)?.value ?? "");
-    }
+    if (this.localName === "select") return this.#selected()?.value ?? "";
     return this.#value ?? (this.localName === "textarea" ? this.textContent : (this.getAttribute("value") ?? ""));
   }
 
   set value(text: string) {
+    this.#picked = undefined;
     if (["input", "select", "textarea"].includes(this.localName)) this.#value = String(text);
     else this.setAttribute("value", text);
+  }
+
+  /** The selected option of a `select`: from the last `selectedIndex` or `value`, else from the markup. */
+  #selected(): TestElement | undefined {
+    const { options } = this;
+    if (this.#picked === null) return undefined;
+    if (this.#picked !== undefined && options.includes(this.#picked)) return this.#picked;
+    if (this.#value !== undefined) return options.find((one) => one.value === this.#value);
+    return options.find((one) => one.hasAttribute("selected")) ?? (this.multiple ? undefined : options[0]);
+  }
+
+  /** The place of the selected option of a `select`, from 0. It is -1 with no selected option, and for each other element. */
+  get selectedIndex(): number {
+    const option = this.localName === "select" ? this.#selected() : undefined;
+    return option === undefined ? -1 : this.options.indexOf(option);
+  }
+
+  /** A place with no option selects nothing, as in a browser. */
+  set selectedIndex(index: number) {
+    this.#value = undefined;
+    this.#picked = this.options[index] ?? null;
   }
 
   get checked(): boolean {

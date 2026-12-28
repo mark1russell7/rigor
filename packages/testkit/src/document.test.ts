@@ -228,6 +228,25 @@ describe("the default actions", () => {
     expect(seen).toHaveLength(3);
   });
 
+  it("select an option by its place, also with two equal values, and by its value after that", () => {
+    const { find } = open(`<select><option value="1">a</option><option value="2" selected>b</option><option value="2">c</option></select><p>x</p>`);
+    const menu = find("select");
+    expect([menu.selectedIndex, menu.value]).toEqual([1, "2"]);
+    menu.selectedIndex = 2;
+    expect([menu.selectedIndex, menu.value]).toEqual([2, "2"]);
+    menu.selectedIndex = -1;
+    expect([menu.selectedIndex, menu.value]).toEqual([-1, ""]);
+    menu.value = "1";
+    expect([menu.selectedIndex, menu.value]).toEqual([0, "1"]);
+    menu.value = "9";
+    expect([menu.selectedIndex, menu.value]).toEqual([-1, ""]);
+    // A removed option is not selected. The menu then has the option of its markup.
+    menu.selectedIndex = 0;
+    menu.options[0]!.remove();
+    expect([menu.selectedIndex, menu.value]).toEqual([0, "2"]);
+    expect(find("p").selectedIndex).toBe(-1);
+  });
+
   it("open a details box, and give the value of a select", async () => {
     const { find, settle } = open(`<details><summary>s</summary></details><select><option>a</option><option value="2" selected>b</option></select>`);
     const toggled = vi.fn();
