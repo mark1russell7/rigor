@@ -366,6 +366,9 @@ describe("the quantile of the remainder after a done part", () => {
     expect([0.2, 0.4, 0.6, 0.8, 1].map((p) => remainderQuantile(long, 4995, p))).toEqual([1, 2, 3, 4, 5]);
     expect([0.25, 0.5, 0.75, 1].map((p) => remainderQuantile(long, 4996, p))).toEqual([1, 2, 3, 4]);
     for (let last = 1; last <= 4; last++) for (let rank = 1; rank <= last; rank++) expect(remainderQuantile(long, 5000 - last, rank / last), `${rank} of ${last}`).toBe(rank);
+    // Near p 1, the room for a tie is below 1 - p. The survival of this law after the rank 5 is 2.87e-16, so these two probabilities give the rank 6.
+    const steep = distributionOf({ family: "zipf", n: 60, exponent: 20 }, random(1));
+    expect([1 - 2 ** -53, 1 - 2 ** -52, 1 - 2 ** -51].map((p) => remainderQuantile(steep, 0, p))).toEqual([6, 6, 5]);
   });
 
   it("gives the closed form of a lognormal law, from the probability above the done part", () => {

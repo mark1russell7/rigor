@@ -538,9 +538,9 @@ function hasTail(d: Distribution): d is TailDistribution {
  * `above` is the probability above `done`. It is not 0.
  */
 function valueInTail(law: TailDistribution, done: number, p: number, above: number): number {
-  // The doubles of p and of 1 - p are near their decimals, not equal to them. A law with steps has ties there, and a tie belongs to its lower value.
-  const tie = law.discrete && p < 1 ? Number.EPSILON : 0;
-  let s = (1 - p + tie) * above;
+  let s = (1 - p) * above;
+  // The double of p is near its decimal: at most half a step of the double away. The product rounds too. A law with steps has ties there, and a tie belongs to its lower value.
+  if (law.discrete && p < 1) s += s * 2 * Number.EPSILON + (Math.min(p, 0.5) / 2) * Number.EPSILON * above;
   let value = law.survivalQuantile(s);
   // At p 0, the value is done or a value below it. The values above done start just below that probability.
   for (let step = 0; value <= done && s > 0 && step < 8; step++) {
