@@ -49,6 +49,19 @@ export function tempDirOf(config: Readonly<Record<string, unknown>>): string {
   return text(config["tempDirName"], ".stryker-tmp");
 }
 
+/** The name of the setup file: `localSetupFile` of `vitest-test-runner.js` in `@stryker-mutator/vitest-runner` 10. */
+const SETUP = /^stryker-setup-\d+\.js$/;
+
+/**
+ * This function tells if a file is the setup file that the Vitest runner of Stryker writes into the folder of its run.
+ * The name is `stryker-setup-<worker>.js`. A run in place that a time-out stops does not remove the file.
+ *
+ * @param name - the name of the file, with no folder
+ */
+export function isSetupOfStryker(name: string): boolean {
+  return SETUP.test(name);
+}
+
 /**
  * This function gives the `Minimatch` of the Stryker that the folder `dir` resolves. Each folder uses its own Stryker,
  * so the rules match as in its run. It gives a reason when the folder resolves no Stryker.

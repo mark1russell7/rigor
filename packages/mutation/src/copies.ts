@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, posix, resolve } from "node:path";
 
 import { isRecord } from "@mark1russell7/optional/read";
+import { isSetupOfStryker } from "./sandbox.ts";
 
 /** A folder of the repository that the lane copies into the folder of a package. */
 export interface Copy {
@@ -109,7 +110,7 @@ function makeCopy(laneDir: string, dir: string, copy: Copy): void {
   }
   mkdirSync(to, { recursive: true });
   if (!existsSync(mark)) writeFileSync(mark, `rigor-mutation made this folder from ${folder(copy.from)}. Do not edit it.\n`);
-  const files = filesIn(from).filter((f) => copy.tests !== false || !TEST.test(f));
+  const files = filesIn(from).filter((f) => (copy.tests !== false || !TEST.test(f)) && !isSetupOfStryker(posix.basename(f)));
   const wanted = new Set([...files, COPY_MARK]);
   for (const f of before) if (!wanted.has(f)) rmSync(join(to, f));
   for (const f of files) {
