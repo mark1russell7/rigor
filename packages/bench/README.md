@@ -418,7 +418,7 @@ A second mode can also come from a few jobs. In another group of the same gate, 
 
 #### The noise cap of a case with two modes
 
-The noise cap needs no bound from the two modes. The records of the same gate decided this:
+The noise cap needs no bound from the two modes. The records of the same gate decided this. They are the file `limit-jobs.json` and the nightly `bench-report` artifacts of metrograph-labs/vex, from 2026-11-18 to 2026-12-28:
 
 - **A wide cap is not a sign of two modes.** One case had a noise cap of 0.65. Its reads were one wide law in 5 jobs and in 14 jobs: the held-out gain was at most 0.5, and two modes need 3.0.
 - **A smaller cap did not make its limit better.** With the caps 0.45, 0.5, 0.55 and 0.65, the largest median of a job was 1.58, 1.64, 1.58 and 1.59. With no cap, it was 1.60. With the cap 0.4, it was 1.73, because fewer reads were valid.

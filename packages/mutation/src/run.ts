@@ -852,7 +852,11 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
       const all = selectIn(lane, laneDir, one());
       const files = changed === undefined ? undefined : changedFiles(all, changed, existsIn(laneDir, all));
       if (files?.length === 0) throw new Error(`the selection ${all.name} has no changed file`);
-      const selection = files === undefined ? all : { ...all, mutate: files };
+      // Stryker reads the globs itself, so a left-over setup file that they select gets its own "!" glob.
+      const left = leftOverSetups(lane, laneDir)
+        .map((f) => relative(resolve(laneDir, all.dir), resolve(laneDir, f)).replaceAll("\\", "/"))
+        .filter((f) => globsSelect(all.mutate, f));
+      const selection = { ...all, mutate: [...(files ?? all.mutate), ...left.map((f) => `!${f}`)] };
       const tsconfigRewrite = rewritesTsconfig(typescriptMajor(resolve(laneDir, all.dir)));
       const options = { ...(concurrency === undefined ? {} : { concurrency }), dryRun: values["dry-run"], plan: values.plan, tsconfigRewrite };
       const text = `${JSON.stringify(strykerConfig(selection, options), null, 2)}\n`;

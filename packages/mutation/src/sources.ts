@@ -5,7 +5,7 @@
 import { existsSync, readdirSync } from "node:fs";
 import { relative, resolve } from "node:path";
 import type { Lane } from "./lane.ts";
-import { isSetupOfStryker, tempDirOf } from "./sandbox.ts";
+import { isSetupOfStryker, tempFolders } from "./sandbox.ts";
 
 /** The name of a source file. */
 export const SOURCE: RegExp = /\.(?:[cm]?[jt]s|tsx)$/;
@@ -38,9 +38,6 @@ function walk(dir: string, temps: ReadonlySet<string>): Walked {
   return { sources, leftOver };
 }
 
-/** This function gives the folder of the sandboxes and the backups of Stryker (`tempDirName`) of each package, as full paths. */
-const tempFolders = (lane: Lane, laneDir: string): Set<string> => new Set(Object.values(lane.packages).map((p) => resolve(laneDir, p.dir, tempDirOf(p.stryker ?? {}))));
-
 const from = (root: string, path: string): string => relative(root, path).replaceAll("\\", "/");
 
 /**
@@ -48,7 +45,7 @@ const from = (root: string, path: string): string => relative(root, path).replac
  * dot folders and the files that Stryker makes. It also skips the tests when `tests` is false.
  */
 export function sourcesOf(lane: Lane, laneDir: string, dir: string, tests = false): string[] {
-  const { sources } = walk(dir, tempFolders(lane, laneDir));
+  const { sources } = walk(dir, tempFolders(Object.values(lane.packages), laneDir));
   return sources.filter((path) => tests || !TEST.test(path)).map((path) => from(dir, path));
 }
 
@@ -57,7 +54,7 @@ export function sourcesOf(lane: Lane, laneDir: string, dir: string, tests = fals
  * file. The function reads the folders of the packages and the folders that their copies read.
  */
 export function leftOverSetups(lane: Lane, laneDir: string): string[] {
-  const temps = tempFolders(lane, laneDir);
+  const temps = tempFolders(Object.values(lane.packages), laneDir);
   const folders = Object.values(lane.packages).flatMap((p) => [p.dir, ...(p.copies ?? []).map((copy) => copy.from)]);
   const found = new Set<string>();
   for (const folder of new Set(folders.map((f) => resolve(laneDir, f)))) {
