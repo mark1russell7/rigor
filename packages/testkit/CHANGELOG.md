@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.14
+
+### Patch Changes
+
+- 97ff5fc: The gate probe of a rig map reads the action `changes` for each job. Before, one job with this action gated each job of its workflow, so a gate that starts on each pull request looked like no gate.
+
 ## 0.3.13
 
 ### Patch Changes
