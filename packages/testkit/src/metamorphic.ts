@@ -243,10 +243,14 @@ function parametersOf<I>(options: CheckRelationsOptions<I>): RunParameters<[Rela
   return { ...(options.numRuns === undefined ? {} : { numRuns: options.numRuns }), ...options.parameters, ...DEFAULT_REPORTER };
 }
 
-/** This function gives the break of a relation from the error of `fc.assert`. The error of the property is its cause. */
-function breakOf(name: string, error: unknown): Break {
+/**
+ * This function gives the break of a relation from the error of `fc.assert`. The error of the property is its cause, and the
+ * report includes it. The parameter `includeErrorInReport: false` of `fast-check` 4 keeps it out of the report.
+ */
+function breakOf(name: string, error: unknown, parameters: object = {}): Break {
   if (!(error instanceof Error)) return { name, report: String(error) };
-  if (error.cause === undefined) return { name, report: error.message };
+  const without = "includeErrorInReport" in parameters && parameters.includeErrorInReport === false;
+  if (error.cause === undefined || without) return { name, report: error.message };
   const cause = error.cause instanceof Error ? (error.cause.stack ?? String(error.cause)) : String(error.cause);
   return { name, report: `${error.message}\n\nGot ${cause}` };
 }
@@ -276,7 +280,7 @@ export function checkRelations<I, O>(
   const checks = relations.map((relation) => () =>
     catchFailure(
       () => assert(relationProperty(f, relation, inputs), parametersOf(options)),
-      (error) => breaks.push(breakOf(relation.name, error)),
+      (error) => breaks.push(breakOf(relation.name, error, options.parameters)),
     ),
   );
   return inOrder([...checks, () => throwBreaks(breaks, relations.length)]) as AssertResult;
@@ -293,7 +297,7 @@ export async function checkRelationsAsync<I, O>(
   for (const relation of relations) {
     await catchFailure(
       () => assert(relationPropertyAsync(f, relation, inputs), parametersOf(options)),
-      (error) => breaks.push(breakOf(relation.name, error)),
+      (error) => breaks.push(breakOf(relation.name, error, options.parameters)),
     );
   }
   throwBreaks(breaks, relations.length);

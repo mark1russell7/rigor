@@ -120,6 +120,13 @@ describe("checkRelations", () => {
     const later = messageOf(() => checkRelationsAsync(async (xs) => broken(xs), [permutationInvariant<number, number>()], filled, { parameters: silent }));
     expect((await later).split("\n")[0]).toBe("1 of 1 relations do not hold: permutation.");
   });
+
+  it("keeps the error of a break in the report, and includeErrorInReport: false takes it out", async () => {
+    const broken = (xs: readonly number[]): number => xs[0]!;
+    const report = (parameters: object) => messageOf(() => checkRelations(broken, [permutationInvariant<number, number>()], filled, { parameters }));
+    expect(await report(SEED)).toContain("is not the expected");
+    expect(await report({ ...SEED, includeErrorInReport: false })).not.toContain("is not the expected");
+  });
 });
 
 describe("the relations", () => {
