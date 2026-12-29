@@ -37,8 +37,10 @@ export function writeSuite(folder: string, files: number): void {
   fileSteps(files).forEach((steps, i) => {
     const text = [
       `test("work ${i}", () => {`,
+      // A local name: Jest and the vm pools of Vitest run the file in a vm context, where each lookup of a global is slow.
+      "  const imul = Math.imul;",
       "  let x = 1;",
-      `  for (let i = 0; i < ${steps}; i++) x = Math.imul(x ^ i, 16777619) >>> 0;`,
+      `  for (let i = 0; i < ${steps}; i++) x = imul(x ^ i, 16777619) >>> 0;`,
       "  expect(Number.isInteger(x)).toBe(true);",
       "}, 120000);",
       "",
