@@ -52,9 +52,10 @@
       "gate-trigger": {
         "allow": [
           "bench-sha256.yml",
-          "bench-canonical.yml"
+          "bench-canonical.yml",
+          "bench-history.yml"
         ],
-        "reason": "bench-sha256.yml and bench-canonical.yml are benches, not gates: they report the speed of sha256Hex and canonicalJson on the pull requests that change them, and they hold no limit"
+        "reason": "bench-sha256.yml, bench-canonical.yml and bench-history.yml are benches, not gates: they report the speed of sha256Hex, canonicalJson and the check of a history on the pull requests that change them, and they hold no limit"
       },
       "no-console": {
         "baseline": 0,

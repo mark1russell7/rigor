@@ -292,6 +292,60 @@ The search is that of Wing and Gong, with the cache of Lowe, as in [Porcupine](h
 - `timeoutMs` is the longest search of one key. The default is 60,000, and 0 has no limit. The keys come one after the other in the same thread, thus the longest check is this limit for each key.
 - `maxPairs` is the largest count of the pairs in the cache of one key. The default is 2,000,000. A pair takes more memory when more operations are concurrent, and a long value is in memory one time.
 
-A history with many concurrent operations on one key can meet a limit. The tests compare the search with the definition of a linearizable history on seeded histories of 1 to 6 operations.
+The tests compare the search with the definition of a linearizable history on seeded histories of 1 to 6 operations.
 
-This package does not check transactions. A history of transactions with more than one key for each operation needs a different checker.
+## A history of transactions
+
+A transaction joins its keys, thus a check of each key apart cannot see each fault. `transactionVerdict` tells if a history of transactions is strictly serializable. That is, one order of the transactions explains each value that a client read, and the order keeps the time.
+
+```ts
+import { parseTransactions, transactionVerdict } from "@mark1russell7/rigor-chaos";
+
+const history = parseTransactions(`
+{"client":0,"steps":[{"op":"put","key":"x","value":"0"},{"op":"put","key":"y","value":"0"}],"call":0,"return":1,"result":"ok"}
+{"client":1,"steps":[{"op":"get","key":"x","value":"0"},{"op":"get","key":"y","value":"0"},{"op":"put","key":"x","value":"1"}],"call":2,"return":9,"result":"ok"}
+{"client":2,"steps":[{"op":"get","key":"x","value":"0"},{"op":"get","key":"y","value":"0"},{"op":"put","key":"y","value":"1"}],"call":3,"return":8,"result":"ok"}
+`);
+const verdict = transactionVerdict(history);
+// verdict.result is "Illegal": the two transactions are a write skew. historyVerdict passes the same reads and writes.
+```
+
+- `steps` holds each `put`, `get` and `delete` of the transaction, in their sequence. A get after a put of the same transaction reads that put.
+- A get needs its `value`: `null` for a key with no value. Leave out a get whose answer the client did not see.
+- `client`, `call`, `return` and `result` are the same as for an operation. A `fail` is a transaction that did not commit.
+- The verdict has `result`, `transactions`, `keys`, `dropped` and `unknown`. It names no key, because the search is one for all keys.
+- A store with a weaker level gives an `Illegal` history with no fault in the store. An example is snapshot isolation, which permits a write skew.
+
+The tests inject one fault of each class into seeded histories of a correct store. The classes are a lost write, a stale read, a dirty read, a lost update, a write skew and a long fork. Each history with a fault is `Illegal`, and the same history with no fault is `Ok`.
+
+## The cost of a check
+
+The check of a history is a hard problem in general. The time of the search is linear in the length of the history. It is exponential in the count of the clients that operate at the same time. For operations, count only the clients on one key. For transactions, count all clients.
+
+The law of the steps is `length × (1 + k × 2^clients)`:
+
+| History | `k` for a run that passes | `k` for a run with one fault in its middle |
+|---|---|---|
+| Operations on one key | 0.1 | 0.78 |
+| Transactions on 8 keys | 0.2 | 1.55 |
+
+The clients of these runs are busy most of the time, and each operation gets its response. A test holds the count of the steps to a factor of 2 of the law, for 6 to 10 clients. The count is the same on each computer.
+
+The knee is where the search meets `maxPairs`. The search takes 5 or more steps for each pair in its cache. With the default, this is the largest count of clients that gets an answer, from the law:
+
+| Length | Operations, passes | Operations, one fault | Transactions, passes | Transactions, one fault |
+|---|---|---|---|---|
+| 1000 | 16 | 13 | 15 | 12 |
+| 10,000 | 13 | 10 | 12 | 9 |
+| 100,000 | 9 | 6 | 8 | 5 |
+
+- For 1000 and 10,000 operations, three seeded runs of each kind got an answer at the knee of the table. The row for 100,000 comes from the law only.
+- The law holds to a factor of 2, thus the knee of one history can be one client lower.
+- Each client more doubles the steps. A longer history only adds steps in proportion.
+- A refusal costs approximately 8 times the steps of a pass, because the search must examine each pair before it refuses.
+- An open write that a get read, or an open delete, adds more. The law does not hold for such a history, and a refusal can take many times its steps.
+- To stay below the knee, use more keys for the same clients, or make the history of each key shorter.
+
+`node scripts/bench-history.ts` in the repository gives the steps, the law and the time of each case, with a fresh process for each time.
+
+The checkers add no byte to the bundle of a user of the other functions. A test holds this.

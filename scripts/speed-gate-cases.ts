@@ -1,12 +1,14 @@
-// The cases of the speed gate of this repository: the hot functions of rigor-generators and rigor-statistics. Each case loads
+// The cases of the speed gate of this repository: the hot functions of rigor-generators, rigor-statistics and rigor-chaos. Each case loads
 // its function from the checkout of its arm, so the base arm times the code of the base commit. The inputs come from this file.
 
 import { createHash } from "node:crypto";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import type { SpeedArm, SpeedCase } from "../packages/bench/src/speed-gate.ts";
+import { runOf, transactionsOf } from "../packages/chaos/src/history.fixture.ts";
 import { random } from "../packages/generators/src/random.ts";
 
+type Chaos = typeof import("../packages/chaos/src/index.ts");
 type Generators = typeof import("../packages/generators/src/index.ts");
 type Statistics = typeof import("../packages/statistics/src/index.ts");
 
@@ -24,6 +26,7 @@ function caseOf<T, K extends keyof T>(file: string, name: K, call: (fn: NonNulla
   };
 }
 
+const CHAOS = "packages/chaos/src/index.ts";
 const GENERATORS = "packages/generators/src/index.ts";
 const STATISTICS = "packages/statistics/src/index.ts";
 
@@ -103,5 +106,13 @@ export const SPEED_CASES: Readonly<Record<string, SpeedCase>> = {
     const first = parseResponseRecord(record);
     if (!first.ok) throw new Error(`The record of this case is not good: ${JSON.stringify(first.faults.slice(0, 3))}`);
     return () => parseResponseRecord(record).ok;
+  }),
+  "historyVerdict of 2000 operations": caseOf<Chaos, "historyVerdict">(CHAOS, "historyVerdict", (historyVerdict) => {
+    const history = runOf("speed-gate/history", { clients: 8, each: 250, keys: 2 });
+    return () => historyVerdict(history);
+  }),
+  "transactionVerdict of 400 transactions": caseOf<Chaos, "transactionVerdict">(CHAOS, "transactionVerdict", (transactionVerdict) => {
+    const history = transactionsOf("speed-gate/transactions", { clients: 6, each: 67, keys: 8 });
+    return () => transactionVerdict(history);
   }),
 };

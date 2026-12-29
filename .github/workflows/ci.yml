@@ -98,6 +98,8 @@ jobs:
         uses: mark1russell7/template/.github/actions/changes@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
         with:
           paths: |
+            packages/chaos/src/**
+            packages/chaos/package.json
             packages/generators/src/**
             packages/generators/package.json
             packages/statistics/src/**
@@ -110,7 +112,7 @@ jobs:
             pnpm-lock.yaml
             .github/workflows/ci.yml
 
-  # The speed gate of the hot functions of generators and statistics (scripts/speed-gate.ts). The base arm runs the code of the
+  # The speed gate of the hot functions of generators, statistics and chaos (scripts/speed-gate.ts). The base arm runs the code of the
   # base commit, and the head arm the code of the pull request, each in a fresh process. The flip arm is the base with each
   # sample 2 times slower: the gate must read it beyond the limit, else it gives a no read, and a no read fails too.
   speed:

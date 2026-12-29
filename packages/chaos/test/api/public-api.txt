@@ -39,6 +39,7 @@ type FsyncErrorFault: .#FsyncErrorFault
 type HealthSample: .#HealthSample
 type HistoryOperation: .#HistoryOperation
 type HistoryTime: .#HistoryTime
+type HistoryTransaction: .#HistoryTransaction
 type HistoryVerdict: .#HistoryVerdict
 type Interval: .#Interval
 type LatencyOptions: .#LatencyOptions
@@ -65,6 +66,8 @@ type StopSpec: .#StopSpec
 type StopTrigger: .#StopTrigger
 type TimedOperation: .#TimedOperation
 type TornWriteFault: .#TornWriteFault
+type TransactionStep: .#TransactionStep
+type TransactionVerdict: .#TransactionVerdict
 type Trigger: .#Trigger
 WINDOW_PLAN_FORMAT: .#WINDOW_PLAN_FORMAT
 type WindowFault: .#WindowFault
@@ -97,6 +100,7 @@ latencyWindows: .#latencyWindows
 linearizable: .#linearizable
 measureLoad: .#measureLoad
 parseHistory: .#parseHistory
+parseTransactions: .#parseTransactions
 ramp: .#ramp
 schedule: .#schedule
 scheduleHeld: .#scheduleHeld
@@ -106,6 +110,7 @@ stopPlan: .#stopPlan
 stopPlanOf: .#stopPlanOf
 stopTriggerOf: .#stopTriggerOf
 sweepPoints: .#sweepPoints
+transactionVerdict: .#transactionVerdict
 triggerOf: .#triggerOf
 windowResponse: .#windowResponse
 
@@ -317,6 +322,15 @@ export interface HistoryOperation {
 ### .#HistoryTime
 export type HistoryTime = number | bigint;
 
+### .#HistoryTransaction
+export interface HistoryTransaction {
+  readonly client: number;
+  readonly steps: readonly TransactionStep[];
+  readonly call: HistoryTime;
+  readonly return?: HistoryTime | null | undefined;
+  readonly result: "ok" | "fail" | "unknown";
+}
+
 ### .#HistoryVerdict
 export interface HistoryVerdict {
   readonly ev: "checked";
@@ -479,6 +493,30 @@ export interface TornWriteFault extends DiskFaultAt {
   readonly keep: number;
 }
 
+### .#TransactionStep
+export type TransactionStep = {
+  readonly op: "get";
+  readonly key: string;
+  readonly value: string | null;
+} | {
+  readonly op: "put";
+  readonly key: string;
+  readonly value: string;
+} | {
+  readonly op: "delete";
+  readonly key: string;
+};
+
+### .#TransactionVerdict
+export interface TransactionVerdict {
+  readonly ev: "checked";
+  readonly result: "Ok" | "Illegal" | "Unknown";
+  readonly transactions: number;
+  readonly keys: number;
+  readonly dropped: number;
+  readonly unknown: number;
+}
+
 ### .#Trigger
 export type Trigger = {
   readonly ms: number;
@@ -594,6 +632,9 @@ export declare function measureLoad(plan: Schedule, completions: readonly Comple
 ### .#parseHistory
 export declare function parseHistory(text: string): readonly HistoryOperation[];
 
+### .#parseTransactions
+export declare function parseTransactions(text: string): readonly HistoryTransaction[];
+
 ### .#ramp
 export declare function ramp(from: number, to: number, ms: number): Profile;
 
@@ -627,6 +668,9 @@ export declare function stopTriggerOf(at: StopTrigger): {
 
 ### .#sweepPoints
 export declare function sweepPoints(length: number, draws: number, seed: number | string): number[];
+
+### .#transactionVerdict
+export declare function transactionVerdict(history: Iterable<HistoryTransaction>, limits?: SearchLimits): TransactionVerdict;
 
 ### .#triggerOf
 export declare function triggerOf(at: Trigger): {
