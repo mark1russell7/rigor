@@ -4,6 +4,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
+import { createContext, runInContext } from "node:vm";
 import { fileSteps, hasDefaultPool, runnerArgv, vitestDefault, writeSuite } from "./worker-suite.ts";
 
 test("the default of Vitest is processes, isolated files and one worker less than the CPUs", () => {
@@ -40,6 +41,22 @@ test("Vitest passes the generated suite with no import and no install", () => {
     const run = spawnSync(process.execPath, runnerArgv({ ...vitestDefault(4), workers: 1 }, module, out, true), { cwd: folder, encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
     assert.equal((JSON.parse(readFileSync(out, "utf8")) as { numPassedTests: number }).numPassedTests, 2);
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
+test("a file of the generated suite looks up no global in its loop, so a vm context runs the same work", () => {
+  const folder = mkdtempSync(join(tmpdir(), "worker-suite-"));
+  try {
+    writeSuite(folder, 1);
+    // Jest and the vm pools of Vitest run a test file in a vm context. A lookup of a global there costs about 80 times a local name.
+    const text = readFileSync(join(folder, "work-0.test.js"), "utf8").replace(/i < \d+;/, "i < 1000;");
+    let lookups = 0;
+    const math = { get imul() { lookups++; return Math.imul; } };
+    const expect = (): { toBe: () => void } => ({ toBe: () => undefined });
+    runInContext(text, createContext({ Math: math, Number, expect, test: (_: string, work: () => void) => work() }));
+    assert.equal(lookups, 1);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }
