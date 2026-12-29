@@ -22,7 +22,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: stryker-stop-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  group: stryker-stop-${{ (github.event_name == 'pull_request' || github.event_name == 'push') && github.ref || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
@@ -41,6 +41,7 @@ jobs:
           paths: |
             packages/mutation/**
             .github/workflows/stryker-stop.yml
+            pnpm-lock.yaml
 
   stop:
     needs: changes
