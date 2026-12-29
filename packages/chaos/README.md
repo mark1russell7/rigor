@@ -339,6 +339,7 @@ The knee is where the search meets `maxPairs`. The search takes 5 or more steps 
 | 10,000 | 13 | 10 | 12 | 9 |
 | 100,000 | 9 | 6 | 8 | 5 |
 
+- For 1000 and 10,000 operations, three seeded runs of each kind got an answer at the knee of the table. The row for 100,000 comes from the law only.
 - The law holds to a factor of 2, thus the knee of one history can be one client lower.
 - Each client more doubles the steps. A longer history only adds steps in proportion.
 - A refusal costs approximately 8 times the steps of a pass, because the search must examine each pair before it refuses.

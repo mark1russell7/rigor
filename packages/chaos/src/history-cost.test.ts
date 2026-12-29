@@ -6,7 +6,10 @@ import { type CostKind, costOf, kneeByLaw, STEPS_PER_PAIR, stepsByLaw } from "./
 const middleSteps = (kind: CostKind, bad: boolean, clients: number, length: number): number =>
   [0, 1, 2].map((seed) => costOf(kind, bad, clients, length, `cost/${clients}/${seed}`).stepsEach).sort((a, b) => a - b)[1]!;
 
-describe.each<CostKind>(["operations", "transactions"])("the cost of the check of %s", (kind) => {
+/** This limit ends a search that does not end, in milliseconds. It is not a measure of speed: the tests count steps. */
+const LIMIT_MS = 120_000;
+
+describe.each<CostKind>(["operations", "transactions"])("the cost of the check of %s", { timeout: LIMIT_MS }, (kind) => {
   it.each([false, true])("doubles with each client and not with the length, with a fault: %s", (bad) => {
     // The search of a run that passes goes back in a few places only, thus a short run is far from the law. Its lengths are 4 times larger.
     const lengths = bad ? [500, 2000] : [2000, 8000];
@@ -36,6 +39,10 @@ describe.each<CostKind>(["operations", "transactions"])("the cost of the check o
       expect((stepsEach * length) / maxPairs, `${clients} clients`).toBeGreaterThanOrEqual(STEPS_PER_PAIR);
     }
   });
+});
+
+it.each([false, true])("gets an answer at the knee of the table for 1000 operations, at the default limit, with a fault: %s", { timeout: LIMIT_MS }, (bad) => {
+  expect(costOf("operations", bad, kneeByLaw("operations", bad, 1000), 1000, "table").result).toBe(bad ? "Illegal" : "Ok");
 });
 
 it("has the knees of the law in the table of the README", () => {
