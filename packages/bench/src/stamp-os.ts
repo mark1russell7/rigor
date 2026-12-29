@@ -33,7 +33,7 @@ function treeFiles(code: string, data: string, integrity: string): Record<string
   return {
     "sub/entry.ts": 'import old from "../lib/old.cjs";\nexport const value = old.v;\n',
     "lib/old.cjs": `module.exports = { v: ${code} };\n`,
-    "pnpm-lock.yaml": LOCK.replace("INTEGRITY", integrity),
+    "pnpm-lock.yaml": LOCK.replace("INTEGRITY", () => integrity),
     "data/deep/table.json": `[1,\n${data}]\n`,
   };
 }
