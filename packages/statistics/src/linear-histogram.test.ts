@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { linearHistogram } from "./index.ts";
@@ -21,8 +21,8 @@ describe("the linear histogram", () => {
     expect(linearHistogram([], { lo: -1, hi: 1, bins: 3 })).toEqual({ lo: -1, hi: 1, width: 2 / 3, counts: [0, 0, 0], below: 0, above: 0, n: 0 });
   });
 
-  it("keeps each value: the parts, below and above add up to the count, and clamp moves only the outside values", () => {
-    fc.assert(
+  it("keeps each value: the parts, below and above add up to the count, and clamp moves only the outside values", async () => {
+    await fc.assert(
       fc.property(fc.array(finite, { maxLength: 60 }), finite, uniformDouble({ min: 1e-3, max: 1e6 }), fc.integer({ min: 1, max: 50 }), (xs, lo, length, bins) => {
         const hi = lo + length;
         const open = linearHistogram(xs, { lo, hi, bins });
@@ -39,8 +39,8 @@ describe("the linear histogram", () => {
     );
   });
 
-  it("puts a value in the part whose bounds hold it", () => {
-    fc.assert(
+  it("puts a value in the part whose bounds hold it", async () => {
+    await fc.assert(
       fc.property(uniformDouble({ min: 0, max: 1 }), fc.integer({ min: 1, max: 100 }), (share, bins) => {
         const lo = 10;
         const hi = 30;
@@ -54,8 +54,8 @@ describe("the linear histogram", () => {
     );
   });
 
-  it("gives the counts of a local loop of a share of the range times the count of parts", () => {
-    fc.assert(
+  it("gives the counts of a local loop of a share of the range times the count of parts", async () => {
+    await fc.assert(
       fc.property(fc.array(uniformDouble({ min: 0, max: 200 }), { maxLength: 60 }), uniformDouble({ min: 1, max: 150 }), (xs, max) => {
         const local = new Array<number>(36).fill(0);
         for (const x of xs) {

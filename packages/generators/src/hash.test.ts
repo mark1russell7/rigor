@@ -1,6 +1,6 @@
 import { createHash } from "node:crypto";
 import { runInNewContext } from "node:vm";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { canonicalJsonV023 } from "./canonical-0.2.3.fixture.ts";
 import { type CanonicalOptions, canonicalHash, canonicalJson, createSha256, type Sha256, sha256Hex } from "./hash.ts";
@@ -157,7 +157,7 @@ function bytesSuite(load: () => Promise<{ sha256Hex: typeof sha256Hex; createSha
 
   it("gives the digest of the whole bytes for each cut into parts (fast-check)", async () => {
     const mod = await load();
-    fc.assert(
+    await fc.assert(
       fc.property(fc.uint8Array({ maxLength: 400 }), fc.array(fc.nat(400), { maxLength: 8 }), (bytes, cuts) => {
         const whole = mod.sha256Hex(bytes);
         expect(whole).toBe(nodeSha(bytes));
@@ -788,7 +788,7 @@ describe("canonicalJson against version 0.2.3", () => {
     expect(now).toMatch(/^TypeError/);
   });
 
-  it("gives the same text or error for 400 values of fast-check, with each set of options", () => {
+  it("gives the same text or error for 400 values of fast-check, with each set of options", async () => {
     const values = fc.anything({
       maxDepth: 4,
       withBigInt: true,
@@ -800,9 +800,9 @@ describe("canonicalJson against version 0.2.3", () => {
       withObjectString: true,
       withTypedArray: true,
       withSparseArray: true,
-      withUnicodeString: true,
+      stringUnit: "binary",
     });
-    fc.assert(
+    await fc.assert(
       fc.property(values, (v) => {
         for (const options of optionSets) expect(outcome(() => canonicalJson(v, options))).toBe(outcome(() => canonicalJsonV023(v, options)));
       }),

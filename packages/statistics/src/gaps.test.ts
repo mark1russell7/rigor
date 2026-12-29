@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { gapReading } from "./gaps.ts";
 
 describe("gapReading", () => {
@@ -28,8 +28,8 @@ describe("gapReading", () => {
 
   const times = fc.array(fc.integer({ min: -1_000_000, max: 1_000_000 }), { minLength: 2, maxLength: 40 });
 
-  it("agrees with a direct pair scan of the sorted times", () => {
-    fc.assert(
+  it("agrees with a direct pair scan of the sorted times", async () => {
+    await fc.assert(
       fc.property(times, fc.integer({ min: 0, max: 100_000 }), (list, limit) => {
         const s = [...list].sort((a, b) => a - b);
         const gaps = s.slice(1).map((t, i) => t - (s[i] as number));
@@ -41,8 +41,8 @@ describe("gapReading", () => {
     );
   });
 
-  it("does not change when each time moves by one amount", () => {
-    fc.assert(
+  it("does not change when each time moves by one amount", async () => {
+    await fc.assert(
       fc.property(times, fc.integer({ min: 1, max: 1000 }), (list, shift) => {
         expect(gapReading(list.map((t) => t + shift), 7)).toEqual(gapReading(list, 7));
       }),

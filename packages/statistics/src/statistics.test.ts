@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { mulberry32, random } from "@mark1russell7/rigor-generators";
 import {
@@ -463,12 +463,12 @@ describe("the comparison with a baseline", () => {
     expect(() => noiseVerdict([1, 2])).toThrow(/5 or more/);
   });
 
-  it("gives an sd of exactly 0 and the state no-spread for n copies of any finite value", () => {
+  it("gives an sd of exactly 0 and the state no-spread for n copies of any finite value", async () => {
     // The mean of 5 copies of this value is not the value, so the old sd was 1.24e-16.
     const x = 0.868730285466694;
     expect(sd([x, x, x, x, x])).toBe(0);
     expect(noiseVerdict([x, x, x, x, x]).state).toBe("no-spread");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ noNaN: true, noDefaultInfinity: true }), fc.integer({ min: 5, max: 40 }), (v, n) => {
         const values = Array.from({ length: n }, () => v);
         expect(sd(values)).toBe(0);
@@ -555,9 +555,9 @@ describe("the calibration", () => {
     }
   });
 
-  it("splits the predictions into ordered bins, with an error from 0 to 1", () => {
+  it("splits the predictions into ordered bins, with an error from 0 to 1", async () => {
     const forecast = fc.record({ p: fc.double({ min: 0, max: 1, noNaN: true }), hit: fc.boolean() });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(forecast, { minLength: 1, maxLength: 60 }), fc.integer({ min: 1, max: 40 }), (f, bins) => {
         const table = reliability(f, { bins });
         expect(table.reduce((s, b) => s + b.n, 0)).toBe(f.length);
@@ -615,9 +615,9 @@ describe("reliabilityTest", () => {
     for (const level of [0, 1, -0.1, Number.NaN]) expect(() => reliabilityTest(f, { level })).toThrow(RangeError);
   });
 
-  it("gives the bins of reliability, a test only for the bins with minCount or more predictions, and an adjusted p of p or more", () => {
+  it("gives the bins of reliability, a test only for the bins with minCount or more predictions, and an adjusted p of p or more", async () => {
     const forecast = fc.record({ p: fc.double({ min: 0, max: 1, noNaN: true }), hit: fc.boolean() });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(forecast, { minLength: 1, maxLength: 80 }), fc.integer({ min: 1, max: 12 }), fc.integer({ min: 1, max: 20 }), (f, bins, minCount) => {
         const tested = reliabilityTest(f, { bins, minCount });
         expect(tested.map(plain)).toEqual(reliability(f, { bins }));

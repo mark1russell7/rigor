@@ -1,5 +1,5 @@
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   holdOutcomePins,
@@ -199,8 +199,8 @@ describe("the properties of the pins", () => {
       })),
     );
 
-  it("the pins accept each run that gave them, also after a write and a read of the file", () => {
-    fc.assert(
+  it("the pins accept each run that gave them, also after a write and a read of the file", async () => {
+    await fc.assert(
       fc.property(drawnRuns, (runs) => {
         const file = pinsFromRuns({ runs, reader });
         const pins = pinsOf(JSON.parse(JSON.stringify(file)) as typeof file);
@@ -211,8 +211,8 @@ describe("the properties of the pins", () => {
     );
   });
 
-  it("a second build from the same runs gives the same reports", () => {
-    fc.assert(
+  it("a second build from the same runs gives the same reports", async () => {
+    await fc.assert(
       fc.property(drawnRuns, (runs) => {
         const file = pinsFromRuns({ runs, reader });
         expect(pinsFromRuns({ runs, reader, before: pinsOf(file) })).toEqual(file);
@@ -221,10 +221,10 @@ describe("the properties of the pins", () => {
     );
   });
 
-  it("measured: a template with whole numbers at its marks agrees, and another text at a mark does not", () => {
+  it("measured: a template with whole numbers at its marks agrees, and another text at a mark does not", async () => {
     const part = fc.string({ unit: fc.constantFrom("a", " ", "(", ")", ",", "x"), maxLength: 6 }).map((text) => `${text} ms`);
     const cases = fc.tuple(fc.array(part, { minLength: 2, maxLength: 4 }), fc.array(fc.nat(), { minLength: 4, maxLength: 4 }), fc.constantFrom("", "x", "-1", "1.5"));
-    fc.assert(
+    await fc.assert(
       fc.property(cases, ([parts, numbers, wrong]) => {
         const fill = (first: string): string => parts.map((one, at) => (at === 0 ? one : `${at === 1 ? first : String(numbers[at] ?? 0)}${one}`)).join("");
         expect(measuredHolds(parts.join(MEASURED_MARK), fill(String(numbers[0] ?? 0)))).toBe(true);

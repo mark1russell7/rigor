@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { median } from "./describe.ts";
 import { kaplanMeier, survivalAt, survivalQuantile, type TimeToEvent } from "./survival.ts";
@@ -90,11 +90,11 @@ describe("the Kaplan-Meier curve of queue waits that never ended", () => {
     expect(survivalQuantile(ended, 0.1)).toBe(9);
   });
 
-  it("gives the quantile of the plain order statistic when no wait is censored", () => {
+  it("gives the quantile of the plain order statistic when no wait is censored", async () => {
     // The level of `survivalQuantile` is a chance. For m in 1..9 and the level m / 10, the result is the smallest time with at most m / 10 of the times above it.
     // Thus the p90 wait is `survivalQuantile(curve, 0.1)`.
     const waits = fc.array(fc.integer({ min: 0, max: 12 }), { minLength: 1, maxLength: 15 });
-    fc.assert(
+    await fc.assert(
       fc.property(waits, fc.integer({ min: 1, max: 9 }), (times, m) => {
         const curve = kaplanMeier(times.map((time) => ({ time })));
         const expected = [...new Set(times)]

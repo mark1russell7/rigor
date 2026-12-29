@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sampler, type DistributionSpec } from "./distributions.ts";
 import { normalCdf, normalQuantile } from "./normal.ts";
@@ -261,8 +261,8 @@ describe("the probability above a value", () => {
     { family: "mixture", parts: [{ weight: 1, part: { family: "zipf", n: 9, exponent: 1 } }, { weight: 2, part: { family: "recorded", values: [2, 4, 11] } }] },
   ];
 
-  it("is 1 less the cdf, and survivalQuantile gives the value of quantile at 1 less the probability", () => {
-    fc.assert(
+  it("is 1 less the cdf, and survivalQuantile gives the value of quantile at 1 less the probability", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...CONTINUOUS), fc.double({ min: 0.001, max: 0.999, noNaN: true }), (spec, s) => {
         const d = distributionOf(spec, random(1));
         const x = d.survivalQuantile(s);
@@ -272,10 +272,10 @@ describe("the probability above a value", () => {
     );
   });
 
-  it("keeps the digits of a small probability: survival gives back the probability of survivalQuantile", () => {
+  it("keeps the digits of a small probability: survival gives back the probability of survivalQuantile", async () => {
     // A beta law ends at 1, and the doubles near 1 have a step of 1.1e-16. So the beta laws are not in this test.
     const tailed = CONTINUOUS.filter((spec) => spec.family !== "beta");
-    fc.assert(
+    await fc.assert(
       fc.property(fc.constantFrom(...tailed), fc.double({ min: -280, max: 0, noNaN: true }), (spec, exponent) => {
         const d = distributionOf(spec, random(1));
         const s = 10 ** exponent;
@@ -468,7 +468,7 @@ describe("the quantile of the remainder after a done part", () => {
     }
   });
 
-  it("agrees with the samples of each family that are above the done part", () => {
+  it("agrees with the samples of each family that are above the done part", async () => {
     const positive = fc.double({ min: 0.3, max: 4, noNaN: true });
     const simple: fc.Arbitrary<DistributionSpec> = fc.oneof(
       fc.record({ family: fc.constant("lognormal" as const), mu: fc.double({ min: -2, max: 2, noNaN: true }), sigma: positive }),
@@ -478,7 +478,7 @@ describe("the quantile of the remainder after a done part", () => {
       fc.record({ family: fc.constant("recorded" as const), values: fc.array(fc.integer({ min: 0, max: 30 }), { minLength: 1, maxLength: 12 }) }),
     );
     const spec: fc.Arbitrary<DistributionSpec> = fc.oneof(simple, fc.record({ family: fc.constant("mixture" as const), parts: fc.array(fc.record({ weight: positive, part: simple }), { minLength: 1, maxLength: 3 }) }));
-    fc.assert(
+    await fc.assert(
       fc.property(spec, fc.double({ min: 0, max: 0.8, noNaN: true }), fc.double({ min: 0.05, max: 0.95, noNaN: true }), fc.integer(), (law, q, p, seed) => {
         const d = distributionOf(law, random(seed));
         const done = d.quantile(q);
@@ -497,8 +497,8 @@ describe("the quantile of the remainder after a done part", () => {
     );
   });
 
-  it("keeps the probability of the rest: cdf(done + rest) is the share p of the probability above done", () => {
-    fc.assert(
+  it("keeps the probability of the rest: cdf(done + rest) is the share p of the probability above done", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...CONTINUOUS), fc.double({ min: 0, max: 0.95, noNaN: true }), fc.double({ min: 0, max: 0.999, noNaN: true }), (spec, q, p) => {
         const d = distributionOf(spec, random(1));
         const done = d.quantile(q);
@@ -511,8 +511,8 @@ describe("the quantile of the remainder after a done part", () => {
     );
   });
 
-  it("grows with p and does not go below 0", () => {
-    fc.assert(
+  it("grows with p and does not go below 0", async () => {
+    await fc.assert(
       fc.property(fc.constantFrom(...CONTINUOUS), fc.double({ min: -1, max: 20, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), fc.double({ min: 0, max: 1, noNaN: true }), (spec, done, a, b) => {
         const d = distributionOf(spec, random(1));
         const low = remainderQuantile(d, done, Math.min(a, b));

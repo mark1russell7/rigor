@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type NanPolicy, type QuantileMethod, quantile } from "./index.ts";
 
@@ -23,8 +23,8 @@ describe("the NaN policy of quantile", () => {
     expect(() => quantile(list, 0.5, "linear", { nan: "raise" })).toThrow("quantile: the list has a NaN.");
   });
 
-  it("gives NaN with the policy propagate, at each place of the NaN", () => {
-    fc.assert(
+  it("gives NaN with the policy propagate, at each place of the NaN", async () => {
+    await fc.assert(
       fc.property(numbers, places, share, method, (values, at, p, m) => {
         expect(quantile(withNan(values, at), p, m, { nan: "propagate" })).toBeNaN();
       }),
@@ -32,8 +32,8 @@ describe("the NaN policy of quantile", () => {
     );
   });
 
-  it("gives the quantile of the other values with the policy omit, at each place of the NaN", () => {
-    fc.assert(
+  it("gives the quantile of the other values with the policy omit, at each place of the NaN", async () => {
+    await fc.assert(
       fc.property(numbers, places, share, method, (values, at, p, m) => {
         expect(quantile(withNan(values, at), p, m, { nan: "omit" })).toBe(quantile(values, p, m));
       }),
@@ -41,8 +41,8 @@ describe("the NaN policy of quantile", () => {
     );
   });
 
-  it("gives the same number with each policy for a list with no NaN, and does not change the list", () => {
-    fc.assert(
+  it("gives the same number with each policy for a list with no NaN, and does not change the list", async () => {
+    await fc.assert(
       fc.property(numbers, share, method, (values, p, m) => {
         const copy = [...values];
         for (const nan of POLICIES) expect(quantile(values, p, m, { nan })).toBe(quantile(values, p, m));

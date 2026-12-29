@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { FOLD_RULE_BAR, FOLD_RULE_MIN_FOLDS, foldRule, foldSkills } from "./fold-rule.ts";
 import type { ResponseFold } from "./response.ts";
@@ -48,9 +48,9 @@ describe("foldRule", () => {
     for (const bar of [Number.NaN, Number.POSITIVE_INFINITY]) expect(() => foldRule([0.5], { bar }), String(bar)).toThrow(RangeError);
   });
 
-  it("passes exactly when there are enough folds, each skill is above 0 and the mean is at the bar", () => {
+  it("passes exactly when there are enough folds, each skill is above 0 and the mean is at the bar", async () => {
     const skill = fc.double({ min: -1, max: 1, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(skill, { maxLength: 9 }), (skills) => {
         const verdict = foldRule(skills);
         const mean = skills.reduce((s, x) => s + x, 0) / skills.length;

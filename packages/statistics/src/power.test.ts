@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { normalQuantile, random } from "@mark1russell7/rigor-generators";
 import { optionFloor, tQuantile } from "./power.ts";
@@ -26,8 +26,8 @@ describe("tQuantile", () => {
     expect(tQuantile(0.975, 1e7)).toBeCloseTo(1.95996, 4);
   });
 
-  it("rises with p and falls with df", () => {
-    fc.assert(
+  it("rises with p and falls with df", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.51, max: 0.98, noNaN: true }), fc.integer({ min: 1, max: 200 }), (p, df) => {
         expect(tQuantile(p + 0.01, df)).toBeGreaterThan(tQuantile(p, df));
         expect(tQuantile(p, df + 1)).toBeLessThan(tQuantile(p, df));
@@ -107,9 +107,9 @@ describe("optionFloor", () => {
     expect(below).toBeLessThan(at);
   });
 
-  it("gives the first count that meets its form, and depends only on the ratio of delta to sigma", () => {
+  it("gives the first count that meets its form, and depends only on the ratio of delta to sigma", async () => {
     // fc.double draws near log-uniformly over these ranges. A ratio and a scale are multiplicative, so this is the correct law.
-    fc.assert(
+    await fc.assert(
       fc.property(
         fc.double({ min: 0.3, max: 3, noNaN: true }),
         fc.integer({ min: 1, max: 100 }),
@@ -129,8 +129,8 @@ describe("optionFloor", () => {
     );
   });
 
-  it("does not fall when the family grows or the power rises", () => {
-    fc.assert(
+  it("does not fall when the family grows or the power rises", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.3, max: 3, noNaN: true }), fc.integer({ min: 1, max: 100 }), (ratio, tests) => {
         const n = optionFloor({ sigma: 1, delta: ratio, tests });
         expect(optionFloor({ sigma: 1, delta: ratio, tests: tests + 1 })).toBeGreaterThanOrEqual(n);

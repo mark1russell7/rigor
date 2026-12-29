@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
 import { random } from "./random.ts";
@@ -17,8 +17,8 @@ const shapes = fc.record({
 });
 
 describe("coveringArray", () => {
-  it("covers each combination of each t dimensions, with levels in range, and the same seed gives the same rows", () => {
-    fc.assert(
+  it("covers each combination of each t dimensions, with levels in range, and the same seed gives the same rows", async () => {
+    await fc.assert(
       fc.property(shapes, ({ levels, strength, candidates, seed }) => {
         const rows = coveringArray(levels, random(seed), { strength, candidates });
         expect(rows).toEqual(coveringArray(levels, random(seed), { strength, candidates }));
@@ -170,8 +170,8 @@ describe("constrained spaces", () => {
       forbid: picks.map((rule) => Object.fromEntries(rule.map(([d, vs]) => [`d${d % levels.length}`, vs.map((v) => v % levels[d % levels.length]!)]))),
     }));
 
-  it("keeps each row permitted, covers each combination that an permitted row holds, and the same seed gives the same rows", () => {
-    fc.assert(
+  it("keeps each row permitted, covers each combination that an permitted row holds, and the same seed gives the same rows", async () => {
+    await fc.assert(
       fc.property(constrained, ({ levels, strength, candidates, seed, forbid }) => {
         const { dims } = named(levels, []);
         const all = productRows(dims).filter((row) => !breaksRule(row, forbid));
@@ -262,7 +262,7 @@ describe("coveringSubset", () => {
     return new Set(all.filter((key) => !left.has(key)));
   };
 
-  it("picks rows that hold each combination that the permitted candidates hold, and never a forbidden candidate", () => {
+  it("picks rows that hold each combination that the permitted candidates hold, and never a forbidden candidate", async () => {
     const space = fc
       .record({ levels: fc.array(fc.integer({ min: 1, max: 4 }), { minLength: 1, maxLength: 4 }), strength: fc.integer({ min: 1, max: 3 }) })
       .chain(({ levels, strength }) => {
@@ -275,7 +275,7 @@ describe("coveringSubset", () => {
           forbid: fc.option(fc.constantFrom(...all).map((row) => ({ d0: [row["d0"]] })), { nil: undefined }),
         });
       });
-    fc.assert(
+    await fc.assert(
       fc.property(space, ({ dims, strength, candidates, forbid }) => {
         const options = forbid === undefined ? {} : { forbid: [forbid] };
         const picked = coveringSubset(candidates, dims, strength, options);

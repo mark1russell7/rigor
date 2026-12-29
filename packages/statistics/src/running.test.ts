@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { EMPTY_RUNNING, addToRunning, mean, mergeRunning, runningMean, runningOf, runningSd, sd } from "./index.ts";
@@ -16,8 +16,8 @@ describe("the running summary", () => {
     expect(runningOf(new Set([2, 4]))).toMatchObject({ n: 2, sum: 6 });
   });
 
-  it("gives exactly the mean of the list, and the sd of the list to a tolerance", () => {
-    fc.assert(
+  it("gives exactly the mean of the list, and the sd of the list to a tolerance", async () => {
+    await fc.assert(
       fc.property(values(1), (xs) => {
         const s = runningOf(xs);
         expect(runningMean(s)).toBe(mean(xs));
@@ -27,16 +27,16 @@ describe("the running summary", () => {
     );
   });
 
-  it("gives an sd of exactly 0 for equal values, as sd does", () => {
-    fc.assert(
+  it("gives an sd of exactly 0 for equal values, as sd does", async () => {
+    await fc.assert(
       fc.property(value, fc.integer({ min: 2, max: 40 }), (x, n) => {
         expect(runningSd(runningOf(Array.from({ length: n }, () => x)))).toBe(0);
       }),
     );
   });
 
-  it("merges two summaries into the summary of the two lists", () => {
-    fc.assert(
+  it("merges two summaries into the summary of the two lists", async () => {
+    await fc.assert(
       fc.property(values(0), values(0), (xs, ys) => {
         const merged = mergeRunning(runningOf(xs), runningOf(ys));
         const all = [...xs, ...ys];
@@ -48,8 +48,8 @@ describe("the running summary", () => {
     );
   });
 
-  it("has the empty summary as the unit of the merge", () => {
-    fc.assert(
+  it("has the empty summary as the unit of the merge", async () => {
+    await fc.assert(
       fc.property(values(0), (xs) => {
         const s = runningOf(xs);
         expect(mergeRunning(EMPTY_RUNNING, s)).toBe(s);

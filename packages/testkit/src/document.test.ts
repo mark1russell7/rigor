@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { appendMarkup, openTestPage } from "./document.js";
 import type { TestElement, TestPage, TestPageOptions } from "./document.js";
@@ -105,10 +105,10 @@ describe("the selectors", () => {
 });
 
 describe("the tree", () => {
-  it("agrees with a list after each sequence of moves", () => {
+  it("agrees with a list after each sequence of moves", async () => {
     const { document } = open();
     const move = fc.record({ how: fc.constantFrom("append", "prepend", "before", "after", "remove", "replaceWith"), node: fc.nat(5), other: fc.nat(5) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(move, { maxLength: 30 }), (moves) => {
         const parent = document.createElement("div");
         const nodes = Array.from({ length: 6 }, (_, i) => Object.assign(document.createElement("i"), { id: String(i) }));

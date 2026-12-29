@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { PAIR_FULL_SEARCH, RATING_START_UNCERTAINTY, type RatedItem, choosePair, pairInformation, ratingUncertainty } from "./index.ts";
@@ -17,8 +17,8 @@ describe("pairInformation", () => {
     expect(pairInformation(fresh, item("b", 1500))).toBeGreaterThan(pairInformation(fresh, item("b", 1500, 50)));
   });
 
-  it("is symmetric, and does not change when the two ratings move together", () => {
-    fc.assert(
+  it("is symmetric, and does not change when the two ratings move together", async () => {
+    await fc.assert(
       fc.property(
         fc.double({ min: 800, max: 2200, noNaN: true }),
         fc.double({ min: 800, max: 2200, noNaN: true }),
@@ -53,8 +53,8 @@ describe("choosePair", () => {
     }
   });
 
-  it("gives a pair of two items of the pool for each seed and pool, with the information of that pair", () => {
-    fc.assert(
+  it("gives a pair of two items of the pool for each seed and pool, with the information of that pair", async () => {
+    await fc.assert(
       fc.property(
         fc.array(fc.record({ id: fc.constantFrom("a", "b", "c", "d", "e", "f"), rating: fc.integer({ min: 1000, max: 2000 }), picks: fc.nat(20) }), { maxLength: 12 }),
         fc.oneof(fc.nat(), fc.string()),

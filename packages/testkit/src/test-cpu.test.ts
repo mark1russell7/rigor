@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import type { TestCase, Vitest } from "vitest/node";
 import {
@@ -109,11 +109,11 @@ describe("the verdicts on the wall time of each test", () => {
     expect(() => new TestCpuReporter({ wallOut: "wall.jsonl" })).toThrow(new RangeError("The option wallOut needs the option wallShare."));
   });
 
-  it("keeps the order, never puts more tests over at a larger share, and puts each test over at a share below its own", () => {
+  it("keeps the order, never puts more tests over at a larger share, and puts each test over at a share below its own", async () => {
     const timeout = fc.oneof(fc.constant(0), fc.constant(Number.POSITIVE_INFINITY), fc.integer({ min: 1, max: 600_000 }));
     const records = fc.array(fc.record({ file: fc.constant("src/a.test.ts"), test: fc.string(), wallMs: fc.integer({ min: 0, max: 600_000 }), timeoutMs: timeout }), { maxLength: 30 });
     const share = fc.double({ min: 0.01, max: 4, noNaN: true });
-    fc.assert(
+    await fc.assert(
       fc.property(records, share, share, (list, a, b) => {
         const [low, high] = a <= b ? [a, b] : [b, a];
         const atLow = wallVerdicts(list, low);

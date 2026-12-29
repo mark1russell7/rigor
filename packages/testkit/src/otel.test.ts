@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { logs, metrics, trace } from "@opentelemetry/api";
 import { logs as sdk2Logs } from "@opentelemetry/api-logs";
@@ -358,8 +358,8 @@ describe("the probe of the span ends", () => {
     expect(() => assertSpansEnded(capture)).toThrow(/the span "open" \(\w+-\w+\) has no end/);
   });
 
-  it("names each span whose count of end calls is not one, for each list of counts", () => {
-    fc.assert(
+  it("names each span whose count of end calls is not one, for each list of counts", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat({ max: 3 }), { maxLength: 8 }), (counts) => {
         const probe = createSpanEndProbe();
         const tracerProvider = new TracerProvider({ spanProcessors: [probe] });

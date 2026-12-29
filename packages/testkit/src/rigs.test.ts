@@ -1,5 +1,5 @@
 import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, checkRigSource, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, sharedWordProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";
 
@@ -19,7 +19,7 @@ const map: RigMap = {
 };
 
 describe("traitRules", () => {
-  it("forbids a row exactly when no value of the row gives a trait that a value of the row needs", () => {
+  it("forbids a row exactly when no value of the row gives a trait that a value of the row needs", async () => {
     const words = ["a", "b", "c"];
     const space = fc
       .record({
@@ -37,7 +37,7 @@ describe("traitRules", () => {
         }
         return { dimensions, traits };
       });
-    fc.assert(
+    await fc.assert(
       fc.property(space, ({ dimensions, traits }) => {
         const rules = traitRules(dimensions, traits);
         for (const row of productRows(dimensions)) {
@@ -151,10 +151,10 @@ describe("rigMatrix", () => {
     ]);
   });
 
-  it("names a trait exactly when a pair is infeasible, for each map of two dimensions with traits only", () => {
+  it("names a trait exactly when a pair is infeasible, for each map of two dimensions with traits only", async () => {
     const words = ["a", "b", "c"];
     const own = fc.record({ gives: fc.subarray(words), needs: fc.subarray(words) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(own, { minLength: 1, maxLength: 4 }), fc.array(own, { minLength: 1, maxLength: 4 }), (rows, columns) => {
         const levels = (all: readonly unknown[]): string[] => all.map((_, at) => `v${at}`);
         const traits = (all: readonly { gives: string[]; needs: string[] }[]): Record<string, { gives: string[]; needs: string[] }> => Object.fromEntries(all.map((each, at) => [`v${at}`, each]));
@@ -309,8 +309,8 @@ describe("compareCoverage", () => {
     expect(narrow.removed.every((change) => change.key.includes("load=peak") && change.to === undefined)).toBe(true);
   });
 
-  it("never finds a gain when rigs leave, and never finds a loss when rigs come back", () => {
-    fc.assert(
+  it("never finds a gain when rigs leave, and never finds a loss when rigs come back", async () => {
+    await fc.assert(
       fc.property(fc.subarray(map.rigs as Rig[]), (kept) => {
         const fewer = rigCoverage(withRigs(kept));
         const down = compareCoverage(base, fewer);

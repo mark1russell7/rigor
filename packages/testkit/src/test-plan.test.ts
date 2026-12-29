@@ -1,7 +1,7 @@
 import { context } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { captureTelemetry } from "./otel.ts";
 import {
@@ -67,8 +67,8 @@ function bestSlowest(times: readonly number[], jobs: number): number {
 }
 
 describe("planTests", () => {
-  it("runs each case of each test one time, for each count of jobs", () => {
-    fc.assert(
+  it("runs each case of each test one time, for each count of jobs", async () => {
+    await fc.assert(
       fc.property(testsArb(), fc.integer({ min: 1, max: 9 }), fc.integer({ min: 1, max: 4 }), (tests, jobs, workers) => {
         const plan = planTests(tests, { jobs, workers });
         const casesOf = (id: string): number => 1 + (Number(id.slice(1)) % 5);
@@ -80,8 +80,8 @@ describe("planTests", () => {
     );
   });
 
-  it("runs each case one time when a limit chooses the count of jobs", () => {
-    fc.assert(
+  it("runs each case one time when a limit chooses the count of jobs", async () => {
+    await fc.assert(
       fc.property(testsArb(12), msArb, fc.integer({ min: 1, max: 3 }), (tests, limit, workers) => {
         const plan = planTests(tests, { limitSeconds: limit / 1000, workers, maxJobs: 20 });
         const wanted = tests.flatMap((test) => [`${test.id}#0`, `${test.id}#1`, `${test.id}#2`]);
@@ -91,8 +91,8 @@ describe("planTests", () => {
     );
   });
 
-  it("gives the same plan for each order of the tests", () => {
-    fc.assert(
+  it("gives the same plan for each order of the tests", async () => {
+    await fc.assert(
       fc.property(
         testsArb().chain((tests) => fc.tuple(fc.constant(tests), fc.shuffledSubarray(tests, { minLength: tests.length }))),
         fc.integer({ min: 1, max: 6 }),
@@ -106,8 +106,8 @@ describe("planTests", () => {
     );
   });
 
-  it("holds the limit in each job when each test holds it alone and the count is free", () => {
-    fc.assert(
+  it("holds the limit in each job when each test holds it alone and the count is free", async () => {
+    await fc.assert(
       fc.property(fc.array(msArb, { maxLength: 40 }), fc.integer({ min: 60_000, max: 200_000 }), fc.integer({ min: 0, max: 20_000 }), (times, limit, setup) => {
         const tests = times.map((ms, at) => ({ id: `t${at}`, seconds: ms / 1000 }));
         const plan = planTests(tests, { limitSeconds: (limit + setup) / 1000, setupSeconds: setup / 1000 });
@@ -121,8 +121,8 @@ describe("planTests", () => {
     );
   });
 
-  it("holds the limit for a fixed count exactly when one split of the tests holds it", () => {
-    fc.assert(
+  it("holds the limit for a fixed count exactly when one split of the tests holds it", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 1, max: 30 }), { minLength: 1, maxLength: 8 }), fc.integer({ min: 1, max: 3 }), fc.integer({ min: -3, max: 3 }), (times, jobs, slack) => {
         const best = bestSlowest(times, jobs);
         const limit = Math.max(0, best + slack);
@@ -134,8 +134,8 @@ describe("planTests", () => {
     );
   });
 
-  it("takes the fewest jobs that hold the limit", () => {
-    fc.assert(
+  it("takes the fewest jobs that hold the limit", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: 1, max: 30 }), { minLength: 1, maxLength: 7 }), fc.integer({ min: 30, max: 60 }), (times, limit) => {
         const plan = planTests(times.map((ms, at) => ({ id: `t${at}`, seconds: ms / 1000 })), { limitSeconds: limit / 1000 });
         expect(bestSlowest(times, plan.jobs.length)).toBeLessThanOrEqual(limit);
@@ -154,8 +154,8 @@ describe("planTests", () => {
     expect(plan.jobs.map((job) => job.seconds)).toEqual([13, 13, 13]);
   });
 
-  it("gives no job more than the mean work and one test, with only a count", () => {
-    fc.assert(
+  it("gives no job more than the mean work and one test, with only a count", async () => {
+    await fc.assert(
       fc.property(fc.array(msArb, { minLength: 1, maxLength: 60 }), fc.integer({ min: 1, max: 9 }), (times, jobs) => {
         const plan = planTests(times.map((ms, at) => ({ id: `t${at}`, seconds: ms / 1000 })), { jobs });
         const mean = times.reduce((total, ms) => total + ms, 0) / jobs;
@@ -225,8 +225,8 @@ describe("planTests", () => {
     const jobsArb = fc.integer({ min: 1, max: 4 });
     const workersArb = fc.integer({ min: 1, max: 6 });
 
-    it("puts each test in exactly one job", () => {
-      fc.assert(
+    it("puts each test in exactly one job", async () => {
+      await fc.assert(
         fc.property(mixedArb(30), jobsArb, workersArb, (tests, jobs, workers) => {
           const planned = planTests(tests, { jobs, workers }).jobs.flatMap((job) => job.tests);
           expect([...planned].sort()).toEqual(tests.map((test) => test.id));
@@ -235,8 +235,8 @@ describe("planTests", () => {
       );
     });
 
-    it("gives the same plan for each order of the tests", () => {
-      fc.assert(
+    it("gives the same plan for each order of the tests", async () => {
+      await fc.assert(
         fc.property(
           mixedArb(30).chain((tests) => fc.tuple(fc.constant(tests), fc.shuffledSubarray(tests, { minLength: tests.length }))),
           jobsArb,
@@ -249,8 +249,8 @@ describe("planTests", () => {
       );
     });
 
-    it("holds the bound of the longest-first rule in each job", () => {
-      fc.assert(
+    it("holds the bound of the longest-first rule in each job", async () => {
+      await fc.assert(
         fc.property(mixedArb(8), fc.integer({ min: 1, max: 3 }), workersArb, (tests, jobs, workers) => {
           const works = new Map(tests.map((test) => [test.id, Math.round(test.seconds * 1000) * (test.alone ? workers : 1)]));
           const best = bestSlowest([...works.values()], jobs);
@@ -348,10 +348,10 @@ describe("the reach of a change", () => {
     expect(skipped).toEqual([]);
   });
 
-  it("never skips a test that reads a changed file, and puts each test in one list", () => {
+  it("never skips a test that reads a changed file, and puts each test in one list", async () => {
     const file = fc.constantFrom("a", "b", "c", "d", "e");
     const reach = fc.array(fc.option(fc.uniqueArray(file), { nil: undefined }), { maxLength: 10 }).map((rows) => rows.map((files, at) => ({ id: `t${at}`, ...(files === undefined ? {} : { files }) })));
-    fc.assert(
+    await fc.assert(
       fc.property(reach, fc.array(file), (rows, changed) => {
         const { run, skipped } = reachedTests(rows, changed);
         expect([...run.map((test) => test.id), ...skipped].sort()).toEqual(rows.map((row) => row.id).sort());

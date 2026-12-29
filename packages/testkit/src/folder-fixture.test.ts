@@ -4,7 +4,7 @@ import { dirname, join } from "node:path";
 import { random, seedOf } from "@mark1russell7/rigor-generators";
 import { context, trace } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { folderFixture, FolderFixtureError, type FolderFixture } from "./folder-fixture.ts";
 import { otelApiOf } from "./otel-api.ts";
@@ -268,11 +268,11 @@ describe("folderFixture with seeded write plans", () => {
     }
   };
 
-  it("puts the tree back to the base after each plan", () => {
+  it("puts the tree back to the base after each plan", async () => {
     const seed = seedOf("folder-fixture-undo");
     // The base tree of each run comes from a seeded draw, with 10 to 40 files in up to 3 levels.
     const draw = random(seed);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(fc.array(step, { maxLength: 8 }), { minLength: 1, maxLength: 3 }), fc.integer({ min: 10, max: 40 }), (plans, count) => {
         const files: Record<string, string> = {};
         for (let i = 0; i < count; i++) {

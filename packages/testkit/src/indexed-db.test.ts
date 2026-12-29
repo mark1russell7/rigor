@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it, vi } from "vitest";
 import { compareKeys, fakeIndexedDb, fakeLocks } from "./indexed-db.js";
 import type { FakeDatabase, FakeDbRequest, FakeIndexedDb, FakeKey, FakeTransaction } from "./indexed-db.js";
@@ -106,8 +106,8 @@ describe("compareKeys", () => {
     key: fc.oneof({ maxDepth: 2 }, fc.integer(), fc.string(), fc.date({ noInvalidDate: true }), fc.array(tie("key"), { maxLength: 3 })),
   })).key;
 
-  it("is a total order: it has a sign for each turn, and it is transitive", () => {
-    fc.assert(
+  it("is a total order: it has a sign for each turn, and it is transitive", async () => {
+    await fc.assert(
       fc.property(key, key, key, (a, b, c) => {
         expect(Math.sign(compareKeys(a, b)) + Math.sign(compareKeys(b, a))).toBe(0);
         const [x, y, z] = [a, b, c].toSorted(compareKeys) as [FakeKey, FakeKey, FakeKey];

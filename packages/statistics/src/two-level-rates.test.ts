@@ -1,5 +1,5 @@
 import { random } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fitGammaRates, fitTwoLevelGammaRates, gammaPoissonLogLikelihood, pooledRate, splitHoldout, thinningHoldout, thinUnits, type GroupedRateUnit, type RateUnit } from "./index.ts";
 
@@ -55,8 +55,8 @@ describe("fitTwoLevelGammaRates", () => {
 });
 
 describe("thinUnits", () => {
-  it("puts each event in one half, keeps the other fields, and gives the same halves for the same draws", () => {
-    fc.assert(
+  it("puts each event in one half, keeps the other fields, and gives the same halves for the same draws", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.nat({ max: 50 }), { minLength: 1, maxLength: 20 }), fc.integer(), (counts, seed) => {
         const units = counts.map((count, index) => ({ group: String(index % 3), count, exposure: index + 1 }));
         const draws = random(seed);

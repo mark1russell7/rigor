@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { poissonBinomialTest, WEIGHTED_TAIL_TOLERANCE, weightedBernoulliTest } from "./index.ts";
@@ -27,13 +27,13 @@ const cases = fc
   .chain((trials) => fc.tuple(fc.constant(trials), uniformDouble({ min: 0, max: trials.reduce((s, [, w]) => s + w, 0) })));
 
 describe("weightedBernoulliTest", () => {
-  it("bounds the sum over each outcome of up to 10 trials", () => {
+  it("bounds the sum over each outcome of up to 10 trials", async () => {
     // A counterexample of an oracle with no tolerance: the threshold is 2e-15 over the largest weight.
     const ps = [0.8357973102966515, 0.6573055439801069, 1.332267629550188e-15];
     const weights = [1.4432899320127038e-14, 9.181450859258245, 3.441691376337986e-14];
     const near = weightedBernoulliTest(9.181450859258247, ps, weights);
     expect(near.low).toBeLessThanOrEqual(tailOfEachOutcome(9.181450859258247, ps, weights));
-    fc.assert(
+    await fc.assert(
       fc.property(cases, ([trials, threshold]) => {
         const ps = trials.map(([p]) => p);
         const weights = trials.map(([, w]) => w);
@@ -46,8 +46,8 @@ describe("weightedBernoulliTest", () => {
     );
   });
 
-  it("gives closer bounds with more cells", () => {
-    fc.assert(
+  it("gives closer bounds with more cells", async () => {
+    await fc.assert(
       fc.property(cases, ([trials, threshold]) => {
         const ps = trials.map(([p]) => p);
         const weights = trials.map(([, w]) => w);
@@ -58,8 +58,8 @@ describe("weightedBernoulliTest", () => {
     );
   });
 
-  it("is equal to the Poisson binomial test when each weight is equal", () => {
-    fc.assert(
+  it("is equal to the Poisson binomial test when each weight is equal", async () => {
+    await fc.assert(
       fc.property(fc.array(chance, { minLength: 1, maxLength: 30 }), fc.nat({ max: 30 }), weight, (ps, k, w) => {
         fc.pre(w > 0 && k <= ps.length);
         const p = poissonBinomialTest(k, ps, "greater");
@@ -68,8 +68,8 @@ describe("weightedBernoulliTest", () => {
     );
   });
 
-  it("does not change with the order of the trials", () => {
-    fc.assert(
+  it("does not change with the order of the trials", async () => {
+    await fc.assert(
       fc.property(cases, fc.integer(), ([trials, threshold], seed) => {
         const turned = trials.map((trial, i) => [trial, (i * 7919 + seed) % 1009] as const).sort((a, b) => a[1] - b[1]).map(([trial]) => trial);
         const a = weightedBernoulliTest(threshold, trials.map(([p]) => p), trials.map(([, w]) => w));

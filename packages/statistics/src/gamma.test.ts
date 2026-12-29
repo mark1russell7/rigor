@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { gammaCdf, gammaQuantile, pooledRate, pooledRateUpper } from "./index.ts";
 
@@ -53,8 +53,8 @@ describe("gammaQuantile", () => {
     expect(Math.abs((Math.exp(-x) * (1 + x)) / (1 - p) - 1)).toBeLessThan(1e-9);
   });
 
-  it("is the inverse of gammaCdf over a wide range of shapes", () => {
-    fc.assert(
+  it("is the inverse of gammaCdf over a wide range of shapes", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 0.05, max: 1e6, noNaN: true }), fc.double({ min: 0.001, max: 0.999, noNaN: true }), fc.double({ min: 0.01, max: 100, noNaN: true }), (shape, p, rate) => {
         expect(gammaCdf(gammaQuantile(p, shape, rate), shape, rate)).toBeCloseTo(p, 8);
       }),

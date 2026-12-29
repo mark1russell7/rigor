@@ -1,6 +1,6 @@
 import { once } from "node:events";
 import { type AddressInfo, type Server, type Socket, connect, createServer } from "node:net";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   type ConnectionLedger,
@@ -320,7 +320,7 @@ describe("connectionsOf", () => {
     expect(() => connectionsOf([open, end, end])).toThrow(/ends two times/);
   });
 
-  it("gives one record for each open, with the fields of its end", () => {
+  it("gives one record for each open, with the fields of its end", async () => {
     const connection = fc.record({
       openedAt: fc.nat({ max: 1_000 }),
       end: fc.option(
@@ -335,8 +335,8 @@ describe("connectionsOf", () => {
         { nil: null },
       ),
     });
-    fc.assert(
-      fc.property(fc.array(connection, { maxLength: 8 }), fc.infiniteStream(fc.boolean()), (plan, coins) => {
+    await fc.assert(
+      fc.property(fc.array(connection, { maxLength: 8 }), fc.iterator(fc.boolean(), { minLength: Number.POSITIVE_INFINITY }), (plan, coins) => {
         // The opens go in their order. Each end goes after its open, at a place that the coins choose.
         const log: LedgerEvent[] = [];
         const pending: LedgerEvent[] = [];
