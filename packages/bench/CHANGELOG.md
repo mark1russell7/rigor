@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-bench
 
+## 0.5.9
+
+### Patch Changes
+
+- 665190d: The README tells when to use the two modes of a case, and why the noise cap needs no bound from them, with the numbers of 15 later jobs. PATCH: only the documentation changes.
+
 ## 0.5.8
 
 ### Patch Changes
