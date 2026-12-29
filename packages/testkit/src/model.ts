@@ -4,7 +4,8 @@
  * example the calls of a network client.
  */
 
-import { array, assert, asyncProperty, property, readConfigureGlobal, type Arbitrary, type Parameters as RunParameters } from "fast-check";
+import { array, assert, asyncProperty, property, readConfigureGlobal } from "fast-check";
+import type * as fc from "fast-check";
 import type { AssertResult } from "./fast-check-versions.ts";
 
 /** One operation of a sequence. It changes the implementation and the model in the same way. */
@@ -18,7 +19,7 @@ export interface RunModelOptions<S, M> {
   /** This function makes a new implementation and a new model for each run. */
   create: () => { sut: S; model: M };
   /** This arbitrary gives one step. */
-  steps: Arbitrary<Step<S, M>>;
+  steps: fc.Arbitrary<Step<S, M>>;
   /** This function compares the implementation with the model. It throws when they do not agree. */
   check: (sut: S, model: M) => void;
   /** The maximum number of steps in a sequence. The default is 120. */
@@ -36,7 +37,7 @@ export interface RunModelOptions<S, M> {
    */
   clear?: () => void;
   /** More parameters of `fc.assert`, for example `seed`. */
-  parameters?: RunParameters<[Step<S, M>[]]>;
+  parameters?: fc.Parameters<[Step<S, M>[]]>;
 }
 
 /**
@@ -76,7 +77,7 @@ export interface RunModelAsyncOptions<S, M> {
   /** This function makes a new implementation and a new model for each run. */
   create: () => Promise<{ sut: S; model: M }> | { sut: S; model: M };
   /** This arbitrary gives one step. A step of `step` is also an async step. */
-  steps: Arbitrary<AsyncStep<S, M>>;
+  steps: fc.Arbitrary<AsyncStep<S, M>>;
   /** This function compares the implementation with the model. It throws or rejects when they do not agree. */
   check: (sut: S, model: M) => Promise<void> | void;
   /** The maximum number of steps in a sequence. The default is 120. */
@@ -94,7 +95,7 @@ export interface RunModelAsyncOptions<S, M> {
    */
   clear?: () => void;
   /** More parameters of `fc.assert`, for example `seed`. The time limit of one run is `timeout` in `fast-check` 4, and a plugin in 5. */
-  parameters?: RunParameters<[AsyncStep<S, M>[]]>;
+  parameters?: fc.Parameters<[AsyncStep<S, M>[]]>;
 }
 
 /**
@@ -131,7 +132,7 @@ export function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promis
  * approximately 10 elements, whatever maxLength is. The size "medium" gives sequences up to maxSteps long, so a failure that
  * needs many steps comes up.
  */
-function sequences<T>(steps: Arbitrary<T>, maxSteps: number | undefined): Arbitrary<T[]> {
+function sequences<T>(steps: fc.Arbitrary<T>, maxSteps: number | undefined): fc.Arbitrary<T[]> {
   return array(steps, { maxLength: maxSteps ?? 120, size: "medium" });
 }
 

@@ -126,7 +126,7 @@ assert.equal((error as Error).message, "no item a");
 
 `runModel(options)` runs random sequences of steps against a new implementation and a new plain model. It calls `check` before the first step and after each step. `fast-check` shrinks a failure to a short sequence, and the counterexample shows the label of each step.
 
-The entry `@mark1russell7/rigor-testkit/model` imports `fast-check`. Install `fast-check` next to this package. Version 4 and version 5 both work:
+The entry `@mark1russell7/rigor-testkit/model` imports `fast-check`. Install `fast-check` next to this package. Version 4 and version 5 both work. Version 5 needs Node.js 22.12 or later:
 
 ```sh
 npm install --save-dev fast-check

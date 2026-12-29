@@ -1,5 +1,5 @@
 /**
- * The places where `fast-check` 4 and 5 differ and have no common form. The four entries on `fast-check` use this file, so
+ * The places where `fast-check` 4 and 5 differ and have no common form. The entries on `fast-check` use this file, so
  * no other file knows the version. Each part has its reason:
  *
  * - `assert` gives nothing for a property with a sync predicate in version 4, and it throws. In version 5 it gives a promise.

@@ -4,7 +4,8 @@
  * The entry imports `fast-check`, an optional peer dependency, and no module of Node.js.
  */
 
-import { assert, asyncProperty, property, shuffledSubarray, stringify, tuple, type Arbitrary, type Parameters as RunParameters } from "fast-check";
+import { assert, asyncProperty, property, shuffledSubarray, stringify, tuple } from "fast-check";
+import type * as fc from "fast-check";
 import { catchFailure, inOrder, type AssertResult, type AsyncProperty, type SyncProperty } from "./fast-check-versions.ts";
 
 /** One case of a relation: the source input, the parameter of the change and the follow-up input of the change. */
@@ -25,7 +26,7 @@ export interface Relation<I, O, P> {
   /** The name of the relation in a failure. */
   readonly name: string;
   /** This arbitrary gives the parameter of a change. A function gives an arbitrary for each input, for example the indexes of an array. */
-  readonly param: Arbitrary<P> | ((input: I) => Arbitrary<P>);
+  readonly param: fc.Arbitrary<P> | ((input: I) => fc.Arbitrary<P>);
   /** This method gives the follow-up input. It must not change `input`. */
   change(input: I, param: P): I;
   /** This method compares the output of the source input with the output of the follow-up input. */
@@ -46,7 +47,7 @@ export interface EquivariantRelation<I, O, P> extends Relation<I, O, P> {
 /** The options of `equivariant`. */
 export interface EquivariantOptions<I, O, P> {
   /** This arbitrary gives the parameter of a change. A function gives an arbitrary for each input. */
-  param: Arbitrary<P> | ((input: I) => Arbitrary<P>);
+  param: fc.Arbitrary<P> | ((input: I) => fc.Arbitrary<P>);
   /** This function gives the follow-up input. It must not change `input`. */
   change: (input: I, param: P) => I;
   /** This function gives the expected follow-up output from the source output. */
@@ -79,7 +80,7 @@ export interface CheckRelationsOptions<I = unknown> {
   /** The number of runs of each relation. The default is the default of `fast-check`. A value in `parameters` replaces it. */
   numRuns?: number;
   /** More parameters of `fc.assert` for each relation, for example `seed`. The function makes the report, so it ignores a reporter. */
-  parameters?: RunParameters<[RelationCase<I, unknown>]>;
+  parameters?: fc.Parameters<[RelationCase<I, unknown>]>;
 }
 
 /** The options of `composeRelations`. */
@@ -89,7 +90,7 @@ export interface ComposeOptions<O> {
 }
 
 /** This function gives the arbitrary of the parameter of a relation for one input. */
-function paramOf<I, P>(relation: Pick<Relation<I, unknown, P>, "param">, input: I): Arbitrary<P> {
+function paramOf<I, P>(relation: Pick<Relation<I, unknown, P>, "param">, input: I): fc.Arbitrary<P> {
   return typeof relation.param === "function" ? relation.param(input) : relation.param;
 }
 
@@ -189,8 +190,8 @@ export function withinTolerance(tolerance: Tolerance = {}): (a: unknown, b: unkn
  * This function gives the arbitrary of the cases of a relation: an input, a parameter for it and the follow-up input.
  * Use it to write a property of your own on a relation.
  */
-export function relationCases<I, O, P>(relation: Relation<I, O, P>, inputs: Arbitrary<I>): Arbitrary<RelationCase<I, P>> {
-  const pairs: Arbitrary<readonly [I, P]> =
+export function relationCases<I, O, P>(relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.Arbitrary<RelationCase<I, P>> {
+  const pairs: fc.Arbitrary<readonly [I, P]> =
     typeof relation.param === "function"
       ? inputs.chain((input) => paramOf(relation, input).map((param): readonly [I, P] => [input, param]))
       : tuple(inputs, relation.param);
@@ -209,7 +210,7 @@ function breakText(name: string, verdict: RelationVerdict): string {
 export function relationProperty<I, O, P>(
   f: (input: I) => O,
   relation: Relation<I, O, P>,
-  inputs: Arbitrary<I>,
+  inputs: fc.Arbitrary<I>,
 ): SyncProperty<[RelationCase<I, P>]> {
   return property(relationCases(relation, inputs), (test) => {
     const verdict = relation.holds(f(test.input), f(test.followUp), test);
@@ -221,7 +222,7 @@ export function relationProperty<I, O, P>(
 export function relationPropertyAsync<I, O, P>(
   f: (input: I) => Promise<O> | O,
   relation: Relation<I, O, P>,
-  inputs: Arbitrary<I>,
+  inputs: fc.Arbitrary<I>,
 ): AsyncProperty<[RelationCase<I, P>]> {
   return asyncProperty(relationCases(relation, inputs), async (test) => {
     const verdict = relation.holds(await f(test.input), await f(test.followUp), test);
@@ -239,7 +240,7 @@ interface Break {
 const DEFAULT_REPORTER: object = { reporter: undefined, asyncReporter: undefined, noDefaultPlugins: false };
 
 /** This function gives the parameters of `fc.assert` for one relation. */
-function parametersOf<I>(options: CheckRelationsOptions<I>): RunParameters<[RelationCase<I, unknown>]> {
+function parametersOf<I>(options: CheckRelationsOptions<I>): fc.Parameters<[RelationCase<I, unknown>]> {
   return { ...(options.numRuns === undefined ? {} : { numRuns: options.numRuns }), ...options.parameters, ...DEFAULT_REPORTER };
 }
 
@@ -273,7 +274,7 @@ function throwBreaks(breaks: readonly Break[], count: number): void {
 export function checkRelations<I, O>(
   f: (input: I) => O,
   relations: readonly Relation<I, O, unknown>[],
-  inputs: Arbitrary<I>,
+  inputs: fc.Arbitrary<I>,
   options: CheckRelationsOptions<I> = {},
 ): AssertResult {
   const breaks: Break[] = [];
@@ -290,7 +291,7 @@ export function checkRelations<I, O>(
 export async function checkRelationsAsync<I, O>(
   f: (input: I) => Promise<O> | O,
   relations: readonly Relation<I, O, unknown>[],
-  inputs: Arbitrary<I>,
+  inputs: fc.Arbitrary<I>,
   options: CheckRelationsOptions<I> = {},
 ): Promise<void> {
   const breaks: Break[] = [];

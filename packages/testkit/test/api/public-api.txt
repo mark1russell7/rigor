@@ -1866,7 +1866,7 @@ export interface Tolerance {
 }
 
 ### ./metamorphic#checkRelations
-export declare function checkRelations<I, O>(f: (input: I) => O, relations: readonly Relation<I, O, unknown>[], inputs: fc.Arbitrary<I>, options?: CheckRelationsOptions<I>): void;
+export declare function checkRelations<I, O>(f: (input: I) => O, relations: readonly Relation<I, O, unknown>[], inputs: fc.Arbitrary<I>, options?: CheckRelationsOptions<I>): AssertResult;
 
 ### ./metamorphic#checkRelationsAsync
 export declare function checkRelationsAsync<I, O>(f: (input: I) => Promise<O> | O, relations: readonly Relation<I, O, unknown>[], inputs: fc.Arbitrary<I>, options?: CheckRelationsOptions<I>): Promise<void>;
@@ -1887,10 +1887,10 @@ export declare function permutationInvariant<T, O>(options?: PermutationOptions<
 export declare function relationCases<I, O, P>(relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.Arbitrary<RelationCase<I, P>>;
 
 ### ./metamorphic#relationProperty
-export declare function relationProperty<I, O, P>(f: (input: I) => O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.IPropertyWithHooks<[RelationCase<I, P>]>;
+export declare function relationProperty<I, O, P>(f: (input: I) => O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): SyncProperty<[RelationCase<I, P>]>;
 
 ### ./metamorphic#relationPropertyAsync
-export declare function relationPropertyAsync<I, O, P>(f: (input: I) => Promise<O> | O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): fc.IAsyncPropertyWithHooks<[RelationCase<I, P>]>;
+export declare function relationPropertyAsync<I, O, P>(f: (input: I) => Promise<O> | O, relation: Relation<I, O, P>, inputs: fc.Arbitrary<I>): AsyncProperty<[RelationCase<I, P>]>;
 
 ### ./metamorphic#withinTolerance
 export declare function withinTolerance(tolerance?: Tolerance): (a: unknown, b: unknown) => boolean;
@@ -1944,7 +1944,7 @@ export interface Step<S, M> {
 export declare function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promise<void> | void): AsyncStep<S, M>;
 
 ### ./model#runModel
-export declare function runModel<S, M>(options: RunModelOptions<S, M>): void;
+export declare function runModel<S, M>(options: RunModelOptions<S, M>): AssertResult;
 
 ### ./model#runModelAsync
 export declare function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>): Promise<void>;
