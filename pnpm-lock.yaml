@@ -366,6 +366,9 @@ importers:
       esbuild:
         specifier: ^0.28.2
         version: 0.28.2
+      fast-check:
+        specifier: ^5.0.1
+        version: 5.0.1
       tsdown:
         specifier: ^0.23.1
         version: 0.23.11(publint@0.3.25)(tsx@4.23.16)(typescript@7.1.2)

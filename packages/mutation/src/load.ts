@@ -145,6 +145,43 @@ function withoutTypeStatements(text: string): string {
   return text.replace(TYPE_STATEMENT, (statement) => statement.replace(/[^\n]/g, ""));
 }
 
+/** The loads between the files of a package. A gate makes it one time for each package and uses it for each selection. */
+export interface LoadGraph {
+  /** The files of the package, from its folder, in their order. */
+  readonly files: readonly string[];
+  /** The files of the package that each file loads. */
+  readonly loads: ReadonlyMap<string, readonly string[]>;
+  /** The files of the package that load each file. */
+  readonly loadedBy: ReadonlyMap<string, readonly string[]>;
+}
+
+/**
+ * This function gives the loads between the files of a package. It reads the text of each file one time. It does not
+ * read comments and type imports.
+ *
+ * @param files - the files of the package, from its folder
+ */
+export function loadGraph(files: readonly PackageFile[]): LoadGraph {
+  const known = new Set(files.map((f) => f.file));
+  const loads = new Map<string, string[]>();
+  const loadedBy = new Map<string, string[]>();
+  for (const { file, text } of files) {
+    const targets = new Set(
+      pathsOf(file, withoutTypeStatements(text), undefined).flatMap(({ path }) => {
+        const t = target(file, path, known);
+        return t === undefined ? [] : [t];
+      }),
+    );
+    loads.set(file, [...targets]);
+    for (const t of targets) {
+      const by = loadedBy.get(t);
+      if (by === undefined) loadedBy.set(t, [file]);
+      else by.push(file);
+    }
+  }
+  return { files: files.map((f) => f.file), loads, loadedBy };
+}
+
 /**
  * This function gives the test files that the related mode of the Vitest runner starts for a selection. A test file
  * is related when it loads a file of the selection, directly or through other files of the package. The function
@@ -154,8 +191,30 @@ function withoutTypeStatements(text: string): string {
  * @param selected - the function that tells if a file is a file of the selection
  */
 export function relatedTestFiles(files: readonly PackageFile[], selected: (file: string) => boolean): string[] {
-  const reached = reachOf(files, selected);
-  return files.map((f) => f.file).filter((f) => TEST.test(f) && reached(f) !== undefined);
+  return relatedIn(loadGraph(files), selected);
+}
+
+/**
+ * This function gives the related test files of a selection from the loads of its package. It is one walk back from the
+ * files of the selection. Thus its time grows with the count of the loads, and not with the count of the test files.
+ *
+ * @param graph - the loads between the files of the package
+ * @param selected - the function that tells if a file is a file of the selection
+ */
+export function relatedIn(graph: LoadGraph, selected: (file: string) => boolean): string[] {
+  const queue = graph.files.filter((f) => !TEST.test(f) && selected(f));
+  const seen = new Set(queue);
+  const related = new Set<string>();
+  // The loop also reads the files that it adds to the queue.
+  for (const file of queue) {
+    for (const by of graph.loadedBy.get(file) ?? []) {
+      related.add(by);
+      if (seen.has(by)) continue;
+      seen.add(by);
+      queue.push(by);
+    }
+  }
+  return graph.files.filter((f) => TEST.test(f) && related.has(f));
 }
 
 /**
@@ -163,23 +222,16 @@ export function relatedTestFiles(files: readonly PackageFile[], selected: (file:
  * that it loads, directly or through other files, or undefined. The start file itself does not count.
  */
 function reachOf(files: readonly PackageFile[], selected: (file: string) => boolean): (start: string) => string | undefined {
-  const texts = new Map(files.map((f) => [f.file, withoutTypeStatements(f.text)]));
-  const known = new Set(texts.keys());
-  const loads = (file: string): string[] =>
-    pathsOf(file, texts.get(file) ?? "", undefined).flatMap(({ path }) => {
-      const t = target(file, path, known);
-      return t === undefined ? [] : [t];
-    });
+  const { loads } = loadGraph(files);
   return (start) => {
     const queue = [start];
     const loaded = new Set(queue);
-    for (let next = queue.shift(); next !== undefined; next = queue.shift()) {
-      for (const t of loads(next)) {
+    for (const next of queue) {
+      for (const t of loads.get(next) ?? []) {
         if (!TEST.test(t) && selected(t)) return t;
-        if (!loaded.has(t)) {
-          loaded.add(t);
-          queue.push(t);
-        }
+        if (loaded.has(t)) continue;
+        loaded.add(t);
+        queue.push(t);
       }
     }
     return undefined;
