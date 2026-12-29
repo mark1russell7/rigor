@@ -295,14 +295,14 @@
     "typecheck": "tsc -p tsconfig.json && tsc -p tsconfig.test.json"
   },
   "dependencies": {
-    "@mark1russell7/files": "^0.0.15",
+    "@mark1russell7/files": "^0.0.16",
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/rigor-generators": "workspace:^",
     "@mark1russell7/rigor-statistics": "workspace:^",
     "@mark1russell7/text": "^0.0.52"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^7.0.0",
+    "@mark1russell7/cue": "^8.0.0",
     "@mark1russell7/rigor-chaos": "workspace:^",
     "@mark1russell7/rigor-proxy": "workspace:^",
     "@opentelemetry/api": "^1.10.0",
