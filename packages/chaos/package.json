@@ -1,7 +1,7 @@
 {
   "$schema": "https://json.schemastore.org/package",
   "name": "@mark1russell7/rigor-chaos",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "Open-loop load schedules, seeded fault plans for a proxy, seeded stop plans and disk plans for a process of a test, and a measure of latency from the planned time with no coordinated omission. It also checks a history of a key-value store for linearizability, and a history of transactions for strict serializability.",
   "keywords": [
     "load",
