@@ -110,3 +110,25 @@ jobs:
           pattern: stamp-read-*
           path: stamp-reads
       - run: node scripts/stamp-os.ts compare stamp-reads/stamp-read-ubuntu-latest/stamp-read.json stamp-reads/stamp-read-windows-latest/stamp-read.json
+
+  # GitHub gives a run with a skipped job the conclusion success. This job writes each skip and its condition to the step summary.
+  skip-reasons:
+    name: Skip reasons
+    if: ${{ !cancelled() }}
+    needs: [stamp-read, stamp-compare]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: {}
+    steps:
+      - name: Write the reason of each skip
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+          CONDITIONS: |
+            stamp-read: needs.changes.outputs.run == 'true'
+            stamp-compare: needs.changes.outputs.run == 'true'
+        run: |
+          jq -r --arg conditions "$CONDITIONS" '
+            ($conditions | split("\n") | map(select(. != "") | capture("^(?<key>[^:]+): (?<value>.*)$")) | from_entries) as $starts
+            | to_entries | map(select(.value.result == "skipped") | "- This run skipped the job `\(.key)`. The job starts only when: `\($starts[.key])`")
+            | if length == 0 then "This run skipped no job." else .[] end
+          ' <<< "$NEEDS" >> "$GITHUB_STEP_SUMMARY"

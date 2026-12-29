@@ -44,6 +44,35 @@ describe("gateProblems", () => {
     expect(gateProblems(rig({ runs: ["ci:kind.yml"], path: "packages/kind" }), [fixed])).toEqual([]);
   });
 
+  it("gates only the jobs that read the action changes, not each job of the workflow (the case of ci.yml of this repository)", () => {
+    const speed = work("speed", "needs.changes.outputs.match == 'true'");
+    const shared = { id: "ci", if: "", uses: "mark1russell7/template/.github/workflows/reusable-ci.yml@main", steps: [] };
+    const one = rig({ runs: ["ci:ci.yml"], path: "packages/proxy" });
+    const filter = changes("packages/chaos/src/**");
+    expect(gateProblems(one, [workflow("ci.yml", ["pull_request"], [shared, filter, speed])])).toEqual([]);
+    expect(gateProblems(one, [workflow("ci.yml", ["pull_request"], [filter, speed])])).toHaveLength(1);
+    // Two jobs with the action: each one gates only the jobs that read it.
+    const second = { ...changes("packages/proxy/**"), id: "proxy-files" };
+    const both = (id: string) => workflow("ci.yml", ["pull_request"], [filter, second, work("run", `needs.${id}.outputs.match == 'true'`)]);
+    expect(gateProblems(one, [both("proxy-files")])).toEqual([]);
+    expect(gateProblems(one, [both("changes")])).toHaveLength(1);
+  });
+
+  it("does not count a job that waits for a gated job, or a job that only reports the results of other jobs", () => {
+    const filter = changes("packages/chaos/**");
+    const build = work("build", "needs.changes.outputs.match == 'true'");
+    const after: GateJob = { ...work("test"), needs: ["build"] };
+    const report: GateJob = { ...work("ci-ok", "${{ !cancelled() }}"), needs: ["changes", "build", "test"] };
+    const flow = workflow("ci.yml", ["pull_request"], [filter, build, after, report]);
+    expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "packages/proxy" }), [flow])).toHaveLength(1);
+    expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "packages/chaos" }), [flow])).toEqual([]);
+    // A job that waits for a job with no filter starts, also when that job has a status function in its condition.
+    const chain = workflow("ci.yml", ["pull_request"], [filter, work("first"), { ...work("ci", "${{ !cancelled() }}"), needs: ["first"] }, { ...work("test"), needs: ["ci"] }]);
+    expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "packages/proxy" }), [chain])).toEqual([]);
+    const free = workflow("ci.yml", ["pull_request"], [filter, work("lint"), { ...work("test"), needs: ["lint", "changes"] }]);
+    expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "packages/proxy" }), [free])).toEqual([]);
+  });
+
   it("follows a workflow with no pull request event to its caller (the case of capacity lab.yml)", () => {
     const lab = workflow("lab.yml", ["workflow_dispatch", "schedule", "workflow_call", "push"], [work("plans")]);
     const caller = workflow("pull-request.yml", ["pull_request"], [{ id: "lab", if: "", uses: "./.github/workflows/lab.yml", steps: [] }]);
@@ -88,7 +117,7 @@ describe("gateProblems", () => {
   });
 
   it("reads paths-ignore of the action changes", () => {
-    const flow = workflow("ci.yml", ["pull_request"], [changes("**", "docs/**"), work("test")]);
+    const flow = workflow("ci.yml", ["pull_request"], [changes("**", "docs/**"), work("test", "needs.changes.outputs.match == 'true'")]);
     expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "docs" }), [flow])).toHaveLength(1);
     expect(gateProblems(rig({ runs: ["ci:ci.yml"], path: "src" }), [flow])).toEqual([]);
   });

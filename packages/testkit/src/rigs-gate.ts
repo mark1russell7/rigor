@@ -39,6 +39,8 @@ export interface GateJob {
   /** The workflow that the job calls, for example `./.github/workflows/lab.yml`, or an empty text. */
   readonly uses: string;
   readonly steps: readonly GateStep[];
+  /** The jobs that this job waits for (`needs`). GitHub skips the job when it skips one of them. With no value, the job waits for none. */
+  readonly needs?: readonly string[];
 }
 
 /** The path filters of one event of `on`. */
@@ -75,6 +77,40 @@ const CALL_PREFIX = "./.github/workflows/";
 /** This function tells if a step is the action `changes` of the template: the step that tells if the gate jobs start. */
 const isChanges = (step: GateStep): boolean => /(^|\/)\.github\/actions\/changes(@|$)/.test(step.uses);
 
+/** This function gives the jobs whose outputs a condition reads, for example `changes` of `needs.changes.outputs.match == 'true'`. */
+const readJobs = (condition: string): string[] => [...condition.matchAll(/\bneeds\.([\w-]+)\.outputs\b/g)].map((found) => found[1] ?? "");
+
+/**
+ * This function tells if the actions `changes` that gate a job pass a file. The actions are the steps of the job itself and
+ * of each job whose outputs its condition reads. One action that passes is sufficient, and so is a job with no such action.
+ */
+function passesChanges(job: GateJob, jobs: readonly GateJob[], file: string): boolean {
+  const read = new Set([job.id, ...readJobs(job.if)]);
+  const gates = jobs.filter((one) => read.has(one.id)).flatMap((one) => one.steps.filter(isChanges));
+  return gates.length === 0 || gates.some((step) => passesPathFilter(file, patternLines(step.with["paths"] ?? "**"), patternLines(step.with["paths-ignore"])));
+}
+
+/**
+ * This function gives the jobs of a workflow that start for a change of a file. A job starts when its condition can hold,
+ * its actions `changes` pass the file and each job that it waits for starts. A job with `!cancelled()` in its condition also
+ * runs after a skipped job, but then it only reports the results of other jobs. So it follows the same rule.
+ */
+function startedJobs(jobs: readonly GateJob[], file: string, holds: (condition: string) => boolean): GateJob[] {
+  const byId = new Map(jobs.map((job) => [job.id, job]));
+  const known = new Map<string, boolean>();
+  const starts = (job: GateJob): boolean => {
+    const before = known.get(job.id);
+    if (before !== undefined) return before;
+    // A cycle of `needs` is not a correct workflow. No job of it starts.
+    known.set(job.id, false);
+    const answer = holds(job.if) && passesChanges(job, jobs, file)
+      && (job.needs ?? []).every((id) => { const need = byId.get(id); return need === undefined || need.steps.some(isChanges) || starts(need); });
+    known.set(job.id, answer);
+    return answer;
+  };
+  return jobs.filter(starts);
+}
+
 /** This function gives the patterns of a multi-line input, one on each line, with no empty line. */
 const patternLines = (value: string | undefined): string[] => (value ?? "").split(/\r?\n/).map((line) => line.trim()).filter((line) => line !== "");
 
@@ -109,7 +145,8 @@ export function rigPaths(rig: GateRig): string[] {
  * This function gives the workflow files that start a job with work for a pull request that changes `file`. A job with
  * work is a job with a step other than the action `changes`, or a call of a workflow of another repository. The search
  * starts at each workflow with a pull request event whose filter passes the file. It follows each call of a local
- * workflow. The action `changes` of a workflow must pass the file: with no such step, each job of the workflow starts.
+ * workflow. The action `changes` gates its own job and each job whose condition reads an output of that job. It also gates
+ * each job that waits for a gated job. It gates no other job of the workflow.
  */
 export function workflowsStartedBy(file: string, workflows: readonly GateWorkflow[], options: GateOptions = {}): Set<string> {
   const mayRun = options.mayRun ?? ((): boolean => true);
@@ -120,11 +157,7 @@ export function workflowsStartedBy(file: string, workflows: readonly GateWorkflo
     const key = `${workflow.file} ${event}`;
     if (seen.has(key)) return;
     seen.add(key);
-    const gates = workflow.jobs.flatMap((job) => job.steps.filter(isChanges));
-    const passes = gates.length === 0 || gates.some((step) => passesPathFilter(file, patternLines(step.with["paths"] ?? "**"), patternLines(step.with["paths-ignore"])));
-    if (!passes) return;
-    for (const job of workflow.jobs) {
-      if (!mayRun(job.if, event)) continue;
+    for (const job of startedJobs(workflow.jobs, file, (condition) => mayRun(condition, event))) {
       if (job.uses.startsWith(CALL_PREFIX)) {
         const called = byFile.get(job.uses.slice(CALL_PREFIX.length));
         if (called !== undefined) walk(called, event);

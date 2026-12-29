@@ -54,6 +54,7 @@ jobs:
             .github/workflows/mutation.yml
             packages/generators/vitest.mutation.config.ts
             packages/statistics/vitest.mutation.config.ts
+            pnpm-lock.yaml
 
   mutation:
     needs: changes
