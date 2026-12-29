@@ -187,6 +187,7 @@ interface ConfigOptions {
 interface CopiesOf {
   readonly dir: string;
   readonly copies?: readonly Copy[] | undefined;
+  readonly stryker?: Readonly<Record<string, unknown>> | undefined;
 }
 
 ### .#Copy

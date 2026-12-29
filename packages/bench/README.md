@@ -412,6 +412,21 @@ if (fit.source === "jobs") {
 
 The search ran over 7 cases of a real gate on 4 CPU models. It found two modes in 1 of these 28 groups, with medians near 1.72 and 1.82. With one limit, a change of 7.5% failed in each of the 5 jobs. With two limits, a change of 5.5% was enough. The unchanged jobs all passed.
 
+15 later jobs of that group did not give the limits. All 15 passed with the two limits. With a change of 5%, 14 of them failed, and only 5 failed with one limit.
+
+A second mode can also come from a few jobs. In another group of the same gate, the search found two modes in 8 jobs. Without one of 3 of these jobs, it found one mode. The limits from 7 of the jobs failed the job that was left out in 1 of 8 tries. So use the modes of a case only when a second set of jobs shows them and passes the limits.
+
+#### The noise cap of a case with two modes
+
+The noise cap needs no bound from the two modes. The records of the same gate decided this. They are the file `limit-jobs.json` and the nightly `bench-report` artifacts of metrograph-labs/vex, from 2026-11-18 to 2026-12-28:
+
+- **A wide cap is not a sign of two modes.** One case had a noise cap of 0.65. Its reads were one wide law in 5 jobs and in 14 jobs: the held-out gain was at most 0.5, and two modes need 3.0.
+- **A smaller cap did not make its limit better.** With the caps 0.45, 0.5, 0.55 and 0.65, the largest median of a job was 1.58, 1.64, 1.58 and 1.59. With no cap, it was 1.60. With the cap 0.4, it was 1.73, because fewer reads were valid.
+- **A smaller cap took away the decision.** The chance that a run decides was 1.00 at the cap 0.65, 0.93 at 0.5 and 0.86 at 0.4. A cap needs 0.95.
+- **With two real modes, noisy reads did not change a verdict.** The first group above has no cap. In 19 of its jobs, 14 of the 104 noisy reads were near the cut. Of the 105 quiet reads, 4 were near it. But no unchanged job failed.
+
+`processNoiseCap` thus stays the one source of the cap, for a case with one mode and for a case with two.
+
 ## A read of each CPU model
 
 Runners of one label have different CPU models. A check of the pool passes when most reads come from the other models, so it can hide a model that reads apart. `modelTest` reads each model against the rest of its case. It uses a two-sample permutation test of the median, with one Holm family over all the rows. A case with exactly 2 models in the family is one test. Its 2 rows are one split seen from each side. The family counts it once, and both rows print with the same `p`.

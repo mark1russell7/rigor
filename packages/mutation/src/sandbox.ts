@@ -5,7 +5,7 @@
  */
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, rmSync, symlinkSync } from "node:fs";
 import { createRequire } from "node:module";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 
 /** The rules that Stryker 10 applies to each project (`ALWAYS_IGNORE` of `project-reader.js`). */
 const ALWAYS_IGNORE: readonly string[] = ["node_modules", ".git", "*.tsbuildinfo", "/stryker.log", ".next", ".nuxt", ".svelte-kit"];
@@ -47,6 +47,24 @@ export function ignoreRules(config: Readonly<Record<string, unknown>>): string[]
 /** This function gives the folder of the sandboxes of Stryker for a Stryker config. */
 export function tempDirOf(config: Readonly<Record<string, unknown>>): string {
   return text(config["tempDirName"], ".stryker-tmp");
+}
+
+/** This function gives the folder of the sandboxes and the backups of Stryker (`tempDirName`) of each package, as full paths. */
+export function tempFolders(packages: Iterable<{ readonly dir: string; readonly stryker?: Readonly<Record<string, unknown>> | undefined }>, laneDir: string): Set<string> {
+  return new Set(Array.from(packages, (p) => resolve(laneDir, p.dir, tempDirOf(p.stryker ?? {}))));
+}
+
+/** The name of the setup file: `localSetupFile` of `vitest-test-runner.js` in `@stryker-mutator/vitest-runner` 10. */
+const SETUP = /^stryker-setup-\d+\.js$/;
+
+/**
+ * This function tells if a file is the setup file that the Vitest runner of Stryker writes into the folder of its run.
+ * The name is `stryker-setup-<worker>.js`. A run in place that a time-out stops does not remove the file.
+ *
+ * @param name - the name of the file, with no folder
+ */
+export function isSetupOfStryker(name: string): boolean {
+  return SETUP.test(name);
 }
 
 /**

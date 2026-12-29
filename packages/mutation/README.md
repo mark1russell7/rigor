@@ -266,6 +266,8 @@ Stryker then makes no copy. It changes the files in the folder of the package, a
 
 **A run in place that stops early leaves mutated files.** Start it only in a checkout with no changes. After a stop, restore the files with `git checkout -- <dir>`.
 
+A stopped run also leaves its setup file `stryker-setup-<n>.js` in the folder. That file has a disable comment of its own. It is not a file of the repository, so each command leaves it out and names it on stderr. Remove the file. The commands also leave out the folder of `tempDirName`.
+
 ### The collect
 
 With `--collect`, the Vitest of each package also loads each test file, as Stryker does. The check copies the folder of the package to `.stryker-tmp/load-check-*` in that folder, and links its `node_modules`. Stryker makes its sandbox in the same form. The copy takes only the files that Stryker copies. The ignore rules of Stryker 10 and the `ignorePatterns` of the `stryker` field of the lane leave out the other files. The collect of Vitest starts in the copy, in a new process, with `staticParse: false`. Then each file starts, so the check finds a missing package, also through a helper. A path that finds a file only in the folder of the package fails in the copy too. Then for each selection of the package, Vitest gives the test files that its related mode starts for the mutated files. These are faults:

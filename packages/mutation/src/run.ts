@@ -1,7 +1,7 @@
 /**
  * The CLI `rigor-mutation`. The work is in `runCli`, so a test can start the CLI in a fixture folder.
  */
-import { createReadStream, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
+import { createReadStream, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync, appendFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
@@ -19,6 +19,7 @@ import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTE
 import { PARTIAL_FILE } from "./reporter.ts";
 import { copyOfFolder, ignoreRules, minimatchOf, removeCopy, sandboxFiles, tempDirOf } from "./sandbox.ts";
 import { runScript } from "./script-run.ts";
+import { leftOverSetups, sourcesOf, TEST } from "./sources.ts";
 import { failScore, formatScore, packageScore, parseReport, readFaults, readPartial, partialScore, scoreReport, summaryMarkdown, testFall, testFileFaults, unreadTestFiles, type MutationReport, type Score } from "./score.ts";
 
 /** The input and the output of the CLI. */
@@ -95,6 +96,8 @@ export const HELP: string = `rigor-mutation: the mutation tests of a repository,
                      its source file of the same name.
 
 A package with "copies" gets the copies of its folders first, in each command that reads its files.
+Such a command leaves out a file stryker-setup-<n>.js that a stopped run of Stryker left behind, and
+it names the file on stderr.
 
 A selection is a package ("collections"), a part of a package ("collections.impl"), a group of
 "cuts" ("collections.base") or a numbered part of a group ("collections.base.2"). The cost maps
@@ -103,24 +106,6 @@ of a file. Each file of a package with parts must be in exactly one part or grou
 of a part, fail when it is not.
 The score of a selection reads <dir>/${REPORT_DIR}/mutation.json, or the file of --report.
 `;
-
-const SOURCE = /\.(?:[cm]?[jt]s|tsx)$/;
-const TEST = /\.(?:test|spec)\.[^.]+$/;
-const SKIP = new Set(["node_modules", "build", "dist", "reports", "coverage"]);
-
-/**
- * This function gives each source file of a folder, from `root`, with `/`. It skips the outputs and the dot folders,
- * and the tests when `tests` is false.
- */
-function sourcesOf(root: string, dir: string, tests = false): string[] {
-  return readdirSync(dir, { withFileTypes: true })
-    .toSorted((x, y) => x.name.localeCompare(y.name))
-    .flatMap((e) => {
-      const path = resolve(dir, e.name);
-      if (e.isDirectory()) return e.name.startsWith(".") || SKIP.has(e.name) ? [] : sourcesOf(root, path, tests);
-      return e.isFile() && SOURCE.test(e.name) && (tests || !TEST.test(e.name)) ? [relative(root, path).replaceAll("\\", "/")] : [];
-    });
-}
 
 /** The longest line of `partial.jsonl` that `scores` reads, in UTF-16 code units. The reason of a mutant can hold a long message of a test. */
 const PARTIAL_LINE_LENGTH = 1 << 26;
@@ -293,7 +278,7 @@ async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], 
     const s = select(lane, pkg);
     const dir = resolve(laneDir, s.dir);
     if (!existsSync(dir)) throw new Error(`${pkg}: the folder ${s.dir} does not exist`);
-    const files = sourcesOf(dir, dir, true)
+    const files = sourcesOf(lane, laneDir, dir, true)
       .filter((f) => !f.endsWith(".d.ts"))
       .map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") }));
     const inPlace = runsInPlace(s);
@@ -368,7 +353,7 @@ function costMapsOf(lane: Lane, laneDir: string): CostMaps {
 /** This function gives the files of a group of a package, in the order of their paths, with the weight of each line. */
 function groupFiles(lane: Lane, laneDir: string, pkg: string, globs: readonly string[], maps: CostMaps): WeightedFile[] {
   const dir = resolve(laneDir, lane.packages[pkg]?.dir ?? ".");
-  const texts = sourcesOf(dir, dir)
+  const texts = sourcesOf(lane, laneDir, dir)
     .filter((file) => globsSelect(globs, file))
     .map((path) => ({ path, text: readFileSync(resolve(dir, path), "utf8") }));
   return weightedFiles(texts, maps[pkg] ?? {});
@@ -400,7 +385,7 @@ function checkParts(lane: Lane, laneDir: string, pkgs: readonly string[]): void 
     if (p === undefined || (p.parts === undefined && p.cuts === undefined)) return [];
     const dir = resolve(laneDir, p.dir);
     if (!existsSync(dir)) return [`${pkg}: the folder ${p.dir} does not exist`];
-    return partErrors(lane, pkg, sourcesOf(dir, dir), (file) => lineCount(readFileSync(resolve(dir, file), "utf8")));
+    return partErrors(lane, pkg, sourcesOf(lane, laneDir, dir), (file) => lineCount(readFileSync(resolve(dir, file), "utf8")));
   });
   if (errors.length > 0) throw new Error(`the parts do not cover each file exactly one time:\n  ${errors.join("\n  ")}`);
 }
@@ -415,7 +400,7 @@ function disables(lane: Lane, laneDir: string, write: boolean, io: CliIo): numbe
     const dir = resolve(laneDir, p.dir);
     if (!existsSync(dir)) throw new Error(`${name}: the folder ${p.dir} does not exist`);
     // A disable of a copy is a disable of the file in the repository, so the list names that file one time.
-    for (const f of sourcesOf(dir, dir)) files.add(sourceOfCopy(p, f));
+    for (const f of sourcesOf(lane, laneDir, dir)) files.add(sourceOfCopy(p, f));
   }
   const found = findDisables([...files].map((file) => ({ file, text: readFileSync(resolve(laneDir, file), "utf8") })));
   const listFile = resolve(laneDir, lane.disables ?? "mutation-disables.json");
@@ -584,7 +569,7 @@ async function testFileReasons(lane: Lane, laneDir: string, names: readonly stri
       continue;
     }
     const dir = resolve(laneDir, p.dir);
-    const onDisk = sourcesOf(dir, dir, true).filter((f) => TEST.test(f) && !f.endsWith(".d.ts"));
+    const onDisk = sourcesOf(lane, laneDir, dir, true).filter((f) => TEST.test(f) && !f.endsWith(".d.ts"));
     const { unread: notRead, stale } = testFileFaults(read, onDisk, p.notRead, dir);
     const { unread, reason } = await expectedOf(select(lane, pkg), notRead, matchedFor, "the package", (line) => note(at, line));
     for (const f of unread) note(at, `  read by no selection: ${p.dir}/${f}`);
@@ -692,7 +677,7 @@ function writeCosts(lane: Lane, laneDir: string, run: string, reports: string | 
     const factor = factors.get(name) ?? 1;
     const files = lines.get(s.pkg) ?? new Map<string, LinePlan[]>();
     lines.set(s.pkg, files);
-    for (const source of sourcesOf(dir, dir).filter((f) => globsSelect(s.mutate, f))) files.set(source, files.get(source) ?? []);
+    for (const source of sourcesOf(lane, laneDir, dir).filter((f) => globsSelect(s.mutate, f))) files.set(source, files.get(source) ?? []);
     for (const [source, row] of Object.entries(plan.files)) {
       const scaled = row.lines.map(([line, runs, staticRuns, netMs]): LinePlan => [line, runs, staticRuns, Math.round(netMs / factor)]);
       files.set(source, [...(files.get(source) ?? []), ...scaled]);
@@ -777,7 +762,7 @@ async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report:
   if (p === undefined) return score;
   const dir = resolve(laneDir, p.dir);
   if (report.testFiles === undefined) return failScore(score, `the report has no "testFiles", so the test files that it read are not known`);
-  const files = sourcesOf(dir, dir, true).filter((f) => !f.endsWith(".d.ts"));
+  const files = sourcesOf(lane, laneDir, dir, true).filter((f) => !f.endsWith(".d.ts"));
   const onDisk = files.filter((f) => TEST.test(f));
   const started = runsAllTests(s)
     ? onDisk
@@ -839,6 +824,10 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
             .filter((line) => line !== ""),
         );
   if (READS_FILES.has(command) && (command !== "list" || values.runs)) makeCopies(laneDir, Object.values(lane.packages));
+  // The line goes to stderr, because a workflow reads the stdout of list, dir, config and minutes.
+  if (READS_FILES.has(command) && (command !== "list" || values.runs)) {
+    for (const file of leftOverSetups(lane, laneDir)) io.stderr(`left out: ${file} is a file of Stryker, not of the repository. A stopped run left it behind. Remove it.\n`);
+  }
   const one = (): string => {
     if (names.length !== 1 || names[0] === undefined) throw new Error(`"${command}" takes one selection`);
     return names[0];
@@ -863,7 +852,11 @@ export async function runCli(argv: readonly string[], io: CliIo): Promise<number
       const all = selectIn(lane, laneDir, one());
       const files = changed === undefined ? undefined : changedFiles(all, changed, existsIn(laneDir, all));
       if (files?.length === 0) throw new Error(`the selection ${all.name} has no changed file`);
-      const selection = files === undefined ? all : { ...all, mutate: files };
+      // Stryker reads the globs itself, so a left-over setup file that they select gets its own "!" glob.
+      const left = leftOverSetups(lane, laneDir)
+        .map((f) => relative(resolve(laneDir, all.dir), resolve(laneDir, f)).replaceAll("\\", "/"))
+        .filter((f) => globsSelect(all.mutate, f));
+      const selection = { ...all, mutate: [...(files ?? all.mutate), ...left.map((f) => `!${f}`)] };
       const tsconfigRewrite = rewritesTsconfig(typescriptMajor(resolve(laneDir, all.dir)));
       const options = { ...(concurrency === undefined ? {} : { concurrency }), dryRun: values["dry-run"], plan: values.plan, tsconfigRewrite };
       const text = `${JSON.stringify(strykerConfig(selection, options), null, 2)}\n`;

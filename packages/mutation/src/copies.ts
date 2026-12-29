@@ -7,6 +7,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, posix, resolve } from "node:path";
 
 import { isRecord } from "@mark1russell7/optional/read";
+import { isSetupOfStryker, tempFolders } from "./sandbox.ts";
 
 /** A folder of the repository that the lane copies into the folder of a package. */
 export interface Copy {
@@ -27,6 +28,8 @@ export interface Copy {
 export interface CopiesOf {
   readonly dir: string;
   readonly copies?: readonly Copy[] | undefined;
+  /** The Stryker config of the package. A copy leaves out the folder of its `tempDirName`. */
+  readonly stryker?: Readonly<Record<string, unknown>> | undefined;
 }
 
 /** This file marks a folder that the lane made. The lane changes no other folder that has files. */
@@ -88,28 +91,28 @@ export function textInCopy(copy: Copy, text: string): string {
   });
 }
 
-/** This function gives each file of a folder, from that folder, with `/`. It skips the outputs and the dot folders. */
-function filesIn(dir: string, under = ""): string[] {
+/** This function gives each file of a folder, from that folder, with `/`. It skips the outputs, the dot folders and the folders of `temps`. */
+function filesIn(dir: string, temps: ReadonlySet<string>, under = ""): string[] {
   return readdirSync(join(dir, under), { withFileTypes: true }).flatMap((e) => {
     const path = under === "" ? e.name : `${under}/${e.name}`;
-    if (e.isDirectory()) return e.name.startsWith(".") || SKIP.has(e.name) ? [] : filesIn(dir, path);
+    if (e.isDirectory()) return e.name.startsWith(".") || SKIP.has(e.name) || temps.has(resolve(dir, path)) ? [] : filesIn(dir, temps, path);
     return e.isFile() ? [path] : [];
   });
 }
 
 /** This function makes one copy. It writes only the files that differ, so a second command does not disturb a run. */
-function makeCopy(laneDir: string, dir: string, copy: Copy): void {
+function makeCopy(laneDir: string, dir: string, copy: Copy, temps: ReadonlySet<string>): void {
   const from = resolve(laneDir, copy.from);
   const to = resolve(laneDir, dir, copy.to);
   if (!existsSync(from)) throw new Error(`the folder ${copy.from} of a copy does not exist`);
   const mark = join(to, COPY_MARK);
-  const before = existsSync(to) ? filesIn(to) : [];
+  const before = existsSync(to) ? filesIn(to, new Set()) : [];
   if (before.length > 0 && !existsSync(mark)) {
     throw new Error(`the folder ${posix.join(folder(dir), folder(copy.to))} has files, and the lane did not make it. Give the copy a folder of its own, or remove the folder`);
   }
   mkdirSync(to, { recursive: true });
   if (!existsSync(mark)) writeFileSync(mark, `rigor-mutation made this folder from ${folder(copy.from)}. Do not edit it.\n`);
-  const files = filesIn(from).filter((f) => copy.tests !== false || !TEST.test(f));
+  const files = filesIn(from, temps).filter((f) => (copy.tests !== false || !TEST.test(f)) && !isSetupOfStryker(posix.basename(f)));
   const wanted = new Set([...files, COPY_MARK]);
   for (const f of before) if (!wanted.has(f)) rmSync(join(to, f));
   for (const f of files) {
@@ -128,7 +131,9 @@ function makeCopy(laneDir: string, dir: string, copy: Copy): void {
  * @throws Error when a source folder does not exist, or when the folder of a copy has files that the lane did not make
  */
 export function makeCopies(laneDir: string, packages: Iterable<CopiesOf>): void {
-  for (const p of packages) for (const copy of p.copies ?? []) makeCopy(laneDir, p.dir, copy);
+  const all = [...packages];
+  const temps = tempFolders(all, laneDir);
+  for (const p of all) for (const copy of p.copies ?? []) makeCopy(laneDir, p.dir, copy, temps);
 }
 
 /**
