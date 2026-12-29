@@ -12,7 +12,7 @@ import { textLines } from "@mark1russell7/text/lines";
 import { makeCopies, sourceOfCopy, withCopiedPaths } from "./copies.ts";
 import { REPORT_DIR, rewritesTsconfig, strykerConfig } from "./config.ts";
 import { compareDisables, findDisables, type Disable } from "./disables.ts";
-import { collectFaults, computedImports, leavingPaths, mutatedSetups, relatedTestFiles, sharedWorkerFaults, type Collected, type CollectRequest, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
+import { collectFaults, computedImports, leavingPaths, loadGraph, mutatedSetups, relatedIn, sharedWorkerFaults, type Collected, type CollectRequest, type LoadGraph, type MatchedRequest, type MatchedResult, type PackageFile } from "./load.ts";
 import { costMapOf, cutByCost, parseCostMaps, plannedMs, weightedFiles, type CostMap, type CostMaps, type WeightedFile } from "./cut.ts";
 import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partErrors, runSelections, runsInPlace, select, selectionNames, type CutOf, type Lane, type Selection } from "./lane.ts";
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
@@ -458,6 +458,7 @@ async function scores(lane: Lane, laneDir: string, names: readonly string[], o: 
   const reports = new Map<string, MutationReport>();
   const falls: PlannedFall[] = [];
   const matchedFor = matchedOf(laneDir);
+  const graphFor = graphOf(lane, laneDir);
   // The gate of a package with "gateOver": "package" reads the sum of its parts, so a part has no gate of its own.
   const byPackage = (s: Selection): boolean => s.name !== s.pkg && lane.packages[s.pkg]?.gateOver === "package";
   const scoreOf = async (name: string): Promise<Score> => {
@@ -494,7 +495,7 @@ async function scores(lane: Lane, laneDir: string, names: readonly string[], o: 
         }
       }
     }
-    if (o.testFiles) score = await checkTestFiles(lane, laneDir, s, report, score, matchedFor, (line) => note(name, line));
+    if (o.testFiles) score = await checkTestFiles(lane, laneDir, s, report, score, graphFor, matchedFor, (line) => note(name, line));
     return score;
   };
   // One selection at a time: two selections of a package share one read of its Vitest config.
@@ -751,25 +752,35 @@ function runsAllTests(s: Selection): boolean {
   return typeof vitest === "object" && vitest !== null && (vitest as Record<string, unknown>)["related"] === false;
 }
 
+/** This function gives the loads between the files of a package. */
+type GraphOf = (pkg: string, dir: string) => LoadGraph;
+
+/** This function gives a `GraphOf` that reads the files of each package one time, at its first use. */
+function graphOf(lane: Lane, laneDir: string): GraphOf {
+  const known = new Map<string, LoadGraph>();
+  return (pkg, dir) => {
+    const before = known.get(pkg);
+    if (before !== undefined) return before;
+    const files = sourcesOf(lane, laneDir, dir, true).filter((f) => !f.endsWith(".d.ts"));
+    const graph = loadGraph(files.map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") })));
+    known.set(pkg, graph);
+    return graph;
+  };
+}
+
 /**
  * This function fails a score when the report does not read a test file that the run starts. The related mode of the
  * Vitest runner starts each test file that loads a file of the selection (LANE.FILES). So a part does not start the
  * test files of the other parts. With `vitest.related` false, the run starts each test file on the disk. A test file
  * that the Vitest config of the package leaves out does not start, so the check does not expect it.
  */
-async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, matchedFor: MatchedOf, note: (line: string) => void): Promise<Score> {
+async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report: MutationReport, score: Score, graphFor: GraphOf, matchedFor: MatchedOf, note: (line: string) => void): Promise<Score> {
   const p = lane.packages[s.pkg];
   if (p === undefined) return score;
   const dir = resolve(laneDir, p.dir);
   if (report.testFiles === undefined) return failScore(score, `the report has no "testFiles", so the test files that it read are not known`);
-  const files = sourcesOf(lane, laneDir, dir, true).filter((f) => !f.endsWith(".d.ts"));
-  const onDisk = files.filter((f) => TEST.test(f));
-  const started = runsAllTests(s)
-    ? onDisk
-    : relatedTestFiles(
-        files.map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") })),
-        (file) => globsSelect(s.mutate, file),
-      );
+  const graph = graphFor(s.pkg, dir);
+  const started = runsAllTests(s) ? graph.files.filter((f) => TEST.test(f)) : relatedIn(graph, (file) => globsSelect(s.mutate, file));
   const { unread, reason } = await expectedOf(s, unreadTestFiles(report, started, p.notRead, dir), matchedFor, "the selection", note);
   for (const f of unread) note(`  not read: ${p.dir}/${f}`);
   if (unread.length === 0) return score;
