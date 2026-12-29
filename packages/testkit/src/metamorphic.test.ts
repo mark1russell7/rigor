@@ -128,11 +128,10 @@ describe("checkRelations", () => {
     const change = invariant<readonly number[], number, number>("change", { param: fc.nat(), change: fails });
     const param = invariant<readonly number[], number, number>("param", { param: fails, change: (xs) => xs });
     const offset = (xs: readonly number[]): number => mean(xs) + 1;
-    for (const run of [
-      () => checkRelations(offset, [change, param, scale], filled, { parameters: SEED }),
-      () => checkRelationsAsync(async (xs) => offset(xs), [change, param, scale], filled, { parameters: SEED }),
+    for (const message of [
+      await messageOf(() => checkRelations(offset, [change, param, scale], filled, { parameters: SEED })),
+      await messageOf(() => checkRelationsAsync(async (xs) => offset(xs), [change, param, scale], filled, { parameters: SEED })),
     ]) {
-      const message = await messageOf(run);
       expect(message.split("\n")[0]).toBe("3 of 3 relations do not hold: change, param, scale.");
       expect(message).toContain("no change");
     }

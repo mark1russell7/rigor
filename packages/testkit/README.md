@@ -29,6 +29,7 @@ Test helpers:
 - `expectScreenWidth` checks the layout width of a page before a screenshot, from the entry `@mark1russell7/rigor-testkit/screen`.
 - `watchNetwork` waits until a page has no open request, and it leaves out the streams. It is in the entry `@mark1russell7/rigor-testkit/network-quiet`.
 - `startCapture` starts a capture with the async context and the propagator of a host, from the entry `@mark1russell7/rigor-testkit/otel-active`.
+- `unawaitedProperties` finds each property test whose promise no code waits for, from the entry `@mark1russell7/rigor-testkit/awaits`.
 - `shiftClocks` moves all clocks of a process by some days, from the entry `@mark1russell7/rigor-testkit/clock-shift`. Its preload finds the tests that depend on the day.
 - `refuseFetches`, `countFlushes`, `dropExportSettings` and `limitedTry` guard the runs of a test program, from the entry `@mark1russell7/rigor-testkit/run-guards`.
 - `faultedProgram` applies a fault plan of rigor-chaos to a fake program, from the entry `@mark1russell7/rigor-testkit/program-faults`.
@@ -1563,6 +1564,38 @@ Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gi
 | `propertyTimeLimitMs({ limitMs, env })` | Gives the limit with no side effect. |
 
 A call of `fc.resetConfigureGlobal()` in a test file removes the limit. Call `applyPropertyTimeLimit()` after it.
+
+## The await of each property
+
+From version 5 of `fast-check`, `fc.assert` gives a promise. A test that does not wait for this promise passes before the property fails. The entry `@mark1russell7/rigor-testkit/awaits` reads the source of the tests and finds each such place. It uses the parser of `vitest/node`, so it needs `vitest`, an optional peer dependency.
+
+```ts
+import { unawaitedPropertiesOf } from "@mark1russell7/rigor-testkit/awaits";
+
+const test = `import * as fc from "fast-check";
+it("holds", () => {
+  fc.assert(property);
+});`;
+
+unawaitedPropertiesOf({ "src/a.test.ts": test }).lost; // [{ file: "src/a.test.ts", line: 3, text: "fc.assert(property);" }]
+```
+
+`unawaitedProperties` reads the files of a folder. A repository holds its properties with one test:
+
+```ts no-run
+const { calls, lost } = unawaitedProperties(join(import.meta.dirname, "../.."));
+expect(lost).toEqual([]);
+expect(calls).toBeGreaterThan(0); // a check that finds no property is not a check
+```
+
+- A run is a call of `assert`, `sample`, `statistics`, `asyncModelRun` or `scheduledModelRun` of `fast-check`. The functions `runModel` and `checkRelations` of this package and their async forms are runs too.
+- The check knows a run by its import: a default import, a named import, a namespace import, and each new name.
+- It follows the promise to the function that waits: a test, a hook, a predicate of `fc.property` or `Promise.all`. An `expect` with `rejects` or `resolves` waits too.
+- It follows a helper to each of its callers, also in a different file of the folder. The place of the loss is then the call of the helper.
+- The method `.catch()` takes the failure of a property, so the check reports it. `Promise.allSettled` does the same.
+- An `await` in a `try` with an empty `catch` is also a loss. A `catch` with code in it is not, because that code can read the failure.
+- The option `waiters` names your functions that wait for their callback, for example `withDatabase`. The check reports a property in the callback of each other function.
+- The check does not follow a member of an object or of a class. It reports the member.
 
 ## The CPU time of each test
 

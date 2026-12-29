@@ -601,6 +601,15 @@ ActiveCapture: ./otel-active#ActiveCapture
 ActiveCaptureOptions: ./otel-active#ActiveCaptureOptions
 startCapture: ./otel-active#startCapture
 
+## ./awaits (build/awaits.d.ts): names
+
+PropertyAwaits: ./awaits#PropertyAwaits
+PropertyAwaitsFolderOptions: ./awaits#PropertyAwaitsFolderOptions
+PropertyAwaitsOptions: ./awaits#PropertyAwaitsOptions
+UnawaitedProperty: ./awaits#UnawaitedProperty
+unawaitedProperties: ./awaits#unawaitedProperties
+unawaitedPropertiesOf: ./awaits#unawaitedPropertiesOf
+
 ## bin: 3 commands
 
 rigor-flip: ./build/flip-cli.js
@@ -655,6 +664,37 @@ export interface UniformDoubleOptions {
 
 ### ./arbitrary#uniformDouble
 export declare function uniformDouble(options: UniformDoubleOptions): fc.Arbitrary<number>;
+
+### ./awaits#PropertyAwaits
+export interface PropertyAwaits {
+  readonly files: number;
+  readonly calls: number;
+  readonly lost: readonly UnawaitedProperty[];
+}
+
+### ./awaits#PropertyAwaitsFolderOptions
+export interface PropertyAwaitsFolderOptions extends PropertyAwaitsOptions {
+  readonly include?: readonly string[] | undefined;
+  readonly ignore?: readonly string[] | undefined;
+}
+
+### ./awaits#PropertyAwaitsOptions
+export interface PropertyAwaitsOptions {
+  readonly waiters?: readonly string[] | undefined;
+}
+
+### ./awaits#UnawaitedProperty
+export interface UnawaitedProperty {
+  readonly file: string;
+  readonly line: number;
+  readonly text: string;
+}
+
+### ./awaits#unawaitedProperties
+export declare function unawaitedProperties(folder: string, options?: PropertyAwaitsFolderOptions): PropertyAwaits;
+
+### ./awaits#unawaitedPropertiesOf
+export declare function unawaitedPropertiesOf(sources: Readonly<Record<string, string>>, options?: PropertyAwaitsOptions): PropertyAwaits;
 
 ### ./behavior#BEHAVIOR_DIGEST_FORMAT
 export declare const BEHAVIOR_DIGEST_FORMAT = "rigor-behavior-digest/1";
