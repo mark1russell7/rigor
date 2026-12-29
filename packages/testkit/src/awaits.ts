@@ -62,6 +62,8 @@ type Value =
   | { readonly kind: "property" }
   /** A function of the test runner, which waits for the promise of its callback. */
   | { readonly kind: "runner" }
+  /** `test.step`, which waits for the promise of its callback and gives a promise. */
+  | { readonly kind: "step" }
   | { readonly kind: "expect" }
   | { readonly kind: "module"; readonly from: string; readonly file: SourceFile | undefined }
   /** A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. */
@@ -87,6 +89,8 @@ const PROPERTIES = new Set(["property", "asyncProperty"]);
 const TESTKIT_RUNS = new Set(["runModel", "runModelAsync", "checkRelations", "checkRelationsAsync"]);
 /** The functions of the test runners that wait for the promise of their callback. The runners do not wait for `describe`. */
 const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "afterEach", "before", "after"]);
+/** The members of `it` and `test` that make a group of tests, for example `test.describe`. No runner waits for their callback. */
+const GROUPS = new Set(["describe", "suite"]);
 /** These nodes give the value of the node in them. */
 const TRANSPARENT = new Set(["ParenthesizedExpression", "TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "TSInstantiationExpression", "ChainExpression"]);
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);
@@ -168,7 +172,7 @@ class Sources {
       for (const child of Object.values(node).flat()) if (isNode(child)) visit(child, node, inner);
     };
     try {
-      const root = parseAst(code, { lang: path.endsWith("x") ? "tsx" : "ts" }) as unknown as AstNode;
+      const root = parseAst(code, { lang: /\.[cm]?js$/.test(path) ? "jsx" : path.endsWith("x") ? "tsx" : "ts" }) as unknown as AstNode;
       visit(root, undefined, root);
     } catch (error) {
       throw new Error(`The check of the awaits cannot read ${path}.`, { cause: error });
@@ -201,7 +205,7 @@ class Sources {
       }
     } else if (FUNCTIONS.has(node.type)) {
       this.#name(node.type === "FunctionDeclaration" ? scope : node, nodeOf(node["id"]));
-      for (const parameter of nodesOf(node["params"])) for (const { id } of namesOf(parameter)) this.#name(node, id);
+      for (const parameter of nodesOf(node["params"])) for (const { id, key } of namesOf(parameter)) this.#name(node, id, () => (key === "expect" ? { kind: "expect" } : undefined));
     } else if (node.type === "ClassDeclaration") this.#name(scope, nodeOf(node["id"]));
     else if (node.type === "CatchClause") for (const { id } of namesOf(nodeOf(node["param"]))) this.#name(node, id);
     else if (node.type === "ExportAllDeclaration" && from !== undefined) {
@@ -230,7 +234,9 @@ class Sources {
 
   /** This function gives the value of a member of a module, or of a member of a function of the test runner. */
   #member(value: Value | undefined, name: string, seen: readonly SourceFile[] = []): Value | undefined {
-    if (value?.kind === "runner") return value;
+    if (value?.kind === "runner") return GROUPS.has(name) ? undefined : name === "step" ? { kind: "step" } : value;
+    // The context of a test has its own `expect`, for example `t.expect`
+    if (value?.kind === "declared" && name === "expect") return { kind: "expect" };
     if (value?.kind !== "module") return undefined;
     if (name === "*") return value;
     if (value.from === "fast-check") {
@@ -348,9 +354,21 @@ class Follower {
     if (parent.type === "MemberExpression" && parent["object"] === node) return this.#step(parent, node);
     if (parent.type === "ArrowFunctionExpression") return parent["body"] === node ? this.#result(parent) : [node];
     if (parent.type !== "AwaitExpression" && parent.type !== "ReturnStatement") return [node];
+    if (parent.type === "AwaitExpression" && this.#swallowed(parent)) return [node];
     // An await with no function around it is at the top level of a module, and the import waits for it
     const holder = this.#sources.around(parent);
     return holder === undefined ? [] : this.#result(holder);
+  }
+
+  /** This function tells if an await is in a `try` with an empty `catch`, which drops the failure of the property. */
+  #swallowed(node: AstNode): boolean {
+    let at = node;
+    for (let next = this.#sources.parent(at); next !== undefined && !FUNCTIONS.has(next.type); next = this.#sources.parent(at)) {
+      const handler = next.type === "TryStatement" && next["block"] === at ? nodeOf(next["handler"]) : undefined;
+      if (handler !== undefined) return nodesOf(nodeOf(handler["body"])?.["body"]).length === 0;
+      at = next;
+    }
+    return false;
   }
 
   /** This function follows `then` with one function, and `finally`. A `catch` and the second function of `then` take the failure. */
@@ -402,7 +420,7 @@ class Follower {
     const kind = this.#sources.valueOf(callee)?.kind;
     if (kind === "runner" || (kind === "property" && nodesOf(call["arguments"]).at(-1) === callback)) return [];
     const name = calledName(callee);
-    if (this.#waiters.has(name)) return this.promise(call);
+    if (kind === "step" || this.#waiters.has(name)) return this.promise(call);
     if (name === "Array.from" || (callee.type === "MemberExpression" && memberName(callee) === "map")) return this.promise(call, true);
     return this.#expect(call, callback);
   }

@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it, onTestFinished } from "vitest";
@@ -26,6 +26,7 @@ describe("a property that no code waits for", () => {
     ["a sample with no await", `it("a", () => {\nconst xs = fc.sample(p);\n});`, "6: const xs = fc.sample(p);"],
     ["a failure that the test drops", `it("a", async () => {\nawait fc.assert(p).catch(() => {});\n});`, "6: await fc.assert(p).catch(() => {});"],
     ["a failure that the second function of then takes", `it("a", async () => {\nawait fc.assert(p).then(f, g);\n});`, "6: await fc.assert(p).then(f, g);"],
+    ["a failure that an empty catch drops", `it("a", async () => {\ntry { if (x) { await fc.assert(p); } } catch { /* no code */ }\n});`, "6: try { if (x) { await fc.assert(p); } } catch { /* no code */ }"],
     ["a run as the condition of a branch", `it("a", async () => {\nawait (fc.assert(p) ? x : y);\n});`, "6: await (fc.assert(p) ? x : y);"],
     ["a run on the left of &&", `it("a", async () => {\nawait (fc.assert(p) && x);\n});`, "6: await (fc.assert(p) && x);"],
     ["an async function in forEach", `it("a", async () => {\nawait ps.forEach(async (p) => { await fc.assert(p); });\n});`, "6: await ps.forEach(async (p) => { await fc.assert(p); });"],
@@ -35,6 +36,9 @@ describe("a property that no code waits for", () => {
     ["a run in the function of an arbitrary", `it("a", async () => {\nawait fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));\n});`, "6: await fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));"],
     ["a callback of a different function", `it("a", async () => {\nawait withDb(async () => { await fc.assert(p); });\n});`, "6: await withDb(async () => { await fc.assert(p); });"],
     ["a run in describe", `describe("a", async () => { await fc.assert(p); });`, `5: describe("a", async () => { await fc.assert(p); });`],
+    ["a run in a describe of test", `it.describe("a", async () => { await fc.assert(p); });`, `5: it.describe("a", async () => { await fc.assert(p); });`],
+    ["a step with no await", `it("a", async () => {\nit.step("b", async () => { await fc.assert(p); });\n});`, `6: it.step("b", async () => { await fc.assert(p); });`],
+    ["a rejection with no await, with the expect of the test", `it("a", async ({ expect }) => {\nexpect(fc.assert(p)).rejects.toThrow();\n});`, "6: expect(fc.assert(p)).rejects.toThrow();"],
     ["a helper with no await", `async function holds() { await fc.assert(p); }\nit("a", () => {\nholds();\n});`, "7: holds();"],
     ["a helper that returns the run, with no await", `const holds = () => fc.assert(p);\nit("a", () => {\nholds();\n});`, "7: holds();"],
     ["a helper in forEach", `const holds = async (p) => { await fc.assert(p); };\nit("a", () => {\nps.forEach(holds);\n});`, "7: ps.forEach(holds);"],
@@ -67,6 +71,10 @@ describe("a property that no code waits for", () => {
     expect(places({ "a.test.ts": `${head}\nit("a", async () => {\nawait ${call}\n});` })).toEqual([]);
   });
 
+  it.each(["assert", "sample", "statistics", "asyncModelRun", "scheduledModelRun"])("finds a call of fc.%s with no await", (name) => {
+    expect(read(`it("a", async () => {\nfc.${name}(x, y);\nawait fc.${name}(x, y);\n});`)).toEqual([`6: fc.${name}(x, y);`]);
+  });
+
   it("finds a call of a helper of a different file, for each form of the import and the export", () => {
     const run = `import fc from "fast-check";\n`;
     const helper = `${run}export async function laws() { await fc.assert(p); }`;
@@ -88,6 +96,8 @@ describe("a property that no code waits for", () => {
   it("reads a file with JSX, and counts the files and the runs", () => {
     const sources = { "b.ts": "export {};", "a.test.tsx": `import fc from "fast-check";\nit("a", async () => {\nfc.assert(p(<Card />));\nawait fc.assert(q);\n});` };
     expect(unawaitedPropertiesOf(sources)).toEqual({ files: 2, calls: 2, lost: [{ file: "a.test.tsx", line: 3, text: "fc.assert(p(<Card />));" }] });
+    // A JavaScript file can have JSX with each end of its name
+    expect(places({ "a.test.js": sources["a.test.tsx"] })).toEqual(["a.test.js:3"]);
   });
 
   it("names the file that the parser cannot read", () => {
@@ -114,6 +124,10 @@ describe("a property that code waits for", () => {
     ["a helper with a new name", `const holds = () => fc.assert(p);\nconst again = holds;\nit("a", again);`],
     ["a helper that calls itself", `async function holds(n) { await fc.assert(p); if (n > 0) await holds(n - 1); }\nit("a", () => holds(3));`],
     ["a rejection", `it("a", async () => { await expect(() => fc.assert(p)).rejects.toThrow(); await expect.soft(fc.assert(p)).rejects.toThrow(); });`],
+    ["a rejection with the expect of the test", `it("a", async ({ expect }) => { await expect(() => fc.assert(p)).rejects.toThrow(); });\nit("b", async (t) => { await t.expect(fc.assert(p)).rejects.toThrow(); });`],
+    ["a step", `it("a", async () => { await it.step("b", async () => { await fc.assert(p); }); });`],
+    ["a try with a finally, and a catch that has code", `it("a", async () => { try { await fc.assert(p); } finally { f(); } try { await fc.assert(p); } catch (error) { g(error); } });`],
+    ["an await in a function in a try", `it("a", async () => { let run; try { run = f(async () => 1); } catch {} await fc.assert(p); });`],
     ["a variable", `it("a", async () => { const run = fc.assert(p); stop(); await run; });`],
     ["a list of pushed runs", `it("a", async () => { const runs = []; for (const p of ps) runs.push(fc.assert(p)); await Promise.all(runs); });`],
     ["a function that runs at its place", `it("a", async () => { await (async () => { await fc.assert(p); })(); });`],
@@ -170,9 +184,16 @@ describe("the properties of this repository", () => {
     expect(calls).toBeGreaterThan(150);
   });
 
-  it("run through each exported function of this package that the check knows", () => {
-    const runs = ["model.ts", "metamorphic.ts"].flatMap((file) => [...readFileSync(join(import.meta.dirname, file), "utf8").matchAll(/^export (?:async )?function (\w+)/gm)].map(([, name]) => name!));
-    const found = runs.filter((name) => unawaitedPropertiesOf({ "a.test.ts": `import { ${name} } from "@mark1russell7/rigor-testkit";\nit("a", () => { ${name}(x); });` }).calls === 1);
-    expect(found.sort()).toEqual(["checkRelations", "checkRelationsAsync", "runModel", "runModelAsync"]);
+  it("run through each exported function of this package, or the function runs none", () => {
+    const sources = readdirSync(import.meta.dirname)
+      .filter((file) => file.endsWith(".ts") && !file.endsWith(".test.ts"))
+      .map((file) => [file, readFileSync(join(import.meta.dirname, file), "utf8")] as const);
+    // Each source that calls `fast-check` to run a property
+    const runners = sources.filter(([file, code]) => unawaitedPropertiesOf({ [file]: code }).calls > 0);
+    const names = runners.flatMap(([, code]) => [...code.matchAll(/^export (?:async )?function (\w+)/gm)].map(([, name]) => name!)).sort();
+    const known = (name: string): boolean => unawaitedPropertiesOf({ "a.test.ts": `import { ${name} } from "@mark1russell7/rigor-testkit";\nit("a", () => { ${name}(x); });` }).calls === 1;
+    // These functions make a step, a relation or a property, and they run none. A new function that runs a property goes into `TESTKIT_RUNS`
+    const none = ["asyncStep", "composeRelations", "equivariant", "invariant", "permutationInvariant", "relationCases", "relationProperty", "relationPropertyAsync", "step", "withinTolerance"];
+    expect({ run: names.filter(known), none: names.filter((name) => !known(name)) }).toEqual({ run: ["checkRelations", "checkRelationsAsync", "runModel", "runModelAsync"], none });
   });
 });

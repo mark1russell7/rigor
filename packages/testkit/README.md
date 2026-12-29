@@ -1592,7 +1592,8 @@ expect(calls).toBeGreaterThan(0); // a check that finds no property is not a che
 - The check knows a run by its import: a default import, a named import, a namespace import, and each new name.
 - It follows the promise to the function that waits: a test, a hook, a predicate of `fc.property` or `Promise.all`. An `expect` with `rejects` or `resolves` waits too.
 - It follows a helper to each of its callers, also in a different file of the folder. The place of the loss is then the call of the helper.
-- A `catch` takes the failure of a property, so the check reports it. `Promise.allSettled` does the same.
+- The method `.catch()` takes the failure of a property, so the check reports it. `Promise.allSettled` does the same.
+- An `await` in a `try` with an empty `catch` is also a loss. A `catch` with code in it is not, because that code can read the failure.
 - The option `waiters` names your functions that wait for their callback, for example `withDatabase`. The check reports a property in the callback of each other function.
 - The check does not follow a member of an object or of a class. It reports the member.
 
