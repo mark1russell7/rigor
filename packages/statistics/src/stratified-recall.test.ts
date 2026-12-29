@@ -1,5 +1,5 @@
 import { random, seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { study } from "../test/study.ts";
 import { type RecallStratum, bootstrapStrata, stratifiedRecall, wilson } from "./index.ts";
@@ -28,9 +28,9 @@ describe("stratifiedRecall", () => {
     expect(wilson(75, 79).low).toBeGreaterThan(read.recall as number);
   });
 
-  it("is the ratio of Donner and Zou for one stratum of found items and one stratum of missed items", () => {
+  it("is the ratio of Donner and Zou for one stratum of found items and one stratum of missed items", async () => {
     const partArb = fc.integer({ min: 1, max: 80 }).chain((sample) => fc.record({ sample: fc.constant(sample), rest: fc.nat({ max: 3000 }), hits: fc.integer({ min: 1, max: sample }) }));
-    fc.assert(
+    await fc.assert(
       fc.property(partArb, partArb, (a, b) => {
         const read = stratifiedRecall([
           { population: a.sample + a.rest, sample: a.sample, found: a.hits },
@@ -57,8 +57,8 @@ describe("stratifiedRecall", () => {
     );
   });
 
-  it("is the Wilson interval for one stratum where each item is positive", () => {
-    fc.assert(
+  it("is the Wilson interval for one stratum where each item is positive", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 1, max: 200 }), fc.nat({ max: 200 }), (sample, k) => {
         const found = Math.min(k, sample);
         // The population is so large that the correction is 1
@@ -71,8 +71,8 @@ describe("stratifiedRecall", () => {
     );
   });
 
-  it("holds its estimate, gets wider with z, and does not change with the order of the strata", () => {
-    fc.assert(
+  it("holds its estimate, gets wider with z, and does not change with the order of the strata", async () => {
+    await fc.assert(
       fc.property(strataArb, (strata) => {
         const read = stratifiedRecall(strata);
         expect(read.low).toBeGreaterThanOrEqual(0);

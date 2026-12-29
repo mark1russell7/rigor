@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { type Forecast, binomialTest, poissonBinomial, poissonBinomialTest, totalCalibration } from "./index.ts";
@@ -28,8 +28,8 @@ const reordered = <T>(items: fc.Arbitrary<T[]>) =>
   items.chain((list) => fc.tuple(fc.constant(list), fc.shuffledSubarray(list, { minLength: list.length, maxLength: list.length })));
 
 describe("poissonBinomial", () => {
-  it("is equal to the sum over each outcome of up to 10 trials", () => {
-    fc.assert(
+  it("is equal to the sum over each outcome of up to 10 trials", async () => {
+    await fc.assert(
       fc.property(chances(10), (ps) => {
         const law = poissonBinomial(ps);
         const each = lawOfEachOutcome(ps);
@@ -39,8 +39,8 @@ describe("poissonBinomial", () => {
     );
   });
 
-  it("has the sum 1, the mean sum p and the variance sum p (1 - p)", () => {
-    fc.assert(
+  it("has the sum 1, the mean sum p and the variance sum p (1 - p)", async () => {
+    await fc.assert(
       fc.property(chances(80), (ps) => {
         const law = poissonBinomial(ps);
         const mean = sum(law.map((c, k) => k * c));
@@ -52,8 +52,8 @@ describe("poissonBinomial", () => {
     );
   });
 
-  it("does not change when the trials change their order", () => {
-    fc.assert(
+  it("does not change when the trials change their order", async () => {
+    await fc.assert(
       fc.property(reordered(chances(40)), ([ps, other]) => {
         const [a, b] = [poissonBinomial(ps), poissonBinomial(other)];
         a.forEach((c, k) => expect(c).toBeCloseTo(b[k] ?? Number.NaN, 13));
@@ -61,8 +61,8 @@ describe("poissonBinomial", () => {
     );
   });
 
-  it("turns around when each p becomes 1 - p", () => {
-    fc.assert(
+  it("turns around when each p becomes 1 - p", async () => {
+    await fc.assert(
       fc.property(chances(40), (ps) => {
         const [law, mirror] = [poissonBinomial(ps), poissonBinomial(ps.map((p) => 1 - p)).reverse()];
         law.forEach((c, k) => expect(c).toBeCloseTo(mirror[k] ?? Number.NaN, 13));
@@ -70,8 +70,8 @@ describe("poissonBinomial", () => {
     );
   });
 
-  it("moves up by one count for a trial with p 1, and keeps each count for a trial with p 0", () => {
-    fc.assert(
+  it("moves up by one count for a trial with p 1, and keeps each count for a trial with p 0", async () => {
+    await fc.assert(
       fc.property(chances(30), (ps) => {
         const law = poissonBinomial(ps);
         expect(poissonBinomial([...ps, 1])).toEqual([0, ...law]);
@@ -99,8 +99,8 @@ describe("poissonBinomial", () => {
 });
 
 describe("poissonBinomialTest", () => {
-  it("is equal to binomialTest when each chance is equal", () => {
-    fc.assert(
+  it("is equal to binomialTest when each chance is equal", async () => {
+    await fc.assert(
       fc.property(fc.integer({ min: 0, max: 200 }), chance, (n, p) => {
         const ps = Array<number>(n).fill(p);
         for (const k of [0, Math.floor(n / 3), Math.floor(n / 2), n]) {
@@ -167,8 +167,8 @@ describe("totalCalibration", () => {
     expect(wrong.z).toBeNaN();
   });
 
-  it("agrees with its parts: the sums, z, within2 and the exact tails", () => {
-    fc.assert(
+  it("agrees with its parts: the sums, z, within2 and the exact tails", async () => {
+    await fc.assert(
       fc.property(forecasts(60), (list: Forecast[]) => {
         const t = totalCalibration(list);
         const ps = list.map((f) => f.p);
@@ -190,8 +190,8 @@ describe("totalCalibration", () => {
     );
   });
 
-  it("does not change when the predictions change their order", () => {
-    fc.assert(
+  it("does not change when the predictions change their order", async () => {
+    await fc.assert(
       fc.property(reordered(forecasts(40)), ([list, other]) => {
         const [a, b] = [totalCalibration(list), totalCalibration(other)];
         expect(b.hits).toBe(a.hits);

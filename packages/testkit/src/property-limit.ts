@@ -4,7 +4,7 @@
  * With `markInterruptAsFailure`, a property that hits the limit gives a failed test, not a pass and not a CI time-out.
  */
 
-import fc from "fast-check";
+import { setGlobalTimeLimit } from "./fast-check-versions.ts";
 
 /** The name of the environment variable that sets the limit in milliseconds. */
 export const PROPERTY_TIME_LIMIT_ENV = "RIGOR_PROPERTY_TIME_LIMIT_MS";
@@ -32,12 +32,15 @@ export function propertyTimeLimitMs(options: PropertyTimeLimitOptions = {}): num
 }
 
 /**
- * This function sets the global configuration of fast-check: `interruptAfterTimeLimit` and `markInterruptAsFailure`.
- * It keeps the other global parameters, for example `numRuns`. A parameter of one `fc.assert` call replaces the global value.
- * It gives the limit in milliseconds.
+ * This function sets the time limit of each property in the global configuration of fast-check, and it gives the limit in
+ * milliseconds. It keeps the other global parameters, for example `numRuns`. A stop at the limit is a failure.
+ *
+ * One `fc.assert` call can have its own limit:
+ * - With fast-check 4, its parameter `interruptAfterTimeLimit` replaces the global value.
+ * - With fast-check 5, give it `noGlobalPlugins: true` and the plugin `fc.interruptAfterTimeLimit`.
  */
 export function applyPropertyTimeLimit(options: PropertyTimeLimitOptions = {}): number {
   const limit = propertyTimeLimitMs(options);
-  fc.configureGlobal({ ...fc.readConfigureGlobal(), interruptAfterTimeLimit: limit, markInterruptAsFailure: true });
+  setGlobalTimeLimit(limit);
   return limit;
 }

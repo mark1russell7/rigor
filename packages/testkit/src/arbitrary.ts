@@ -5,7 +5,8 @@
  * near 0, so with a seed of 7, only 6.6 % of the values of `fc.double({ min: -1, max: 1 })` have a size above 0.2.
  * A property over a range then tests almost only the values near 0. `uniformDouble` draws uniformly by value.
  */
-import fc from "fast-check";
+import { maxSafeNat } from "fast-check";
+import type * as fc from "fast-check";
 
 /** The largest whole number of a draw. A value is `min + (max - min) * k / SPAN` for a whole number `k`. */
 const SPAN = Number.MAX_SAFE_INTEGER;
@@ -33,5 +34,5 @@ export function uniformDouble(options: UniformDoubleOptions): fc.Arbitrary<numbe
   const width = max - min;
   // A range wider than the largest double, for example -MAX_VALUE to MAX_VALUE, takes each bound by its own weight.
   const at = Number.isFinite(width) ? (t: number) => min + width * t : (t: number) => min * (1 - t) + max * t;
-  return fc.maxSafeNat().map((k) => Math.min(max, Math.max(min, at(k / SPAN))));
+  return maxSafeNat().map((k) => Math.min(max, Math.max(min, at(k / SPAN))));
 }

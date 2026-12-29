@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json.schemastore.org/tsconfig",
+  "extends": "./tsconfig.test.json",
+  "compilerOptions": {
+    "paths": {
+      "fast-check": ["./node_modules/fast-check-4/lib/fast-check.d.ts"]
+    }
+  },
+  "include": [
+    "src/arbitrary.ts",
+    "src/metamorphic.ts",
+    "src/model.ts",
+    "src/property-limit-setup.ts",
+    "test/fast-check-4/**/*"
+  ]
+}

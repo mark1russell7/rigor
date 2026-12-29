@@ -2,7 +2,7 @@ import { once } from "node:events";
 import { connect } from "node:net";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it } from "vitest";
 import { type PeerControl, type PeerControlOptions, type PeerScript, startPeerControl, startRemotePeer } from "./http-peer.ts";
 import { createConnectionLedger, messagesOf, startScriptedServer } from "./http.ts";

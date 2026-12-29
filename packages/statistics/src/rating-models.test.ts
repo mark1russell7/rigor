@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import {
   type PairComparison,
@@ -50,8 +50,8 @@ describe("eloReplay", () => {
     expect(eloReplay(3, [...picks].reverse(), { k: 20 })).not.toEqual(ratings);
   });
 
-  it("keeps the sum of the ratings, and permutes the ratings when the items are renamed", () => {
-    fc.assert(
+  it("keeps the sum of the ratings, and permutes the ratings when the items are renamed", async () => {
+    await fc.assert(
       fc.property(pickList(5), fc.double({ min: 1000, max: 2000, noNaN: true }), (picks, start) => {
         const ratings = eloReplay(5, picks, { start });
         expect(ratings.reduce((s, r) => s + r, 0)).toBeCloseTo(5 * start, 7);
@@ -90,8 +90,8 @@ describe("glicko2Replay", () => {
     expect(players[1]!.rating).toBeGreaterThan(players[2]!.rating);
   });
 
-  it("permutes the ratings when the items are renamed", () => {
-    fc.assert(
+  it("permutes the ratings when the items are renamed", async () => {
+    await fc.assert(
       fc.property(pickList(5), (picks) => {
         const players = glicko2Replay(5, picks);
         const moved = glicko2Replay(5, renamed(picks));

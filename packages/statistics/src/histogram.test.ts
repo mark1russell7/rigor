@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import {
@@ -22,8 +22,8 @@ const share = uniformDouble({ min: 0, max: 1 });
 const within = (estimate: number, exact: number, alpha: number) => Math.abs(estimate - exact) <= alpha * Math.abs(exact) * (1 + 1e-9) + 1e-12;
 
 describe("the histogram", () => {
-  it("gives each quantile within the relative error of the nearest-rank quantile", () => {
-    fc.assert(
+  it("gives each quantile within the relative error of the nearest-rank quantile", async () => {
+    await fc.assert(
       fc.property(values(1), share, fc.constantFrom(0.001, 0.01, 0.05), (xs, p, alpha) => {
         const exact = quantileSorted(sorted(xs), p, "nearest-rank");
         expect(within(histogramQuantile(histogramOf(xs, alpha), p), exact, alpha)).toBe(true);
@@ -39,8 +39,8 @@ describe("the histogram", () => {
     expect(histogramQuantile(histogramOf([0, 0, 0, 7]), 0.5)).toBe(0);
   });
 
-  it("keeps a quantile inside the range of the values", () => {
-    fc.assert(
+  it("keeps a quantile inside the range of the values", async () => {
+    await fc.assert(
       fc.property(values(1), share, (xs, p) => {
         const q = histogramQuantile(histogramOf(xs), p);
         expect(q).toBeGreaterThanOrEqual(Math.min(...xs));
@@ -49,8 +49,8 @@ describe("the histogram", () => {
     );
   });
 
-  it("merges two histograms into the histogram of the two lists", () => {
-    fc.assert(
+  it("merges two histograms into the histogram of the two lists", async () => {
+    await fc.assert(
       fc.property(values(0), values(0), (xs, ys) => {
         const merged = mergeHistograms(histogramOf(xs), histogramOf(ys));
         const whole = histogramOf([...xs, ...ys]);
@@ -60,8 +60,8 @@ describe("the histogram", () => {
     );
   });
 
-  it("gives the same histogram one value at a time and in one batch", () => {
-    fc.assert(
+  it("gives the same histogram one value at a time and in one batch", async () => {
+    await fc.assert(
       fc.property(values(0), (xs) => {
         const folded = xs.reduce((h, x) => addToHistogram(h, x), emptyHistogram());
         expect(folded).toEqual(addAllToHistogram(emptyHistogram(), xs));

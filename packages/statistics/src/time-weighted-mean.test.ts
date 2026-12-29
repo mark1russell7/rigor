@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { mean, timeWeightedMean } from "./index.ts";
 
@@ -35,8 +35,8 @@ describe("timeWeightedMean", () => {
     expect(timeWeightedMean([0, 0.1, 0.7, 3], [0.1, 0.1, 0.1, 0.1])).toBe(0.1);
   });
 
-  it("is between the least and the greatest value, and it does not read the start and the unit of the time", () => {
-    fc.assert(
+  it("is between the least and the greatest value, and it does not read the start and the unit of the time", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.tuple(fc.integer({ min: 0, max: 1000 }), level), { minLength: 1, maxLength: 20 }), fc.integer({ min: 0, max: 1e6 }), (steps, start) => {
         let at = 0;
         const times = steps.map(([step]) => (at += step));

@@ -4,7 +4,9 @@
  * example the calls of a network client.
  */
 
-import fc from "fast-check";
+import { array, assert, asyncProperty, property, readConfigureGlobal } from "fast-check";
+import type * as fc from "fast-check";
+import type { AssertResult } from "./fast-check-versions.ts";
 
 /** One operation of a sequence. It changes the implementation and the model in the same way. */
 export interface Step<S, M> {
@@ -41,10 +43,13 @@ export interface RunModelOptions<S, M> {
 /**
  * This function runs random sequences of steps against a new implementation and a new model.
  * It calls `check` before the first step and after each step. `fast-check` shrinks a failure to a short sequence.
+ *
+ * The result is the result of `fc.assert`. With `fast-check` 4, the function throws a failure and gives nothing. With
+ * `fast-check` 5, it gives a promise that rejects with the failure, so the test must wait for it.
  */
-export function runModel<S, M>(options: RunModelOptions<S, M>): void {
-  fc.assert(
-    fc.property(sequences(options.steps, options.maxSteps), (steps) => {
+export function runModel<S, M>(options: RunModelOptions<S, M>): AssertResult {
+  return assert(
+    property(sequences(options.steps, options.maxSteps), (steps) => {
       options.clear?.();
       const { sut, model } = options.create();
       try {
@@ -89,7 +94,7 @@ export interface RunModelAsyncOptions<S, M> {
    * Use it to clear a spy, so that the spy keeps only the calls of one run.
    */
   clear?: () => void;
-  /** More parameters of `fc.assert`, for example `seed`, or `timeout`: the time limit of one run in milliseconds. */
+  /** More parameters of `fc.assert`, for example `seed`. The time limit of one run is `timeout` in `fast-check` 4, and a plugin in 5. */
   parameters?: fc.Parameters<[AsyncStep<S, M>[]]>;
 }
 
@@ -99,8 +104,8 @@ export interface RunModelAsyncOptions<S, M> {
  * `fast-check` shrinks a failure to a short sequence.
  */
 export async function runModelAsync<S, M>(options: RunModelAsyncOptions<S, M>): Promise<void> {
-  await fc.assert(
-    fc.asyncProperty(sequences(options.steps, options.maxSteps), async (steps) => {
+  await assert(
+    asyncProperty(sequences(options.steps, options.maxSteps), async (steps) => {
       options.clear?.();
       const { sut, model } = await options.create();
       try {
@@ -128,12 +133,12 @@ export function asyncStep<S, M>(label: string, run: (sut: S, model: M) => Promis
  * needs many steps comes up.
  */
 function sequences<T>(steps: fc.Arbitrary<T>, maxSteps: number | undefined): fc.Arbitrary<T[]> {
-  return fc.array(steps, { maxLength: maxSteps ?? 120, size: "medium" });
+  return array(steps, { maxLength: maxSteps ?? 120, size: "medium" });
 }
 
 /** This function gives the number of runs: the option, else the global `numRuns` of fast-check, else 200. */
 function runsOf(numRuns: number | undefined): number {
-  return numRuns ?? fc.readConfigureGlobal().numRuns ?? 200;
+  return numRuns ?? readConfigureGlobal().numRuns ?? 200;
 }
 
 /** This function makes a step. The label shows in the counterexample of a failure. */

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { median, quantile } from "./describe.ts";
 import { kaplanMeier, survivalAt, survivalQuantile, type TimeToEvent } from "./survival.ts";
@@ -80,10 +80,10 @@ describe("the Kaplan-Meier curve of queue waits, with censored waits", () => {
     expect(() => kaplanMeier([])).toThrow(RangeError);
   });
 
-  it("holds the quantile of the curve at or after the quantile of the same times with each wait as an end", () => {
+  it("holds the quantile of the curve at or after the quantile of the same times with each wait as an end", async () => {
     // A censored wait keeps its weight in the curve to its time, so S with censors is never below S with ends only.
     const wait = fc.record({ time: fc.integer({ min: 0, max: 30 }), censored: fc.boolean() });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(wait, { minLength: 1, maxLength: 25 }), fc.double({ min: 0.01, max: 0.99, noNaN: true }), (waits, p) => {
         const censoring = survivalQuantile(kaplanMeier(waits), p);
         const ended = survivalQuantile(

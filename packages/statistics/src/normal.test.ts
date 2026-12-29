@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { normalCdf, normalQuantile } from "./normal.ts";
 import { Z95 } from "./tests.ts";
@@ -82,9 +82,9 @@ describe("normalQuantile", () => {
     for (const p of ps) expect(relative(normalCdf(normalQuantile(p)), p), `p = ${p}`).toBeLessThan(1e-12);
   });
 
-  it("goes back to p for each p of fast-check", () => {
+  it("goes back to p for each p of fast-check", async () => {
     // fc.double draws over the floats, not over the values, so p takes each magnitude from 1e-300 up. The tails need this.
-    fc.assert(
+    await fc.assert(
       fc.property(fc.double({ min: 1e-300, max: 0.999, noNaN: true }), (p) => relative(normalCdf(normalQuantile(p)), p) < 1e-12),
     );
   });

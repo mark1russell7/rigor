@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Random, random } from "@mark1russell7/rigor-generators";
 import { type ClassForecast, type VectorScaling, scaledProbabilities, vectorScaling } from "./index.ts";
@@ -122,7 +122,7 @@ describe("scaledProbabilities", () => {
     expect(out[0]).toBeCloseTo(w[0]! / (w[0]! + w[1]!), 14);
   });
 
-  it("keeps a probability of 0 at 0, sums to 1, and does not change for a constant added to each bias", () => {
+  it("keeps a probability of 0 at 0, sums to 1, and does not change for a constant added to each bias", async () => {
     const vector = fc.integer({ min: 2, max: 6 }).chain((n) =>
       fc.tuple(
         fc.array(fc.double({ min: 0, max: 1, noNaN: true }), { minLength: n, maxLength: n }),
@@ -131,7 +131,7 @@ describe("scaledProbabilities", () => {
         fc.double({ min: -5, max: 5, noNaN: true }),
       ),
     );
-    fc.assert(
+    await fc.assert(
       fc.property(vector, ([raw, slopes, biases, shift]) => {
         fc.pre(raw.some((v) => v > 1e-12));
         const sum = raw.reduce((s, v) => s + v, 0);

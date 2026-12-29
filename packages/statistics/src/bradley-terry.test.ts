@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { type Random, random } from "@mark1russell7/rigor-generators";
@@ -184,8 +184,8 @@ describe("bradleyTerry: ties", () => {
 /* ---------- Invariance ---------- */
 
 describe("bradleyTerry: invariance", () => {
-  it("permutes the result when the labels of the items are permuted", () => {
-    fc.assert(
+  it("permutes the result when the labels of the items are permuted", async () => {
+    await fc.assert(
       fc.property(comparisonList(5), fc.constantFrom<"davidson" | "half">("davidson", "half"), (comparisons, ties) => {
         const map = [3, 0, 4, 1, 2];
         const fit = bradleyTerry(5, comparisons, { ties });
@@ -202,8 +202,8 @@ describe("bradleyTerry: invariance", () => {
     );
   });
 
-  it("gives the same fit when each comparison swaps its two sides", () => {
-    fc.assert(
+  it("gives the same fit when each comparison swaps its two sides", async () => {
+    await fc.assert(
       fc.property(comparisonList(4), (comparisons) => {
         const swap: Record<PairOutcome, PairOutcome> = { a: "b", b: "a", tie: "tie" };
         const fit = bradleyTerry(4, comparisons);
@@ -214,8 +214,8 @@ describe("bradleyTerry: invariance", () => {
     );
   });
 
-  it("moves each strength by the change of the prior mean, and keeps the errors and the tie parameter", () => {
-    fc.assert(
+  it("moves each strength by the change of the prior mean, and keeps the errors and the tie parameter", async () => {
+    await fc.assert(
       fc.property(comparisonList(4), uniformDouble({ min: -5, max: 5 }), (comparisons, shift) => {
         const fit = bradleyTerry(4, comparisons);
         const moved = bradleyTerry(4, comparisons, { priorMean: shift });

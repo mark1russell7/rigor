@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { quantile, quantileSummary, summarize } from "./index.ts";
 
@@ -26,8 +26,8 @@ describe("quantileSummary", () => {
     expect(() => quantileSummary([1, Number.NaN])).toThrow(RangeError);
   });
 
-  it("agrees with quantile and summarize, with the order of the numbers kept", () => {
-    fc.assert(
+  it("agrees with quantile and summarize, with the order of the numbers kept", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 1, maxLength: 50 }), (values) => {
         const q = quantileSummary(values);
         expect(q.p25).toBe(quantile(values, 0.25, "nearest-rank"));

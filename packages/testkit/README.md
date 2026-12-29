@@ -126,19 +126,19 @@ assert.equal((error as Error).message, "no item a");
 
 `runModel(options)` runs random sequences of steps against a new implementation and a new plain model. It calls `check` before the first step and after each step. `fast-check` shrinks a failure to a short sequence, and the counterexample shows the label of each step.
 
-The entry `@mark1russell7/rigor-testkit/model` imports `fast-check`. Install `fast-check` 4 next to this package:
+The entry `@mark1russell7/rigor-testkit/model` imports `fast-check`. Install `fast-check` next to this package. Version 4 and version 5 both work. Version 5 needs Node.js 22.12 or later:
 
 ```sh
 npm install --save-dev fast-check
 ```
 
 ```ts no-run
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { runModel, step } from "@mark1russell7/rigor-testkit/model";
 
-it("agrees with an array", () => {
-  runModel({
+it("agrees with an array", async () => {
+  await runModel({
     create: () => ({ sut: new MyStack<number>(), model: [] as number[] }),
     steps: fc.oneof(
       fc.integer().map((value) => step(`push(${value})`, (sut, model) => {
@@ -151,6 +151,8 @@ it("agrees with an array", () => {
   });
 });
 ```
+
+With `fast-check` 4, `runModel` throws a failure at once and gives nothing. With `fast-check` 5, `fc.assert` always gives a promise, and `runModel` gives that promise. A test with no `await` then does not see the failure, so write `await` in each test. The `await` has no effect with version 4.
 
 The options:
 
@@ -165,7 +167,7 @@ The options:
 | `clear` | | It runs before each run, the runs of a shrink included. Use it to clear a spy, so that the spy keeps only the calls of one run. |
 | `parameters` | | More parameters of `fc.assert`, for example `seed`. A `numRuns` here replaces the option `numRuns`. |
 
-A spy that keeps each call of each run uses memory for all the runs. Clear it with `clear`. For a property that does not use `runModel`, use the plugin of `fast-check` 4.10: `fc.assert(property, { plugins: [fc.beforeEach(() => spy.mockClear())] })`.
+A spy that keeps each call of each run uses memory for all the runs. Clear it with `clear`. For a property that does not use `runModel`, use the plugin of `fast-check`, which version 4 has from 4.10: `await fc.assert(property, { plugins: [fc.beforeEach(() => spy.mockClear())] })`.
 
 A global plugin of `fast-check` also operates on `runModel`. Before each run, the `beforeEach` plugins run first, then `clear`, then `create`. Thus, with a global plugin that clears the spies, for example `fc.installGlobalPlugin(fc.beforeEach(() => vi.clearAllMocks()))`, `runModel` does not need `clear`.
 
@@ -174,7 +176,7 @@ A global plugin of `fast-check` also operates on `runModel`. Before each run, th
 `runModelAsync(options)` runs steps that wait, for example the calls of a network client. It takes the same options as `runModel`. `create`, each step, `check` and `dispose` can give a promise. The runner waits for each promise before the next action, so two steps do not overlap. A step of `step` is also an async step.
 
 ```ts no-run
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { expect, it } from "vitest";
 import { asyncStep, runModelAsync } from "@mark1russell7/rigor-testkit/model";
 
@@ -194,23 +196,23 @@ it("agrees with the lifecycle model", async () => {
     check: (sut, model) => expect(sut.state).toBe(model.state),
     dispose: (sut) => sut.close(),
     numRuns: 50,
-    parameters: { timeout: 10_000 },
+    parameters: { plugins: [fc.timeout(10_000)] },
   });
 });
 ```
 
-A step that waits on a network is slow, so set a small `numRuns`. The parameter `timeout` of `fast-check` sets the time limit of one run in milliseconds.
+A step that waits on a network is slow, so set a small `numRuns`. The plugin `fc.timeout` sets the time limit of one run in milliseconds. Version 4 has the plugin from 4.10. An older version has the parameter `timeout`.
 
 ## Metamorphic relations
 
 A metamorphic relation tells how the output of a function changes when its input changes in a known way. For example, add `c` to each element of a list, and the mean of the list increases by `c`. A test of a relation needs no oracle of the correct output.
 
-`checkRelations(f, relations, inputs)` examines each relation on random inputs. When one or more relations do not hold, it throws one error. The error names each relation that does not hold, with its counterexample. The set of these relations helps to find the fault.
+`checkRelations(f, relations, inputs)` examines each relation on random inputs. When one or more relations do not hold, it gives one error. The error names each relation that does not hold, with its counterexample. The set of these relations helps to find the fault. As with `runModel`, wait for the result: it is a promise with `fast-check` 5.
 
 The entry `@mark1russell7/rigor-testkit/metamorphic` imports `fast-check`, and no module of Node.js.
 
 ```ts no-run
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { it } from "vitest";
 import { checkRelations, composeRelations, equivariant, permutationInvariant, withinTolerance } from "@mark1russell7/rigor-testkit/metamorphic";
 
@@ -228,10 +230,10 @@ const scale = equivariant<readonly number[], number, number>("scale", {
   equal: close,
 });
 
-it("keeps the relations of a mean", () => {
+it("keeps the relations of a mean", async () => {
   const lists: fc.Arbitrary<readonly number[]> = fc.array(fc.integer({ min: -1000, max: 1000 }), { minLength: 1 });
   const relations = [permutationInvariant<number, number>({ equal: close }), shift, scale, composeRelations(shift, scale)];
-  checkRelations(myMean, relations, lists);
+  await checkRelations(myMean, relations, lists);
 });
 ```
 
@@ -261,7 +263,8 @@ The `param` is an arbitrary, or a function that gives an arbitrary for each inpu
 - An infinite number is equal only to the same infinite number.
 - `withinTolerance` compares other objects by identity, for example a `Map` or a `Date`. Give your own `equal` for them.
 - Each relation gets its own runs. The options `numRuns` and `parameters` apply to each relation.
-- The report of a break includes the error of the break. To remove it, set `includeErrorInReport: false` in `parameters`.
+- The report of a break includes the error of the break. With `fast-check` 4, `includeErrorInReport: false` in `parameters` removes it.
+- The function makes the report. Thus it ignores a `reporter` in `parameters`.
 
 ## Uniform numbers over a range
 
@@ -270,10 +273,10 @@ The `param` is an arbitrary, or a function that gives an arbitrary for each inpu
 `uniformDouble({ min, max })` draws uniformly by value. Use it in place of `fc.double` with `min` and `max`:
 
 ```ts no-run
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 
-fc.assert(fc.property(uniformDouble({ min: -1, max: 1 }), (x) => simplify(x).ok));
+await fc.assert(fc.property(uniformDouble({ min: -1, max: 1 }), (x) => simplify(x).ok));
 ```
 
 - Approximately 1 draw in 8 is near `min`, and 1 draw in 16 is near `max`. These draws test the edges of the range. The other draws are uniform.
@@ -1533,7 +1536,7 @@ In the rigor repository, `node scripts/rig-map.ts --map <owner>/<name>:<path>` g
 
 A failing property of fast-check shrinks its failure in the same thread. The time-out of vitest cannot stop that loop, so a shrink of a slow property can run until the CI job times out. On 2026-11-08 this made the CI of this repository time out two times, after 15 minutes each.
 
-The option `interruptAfterTimeLimit` of fast-check stops a property between two runs, also in the shrink. With `markInterruptAsFailure: true`, a stop is a failed test. Without it, a stop is a pass.
+The time limit of fast-check stops a property between two runs, also in the shrink. In version 4 it is the parameter `interruptAfterTimeLimit`. In version 5 it is only the plugin `fc.interruptAfterTimeLimit`. A stop is a pass by default, and this entry makes it a failed test in both versions.
 
 Add the setup file to the config of vitest:
 
@@ -1548,7 +1551,10 @@ export default defineConfig({
 });
 ```
 
-Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gives a failed test with the message `Property interrupted after N tests`. The setup file keeps the other global parameters of fast-check, for example `numRuns`. A call of `fc.assert` with its own `interruptAfterTimeLimit` keeps it.
+Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gives a failed test with the message `Property interrupted after N tests`. The setup file keeps the other global parameters of fast-check, for example `numRuns`. One call of `fc.assert` can have its own limit:
+
+- With fast-check 4, its parameter `interruptAfterTimeLimit` replaces the global limit.
+- With fast-check 5, give it `noGlobalPlugins: true` and the plugin `fc.interruptAfterTimeLimit`.
 
 | Name | What it does |
 | --- | --- |

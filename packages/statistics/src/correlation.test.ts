@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { random } from "@mark1russell7/rigor-generators";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
@@ -32,8 +32,8 @@ describe("pearson", () => {
     expect(pearson([1e300, -1e300, 1e300, -1e300], [1, -1, -1, 1])).toBe(0);
   });
 
-  it("gives the same value to the bit when a list is multiplied by a power of 2", () => {
-    fc.assert(
+  it("gives the same value to the bit when a list is multiplied by a power of 2", async () => {
+    await fc.assert(
       fc.property(integers(2, 30), fc.integer({ min: -900, max: 900 }), fc.integer({ min: -900, max: 900 }), (a, k, j) => {
         const b = a.map((v, i) => (v * 7 + i * i) % 1001);
         expect(pearson(a.map((v) => v * 2 ** k), b.map((v) => v * 2 ** j))).toBe(pearson(a, b));
@@ -41,9 +41,9 @@ describe("pearson", () => {
     );
   });
 
-  it("gives a value from -1 to 1", () => {
+  it("gives a value from -1 to 1", async () => {
     const values = fc.array(uniformDouble({ min: -1e6, max: 1e6 }), { minLength: 2, maxLength: 40 });
-    fc.assert(
+    await fc.assert(
       fc.property(values, values, (a, b) => {
         const n = Math.min(a.length, b.length);
         const r = pearson(a.slice(0, n), b.slice(0, n));
@@ -53,8 +53,8 @@ describe("pearson", () => {
     );
   });
 
-  it("is equal to spearman on the ranks, to the bit", () => {
-    fc.assert(
+  it("is equal to spearman on the ranks, to the bit", async () => {
+    await fc.assert(
       fc.property(integers(0, 30), (a) => {
         const b = a.map((v, i) => (v * 13 + i) % 17);
         expect(spearman(a, b)).toBe(pearson(ranks(a), ranks(b)));
@@ -145,8 +145,8 @@ describe("correlationPermutation", () => {
     expect(result.p).toBe(1 / 1000);
   });
 
-  it("gives the p of the side greater of b as the p of the side less of -b", () => {
-    fc.assert(
+  it("gives the p of the side greater of b as the p of the side less of -b", async () => {
+    await fc.assert(
       fc.property(integers(8, 20), fc.integer(), (a, seed) => {
         const b = a.map((v, i) => (v * 31 + i * 5) % 97);
         const negated = b.map((v) => -v);

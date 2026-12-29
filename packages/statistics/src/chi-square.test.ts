@@ -1,5 +1,5 @@
 import { random } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { chiSquareFit, chiSquareP, cusumAlarm, cusumPlan, equalShares, gammaCdf, gammaTail, geometricFit, negativeBinomialCdf, negativeBinomialInterval, negativeBinomialQuantile } from "./index.ts";
 
@@ -40,8 +40,8 @@ describe("chiSquareFit", () => {
     expect(chiSquareFit([12, 18, 30], [10, 20, 30], 1)).toMatchObject({ df: 1, statistic: 0.4 + 0.2 });
   });
 
-  it("does not read the order of the bins", () => {
-    fc.assert(
+  it("does not read the order of the bins", async () => {
+    await fc.assert(
       fc.property(fc.array(fc.record({ o: fc.integer({ min: 0, max: 200 }), e: fc.integer({ min: 1, max: 200 }) }), { minLength: 2, maxLength: 12 }), (bins) => {
         const one = chiSquareFit(bins.map((b) => b.o), bins.map((b) => b.e));
         const back = bins.toReversed();

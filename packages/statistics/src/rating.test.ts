@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import {
@@ -28,8 +28,8 @@ describe("eloExpected", () => {
     expect(eloExpected(1600, 1500, { scale: 100, base: 2 })).toBeCloseTo(2 / 3, 15);
   });
 
-  it("gives a sum of 1 for the two sides, and depends only on the difference", () => {
-    fc.assert(
+  it("gives a sum of 1 for the two sides, and depends only on the difference", async () => {
+    await fc.assert(
       fc.property(uniformDouble({ min: -3000, max: 3000 }), uniformDouble({ min: -3000, max: 3000 }), uniformDouble({ min: -1000, max: 1000 }), (ra, rb, c) => {
         expect(eloExpected(ra, rb) + eloExpected(rb, ra)).toBeCloseTo(1, 12);
         expect(eloExpected(ra + c, rb + c)).toBeCloseTo(eloExpected(ra, rb), 9);
@@ -57,8 +57,8 @@ describe("eloUpdate", () => {
     expect(u.expected).toBeCloseTo(10 / 11, 15);
   });
 
-  it("keeps the sum of the ratings, and a score at the expected score changes nothing", () => {
-    fc.assert(
+  it("keeps the sum of the ratings, and a score at the expected score changes nothing", async () => {
+    await fc.assert(
       fc.property(uniformDouble({ min: 0, max: 3000 }), uniformDouble({ min: 0, max: 3000 }), fc.constantFrom(0, 0.5, 1), (ra, rb, s) => {
         const u = eloUpdate(ra, rb, s, { k: 24 });
         expect(u.a + u.b).toBeCloseTo(ra + rb, 8);
@@ -112,8 +112,8 @@ describe("glicko2Update", () => {
     expect(glicko2Update(player, [])).toEqual(glicko2Idle(player));
   });
 
-  it("raises the rating after a win and lowers it after a loss against an equal opponent", () => {
-    fc.assert(
+  it("raises the rating after a win and lowers it after a loss against an equal opponent", async () => {
+    await fc.assert(
       fc.property(fc.double({ min: 1000, max: 2000, noNaN: true }), uniformDouble({ min: 30, max: 350 }), uniformDouble({ min: 0.01, max: 0.2 }), (rating, rd, volatility) => {
         const p = { rating, rd, volatility };
         const win = glicko2Update(p, [{ rating, rd: 50, score: 1 }]);
@@ -158,8 +158,8 @@ describe("pairProbabilities", () => {
     expect(davidson.tie).toBeCloseTo(2 / 7, 15);
   });
 
-  it("gives a sum of 1, swaps with the items, and does not change when a constant goes to the two strengths", () => {
-    fc.assert(
+  it("gives a sum of 1, swaps with the items, and does not change when a constant goes to the two strengths", async () => {
+    await fc.assert(
       fc.property(strength, strength, uniformDouble({ min: 0, max: 50 }), uniformDouble({ min: -100, max: 100 }), (sa, sb, tie, c) => {
         const p = pairProbabilities(sa, sb, tie);
         expect(p.a + p.b + p.tie).toBeCloseTo(1, 12);
@@ -195,8 +195,8 @@ describe("strengthToRating and ratingToStrength", () => {
     expect(strengthToRating(1, { center: 0, scale: 1, base: Math.E })).toBeCloseTo(1, 15);
   });
 
-  it("are inverses, and eloExpected of two ratings is the Bradley-Terry win probability", () => {
-    fc.assert(
+  it("are inverses, and eloExpected of two ratings is the Bradley-Terry win probability", async () => {
+    await fc.assert(
       fc.property(strength, strength, (sa, sb) => {
         expect(ratingToStrength(strengthToRating(sa))).toBeCloseTo(sa, 9);
         expect(ratingToStrength(strengthToRating(sa, { center: 1000, scale: 173, base: 2 }), { center: 1000, scale: 173, base: 2 })).toBeCloseTo(sa, 9);

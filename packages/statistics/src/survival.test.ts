@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { Z95 } from "./tests.ts";
 import {
@@ -221,11 +221,11 @@ describe("survivalDifference", () => {
     expect(() => survivalDifference(curve, 1, Number.NaN)).toThrow(RangeError);
   });
 
-  it("gives a variance of 0 or more, 0 at equal times, and the step se from time 0, on random samples", () => {
+  it("gives a variance of 0 or more, 0 at equal times, and the step se from time 0, on random samples", async () => {
     // Each time is 1 or more, so S(0) = 1 and V(0) = 0. Then the se from time 0 is the se of the step.
     const item = fc.record({ time: fc.integer({ min: 1, max: 8 }), censored: fc.boolean(), count: fc.integer({ min: 1, max: 3 }) });
     const time = fc.integer({ min: 0, max: 20 }).map((value) => value / 2);
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(item, { minLength: 1, maxLength: 10 }), time, time, (items, from, to) => {
         const sampled = kaplanMeier(items);
         const result = survivalDifference(sampled, from, to);
@@ -378,13 +378,13 @@ describe("greenwoodRead, survivalDifferenceOf and survivalCombination", () => {
     expect(() => survivalDifferenceOf(good, good, -1)).toThrow(RangeError);
   });
 
-  it("gives the brute variance and the step se from the reads of random samples", () => {
+  it("gives the brute variance and the step se from the reads of random samples", async () => {
     const item = fc.record({ time: fc.integer({ min: 1, max: 8 }), censored: fc.boolean(), count: fc.integer({ min: 1, max: 3 }) });
     const pick = fc.record({
       time: fc.integer({ min: 0, max: 20 }).map((value) => value / 2),
       weight: fc.integer({ min: -8, max: 8 }).map((value) => value / 4),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(item, { minLength: 1, maxLength: 10 }), fc.array(pick, { minLength: 1, maxLength: 6 }), (items, picks) => {
         const sampled = kaplanMeier(items);
         const terms: { read: GreenwoodRead; weight: number }[] = [];

@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fitConcentration, polyaLogLikelihood, polyaPredictive, type PolyaUnit } from "./index.ts";
 
@@ -39,13 +39,13 @@ describe("polyaLogLikelihood", () => {
     expect(polyaLogLikelihood([], HALF, 1)).toBe(0);
   });
 
-  it("is the same for each order of the observations, and the sequences of one length sum to 1", () => {
+  it("is the same for each order of the observations, and the sequences of one length sum to 1", async () => {
     const law = fc.record({
       weights: fc.array(fc.double({ min: 0.05, max: 1, noNaN: true }), { minLength: 2, maxLength: 3 }),
       concentration: fc.double({ min: 0.01, max: 100, noNaN: true }),
       seq: fc.array(fc.nat({ max: 2 }), { minLength: 1, maxLength: 6 }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(law, ({ weights, concentration, seq }) => {
         const values = weights.map((_, i) => `v${i}`);
         const sum = weights.reduce((a, b) => a + b, 0);
@@ -85,12 +85,12 @@ describe("fitConcentration", () => {
     expect(fitConcentration([pair("x", "x"), pair("y", "y")], { low: 0.1 })).toBeCloseTo(0.1, 6);
   });
 
-  it("gives a log-likelihood that is not less than that of each other concentration of the range", () => {
+  it("gives a log-likelihood that is not less than that of each other concentration of the range", async () => {
     const units = fc.array(
       fc.record({ p: fc.double({ min: 0.05, max: 0.95, noNaN: true }), first: fc.boolean(), second: fc.boolean() }),
       { minLength: 1, maxLength: 12 },
     );
-    fc.assert(
+    await fc.assert(
       fc.property(units, fc.double({ min: 0.001, max: 1000, noNaN: true }), (rows, other) => {
         const list = rows.map(({ p, first, second }) => ({ observations: [first ? "x" : "y", second ? "x" : "y"], base: { x: p, y: 1 - p } }));
         const total = (a: number): number => list.reduce((sum, unit) => sum + polyaLogLikelihood(unit.observations, unit.base, a), 0);

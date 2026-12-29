@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { runModel, step, type Step } from "./model.ts";
 
@@ -32,10 +32,10 @@ const sameItems = (sut: Stack, model: number[]): void => {
   expect(sut.items).toEqual(model);
 };
 
-/** This function runs `body` and gives the message of the error that it throws. */
-const failure = (body: () => void): string => {
+/** This function runs `body` and gives the message of its error: a throw with fast-check 4, a promise that rejects with 5. */
+const failure = async (body: () => Promise<void> | void): Promise<string> => {
   try {
-    body();
+    await body();
   } catch (error) {
     return String(error);
   }
@@ -43,12 +43,12 @@ const failure = (body: () => void): string => {
 };
 
 describe("runModel", () => {
-  it("passes when the implementation agrees with the model", () => {
-    runModel({ create: () => ({ sut: new Stack(), model: [] }), steps: stackSteps, check: sameItems });
+  it("passes when the implementation agrees with the model", async () => {
+    await runModel({ create: () => ({ sut: new Stack(), model: [] }), steps: stackSteps, check: sameItems });
   });
 
-  it("shrinks a failure to the shortest sequence, with the labels of its steps", () => {
-    const message = failure(() =>
+  it("shrinks a failure to the shortest sequence, with the labels of its steps", async () => {
+    const message = await failure(() =>
       runModel({
         create: () => ({ sut: new Stack(3), model: [] }),
         steps: stackSteps,
@@ -60,12 +60,12 @@ describe("runModel", () => {
     expect(message).toContain("[push(0),push(0),push(0),push(0)]");
   });
 
-  it("gives sequences that reach maxSteps, and none that is longer", () => {
+  it("gives sequences that reach maxSteps, and none that is longer", async () => {
     const lengths: number[] = [];
     const counting = fc.constant(step("tick", (sut: { count: number }) => {
       sut.count += 1;
     }));
-    runModel({
+    await runModel({
       create: () => ({ sut: { count: 0 }, model: null }),
       steps: counting,
       check: () => {},
@@ -79,9 +79,9 @@ describe("runModel", () => {
     expect(lengths.filter((length) => length >= 30).length).toBeGreaterThan(10);
   });
 
-  it("calls check before the first step and after each step", () => {
+  it("calls check before the first step and after each step", async () => {
     const counts = { steps: 0, checks: 0 };
-    runModel({
+    await runModel({
       create: () => ({ sut: counts, model: null }),
       steps: fc.constant(step("tick", (sut: typeof counts) => {
         sut.steps += 1;
@@ -100,9 +100,9 @@ describe("runModel", () => {
     expect(counts.checks).toBe(counts.steps + 1);
   });
 
-  it("gives the parameters to fast-check, and a numRuns in them replaces the option", () => {
+  it("gives the parameters to fast-check, and a numRuns in them replaces the option", async () => {
     let runs = 0;
-    runModel({
+    await runModel({
       create: () => {
         runs += 1;
         return { sut: null, model: null };
@@ -115,10 +115,10 @@ describe("runModel", () => {
     expect(runs).toBe(7);
   });
 
-  it("disposes each implementation once, also in the runs of a shrink and when a check throws", () => {
+  it("disposes each implementation once, also in the runs of a shrink and when a check throws", async () => {
     let created = 0;
     const disposed = new Set<Stack>();
-    failure(() =>
+    await failure(() =>
       runModel({
         create: () => {
           created += 1;
@@ -146,9 +146,9 @@ describe("runModel with clear", () => {
     model.push(value);
   }));
 
-  it("clears the spy before each run, so the spy keeps only the calls of one run", () => {
+  it("clears the spy before each run, so the spy keeps only the calls of one run", async () => {
     spy.calls.length = 0;
-    runModel({
+    await runModel({
       create: () => ({ sut: null, model: [] }),
       steps: spySteps,
       check: (_sut, model) => expect(spy.calls).toEqual(model),
@@ -160,10 +160,10 @@ describe("runModel with clear", () => {
     });
   });
 
-  it("runs clear before each run of a failing property, the runs of a shrink included", () => {
+  it("runs clear before each run of a failing property, the runs of a shrink included", async () => {
     let created = 0;
     let cleared = 0;
-    const message = failure(() =>
+    const message = await failure(() =>
       runModel({
         create: () => {
           // The clear of this run comes before the create

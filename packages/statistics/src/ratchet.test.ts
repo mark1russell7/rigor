@@ -1,5 +1,5 @@
 import { random } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { median } from "./describe.ts";
 import { robustScale } from "./outlier.ts";
@@ -117,8 +117,8 @@ const options = fc.record({
 });
 
 describe("ratchet: the laws", () => {
-  it("moves the level only in the direction of a gain, and only beyond the band of its reading", () => {
-    fc.assert(
+  it("moves the level only in the direction of a gain, and only beyond the band of its reading", async () => {
+    await fc.assert(
       fc.property(records, options, (values, o) => {
         const sign = o.better === "higher" ? 1 : -1;
         const { steps } = ratchet(values, o);
@@ -132,8 +132,8 @@ describe("ratchet: the laws", () => {
     );
   });
 
-  it("gives the state of the value against the level and the band", () => {
-    fc.assert(
+  it("gives the state of the value against the level and the band", async () => {
+    await fc.assert(
       fc.property(records, options, (values, o) => {
         const r = ratchet(values, o);
         if (values.length < o.window) {
@@ -149,8 +149,8 @@ describe("ratchet: the laws", () => {
     );
   });
 
-  it("never changes an earlier step when a reading comes", () => {
-    fc.assert(
+  it("never changes an earlier step when a reading comes", async () => {
+    await fc.assert(
       fc.property(records, options, fc.nat(), (values, o, cut) => {
         const prefix = values.slice(0, 1 + (cut % values.length));
         const all = ratchet(values, o).steps;
@@ -159,8 +159,8 @@ describe("ratchet: the laws", () => {
     );
   });
 
-  it("gives the mirror verdict for lower on the negated readings", () => {
-    fc.assert(
+  it("gives the mirror verdict for lower on the negated readings", async () => {
+    await fc.assert(
       fc.property(records, options, (values, o) => {
         const up = ratchet(values, { ...o, better: "higher" });
         const down = ratchet(
@@ -175,8 +175,8 @@ describe("ratchet: the laws", () => {
     );
   });
 
-  it("does not change its verdict when each reading moves by the same amount", () => {
-    fc.assert(
+  it("does not change its verdict when each reading moves by the same amount", async () => {
+    await fc.assert(
       fc.property(records, options, fc.integer({ min: -1000, max: 1000 }), (values, o, shift) => {
         const a = ratchet(values, o);
         const b = ratchet(

@@ -1,5 +1,5 @@
 import { random } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { correlationRatio } from "./correlation-ratio.ts";
 import { mean } from "./describe.ts";
@@ -25,9 +25,9 @@ describe("correlationRatio", () => {
     expect(correlationRatio([1, 2, 3], ["x", "y", "z"])).toEqual({ eta2: 0, eps2: 0 });
   });
 
-  it("does not change with the order, the scale and the offset of the values, and stays from 0 to 1", () => {
+  it("does not change with the order, the scale and the offset of the values, and stays from 0 to 1", async () => {
     const rows = fc.array(fc.tuple(fc.integer({ min: -50, max: 50 }), fc.integer({ min: 0, max: 3 })), { minLength: 5, maxLength: 40 });
-    fc.assert(
+    await fc.assert(
       fc.property(rows, fc.integer({ min: 1, max: 9 }), fc.integer({ min: -99, max: 99 }), (list, scale, offset) => {
         const read = correlationRatio(list.map((r) => r[0]), list.map((r) => r[1]));
         const other = [...list].reverse();

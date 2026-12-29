@@ -1,5 +1,5 @@
 import { random } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   type RidgeResponseModel,
@@ -246,13 +246,13 @@ describe("the group split", () => {
     expect(good(fitResponse(data([k], points))).folds).toHaveLength(3);
   });
 
-  it("holds for each seed and each assignment of groups (property)", () => {
+  it("holds for each seed and each assignment of groups (property)", async () => {
     const arbitrary = fc.record({
       seed: fc.integer({ min: 0, max: 2 ** 31 }),
       folds: fc.integer({ min: 3, max: 7 }),
       groups: fc.array(fc.option(fc.integer({ min: 0, max: 9 }), { nil: undefined }), { minLength: 12, maxLength: 40 }),
     });
-    fc.assert(
+    await fc.assert(
       fc.property(arbitrary, ({ seed, folds, groups }) => {
         const points = groups.map((g, i) => ({ id: `p${i}`, values: { x: i % 11 }, measures: { y: i * 0.5 }, ...(g === undefined ? {} : { group: `g${g}` }) }));
         const distinct = new Set(groups.map((g, i) => (g === undefined ? `p${i}` : `g${g}`)));

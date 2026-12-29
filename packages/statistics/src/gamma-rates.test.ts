@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { fitGammaRates, gammaPoissonLogLikelihood, pooledRate, type RateUnit } from "./index.ts";
 
@@ -71,9 +71,9 @@ describe("fitGammaRates", () => {
     expect(gammaPoissonLogLikelihood(units, wide.shape, wide.mean)).toBeGreaterThan(gammaPoissonLogLikelihood(units, law.shape, law.mean));
   });
 
-  it("is a peak of the likelihood for any units, and the order of the units does not change it", () => {
+  it("is a peak of the likelihood for any units, and the order of the units does not change it", async () => {
     const unit = fc.record({ count: fc.integer({ min: 0, max: 200 }), exposure: fc.double({ min: 0.5, max: 50, noNaN: true }) });
-    fc.assert(
+    await fc.assert(
       fc.property(fc.array(unit, { minLength: 2, maxLength: 12 }), (units) => {
         const law = fitGammaRates(units);
         const total = gammaPoissonLogLikelihood(units, law.shape, law.mean);
@@ -111,8 +111,8 @@ describe("pooledRate", () => {
     expect(pooledRate({ count: 0, exposure: 10 }, { shape: 3, mean: 0 })).toBe(0);
   });
 
-  it("gives a value between the rate of the unit and the mean of the law", () => {
-    fc.assert(
+  it("gives a value between the rate of the unit and the mean of the law", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 0, max: 500 }),
         fc.double({ min: 0.01, max: 100, noNaN: true }),

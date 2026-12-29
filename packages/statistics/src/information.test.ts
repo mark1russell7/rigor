@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { answerValue, bayesRisk, entropy, fixedAnswerValue, informationGain, rankQuestions } from "./index.ts";
@@ -46,8 +46,8 @@ describe("informationGain", () => {
     expect(informationGain([0.5, 0.5], [[0.9, 0.1], [0.1, 0.9]])).toBeCloseTo(1 - entropy([0.9, 0.1]), 12);
   });
 
-  it("is the entropy of the prior minus the expected entropy of the posterior", () => {
-    fc.assert(
+  it("is the entropy of the prior minus the expected entropy of the posterior", async () => {
+    await fc.assert(
       fc.property(table, ([prior, likelihood]) => {
         const outcomes = likelihood[0]?.length ?? 0;
         let expected = 0;
@@ -64,8 +64,8 @@ describe("informationGain", () => {
     );
   });
 
-  it("does not change when the values of the variable change their order", () => {
-    fc.assert(
+  it("does not change when the values of the variable change their order", async () => {
+    await fc.assert(
       fc.property(table, ([prior, likelihood]) => {
         expect(informationGain([...prior].reverse(), [...likelihood].reverse())).toBeCloseTo(informationGain(prior, likelihood), 9);
       }),
@@ -85,8 +85,8 @@ const lossTable = (values: number): fc.Arbitrary<number[][]> =>
   fc.array(fc.array(uniformDouble({ min: 0, max: 100 }), { minLength: values, maxLength: values }), { minLength: 1, maxLength: 4 });
 
 describe("bayesRisk", () => {
-  it("gives the entropy for the log loss", () => {
-    fc.assert(fc.property(weights(4), (prior) => {
+  it("gives the entropy for the log loss", async () => {
+    await fc.assert(fc.property(weights(4), (prior) => {
       expect(bayesRisk(prior, "log")).toBeCloseTo(entropy(prior), 12);
     }));
   });
@@ -104,8 +104,8 @@ describe("bayesRisk", () => {
 });
 
 describe("answerValue", () => {
-  it("gives informationGain back with the log loss", () => {
-    fc.assert(fc.property(table, ([prior, likelihood]) => {
+  it("gives informationGain back with the log loss", async () => {
+    await fc.assert(fc.property(table, ([prior, likelihood]) => {
       expect(answerValue(prior, likelihood, "log")).toBeCloseTo(informationGain(prior, likelihood), 9);
     }));
   });
@@ -120,8 +120,8 @@ describe("answerValue", () => {
     expect(answerValue([0.3, 0.7], [[0.4, 0.6], [0.4, 0.6]], [[0, 10], [4, 4]])).toBeCloseTo(0, 12);
   });
 
-  it("is 0 or more, and at most the value of perfect information", () => {
-    fc.assert(
+  it("is 0 or more, and at most the value of perfect information", async () => {
+    await fc.assert(
       fc.property(
         table.chain(([prior, likelihood]) => fc.tuple(fc.constant(prior), fc.constant(likelihood), lossTable(prior.length))),
         ([prior, likelihood, loss]) => {
@@ -163,14 +163,14 @@ describe("fixedAnswerValue", () => {
     expect(fixedAnswerValue([0.5, 0.5], tells, zeroOne, { before: 0, after: [1, 0] })).toBe(0);
   });
 
-  it("gives answerValue when each fixed action is the best action", () => {
-    fc.assert(fc.property(bestCase, ({ prior, likelihood, loss, before, after }) => {
+  it("gives answerValue when each fixed action is the best action", async () => {
+    await fc.assert(fc.property(bestCase, ({ prior, likelihood, loss, before, after }) => {
       expect(fixedAnswerValue(prior, likelihood, loss, { before, after })).toBeCloseTo(answerValue(prior, likelihood, loss), 9);
     }));
   });
 
-  it("is at most answerValue when the action before is the best action", () => {
-    fc.assert(
+  it("is at most answerValue when the action before is the best action", async () => {
+    await fc.assert(
       fc.property(
         bestCase.chain((one) => fc.tuple(fc.constant(one), fc.array(fc.nat({ max: one.loss.length - 1 }), { minLength: one.after.length, maxLength: one.after.length }))),
         ([{ prior, likelihood, loss, before }, after]) => {

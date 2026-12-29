@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { canonicalJson, sha256Hex } from "./hash.ts";
 
@@ -37,8 +37,8 @@ function documents(unit: "grapheme" | "binary"): fc.Arbitrary<unknown> {
 }
 
 describe("canonicalJson against a plain canonical JSON of a signed document", () => {
-  it("gives the same text for each document", () => {
-    fc.assert(
+  it("gives the same text for each document", async () => {
+    await fc.assert(
       fc.property(documents("grapheme"), (document) => {
         const text = plainCanonicalJson(document);
         expect(canonicalJson(document)).toBe(text);
@@ -50,8 +50,8 @@ describe("canonicalJson against a plain canonical JSON of a signed document", ()
     );
   });
 
-  it("gives the same text after the document goes over the wire", () => {
-    fc.assert(
+  it("gives the same text after the document goes over the wire", async () => {
+    await fc.assert(
       fc.property(documents("grapheme"), (document) => {
         // JSON.stringify writes -0 as 0, and it leaves out a key with the value undefined.
         expect(canonicalJson(JSON.parse(JSON.stringify(document)))).toBe(plainCanonicalJson(document));

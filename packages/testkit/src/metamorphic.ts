@@ -4,7 +4,9 @@
  * The entry imports `fast-check`, an optional peer dependency, and no module of Node.js.
  */
 
-import fc from "fast-check";
+import { assert, asyncProperty, property, shuffledSubarray, stringify, tuple } from "fast-check";
+import type * as fc from "fast-check";
+import { assertResult, catchFailure, inOrder, type AssertResult, type AsyncProperty, type SyncProperty } from "./fast-check-versions.ts";
 
 /** One case of a relation: the source input, the parameter of the change and the follow-up input of the change. */
 export interface RelationCase<I, P> {
@@ -77,7 +79,7 @@ export interface Tolerance {
 export interface CheckRelationsOptions<I = unknown> {
   /** The number of runs of each relation. The default is the default of `fast-check`. A value in `parameters` replaces it. */
   numRuns?: number;
-  /** More parameters of `fc.check` for each relation, for example `seed`. */
+  /** More parameters of `fc.assert` for each relation, for example `seed`. The function makes the report, so it ignores a reporter. */
   parameters?: fc.Parameters<[RelationCase<I, unknown>]>;
 }
 
@@ -106,7 +108,7 @@ export function equivariant<I, O, P>(name: string, options: EquivariantOptions<I
     equal,
     holds: (source, followUp, test) => {
       const expected = options.map(source, test.param);
-      return equal(followUp, expected) || `the follow-up output ${fc.stringify(followUp)} is not the expected ${fc.stringify(expected)}`;
+      return equal(followUp, expected) || `the follow-up output ${stringify(followUp)} is not the expected ${stringify(expected)}`;
     },
   };
 }
@@ -142,7 +144,7 @@ export function permutationInvariant<T, O>(options: PermutationOptions<O> = {}):
   return invariant<readonly T[], O, readonly number[]>(options.name ?? "permutation", {
     param: (input) => {
       const indexes = input.map((_, index) => index);
-      return fc.shuffledSubarray(indexes, { minLength: indexes.length, maxLength: indexes.length });
+      return shuffledSubarray(indexes, { minLength: indexes.length, maxLength: indexes.length });
     },
     change: (input, order) => order.map((index) => input[index] as T),
     ...(options.equal === undefined ? {} : { equal: options.equal }),
@@ -192,7 +194,7 @@ export function relationCases<I, O, P>(relation: Relation<I, O, P>, inputs: fc.A
   const pairs: fc.Arbitrary<readonly [I, P]> =
     typeof relation.param === "function"
       ? inputs.chain((input) => paramOf(relation, input).map((param): readonly [I, P] => [input, param]))
-      : fc.tuple(inputs, relation.param);
+      : tuple(inputs, relation.param);
   return pairs.map(([input, param]) => ({ input, param, followUp: relation.change(input, param) }));
 }
 
@@ -209,8 +211,8 @@ export function relationProperty<I, O, P>(
   f: (input: I) => O,
   relation: Relation<I, O, P>,
   inputs: fc.Arbitrary<I>,
-): fc.IPropertyWithHooks<[RelationCase<I, P>]> {
-  return fc.property(relationCases(relation, inputs), (test) => {
+): SyncProperty<[RelationCase<I, P>]> {
+  return property(relationCases(relation, inputs), (test) => {
     const verdict = relation.holds(f(test.input), f(test.followUp), test);
     if (verdict !== true) throw new Error(breakText(relation.name, verdict));
   });
@@ -221,8 +223,8 @@ export function relationPropertyAsync<I, O, P>(
   f: (input: I) => Promise<O> | O,
   relation: Relation<I, O, P>,
   inputs: fc.Arbitrary<I>,
-): fc.IAsyncPropertyWithHooks<[RelationCase<I, P>]> {
-  return fc.asyncProperty(relationCases(relation, inputs), async (test) => {
+): AsyncProperty<[RelationCase<I, P>]> {
+  return asyncProperty(relationCases(relation, inputs), async (test) => {
     const verdict = relation.holds(await f(test.input), await f(test.followUp), test);
     if (verdict !== true) throw new Error(breakText(relation.name, verdict));
   });
@@ -234,9 +236,24 @@ interface Break {
   readonly report: string;
 }
 
-/** This function gives the parameters of `fc.check` for one relation. The report includes the error of the break by default. */
+/** These parameters select the default reporter, so each failure is an error. A reporter of the caller can hide a failure. */
+const DEFAULT_REPORTER: object = { reporter: undefined, asyncReporter: undefined, noDefaultPlugins: false };
+
+/** This function gives the parameters of `fc.assert` for one relation. */
 function parametersOf<I>(options: CheckRelationsOptions<I>): fc.Parameters<[RelationCase<I, unknown>]> {
-  return { includeErrorInReport: true, ...(options.numRuns === undefined ? {} : { numRuns: options.numRuns }), ...options.parameters };
+  return { ...(options.numRuns === undefined ? {} : { numRuns: options.numRuns }), ...options.parameters, ...DEFAULT_REPORTER };
+}
+
+/**
+ * This function gives the break of a relation from the error of `fc.assert`. The error of the property is its cause, and the
+ * report includes it. The parameter `includeErrorInReport: false` of `fast-check` 4 keeps it out of the report.
+ */
+function breakOf(name: string, error: unknown, parameters: object = {}): Break {
+  if (!(error instanceof Error)) return { name, report: String(error) };
+  const without = "includeErrorInReport" in parameters && parameters.includeErrorInReport === false;
+  if (error.cause === undefined || without) return { name, report: error.message };
+  const cause = error.cause instanceof Error ? (error.cause.stack ?? String(error.cause)) : String(error.cause);
+  return { name, report: `${error.message}\n\nGot ${cause}` };
 }
 
 /** This function throws one error that names each relation that does not hold. */
@@ -248,21 +265,26 @@ function throwBreaks(breaks: readonly Break[], count: number): void {
 }
 
 /**
- * This function examines each relation for `f` on random inputs, and throws one error when one or more relations do not hold.
+ * This function examines each relation for `f` on random inputs, and gives one error when one or more relations do not hold.
  * The error names each relation that does not hold. The set of these relations helps to find the fault.
+ *
+ * The result is the result of `fc.assert`. With `fast-check` 4, the function throws the error and gives nothing. With
+ * `fast-check` 5, it gives a promise that rejects with the error, so the test must wait for it.
  */
 export function checkRelations<I, O>(
   f: (input: I) => O,
   relations: readonly Relation<I, O, unknown>[],
   inputs: fc.Arbitrary<I>,
   options: CheckRelationsOptions<I> = {},
-): void {
+): AssertResult {
   const breaks: Break[] = [];
-  for (const relation of relations) {
-    const details = fc.check(relationProperty(f, relation, inputs), parametersOf(options));
-    if (details.failed) breaks.push({ name: relation.name, report: fc.defaultReportMessage(details) ?? "" });
-  }
-  throwBreaks(breaks, relations.length);
+  const checks = relations.map((relation) => () =>
+    catchFailure(
+      () => assert(relationProperty(f, relation, inputs), parametersOf(options)),
+      (error) => breaks.push(breakOf(relation.name, error, options.parameters)),
+    ),
+  );
+  return assertResult(inOrder([...checks, () => throwBreaks(breaks, relations.length)]));
 }
 
 /** This function is `checkRelations` for an async function `f`. */
@@ -274,8 +296,10 @@ export async function checkRelationsAsync<I, O>(
 ): Promise<void> {
   const breaks: Break[] = [];
   for (const relation of relations) {
-    const details = await fc.check(relationPropertyAsync(f, relation, inputs), parametersOf(options));
-    if (details.failed) breaks.push({ name: relation.name, report: (await fc.asyncDefaultReportMessage(details)) ?? "" });
+    await catchFailure(
+      () => assert(relationPropertyAsync(f, relation, inputs), parametersOf(options)),
+      (error) => breaks.push(breakOf(relation.name, error, options.parameters)),
+    );
   }
   throwBreaks(breaks, relations.length);
 }

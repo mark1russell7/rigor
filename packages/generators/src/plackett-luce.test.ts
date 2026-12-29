@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
 import { plackettLuceOrder, random } from "./random.ts";
@@ -38,8 +38,8 @@ function nearBinomial(count: number, runs: number, p: number): boolean {
 }
 
 describe("plackettLuceOrder: the laws of an order", () => {
-  it("gives a permutation of the list, and does not change the list", () => {
-    fc.assert(
+  it("gives a permutation of the list, and does not change the list", async () => {
+    await fc.assert(
       fc.property(seeds, entries, (seed, list) => {
         const copy = list.map((entry) => ({ ...entry }));
         const order = plackettLuceOrder(seed, list, logWeightOf, keyOf);
@@ -51,8 +51,8 @@ describe("plackettLuceOrder: the laws of an order", () => {
     );
   });
 
-  it("gives the same order for the same seed, and the same order for each order of the list", () => {
-    fc.assert(
+  it("gives the same order for the same seed, and the same order for each order of the list", async () => {
+    await fc.assert(
       fc.property(seeds, entries, (seed, list) => {
         // Only the weights of 0 tie, so the list without them has one order for each seed.
         const finite = list.filter((entry) => entry.logWeight > Number.NEGATIVE_INFINITY);
@@ -64,8 +64,8 @@ describe("plackettLuceOrder: the laws of an order", () => {
     );
   });
 
-  it("keeps the order of the other items when the list loses an item", () => {
-    fc.assert(
+  it("keeps the order of the other items when the list loses an item", async () => {
+    await fc.assert(
       fc.property(seeds, entries, fc.nat(), (seed, list, at) => {
         fc.pre(list.length > 0);
         const lost = list[at % list.length] as Entry;
@@ -76,8 +76,8 @@ describe("plackettLuceOrder: the laws of an order", () => {
     );
   });
 
-  it("puts an item with a much larger log-weight first", () => {
-    fc.assert(
+  it("puts an item with a much larger log-weight first", async () => {
+    await fc.assert(
       fc.property(seeds, entries, (seed, list) => {
         // A Gumbel draw of this generator is from -3.4 to 22.2, so a margin of 40 always wins.
         const top = Math.max(0, ...list.map(logWeightOf).filter(Number.isFinite));
@@ -89,8 +89,8 @@ describe("plackettLuceOrder: the laws of an order", () => {
     );
   });
 
-  it("puts the items with the log-weight -Infinity last, in the order of the list", () => {
-    fc.assert(
+  it("puts the items with the log-weight -Infinity last, in the order of the list", async () => {
+    await fc.assert(
       fc.property(seeds, entries, (seed, list) => {
         const order = plackettLuceOrder(seed, list, logWeightOf, keyOf);
         const zero = list.filter((entry) => entry.logWeight === Number.NEGATIVE_INFINITY);

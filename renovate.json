@@ -5,5 +5,14 @@
   ],
   "schedule": [
     "before 6am on tuesday"
+  ],
+  "packageRules": [
+    {
+      "description": "rigor-testkit runs its tests with fast-check 4 and with fast-check 5. This alias stays at version 4.",
+      "matchDepNames": [
+        "fast-check-4"
+      ],
+      "allowedVersions": "<5"
+    }
   ]
 }

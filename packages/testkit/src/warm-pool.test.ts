@@ -7,7 +7,7 @@ import { promisify } from "node:util";
 import { context } from "@opentelemetry/api";
 import { AsyncLocalStorageContextManager } from "@opentelemetry/context-async-hooks";
 import { seedOf } from "@mark1russell7/rigor-generators";
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { captureTelemetry } from "./otel.ts";
 import { type BrowserLike, warmBrowser, warmContainer, type WarmLease, type WarmPool, warmPool, warmPools, WarmPoolStoppedError, warmServer, workerIndex } from "./warm-pool.ts";

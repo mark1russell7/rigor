@@ -1,4 +1,4 @@
-import fc from "fast-check";
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { type Random, random } from "@mark1russell7/rigor-generators";
 import { type PairComparison, type PairOutcome, bradleyTerry, bradleyTerrySparse, pairProbabilities } from "./index.ts";
@@ -49,8 +49,8 @@ function distance(x: { strengths: readonly number[]; tie: number }, y: { strengt
 /* ---------- The agreement with the dense fit ---------- */
 
 describe("bradleyTerrySparse: the agreement with bradleyTerry", () => {
-  it("finds the optimum of the dense fit within its bound, on small logs", () => {
-    fc.assert(
+  it("finds the optimum of the dense fit within its bound, on small logs", async () => {
+    await fc.assert(
       fc.property(
         fc.integer({ min: 2, max: 7 }).chain((items) => fc.tuple(fc.constant(items), comparisonList(items))),
         ties,
@@ -210,8 +210,8 @@ describe("bradleyTerrySparse: the start and the Newton steps", () => {
 /* ---------- Invariance ---------- */
 
 describe("bradleyTerrySparse: invariance", () => {
-  it("permutes the result when the labels of the items are permuted", () => {
-    fc.assert(
+  it("permutes the result when the labels of the items are permuted", async () => {
+    await fc.assert(
       fc.property(comparisonList(5), ties, (comparisons, tieModel) => {
         const map = [3, 0, 4, 1, 2];
         const fit = bradleyTerrySparse(5, comparisons, { ties: tieModel });
@@ -227,8 +227,8 @@ describe("bradleyTerrySparse: invariance", () => {
     );
   });
 
-  it("gives the same fit when each comparison swaps its two sides", () => {
-    fc.assert(
+  it("gives the same fit when each comparison swaps its two sides", async () => {
+    await fc.assert(
       fc.property(comparisonList(4), (comparisons) => {
         const swap: Record<PairOutcome, PairOutcome> = { a: "b", b: "a", tie: "tie" };
         const fit = bradleyTerrySparse(4, comparisons);
@@ -239,8 +239,8 @@ describe("bradleyTerrySparse: invariance", () => {
     );
   });
 
-  it("keeps each standard error above 0 and at most the prior SD", () => {
-    fc.assert(
+  it("keeps each standard error above 0 and at most the prior SD", async () => {
+    await fc.assert(
       fc.property(comparisonList(6), fc.constantFrom(0.5, 1, 2), (comparisons, priorSd) => {
         const fit = bradleyTerrySparse(6, comparisons, { priorSd });
         for (const se of fit.se) {
