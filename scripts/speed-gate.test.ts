@@ -24,7 +24,7 @@ for (const id of Object.keys(SPEED_CASES)) {
 test("a checkout with no function of the case gives a skip line", async () => {
   const root = mkdtempSync(join(tmpdir(), "rigor-speed-cases-"));
   try {
-    for (const name of ["generators", "statistics"]) {
+    for (const name of ["chaos", "generators", "statistics"]) {
       mkdirSync(join(root, "packages", name, "src"), { recursive: true });
       writeFileSync(join(root, "packages", name, "src", "index.ts"), "export {};\n");
     }

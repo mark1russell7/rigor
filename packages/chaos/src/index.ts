@@ -83,4 +83,5 @@ export {
   type StopSpec,
   type StopTrigger,
 } from "./stops.ts";
+export { parseTransactions, transactionVerdict, type HistoryTransaction, type TransactionStep, type TransactionVerdict } from "./transactions.ts";
 export { windowResponse, type HealthSample, type WindowLimits, type WindowResponse, type WindowVerdict } from "./window.ts";

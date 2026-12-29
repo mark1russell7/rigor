@@ -3,6 +3,8 @@
  * The model is a register for each key, thus the check of each key is apart from the others. The module knows nothing of the
  * store that made the history.
  */
+import { isRecord } from "@mark1russell7/optional/read";
+import { clientProblem, endProblem, operationsOf } from "./history-lines.ts";
 import { type HistoryTime, type SearchLimits, type SequentialModel, type TimedOperation, linearizable, searchLimits } from "./linearizable.ts";
 
 /** One operation of a history, as its line spells it. */
@@ -41,39 +43,21 @@ export interface HistoryVerdict {
 
 const FIELDS: ReadonlySet<string> = new Set(["client", "op", "key", "value", "call", "return", "result"]);
 
-const isWhole = (value: unknown): value is HistoryTime => typeof value === "bigint" || Number.isSafeInteger(value);
-
 /** This function gives the problem of a value as an operation of a history, or undefined for a valid operation. */
-function problemOf(value: unknown): string | undefined {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) return "an operation is an object";
-  const line = value as Readonly<Record<string, unknown>>;
+function problemOf(line: unknown): string | undefined {
+  if (!isRecord(line)) return "an operation is an object";
   const other = Object.keys(line).find((field) => !FIELDS.has(field));
   if (other !== undefined) return `the field ${JSON.stringify(other)} is not a field of an operation`;
-  if (!Number.isSafeInteger(line["client"]) || (line["client"] as number) < 0) return "client must be a whole number from 0";
+  const client = clientProblem(line);
+  if (client !== undefined) return client;
   if (typeof line["key"] !== "string") return "key must be a text";
-  const { op, result } = line;
+  const { op } = line;
   const written = line["value"] ?? undefined;
   if (written !== undefined && typeof written !== "string") return "value must be a text or null";
   if (op !== "put" && op !== "get" && op !== "delete") return `op ${String(op)} is not put, get or delete`;
   if (op === "put" && written === undefined) return "a put needs a value";
   if (op === "delete" && written !== undefined) return "a delete has no value";
-  if (result !== "ok" && result !== "fail" && result !== "unknown") return `result ${String(result)} is not ok, fail or unknown`;
-  const call = line["call"];
-  const back = line["return"] ?? undefined;
-  if (!isWhole(call)) return "call must be a whole number";
-  if (result === "unknown") return back === undefined ? undefined : "an unknown operation has no return";
-  if (!isWhole(back)) return "return must be a whole number";
-  return back < call ? "return is before call" : undefined;
-}
-
-/**
- * This function keeps each digit of a time. A time in nanoseconds of a wall clock is larger than a number can hold. Thus it
- * becomes a `bigint` from the text of the line. The parser of an old engine does not give that text, and the check then
- * refuses the time.
- */
-function exactTime(this: unknown, field: string, value: unknown, context?: { readonly source?: string }): unknown {
-  if ((field !== "call" && field !== "return") || typeof value !== "number" || Number.isSafeInteger(value)) return value;
-  return /^-?\d+$/.test(context?.source ?? "") ? BigInt(context!.source!) : value;
+  return endProblem(line);
 }
 
 /**
@@ -81,18 +65,7 @@ function exactTime(this: unknown, field: string, value: unknown, context?: { rea
  * `RangeError` with the number of the line for a line that is not an operation. A field with a different name is an error.
  */
 export function parseHistory(text: string): readonly HistoryOperation[] {
-  return text.split("\n").flatMap((line, at) => {
-    if (line.trim() === "") return [];
-    let value: unknown;
-    try {
-      value = JSON.parse(line, exactTime);
-    } catch (error) {
-      throw new RangeError(`parseHistory: line ${at + 1}: the line is not JSON.`, { cause: error });
-    }
-    const problem = problemOf(value);
-    if (problem !== undefined) throw new RangeError(`parseHistory: line ${at + 1}: ${problem}.`);
-    return [value as HistoryOperation];
-  });
+  return operationsOf(text, "parseHistory", problemOf);
 }
 
 /** The law of one key: a get reads the last put, or no value after a delete. The state null is no value. */

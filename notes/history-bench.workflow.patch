@@ -1,0 +1,107 @@
+This patch gives the check of a history its two jobs in CI. It is apart from the pull request because a workflow file is not
+changed there. Apply it with `git apply notes/history-bench.workflow.patch`, then remove this file.
+
+- ci.yml: a change of packages/chaos starts the speed gate, which has two cases of rigor-chaos.
+- bench-history.yml: a bench that writes the steps, the law and the time of each case of scripts/bench-history.ts.
+- package.json: the rule gate-trigger knows that the new workflow is a bench and not a gate.
+
+diff --git a/.github/workflows/bench-history.yml b/.github/workflows/bench-history.yml
+new file mode 100644
+index 0000000..1ef2656
+--- /dev/null
++++ b/.github/workflows/bench-history.yml
+@@ -0,0 +1,55 @@
++# The bench of the check of a history (historyVerdict and transactionVerdict of rigor-chaos): the steps for each operation, the law of
++# the steps and the time, over the count of clients and the length of the history. It runs on each pull request that changes
++# the search, and a person can start it: gh workflow run bench-history.yml
++# The artifact holds each row and the computer, as JSON.
++name: Bench history
++
++on:
++  pull_request:
++    paths:
++      - packages/chaos/src/histor*.ts
++      - packages/chaos/src/linearizable.ts
++      - packages/chaos/src/transactions.ts
++      - scripts/bench-history*.ts
++      - .github/workflows/bench-history.yml
++  workflow_dispatch:
++
++permissions:
++  contents: read
++
++concurrency:
++  group: bench-history-${{ github.ref }}
++  cancel-in-progress: true
++
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  bench:
++    name: Bench history
++    runs-on: ubuntu-26.04
++    timeout-minutes: 20
++    permissions:
++      contents: read
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
++      - name: Run the bench
++        run: |
++          set -o pipefail
++          node scripts/bench-history.ts --out bench-history.json | tee summary.md
++          { echo "## The cost of the check of a history"; cat summary.md; } >> "$GITHUB_STEP_SUMMARY"
++      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        with:
++          name: bench-history-${{ github.run_id }}
++          path: bench-history.json
++          retention-days: 90
++          if-no-files-found: error
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index e892cda..0cedb88 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -98,6 +98,8 @@ jobs:
+         uses: mark1russell7/template/.github/actions/changes@65585918a1ed98de2cc1bcaa236f3e9fb19a7771 # main
+         with:
+           paths: |
++            packages/chaos/src/**
++            packages/chaos/package.json
+             packages/generators/src/**
+             packages/generators/package.json
+             packages/statistics/src/**
+@@ -110,7 +112,7 @@ jobs:
+             pnpm-lock.yaml
+             .github/workflows/ci.yml
+ 
+-  # The speed gate of the hot functions of generators and statistics (scripts/speed-gate.ts). The base arm runs the code of the
++  # The speed gate of the hot functions of generators, statistics and chaos (scripts/speed-gate.ts). The base arm runs the code of the
+   # base commit, and the head arm the code of the pull request, each in a fresh process. The flip arm is the base with each
+   # sample 2 times slower: the gate must read it beyond the limit, else it gives a no read, and a no read fails too.
+   speed:
+diff --git a/package.json b/package.json
+index db36b9a..5c57a9d 100644
+--- a/package.json
++++ b/package.json
+@@ -52,9 +52,10 @@
+       "gate-trigger": {
+         "allow": [
+           "bench-sha256.yml",
+-          "bench-canonical.yml"
++          "bench-canonical.yml",
++          "bench-history.yml"
+         ],
+-        "reason": "bench-sha256.yml and bench-canonical.yml are benches, not gates: they report the speed of sha256Hex and canonicalJson on the pull requests that change them, and they hold no limit"
++        "reason": "bench-sha256.yml, bench-canonical.yml and bench-history.yml are benches, not gates: they report the speed of sha256Hex, canonicalJson and the check of a history on the pull requests that change them, and they hold no limit"
+       },
+       "no-console": {
+         "baseline": 0,

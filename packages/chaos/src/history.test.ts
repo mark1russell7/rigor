@@ -1,5 +1,6 @@
 import { type Random, random, seedOf } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
+import { runOf } from "./history.fixture.ts";
 import { type HistoryOperation, historyVerdict, linearizable, parseHistory } from "./index.ts";
 
 /**
@@ -222,37 +223,10 @@ describe("the search against the definition", () => {
   });
 });
 
-/**
- * This function gives the history of a run of a correct store. Each client sends one operation after the other. Each operation
- * takes effect at one time between its call and its response. An open put takes effect or not, and a failed put does not.
- */
-function runOf(seed: string, clients: number, each: number, keys: number): HistoryOperation[] {
-  const r = random(seedOf(seed));
-  const drawn = Array.from({ length: clients }, (_, client) => {
-    let t = 0;
-    return Array.from({ length: each }, (_unused, n) => {
-      const call = t + r.int(1, 5);
-      const point = call + r.int(1, 9);
-      t = point + r.int(1, 9);
-      const op = r.pick(["put", "get", "get", "delete"] as const);
-      const result = r.next() < 0.96 ? ("ok" as const) : r.pick(["unknown", "fail"] as const);
-      return { client, op, key: `k${r.int(0, keys - 1)}`, written: `${client}-${n}`, call, point, back: t, result, effect: result === "ok" || (result === "unknown" && r.next() < 0.5) };
-    });
-  }).flat();
-  const store = new Map<string, string | null>();
-  return drawn
-    .sort((a, b) => a.point - b.point)
-    .map(({ client, op, key, written, call, back, result, effect }): HistoryOperation => {
-      if (effect && op !== "get") store.set(key, op === "put" ? written : null);
-      const value = op === "put" ? { value: written } : op === "get" ? { value: store.get(key) ?? null } : {};
-      return { client, op, key, ...value, call, ...(result === "unknown" ? {} : { return: back }), result };
-    });
-}
-
 describe("a run of a store", () => {
   it("is linearizable for a correct store, and a stale read at its end makes only its key illegal", () => {
     for (let i = 0; i < 40; i++) {
-      const history = runOf(`run/${i}`, 6, 100, 3);
+      const history = runOf(`run/${i}`, { clients: 6, each: 100, keys: 3 });
       expect(historyVerdict(history)).toMatchObject({ result: "Ok", illegal: [], undecided: [] });
       const end = Math.max(...history.map((each) => Number(each.return ?? each.call)));
       const late = (client: number, at: number, rest: Pick<HistoryOperation, "op" | "value">): HistoryOperation => ({ client, key: "k1", call: end + at, return: end + at + 1, result: "ok", ...rest });
@@ -264,7 +238,7 @@ describe("a run of a store", () => {
   it("takes less than 100 steps for each operation, for 8000 and for 32,000 operations of one key", () => {
     // The search reads its clock one time in 256 steps, thus the reads count the steps with no time. A run takes about 25 steps.
     for (const each of [1000, 4000]) {
-      const history = runOf("linear", 8, each, 1);
+      const history = runOf("linear", { clients: 8, each, keys: 1 });
       const limit = (100 * history.length) / 256;
       let reads = 0;
       const now = () => {
