@@ -1,5 +1,6 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { collectFaults, computedImports, isConfigFile, leavingPaths, mutatedSetups, relatedTestFiles, sharedWorkerFaults, type Collected } from "./load.ts";
+import { collectFaults, computedImports, isConfigFile, leavingPaths, loadGraph, mutatedSetups, relatedIn, relatedTestFiles, sharedWorkerFaults, type Collected, type PackageFile } from "./load.ts";
 
 describe("leavingPaths", () => {
   it("refuses each loaded path of a test file that leaves the folder, with its line (V-072)", () => {
@@ -106,6 +107,58 @@ describe("relatedTestFiles", () => {
       { file: "src/y.test.ts", text: "export const helper = 1;" },
     ];
     expect(relatedTestFiles(files, () => true)).toEqual([]);
+  });
+
+  // The model: one walk forward from each test file. The files are a random graph, also with loops.
+  it("gives the test files that a walk forward from each test file gives", async () => {
+    const edges = fc.array(fc.tuple(fc.nat(11), fc.nat(11)), { maxLength: 40 });
+    await fc.assert(
+      fc.property(edges, fc.uniqueArray(fc.nat(11), { maxLength: 6 }), (pairs, chosen) => {
+        const name = (i: number): string => (i % 3 === 0 ? `src/f${String(i)}.test.ts` : `src/f${String(i)}.ts`);
+        const names = Array.from({ length: 12 }, (_, i) => name(i));
+        const files = names.map((file, i) => ({ file, text: pairs.flatMap(([a, b]) => (a === i ? [`import "./${name(b).slice(4)}";`] : [])).join("\n") }));
+        const marked = new Set(chosen.map(name));
+        const reaches = (start: string): boolean => {
+          const seen = new Set<string>();
+          const queue = [start];
+          for (const next of queue) {
+            for (const [a, b] of pairs) {
+              if (name(a) !== next || seen.has(name(b))) continue;
+              seen.add(name(b));
+              queue.push(name(b));
+            }
+          }
+          return [...seen].some((f) => marked.has(f) && !f.endsWith(".test.ts"));
+        };
+        expect(relatedTestFiles(files, (f) => marked.has(f))).toEqual(names.filter((f) => f.endsWith(".test.ts") && reaches(f)));
+      }),
+    );
+  });
+
+  // The gate of the speed: a walk from each test file asks 200 times for each file of the chain, thus 40,000 times.
+  it("asks one time for each file, with one read of each text for all the selections", () => {
+    let reads = 0;
+    let asks = 0;
+    const file = (name: string, text: string): PackageFile => ({
+      file: name,
+      get text() {
+        reads += 1;
+        return text;
+      },
+    });
+    const chain = Array.from({ length: 200 }, (_, i) => file(`src/c${String(i)}.ts`, `import "./c${String(i + 1)}.ts";`));
+    const tests = Array.from({ length: 200 }, (_, i) => file(`src/t${String(i)}.test.ts`, 'import "./c0.ts";'));
+    const graph = loadGraph([...chain, ...tests]);
+    for (const last of ["src/c199.ts", "src/c100.ts"]) {
+      asks = 0;
+      const related = relatedIn(graph, (f) => {
+        asks += 1;
+        return f === last;
+      });
+      expect(related).toHaveLength(200);
+      expect(asks).toBe(200);
+    }
+    expect(reads).toBe(400);
   });
 });
 
