@@ -24,6 +24,14 @@ export type AsyncProperty<Ts extends [unknown, ...unknown[]]> = ReturnType<typeo
  */
 export type AssertResult = typeof fc.assert extends (property: SyncProperty<[unknown]>) => Promise<void> ? Promise<void> : void;
 
+/** True for version 5: `assert` always gives a promise, and the runner reads no time limit from its parameters. */
+const IS_VERSION_5 = Number.parseInt(fc.__version, 10) >= 5;
+
+/** This function gives the result of a check the form of the result of `assert`, also for a check that did no `assert`. */
+export function assertResult(result: Promise<void> | void): AssertResult {
+  return (IS_VERSION_5 ? Promise.resolve(result) : result) as AssertResult;
+}
+
 /**
  * This function does the tasks in their order. With no promise, each task runs before the function returns. When a task gives
  * a promise, the next task waits for it, and the function gives a promise.
@@ -50,9 +58,6 @@ interface TimeLimit {
   markInterruptAsFailure?: boolean;
 }
 
-/** True when the runner reads no time limit from its parameters. */
-const LIMIT_IS_A_PLUGIN = Number.parseInt(fc.__version, 10) >= 5;
-
 /** This plugin of version 5 reads the time limit from the global configuration at the start of each property. */
 const globalLimit: fc.UniversalPlugin = (index, store) => {
   const { interruptAfterTimeLimit, markInterruptAsFailure = false } = fc.readConfigureGlobal() as TimeLimit;
@@ -70,7 +75,7 @@ let installed = false;
 export function setGlobalTimeLimit(limitMs: number): void {
   const limit: TimeLimit = { interruptAfterTimeLimit: limitMs, markInterruptAsFailure: true };
   fc.configureGlobal({ ...fc.readConfigureGlobal(), ...limit });
-  if (!LIMIT_IS_A_PLUGIN || installed) return;
+  if (!IS_VERSION_5 || installed) return;
   installed = true;
   fc.installGlobalPlugin(globalLimit);
 }

@@ -6,7 +6,7 @@
 
 import { assert, asyncProperty, property, shuffledSubarray, stringify, tuple } from "fast-check";
 import type * as fc from "fast-check";
-import { catchFailure, inOrder, type AssertResult, type AsyncProperty, type SyncProperty } from "./fast-check-versions.ts";
+import { assertResult, catchFailure, inOrder, type AssertResult, type AsyncProperty, type SyncProperty } from "./fast-check-versions.ts";
 
 /** One case of a relation: the source input, the parameter of the change and the follow-up input of the change. */
 export interface RelationCase<I, P> {
@@ -284,7 +284,7 @@ export function checkRelations<I, O>(
       (error) => breaks.push(breakOf(relation.name, error, options.parameters)),
     ),
   );
-  return inOrder([...checks, () => throwBreaks(breaks, relations.length)]) as AssertResult;
+  return assertResult(inOrder([...checks, () => throwBreaks(breaks, relations.length)]));
 }
 
 /** This function is `checkRelations` for an async function `f`. */

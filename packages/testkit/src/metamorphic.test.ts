@@ -121,6 +121,23 @@ describe("checkRelations", () => {
     expect((await later).split("\n")[0]).toBe("1 of 1 relations do not hold: permutation.");
   });
 
+  it("gives an error of change or param as a break of its relation, and still checks the other relations", async () => {
+    const fails = (): never => {
+      throw new Error("no change");
+    };
+    const change = invariant<readonly number[], number, number>("change", { param: fc.nat(), change: fails });
+    const param = invariant<readonly number[], number, number>("param", { param: fails, change: (xs) => xs });
+    const offset = (xs: readonly number[]): number => mean(xs) + 1;
+    for (const run of [
+      () => checkRelations(offset, [change, param, scale], filled, { parameters: SEED }),
+      () => checkRelationsAsync(async (xs) => offset(xs), [change, param, scale], filled, { parameters: SEED }),
+    ]) {
+      const message = await messageOf(run);
+      expect(message.split("\n")[0]).toBe("3 of 3 relations do not hold: change, param, scale.");
+      expect(message).toContain("no change");
+    }
+  });
+
   it("keeps the error of a break in the report, and includeErrorInReport: false takes it out", async () => {
     const broken = (xs: readonly number[]): number => xs[0]!;
     const report = (parameters: object) => messageOf(() => checkRelations(broken, [permutationInvariant<number, number>()], filled, { parameters }));

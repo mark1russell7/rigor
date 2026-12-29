@@ -44,7 +44,7 @@ const failure = async (body: () => Promise<void> | void): Promise<string> => {
 
 describe("runModel", () => {
   it("passes when the implementation agrees with the model", async () => {
-    runModel({ create: () => ({ sut: new Stack(), model: [] }), steps: stackSteps, check: sameItems });
+    await runModel({ create: () => ({ sut: new Stack(), model: [] }), steps: stackSteps, check: sameItems });
   });
 
   it("shrinks a failure to the shortest sequence, with the labels of its steps", async () => {

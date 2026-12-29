@@ -32,16 +32,18 @@ describe("the version of fast-check in this run", () => {
 describe("the result of a check with a sync predicate", () => {
   const passes = (): unknown => runModel({ create: () => ({ sut: null, model: null }), steps: fc.constant(step("none", () => {})), check: () => {}, numRuns: 3 });
   const relations = (): unknown => checkRelations((xs: readonly number[]) => xs.length, [permutationInvariant<number, number>()], fc.array(fc.nat()), { numRuns: 3 });
+  const noRelations = (): unknown => checkRelations((xs: readonly number[]) => xs.length, [], fc.array(fc.nat()));
 
   it.runIf(major === 4)("is nothing with version 4, and a failure throws at once", () => {
     expect(passes()).toBeUndefined();
     expect(relations()).toBeUndefined();
+    expect(noRelations()).toBeUndefined();
     const fails = (): unknown => checkRelations((xs: readonly number[]) => xs[0], [permutationInvariant()], fc.array(fc.nat()), { parameters: { seed: 7 } });
     expect(fails).toThrow(/^1 of 1 relations do not hold: permutation\./);
   });
 
   it.runIf(major === 5)("is a promise with version 5", async () => {
-    for (const result of [passes(), relations()]) {
+    for (const result of [passes(), relations(), noRelations()]) {
       expect(result).toBeInstanceOf(Promise);
       expect(await result).toBeUndefined();
     }
