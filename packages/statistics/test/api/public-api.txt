@@ -6,500 +6,481 @@
 
 ## . (build/index.d.ts): names
 
-BRADLEY_TERRY_DENSE_LIMIT: build/rating-models.d.ts#BRADLEY_TERRY_DENSE_LIMIT
-type BinomialSide: build/discrete.d.ts#BinomialSide
-type BlockBootstrapOptions: build/moving-block.d.ts#BlockBootstrapOptions
-type BlockInterval: build/moving-block.d.ts#BlockInterval
-type BootstrapOptions: build/bootstrap.d.ts#BootstrapOptions
-type BradleyTerryFit: build/bradley-terry.d.ts#BradleyTerryFit
-type BradleyTerryOptions: build/bradley-terry.d.ts#BradleyTerryOptions
-type BradleyTerrySparseFit: build/bradley-terry-sparse.d.ts#BradleyTerrySparseFit
-type BradleyTerrySparseOptions: build/bradley-terry-sparse.d.ts#BradleyTerrySparseOptions
-type BradleyTerryStart: build/bradley-terry.d.ts#BradleyTerryStart
-type CalibrationLevel: build/compare.d.ts#CalibrationLevel
-type CategoricalDimension: build/response.d.ts#CategoricalDimension
-type ChiSquare: build/chi-square.d.ts#ChiSquare
-type ClassForecast: build/recalibration.d.ts#ClassForecast
-type ClassScore: build/agreement.d.ts#ClassScore
-type CompareOptions: build/compare.d.ts#CompareOptions
-type Comparison: build/compare.d.ts#Comparison
-type ConcentrationOptions: build/polya.d.ts#ConcentrationOptions
-type Confusion: build/agreement.d.ts#Confusion
-type ContinuousDimension: build/response.d.ts#ContinuousDimension
-type Corrected: build/tests.d.ts#Corrected
-type CorrelationMethod: build/tests.d.ts#CorrelationMethod
-type CorrelationPermutationOptions: build/tests.d.ts#CorrelationPermutationOptions
-type CorrelationPermutationResult: build/tests.d.ts#CorrelationPermutationResult
-type CorrelationRatio: build/correlation-ratio.d.ts#CorrelationRatio
-type CorrelationSide: build/tests.d.ts#CorrelationSide
-type CountInterval: build/discrete.d.ts#CountInterval
-type CoverageBar: build/coverage.d.ts#CoverageBar
-type CoverageCell: build/coverage.d.ts#CoverageCell
-type CoverageMinSample: build/coverage.d.ts#CoverageMinSample
-type CoverageReason: build/coverage.d.ts#CoverageReason
-type CoverageStep: build/coverage.d.ts#CoverageStep
-type CrossedEffects: build/crossed-effects.d.ts#CrossedEffects
-type CrossedEffectsOptions: build/crossed-effects.d.ts#CrossedEffectsOptions
-type CrossedPredictOptions: build/crossed-effects.d.ts#CrossedPredictOptions
-type CrossedPrediction: build/crossed-effects.d.ts#CrossedPrediction
-type CrossedValue: build/crossed-effects.d.ts#CrossedValue
-type CusumPlan: build/cusum.d.ts#CusumPlan
-DISPERSION_MAX_PARTITIONS: build/dispersion.d.ts#DISPERSION_MAX_PARTITIONS
-DISPERSION_MAX_WORK: build/dispersion.d.ts#DISPERSION_MAX_WORK
-type DispersionOptions: build/dispersion.d.ts#DispersionOptions
-type DispersionTest: build/dispersion.d.ts#DispersionTest
-EMPTY_RUNNING: build/running.d.ts#EMPTY_RUNNING
-type Effect: build/compare.d.ts#Effect
-type EloOptions: build/rating.d.ts#EloOptions
-type EloReplayOptions: build/rating-models.d.ts#EloReplayOptions
-type EloUpdate: build/rating.d.ts#EloUpdate
-FOLD_RULE_BAR: build/fold-rule.d.ts#FOLD_RULE_BAR
-FOLD_RULE_MIN_FOLDS: build/fold-rule.d.ts#FOLD_RULE_MIN_FOLDS
-type FindingVerdict: build/label-precision.d.ts#FindingVerdict
-type FitBin: build/chi-square.d.ts#FitBin
-type FitError: build/separable.d.ts#FitError
-type FixedActions: build/information.d.ts#FixedActions
-type FoldRuleOptions: build/fold-rule.d.ts#FoldRuleOptions
-type FoldVerdict: build/fold-rule.d.ts#FoldVerdict
-type FoldVerdictKind: build/fold-rule.d.ts#FoldVerdictKind
-type Forecast: build/compare.d.ts#Forecast
-type GammaRates: build/gamma-rates.d.ts#GammaRates
-type GammaRatesOptions: build/gamma-rates.d.ts#GammaRatesOptions
-type GapReading: build/gaps.d.ts#GapReading
-type GeometricFit: build/chi-square.d.ts#GeometricFit
-type GeometricFitOptions: build/chi-square.d.ts#GeometricFitOptions
-type Glicko2Game: build/rating.d.ts#Glicko2Game
-type Glicko2Options: build/rating.d.ts#Glicko2Options
-type Glicko2Rating: build/rating.d.ts#Glicko2Rating
-type Glicko2ReplayOptions: build/rating-models.d.ts#Glicko2ReplayOptions
-type GreenwoodRead: build/survival.d.ts#GreenwoodRead
-type GroupLaw: build/two-level-rates.d.ts#GroupLaw
-type GroupedRateUnit: build/two-level-rates.d.ts#GroupedRateUnit
-HISTOGRAM_RELATIVE_ERROR: build/histogram.d.ts#HISTOGRAM_RELATIVE_ERROR
-type HeldOutSeparable: build/separable.d.ts#HeldOutSeparable
-type HeldOutSeparableOptions: build/separable.d.ts#HeldOutSeparableOptions
-type Histogram: build/histogram.d.ts#Histogram
-type HistogramBucket: build/histogram.d.ts#HistogramBucket
-type Interval: build/bootstrap.d.ts#Interval
-KENDALL_EXACT: build/rank.d.ts#KENDALL_EXACT
-type Kappa: build/agreement.d.ts#Kappa
-type KsCriticalOptions: build/log-normal.d.ts#KsCriticalOptions
-type KsLevel: build/log-normal.d.ts#KsLevel
-type LabelPrecision: build/label-precision.d.ts#LabelPrecision
-type LeastSquaresFit: build/regression.d.ts#LeastSquaresFit
-type LeastSquaresOptions: build/regression.d.ts#LeastSquaresOptions
-type LinearHistogram: build/linear-histogram.d.ts#LinearHistogram
-type LinearHistogramOptions: build/linear-histogram.d.ts#LinearHistogramOptions
-type LogNormalLaw: build/log-normal.d.ts#LogNormalLaw
-type Loss: build/information.d.ts#Loss
-MODIFIED_Z_CUT: build/outlier.d.ts#MODIFIED_Z_CUT
-type MeanInterval: build/mean-interval.d.ts#MeanInterval
-type MedianInterval: build/discrete.d.ts#MedianInterval
-type MinimumTerm: build/bootstrap.d.ts#MinimumTerm
-type ModeOptions: build/distribution.d.ts#ModeOptions
-type ModifiedZ: build/outlier.d.ts#ModifiedZ
-type ModifiedZOptions: build/outlier.d.ts#ModifiedZOptions
-type NanPolicy: build/describe.d.ts#NanPolicy
-type NoiseOptions: build/compare.d.ts#NoiseOptions
-type NoiseState: build/compare.d.ts#NoiseState
-type NoiseVerdict: build/compare.d.ts#NoiseVerdict
-type NormalMode: build/two-modes.d.ts#NormalMode
-type OneModeLaw: build/two-modes.d.ts#OneModeLaw
-type OptionFloorOptions: build/power.d.ts#OptionFloorOptions
-type OrdinalDimension: build/response.d.ts#OrdinalDimension
-type OutlierSide: build/outlier.d.ts#OutlierSide
-PAIR_FULL_SEARCH: build/pair-choice.d.ts#PAIR_FULL_SEARCH
-type PairChoice: build/pair-choice.d.ts#PairChoice
-type PairChoiceOptions: build/pair-choice.d.ts#PairChoiceOptions
-type PairComparison: build/bradley-terry.d.ts#PairComparison
-type PairOutcome: build/bradley-terry.d.ts#PairOutcome
-type PairProbabilities: build/rating.d.ts#PairProbabilities
-type ParsedResponseRecord: build/response-parse.d.ts#ParsedResponseRecord
-type PermutationOptions: build/tests.d.ts#PermutationOptions
-type PermutationResult: build/tests.d.ts#PermutationResult
-type PolyaUnit: build/polya.d.ts#PolyaUnit
-type PrecisionOrder: build/label-precision.d.ts#PrecisionOrder
-type PrecisionOrderOptions: build/label-precision.d.ts#PrecisionOrderOptions
-type PrecisionPeriod: build/label-precision.d.ts#PrecisionPeriod
-type PredictionInterval: build/discrete.d.ts#PredictionInterval
-type Proportion: build/tests.d.ts#Proportion
-type ProportionPrior: build/discrete.d.ts#ProportionPrior
-type QuantileInterval: build/discrete.d.ts#QuantileInterval
-type QuantileMethod: build/describe.d.ts#QuantileMethod
-type QuantileOptions: build/describe.d.ts#QuantileOptions
-type QuantileSummary: build/describe.d.ts#QuantileSummary
-type Question: build/information.d.ts#Question
-type QuestionValue: build/information.d.ts#QuestionValue
-RATCHET_K: build/ratchet.d.ts#RATCHET_K
-RATCHET_WINDOW: build/ratchet.d.ts#RATCHET_WINDOW
-RATING_START_UNCERTAINTY: build/pair-choice.d.ts#RATING_START_UNCERTAINTY
-RESPONSE_LAMBDAS: build/response-fit.d.ts#RESPONSE_LAMBDAS
-RESPONSE_MAX_POWER: build/response-parse.d.ts#RESPONSE_MAX_POWER
-RESPONSE_MAX_TERMS: build/response-fit.d.ts#RESPONSE_MAX_TERMS
-RESPONSE_RECORDS_SCHEMA: build/response.d.ts#RESPONSE_RECORDS_SCHEMA
-type RankSeparableOptions: build/separable.d.ts#RankSeparableOptions
-type Ratchet: build/ratchet.d.ts#Ratchet
-type RatchetOptions: build/ratchet.d.ts#RatchetOptions
-type RatchetState: build/ratchet.d.ts#RatchetState
-type RatchetStep: build/ratchet.d.ts#RatchetStep
-type RateInterval: build/discrete.d.ts#RateInterval
-type RateUnit: build/gamma-rates.d.ts#RateUnit
-type RatedItem: build/pair-choice.d.ts#RatedItem
-type RatingFit: build/rating-models.d.ts#RatingFit
-type RatingFitOptions: build/rating-models.d.ts#RatingFitOptions
-type RatingModel: build/rating-models.d.ts#RatingModel
-type RatingModelChoice: build/rating-models.d.ts#RatingModelChoice
-type RatingModelOptions: build/rating-models.d.ts#RatingModelOptions
-type RatingModelScore: build/rating-models.d.ts#RatingModelScore
-type RatingScale: build/rating.d.ts#RatingScale
-type RecallStratum: build/stratified-recall.d.ts#RecallStratum
-type ReliabilityBin: build/compare.d.ts#ReliabilityBin
-type ReliabilityOptions: build/compare.d.ts#ReliabilityOptions
-type ReliabilityTestOptions: build/compare.d.ts#ReliabilityTestOptions
-type ResponseAbsentPoint: build/response.d.ts#ResponseAbsentPoint
-type ResponseBand: build/response.d.ts#ResponseBand
-type ResponseCurvePoint: build/response.d.ts#ResponseCurvePoint
-type ResponseData: build/response.d.ts#ResponseData
-type ResponseDimension: build/response.d.ts#ResponseDimension
-type ResponseDimensionBase: build/response.d.ts#ResponseDimensionBase
-type ResponseFactor: build/response.d.ts#ResponseFactor
-type ResponseFault: build/response-parse.d.ts#ResponseFault
-type ResponseFitOptions: build/response-fit.d.ts#ResponseFitOptions
-type ResponseFold: build/response.d.ts#ResponseFold
-type ResponseFoldError: build/response.d.ts#ResponseFoldError
-type ResponseHeldOutError: build/response.d.ts#ResponseHeldOutError
-type ResponseInputValue: build/response.d.ts#ResponseInputValue
-type ResponseMeasure: build/response.d.ts#ResponseMeasure
-type ResponseModel: build/response.d.ts#ResponseModel
-type ResponseModelBase: build/response.d.ts#ResponseModelBase
-type ResponsePoint: build/response.d.ts#ResponsePoint
-type ResponseReason: build/response.d.ts#ResponseReason
-type ResponseRecord: build/response.d.ts#ResponseRecord
-type ResponseSlice: build/response.d.ts#ResponseSlice
-type ResponseSliceOptions: build/response.d.ts#ResponseSliceOptions
-type ResponseSlicePoint: build/response.d.ts#ResponseSlicePoint
-type ResponseSurface: build/response.d.ts#ResponseSurface
-type ResponseSurfaceAbsentPoint: build/response.d.ts#ResponseSurfaceAbsentPoint
-type ResponseSurfaceOptions: build/response.d.ts#ResponseSurfaceOptions
-type ResponseSurfacePoint: build/response.d.ts#ResponseSurfacePoint
-type ResponseTableCell: build/response.d.ts#ResponseTableCell
-type ResponseValue: build/response.d.ts#ResponseValue
-type ResponseViewOptions: build/response.d.ts#ResponseViewOptions
-type ResponseWhen: build/response.d.ts#ResponseWhen
-type RidgeInput: build/response.d.ts#RidgeInput
-type RidgeInputBase: build/response.d.ts#RidgeInputBase
-type RidgeLevelInput: build/response.d.ts#RidgeLevelInput
-type RidgeNumberInput: build/response.d.ts#RidgeNumberInput
-type RidgeOptions: build/ridge.d.ts#RidgeOptions
-type RidgeRankInput: build/response.d.ts#RidgeRankInput
-type RidgeResponseModel: build/response.d.ts#RidgeResponseModel
-type RidgeTerm: build/response.d.ts#RidgeTerm
-type RooflineFit: build/roofline.d.ts#RooflineFit
-type RooflineRow: build/roofline.d.ts#RooflineRow
-type RunningSummary: build/running.d.ts#RunningSummary
-SEPARABLE_BOOTSTRAP_RUNS: build/separable.d.ts#SEPARABLE_BOOTSTRAP_RUNS
-SEPARABLE_EDGE_TOLERANCE: build/separable.d.ts#SEPARABLE_EDGE_TOLERANCE
-SEPARABLE_MAX_COMBINATIONS: build/separable.d.ts#SEPARABLE_MAX_COMBINATIONS
-SEPARABLE_MAX_CYCLES: build/separable.d.ts#SEPARABLE_MAX_CYCLES
-SEPARABLE_RSS_TOLERANCE: build/separable.d.ts#SEPARABLE_RSS_TOLERANCE
-SEPARABLE_SEARCH_TOLERANCE: build/separable.d.ts#SEPARABLE_SEARCH_TOLERANCE
-SIGN_FLIP_EXACT_LIMIT: build/tests.d.ts#SIGN_FLIP_EXACT_LIMIT
-SIGN_FLIP_EXACT_MAX: build/tests.d.ts#SIGN_FLIP_EXACT_MAX
-type SaltelliIndex: build/saltelli.d.ts#SaltelliIndex
-type SaltelliRow: build/saltelli.d.ts#SaltelliRow
-type SampleTotalOptions: build/bootstrap.d.ts#SampleTotalOptions
-type ScalingForm: build/recalibration.d.ts#ScalingForm
-type SeparableBootstrapOptions: build/separable.d.ts#SeparableBootstrapOptions
-type SeparableEdge: build/separable.d.ts#SeparableEdge
-type SeparableFit: build/separable.d.ts#SeparableFit
-type SeparableGroup: build/separable.d.ts#SeparableGroup
-type SeparableModel: build/separable.d.ts#SeparableModel
-type SeparableOptions: build/separable.d.ts#SeparableOptions
-type SeparableRank: build/separable.d.ts#SeparableRank
-type SeparableReplicates: build/separable.d.ts#SeparableReplicates
-type SeparableResidual: build/separable.d.ts#SeparableResidual
-type SetsReliability: build/sets-reliability.d.ts#SetsReliability
-type SetsReliabilityOptions: build/sets-reliability.d.ts#SetsReliabilityOptions
-type SetsReliabilityOverBudget: build/sets-reliability.d.ts#SetsReliabilityOverBudget
-type SetsReliabilityRing: build/sets-reliability.d.ts#SetsReliabilityRing
-type ShapeParameter: build/separable.d.ts#ShapeParameter
-type ShareCount: build/chi-square.d.ts#ShareCount
-type SideP: build/bootstrap.d.ts#SideP
-type SignFlipOptions: build/tests.d.ts#SignFlipOptions
-type SignFlipResult: build/tests.d.ts#SignFlipResult
-type SmoothLaw: build/distribution.d.ts#SmoothLaw
-type SmoothLawScore: build/distribution.d.ts#SmoothLawScore
-type SobolIndex: build/response-sobol.d.ts#SobolIndex
-type SobolIndices: build/response-sobol.d.ts#SobolIndices
-type SobolOptions: build/response-sobol.d.ts#SobolOptions
-type SplitHoldout: build/two-level-rates.d.ts#SplitHoldout
-type StratifiedRecall: build/stratified-recall.d.ts#StratifiedRecall
-type Summary: build/describe.d.ts#Summary
-type SurvivalBand: build/survival.d.ts#SurvivalBand
-type SurvivalCombination: build/survival.d.ts#SurvivalCombination
-type SurvivalCurve: build/survival.d.ts#SurvivalCurve
-type SurvivalDifference: build/survival.d.ts#SurvivalDifference
-type SurvivalStep: build/survival.d.ts#SurvivalStep
-type SurvivalTerm: build/survival.d.ts#SurvivalTerm
-type TableResponseModel: build/response.d.ts#TableResponseModel
-type TestedBin: build/compare.d.ts#TestedBin
-type ThinningHoldout: build/two-level-rates.d.ts#ThinningHoldout
-type ThinningHoldoutOptions: build/two-level-rates.d.ts#ThinningHoldoutOptions
-type ThinningScore: build/two-level-rates.d.ts#ThinningScore
-type TieModel: build/bradley-terry.d.ts#TieModel
-type TimeToEvent: build/survival.d.ts#TimeToEvent
-type TotalCalibration: build/compare.d.ts#TotalCalibration
-type TwoLevelRates: build/two-level-rates.d.ts#TwoLevelRates
-type TwoModesOptions: build/two-modes.d.ts#TwoModesOptions
-type TwoModesTest: build/two-modes.d.ts#TwoModesTest
-type TwoNormals: build/two-modes.d.ts#TwoNormals
-type TwoNormalsOptions: build/two-modes.d.ts#TwoNormalsOptions
-type TwoSamplePermutationOptions: build/tests.d.ts#TwoSamplePermutationOptions
-type TwoSamplePermutationResult: build/tests.d.ts#TwoSamplePermutationResult
-type UStatisticInterval: build/u-statistic.d.ts#UStatisticInterval
-type UStatisticMean: build/u-statistic.d.ts#UStatisticMean
-type UStatisticMethod: build/u-statistic.d.ts#UStatisticMethod
-type UStatisticOptions: build/u-statistic.d.ts#UStatisticOptions
-U_STATISTIC_TIGHT_MIN_SAMPLE: build/u-statistic.d.ts#U_STATISTIC_TIGHT_MIN_SAMPLE
-VALUE_RESOLUTION: build/information.d.ts#VALUE_RESOLUTION
-type VectorScaling: build/recalibration.d.ts#VectorScaling
-type VectorScalingFit: build/recalibration.d.ts#VectorScalingFit
-type VectorScalingOptions: build/recalibration.d.ts#VectorScalingOptions
-type VerdictCounts: build/label-precision.d.ts#VerdictCounts
-WEIGHTED_TAIL_CELLS: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_CELLS
-WEIGHTED_TAIL_MAX_WORK: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_MAX_WORK
-WEIGHTED_TAIL_TOLERANCE: build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_TOLERANCE
-type WeightedTail: build/weighted-bernoulli.d.ts#WeightedTail
-type WeightedTailOptions: build/weighted-bernoulli.d.ts#WeightedTailOptions
-Z95: build/tests.d.ts#Z95
-addAllToHistogram: build/histogram.d.ts#addAllToHistogram
-addToHistogram: build/histogram.d.ts#addToHistogram
-addToRunning: build/running.d.ts#addToRunning
-answerValue: build/information.d.ts#answerValue
-bayesRisk: build/information.d.ts#bayesRisk
-bestSmoothLaw: build/distribution.d.ts#bestSmoothLaw
-binomialInterval: build/discrete.d.ts#binomialInterval
-binomialTest: build/discrete.d.ts#binomialTest
-blockLength: build/moving-block.d.ts#blockLength
-bootstrap: build/bootstrap.d.ts#bootstrap
-bootstrapClusters: build/bootstrap.d.ts#bootstrapClusters
-bootstrapLeastSquares: build/bootstrap.d.ts#bootstrapLeastSquares
-bootstrapLeastSquaresReplicates: build/bootstrap.d.ts#bootstrapLeastSquaresReplicates
-bootstrapMedian: build/bootstrap.d.ts#bootstrapMedian
-bootstrapMedianDifference: build/bootstrap.d.ts#bootstrapMedianDifference
-bootstrapMedianRatio: build/bootstrap.d.ts#bootstrapMedianRatio
-bootstrapMovingBlock: build/moving-block.d.ts#bootstrapMovingBlock
-bootstrapMovingBlockLeastSquares: build/moving-block.d.ts#bootstrapMovingBlockLeastSquares
-bootstrapSeparable: build/separable.d.ts#bootstrapSeparable
-bootstrapStrata: build/bootstrap.d.ts#bootstrapStrata
-bootstrapTwo: build/bootstrap.d.ts#bootstrapTwo
-bradleyTerry: build/bradley-terry.d.ts#bradleyTerry
-bradleyTerrySparse: build/bradley-terry-sparse.d.ts#bradleyTerrySparse
-brier: build/compare.d.ts#brier
-calibration: build/compare.d.ts#calibration
-calibrationError: build/compare.d.ts#calibrationError
-chiSquareFit: build/chi-square.d.ts#chiSquareFit
-chiSquareP: build/chi-square.d.ts#chiSquareP
-choosePair: build/pair-choice.d.ts#choosePair
-classScores: build/agreement.d.ts#classScores
-clopperPearson: build/discrete.d.ts#clopperPearson
-cohenKappa: build/agreement.d.ts#cohenKappa
-compareRatios: build/compare.d.ts#compareRatios
-confusion: build/agreement.d.ts#confusion
-correlationPermutation: build/tests.d.ts#correlationPermutation
-correlationRatio: build/correlation-ratio.d.ts#correlationRatio
-coverageMinSample: build/coverage.d.ts#coverageMinSample
-crossedEffects: build/crossed-effects.d.ts#crossedEffects
-cusumAlarm: build/cusum.d.ts#cusumAlarm
-cusumPlan: build/cusum.d.ts#cusumPlan
-dispersionTest: build/dispersion.d.ts#dispersionTest
-eloExpected: build/rating.d.ts#eloExpected
-eloReplay: build/rating-models.d.ts#eloReplay
-eloUpdate: build/rating.d.ts#eloUpdate
-emptyHistogram: build/histogram.d.ts#emptyHistogram
-entropy: build/information.d.ts#entropy
-equalShares: build/chi-square.d.ts#equalShares
-fitConcentration: build/polya.d.ts#fitConcentration
-fitError: build/separable.d.ts#fitError
-fitGammaRates: build/gamma-rates.d.ts#fitGammaRates
-fitLogNormal: build/log-normal.d.ts#fitLogNormal
-fitRatings: build/rating-models.d.ts#fitRatings
-fitResponse: build/response-fit.d.ts#fitResponse
-fitRoofline: build/roofline.d.ts#fitRoofline
-fitSeparable: build/separable.d.ts#fitSeparable
-fitTwoLevelGammaRates: build/two-level-rates.d.ts#fitTwoLevelGammaRates
-fixedAnswerValue: build/information.d.ts#fixedAnswerValue
-foldRule: build/fold-rule.d.ts#foldRule
-foldSkills: build/fold-rule.d.ts#foldSkills
-gammaCdf: build/gamma.d.ts#gammaCdf
-gammaPoissonLogLikelihood: build/gamma-rates.d.ts#gammaPoissonLogLikelihood
-gammaQuantile: build/gamma.d.ts#gammaQuantile
-gammaTail: build/gamma.d.ts#gammaTail
-gapReading: build/gaps.d.ts#gapReading
-geometricFit: build/chi-square.d.ts#geometricFit
-glicko2Idle: build/rating.d.ts#glicko2Idle
-glicko2Replay: build/rating-models.d.ts#glicko2Replay
-glicko2Update: build/rating.d.ts#glicko2Update
-greenwoodRead: build/survival.d.ts#greenwoodRead
-heldOutError: build/response.d.ts#heldOutError
-heldOutErrorAt: build/response.d.ts#heldOutErrorAt
-heldOutSeparable: build/separable.d.ts#heldOutSeparable
-histogramOf: build/histogram.d.ts#histogramOf
-histogramQuantile: build/histogram.d.ts#histogramQuantile
-holm: build/tests.d.ts#holm
-informationGain: build/information.d.ts#informationGain
-kaplanMeier: build/survival.d.ts#kaplanMeier
-kendallTau: build/rank.d.ts#kendallTau
-ksCritical: build/log-normal.d.ts#ksCritical
-ksDistance: build/log-normal.d.ts#ksDistance
-labelPrecision: build/label-precision.d.ts#labelPrecision
-leastSquares: build/regression.d.ts#leastSquares
-leaveOneOutResiduals: build/regression.d.ts#leaveOneOutResiduals
-linearHistogram: build/linear-histogram.d.ts#linearHistogram
-logLoss: build/compare.d.ts#logLoss
-logNormalCdf: build/log-normal.d.ts#logNormalCdf
-logNormalQuantile: build/log-normal.d.ts#logNormalQuantile
-mean: build/describe.d.ts#mean
-meanInterval: build/mean-interval.d.ts#meanInterval
-median: build/describe.d.ts#median
-medianDifferenceShrink: build/bootstrap.d.ts#medianDifferenceShrink
-medianInterval: build/discrete.d.ts#medianInterval
-mergeHistograms: build/histogram.d.ts#mergeHistograms
-mergeRunning: build/running.d.ts#mergeRunning
-minimumInterval: build/bootstrap.d.ts#minimumInterval
-modeCount: build/distribution.d.ts#modeCount
-modifiedZ: build/outlier.d.ts#modifiedZ
-negativeBinomialCdf: build/discrete.d.ts#negativeBinomialCdf
-negativeBinomialInterval: build/discrete.d.ts#negativeBinomialInterval
-negativeBinomialQuantile: build/discrete.d.ts#negativeBinomialQuantile
-noiseFloor: build/compare.d.ts#noiseFloor
-noiseVerdict: build/compare.d.ts#noiseVerdict
+BRADLEY_TERRY_DENSE_LIMIT: .#BRADLEY_TERRY_DENSE_LIMIT
+type BinomialSide: .#BinomialSide
+type BlockBootstrapOptions: .#BlockBootstrapOptions
+type BlockInterval: .#BlockInterval
+type BootstrapOptions: .#BootstrapOptions
+type BradleyTerryFit: .#BradleyTerryFit
+type BradleyTerryOptions: .#BradleyTerryOptions
+type BradleyTerrySparseFit: .#BradleyTerrySparseFit
+type BradleyTerrySparseOptions: .#BradleyTerrySparseOptions
+type BradleyTerryStart: .#BradleyTerryStart
+type CalibrationLevel: .#CalibrationLevel
+type CategoricalDimension: .#CategoricalDimension
+type ChiSquare: .#ChiSquare
+type ClassForecast: .#ClassForecast
+type ClassScore: .#ClassScore
+type CompareOptions: .#CompareOptions
+type Comparison: .#Comparison
+type ConcentrationOptions: .#ConcentrationOptions
+type Confusion: .#Confusion
+type ContinuousDimension: .#ContinuousDimension
+type Corrected: .#Corrected
+type CorrelationMethod: .#CorrelationMethod
+type CorrelationPermutationOptions: .#CorrelationPermutationOptions
+type CorrelationPermutationResult: .#CorrelationPermutationResult
+type CorrelationRatio: .#CorrelationRatio
+type CorrelationSide: .#CorrelationSide
+type CountInterval: .#CountInterval
+type CoverageBar: .#CoverageBar
+type CoverageCell: .#CoverageCell
+type CoverageMinSample: .#CoverageMinSample
+type CoverageReason: .#CoverageReason
+type CoverageStep: .#CoverageStep
+type CrossedEffects: .#CrossedEffects
+type CrossedEffectsOptions: .#CrossedEffectsOptions
+type CrossedPredictOptions: .#CrossedPredictOptions
+type CrossedPrediction: .#CrossedPrediction
+type CrossedValue: .#CrossedValue
+type CusumPlan: .#CusumPlan
+DISPERSION_MAX_PARTITIONS: .#DISPERSION_MAX_PARTITIONS
+DISPERSION_MAX_WORK: .#DISPERSION_MAX_WORK
+type DispersionOptions: .#DispersionOptions
+type DispersionTest: .#DispersionTest
+EMPTY_RUNNING: .#EMPTY_RUNNING
+type Effect: .#Effect
+type EloOptions: .#EloOptions
+type EloReplayOptions: .#EloReplayOptions
+type EloUpdate: .#EloUpdate
+FOLD_RULE_BAR: .#FOLD_RULE_BAR
+FOLD_RULE_MIN_FOLDS: .#FOLD_RULE_MIN_FOLDS
+type FindingVerdict: .#FindingVerdict
+type FitBin: .#FitBin
+type FitError: .#FitError
+type FixedActions: .#FixedActions
+type FoldRuleOptions: .#FoldRuleOptions
+type FoldVerdict: .#FoldVerdict
+type FoldVerdictKind: .#FoldVerdictKind
+type Forecast: .#Forecast
+type GammaRates: .#GammaRates
+type GammaRatesOptions: .#GammaRatesOptions
+type GapReading: .#GapReading
+type GeometricFit: .#GeometricFit
+type GeometricFitOptions: .#GeometricFitOptions
+type Glicko2Game: .#Glicko2Game
+type Glicko2Options: .#Glicko2Options
+type Glicko2Rating: .#Glicko2Rating
+type Glicko2ReplayOptions: .#Glicko2ReplayOptions
+type GreenwoodRead: .#GreenwoodRead
+type GroupLaw: .#GroupLaw
+type GroupedRateUnit: .#GroupedRateUnit
+HISTOGRAM_RELATIVE_ERROR: .#HISTOGRAM_RELATIVE_ERROR
+type HeldOutSeparable: .#HeldOutSeparable
+type HeldOutSeparableOptions: .#HeldOutSeparableOptions
+type Histogram: .#Histogram
+type HistogramBucket: .#HistogramBucket
+type Interval: .#Interval
+KENDALL_EXACT: .#KENDALL_EXACT
+type Kappa: .#Kappa
+type KsCriticalOptions: .#KsCriticalOptions
+type KsLevel: .#KsLevel
+type LabelPrecision: .#LabelPrecision
+type LeastSquaresFit: .#LeastSquaresFit
+type LeastSquaresOptions: .#LeastSquaresOptions
+type LinearHistogram: .#LinearHistogram
+type LinearHistogramOptions: .#LinearHistogramOptions
+type LogNormalLaw: .#LogNormalLaw
+type Loss: .#Loss
+MODIFIED_Z_CUT: .#MODIFIED_Z_CUT
+type MeanInterval: .#MeanInterval
+type MedianInterval: .#MedianInterval
+type MinimumTerm: .#MinimumTerm
+type ModeOptions: .#ModeOptions
+type ModifiedZ: .#ModifiedZ
+type ModifiedZOptions: .#ModifiedZOptions
+type NanPolicy: .#NanPolicy
+type NoiseOptions: .#NoiseOptions
+type NoiseState: .#NoiseState
+type NoiseVerdict: .#NoiseVerdict
+type NormalMode: .#NormalMode
+type OneModeLaw: .#OneModeLaw
+type OptionFloorOptions: .#OptionFloorOptions
+type OrdinalDimension: .#OrdinalDimension
+type OutlierSide: .#OutlierSide
+PAIR_FULL_SEARCH: .#PAIR_FULL_SEARCH
+type PairChoice: .#PairChoice
+type PairChoiceOptions: .#PairChoiceOptions
+type PairComparison: .#PairComparison
+type PairOutcome: .#PairOutcome
+type PairProbabilities: .#PairProbabilities
+type ParsedResponseRecord: .#ParsedResponseRecord
+type PermutationOptions: .#PermutationOptions
+type PermutationResult: .#PermutationResult
+type PolyaUnit: .#PolyaUnit
+type PrecisionOrder: .#PrecisionOrder
+type PrecisionOrderOptions: .#PrecisionOrderOptions
+type PrecisionPeriod: .#PrecisionPeriod
+type PredictionInterval: .#PredictionInterval
+type Proportion: .#Proportion
+type ProportionPrior: .#ProportionPrior
+type QuantileInterval: .#QuantileInterval
+type QuantileMethod: .#QuantileMethod
+type QuantileOptions: .#QuantileOptions
+type QuantileSummary: .#QuantileSummary
+type Question: .#Question
+type QuestionValue: .#QuestionValue
+RATCHET_K: .#RATCHET_K
+RATCHET_WINDOW: .#RATCHET_WINDOW
+RATING_START_UNCERTAINTY: .#RATING_START_UNCERTAINTY
+RESPONSE_LAMBDAS: .#RESPONSE_LAMBDAS
+RESPONSE_MAX_POWER: .#RESPONSE_MAX_POWER
+RESPONSE_MAX_TERMS: .#RESPONSE_MAX_TERMS
+RESPONSE_RECORDS_SCHEMA: .#RESPONSE_RECORDS_SCHEMA
+type RankSeparableOptions: .#RankSeparableOptions
+type Ratchet: .#Ratchet
+type RatchetOptions: .#RatchetOptions
+type RatchetState: .#RatchetState
+type RatchetStep: .#RatchetStep
+type RateInterval: .#RateInterval
+type RateUnit: .#RateUnit
+type RatedItem: .#RatedItem
+type RatingFit: .#RatingFit
+type RatingFitOptions: .#RatingFitOptions
+type RatingModel: .#RatingModel
+type RatingModelChoice: .#RatingModelChoice
+type RatingModelOptions: .#RatingModelOptions
+type RatingModelScore: .#RatingModelScore
+type RatingScale: .#RatingScale
+type RecallStratum: .#RecallStratum
+type ReliabilityBin: .#ReliabilityBin
+type ReliabilityOptions: .#ReliabilityOptions
+type ReliabilityTestOptions: .#ReliabilityTestOptions
+type ResponseAbsentPoint: .#ResponseAbsentPoint
+type ResponseBand: .#ResponseBand
+type ResponseCurvePoint: .#ResponseCurvePoint
+type ResponseData: .#ResponseData
+type ResponseDimension: .#ResponseDimension
+type ResponseDimensionBase: .#ResponseDimensionBase
+type ResponseFactor: .#ResponseFactor
+type ResponseFault: .#ResponseFault
+type ResponseFitOptions: .#ResponseFitOptions
+type ResponseFold: .#ResponseFold
+type ResponseFoldError: .#ResponseFoldError
+type ResponseHeldOutError: .#ResponseHeldOutError
+type ResponseInputValue: .#ResponseInputValue
+type ResponseMeasure: .#ResponseMeasure
+type ResponseModel: .#ResponseModel
+type ResponseModelBase: .#ResponseModelBase
+type ResponsePoint: .#ResponsePoint
+type ResponseReason: .#ResponseReason
+type ResponseRecord: .#ResponseRecord
+type ResponseSlice: .#ResponseSlice
+type ResponseSliceOptions: .#ResponseSliceOptions
+type ResponseSlicePoint: .#ResponseSlicePoint
+type ResponseSurface: .#ResponseSurface
+type ResponseSurfaceAbsentPoint: .#ResponseSurfaceAbsentPoint
+type ResponseSurfaceOptions: .#ResponseSurfaceOptions
+type ResponseSurfacePoint: .#ResponseSurfacePoint
+type ResponseTableCell: .#ResponseTableCell
+type ResponseValue: .#ResponseValue
+type ResponseViewOptions: .#ResponseViewOptions
+type ResponseWhen: .#ResponseWhen
+type RidgeInput: .#RidgeInput
+type RidgeInputBase: .#RidgeInputBase
+type RidgeLevelInput: .#RidgeLevelInput
+type RidgeNumberInput: .#RidgeNumberInput
+type RidgeOptions: .#RidgeOptions
+type RidgeRankInput: .#RidgeRankInput
+type RidgeResponseModel: .#RidgeResponseModel
+type RidgeTerm: .#RidgeTerm
+type RooflineFit: .#RooflineFit
+type RooflineRow: .#RooflineRow
+type RunningSummary: .#RunningSummary
+SEPARABLE_BOOTSTRAP_RUNS: .#SEPARABLE_BOOTSTRAP_RUNS
+SEPARABLE_EDGE_TOLERANCE: .#SEPARABLE_EDGE_TOLERANCE
+SEPARABLE_MAX_COMBINATIONS: .#SEPARABLE_MAX_COMBINATIONS
+SEPARABLE_MAX_CYCLES: .#SEPARABLE_MAX_CYCLES
+SEPARABLE_RSS_TOLERANCE: .#SEPARABLE_RSS_TOLERANCE
+SEPARABLE_SEARCH_TOLERANCE: .#SEPARABLE_SEARCH_TOLERANCE
+SIGN_FLIP_EXACT_LIMIT: .#SIGN_FLIP_EXACT_LIMIT
+SIGN_FLIP_EXACT_MAX: .#SIGN_FLIP_EXACT_MAX
+type SaltelliIndex: .#SaltelliIndex
+type SaltelliRow: .#SaltelliRow
+type SampleTotalOptions: .#SampleTotalOptions
+type ScalingForm: .#ScalingForm
+type SeparableBootstrapOptions: .#SeparableBootstrapOptions
+type SeparableEdge: .#SeparableEdge
+type SeparableFit: .#SeparableFit
+type SeparableGroup: .#SeparableGroup
+type SeparableModel: .#SeparableModel
+type SeparableOptions: .#SeparableOptions
+type SeparableRank: .#SeparableRank
+type SeparableReplicates: .#SeparableReplicates
+type SeparableResidual: .#SeparableResidual
+type SetsReliability: .#SetsReliability
+type SetsReliabilityOptions: .#SetsReliabilityOptions
+type SetsReliabilityOverBudget: .#SetsReliabilityOverBudget
+type SetsReliabilityRing: .#SetsReliabilityRing
+type ShapeParameter: .#ShapeParameter
+type ShareCount: .#ShareCount
+type SideP: .#SideP
+type SignFlipOptions: .#SignFlipOptions
+type SignFlipResult: .#SignFlipResult
+type SmoothLaw: .#SmoothLaw
+type SmoothLawScore: .#SmoothLawScore
+type SobolIndex: .#SobolIndex
+type SobolIndices: .#SobolIndices
+type SobolOptions: .#SobolOptions
+type SplitHoldout: .#SplitHoldout
+type StratifiedRecall: .#StratifiedRecall
+type Summary: .#Summary
+type SurvivalBand: .#SurvivalBand
+type SurvivalCombination: .#SurvivalCombination
+type SurvivalCurve: .#SurvivalCurve
+type SurvivalDifference: .#SurvivalDifference
+type SurvivalStep: .#SurvivalStep
+type SurvivalTerm: .#SurvivalTerm
+type TableResponseModel: .#TableResponseModel
+type TestedBin: .#TestedBin
+type ThinningHoldout: .#ThinningHoldout
+type ThinningHoldoutOptions: .#ThinningHoldoutOptions
+type ThinningScore: .#ThinningScore
+type TieModel: .#TieModel
+type TimeToEvent: .#TimeToEvent
+type TotalCalibration: .#TotalCalibration
+type TwoLevelRates: .#TwoLevelRates
+type TwoModesOptions: .#TwoModesOptions
+type TwoModesTest: .#TwoModesTest
+type TwoNormals: .#TwoNormals
+type TwoNormalsOptions: .#TwoNormalsOptions
+type TwoSamplePermutationOptions: .#TwoSamplePermutationOptions
+type TwoSamplePermutationResult: .#TwoSamplePermutationResult
+type UStatisticInterval: .#UStatisticInterval
+type UStatisticMean: .#UStatisticMean
+type UStatisticMethod: .#UStatisticMethod
+type UStatisticOptions: .#UStatisticOptions
+U_STATISTIC_TIGHT_MIN_SAMPLE: .#U_STATISTIC_TIGHT_MIN_SAMPLE
+VALUE_RESOLUTION: .#VALUE_RESOLUTION
+type VectorScaling: .#VectorScaling
+type VectorScalingFit: .#VectorScalingFit
+type VectorScalingOptions: .#VectorScalingOptions
+type VerdictCounts: .#VerdictCounts
+WEIGHTED_TAIL_CELLS: .#WEIGHTED_TAIL_CELLS
+WEIGHTED_TAIL_MAX_WORK: .#WEIGHTED_TAIL_MAX_WORK
+WEIGHTED_TAIL_TOLERANCE: .#WEIGHTED_TAIL_TOLERANCE
+type WeightedTail: .#WeightedTail
+type WeightedTailOptions: .#WeightedTailOptions
+Z95: .#Z95
+addAllToHistogram: .#addAllToHistogram
+addToHistogram: .#addToHistogram
+addToRunning: .#addToRunning
+answerValue: .#answerValue
+bayesRisk: .#bayesRisk
+bestSmoothLaw: .#bestSmoothLaw
+binomialInterval: .#binomialInterval
+binomialTest: .#binomialTest
+blockLength: .#blockLength
+bootstrap: .#bootstrap
+bootstrapClusters: .#bootstrapClusters
+bootstrapLeastSquares: .#bootstrapLeastSquares
+bootstrapLeastSquaresReplicates: .#bootstrapLeastSquaresReplicates
+bootstrapMedian: .#bootstrapMedian
+bootstrapMedianDifference: .#bootstrapMedianDifference
+bootstrapMedianRatio: .#bootstrapMedianRatio
+bootstrapMovingBlock: .#bootstrapMovingBlock
+bootstrapMovingBlockLeastSquares: .#bootstrapMovingBlockLeastSquares
+bootstrapSeparable: .#bootstrapSeparable
+bootstrapStrata: .#bootstrapStrata
+bootstrapTwo: .#bootstrapTwo
+bradleyTerry: .#bradleyTerry
+bradleyTerrySparse: .#bradleyTerrySparse
+brier: .#brier
+calibration: .#calibration
+calibrationError: .#calibrationError
+chiSquareFit: .#chiSquareFit
+chiSquareP: .#chiSquareP
+choosePair: .#choosePair
+classScores: .#classScores
+clopperPearson: .#clopperPearson
+cohenKappa: .#cohenKappa
+compareRatios: .#compareRatios
+confusion: .#confusion
+correlationPermutation: .#correlationPermutation
+correlationRatio: .#correlationRatio
+coverageMinSample: .#coverageMinSample
+crossedEffects: .#crossedEffects
+cusumAlarm: .#cusumAlarm
+cusumPlan: .#cusumPlan
+dispersionTest: .#dispersionTest
+eloExpected: .#eloExpected
+eloReplay: .#eloReplay
+eloUpdate: .#eloUpdate
+emptyHistogram: .#emptyHistogram
+entropy: .#entropy
+equalShares: .#equalShares
+fitConcentration: .#fitConcentration
+fitError: .#fitError
+fitGammaRates: .#fitGammaRates
+fitLogNormal: .#fitLogNormal
+fitRatings: .#fitRatings
+fitResponse: .#fitResponse
+fitRoofline: .#fitRoofline
+fitSeparable: .#fitSeparable
+fitTwoLevelGammaRates: .#fitTwoLevelGammaRates
+fixedAnswerValue: .#fixedAnswerValue
+foldRule: .#foldRule
+foldSkills: .#foldSkills
+gammaCdf: .#gammaCdf
+gammaPoissonLogLikelihood: .#gammaPoissonLogLikelihood
+gammaQuantile: .#gammaQuantile
+gammaTail: .#gammaTail
+gapReading: .#gapReading
+geometricFit: .#geometricFit
+glicko2Idle: .#glicko2Idle
+glicko2Replay: .#glicko2Replay
+glicko2Update: .#glicko2Update
+greenwoodRead: .#greenwoodRead
+heldOutError: .#heldOutError
+heldOutErrorAt: .#heldOutErrorAt
+heldOutSeparable: .#heldOutSeparable
+histogramOf: .#histogramOf
+histogramQuantile: .#histogramQuantile
+holm: .#holm
+informationGain: .#informationGain
+kaplanMeier: .#kaplanMeier
+kendallTau: .#kendallTau
+ksCritical: .#ksCritical
+ksDistance: .#ksDistance
+labelPrecision: .#labelPrecision
+leastSquares: .#leastSquares
+leaveOneOutResiduals: .#leaveOneOutResiduals
+linearHistogram: .#linearHistogram
+logLoss: .#logLoss
+logNormalCdf: .#logNormalCdf
+logNormalQuantile: .#logNormalQuantile
+mean: .#mean
+meanInterval: .#meanInterval
+median: .#median
+medianDifferenceShrink: .#medianDifferenceShrink
+medianInterval: .#medianInterval
+mergeHistograms: .#mergeHistograms
+mergeRunning: .#mergeRunning
+minimumInterval: .#minimumInterval
+modeCount: .#modeCount
+modifiedZ: .#modifiedZ
+negativeBinomialCdf: .#negativeBinomialCdf
+negativeBinomialInterval: .#negativeBinomialInterval
+negativeBinomialQuantile: .#negativeBinomialQuantile
+noiseFloor: .#noiseFloor
+noiseVerdict: .#noiseVerdict
 normalCdf: @mark1russell7/rigor-generators#normalCdf (external)
 normalQuantile: @mark1russell7/rigor-generators#normalQuantile (external)
-optionFloor: build/power.d.ts#optionFloor
-pairInformation: build/pair-choice.d.ts#pairInformation
-pairProbabilities: build/rating.d.ts#pairProbabilities
-pairedPermutation: build/tests.d.ts#pairedPermutation
-parseResponseRecord: build/response-parse.d.ts#parseResponseRecord
-partialConjunction: build/tests.d.ts#partialConjunction
-pearson: build/correlation.d.ts#pearson
-poissonBinomial: build/discrete.d.ts#poissonBinomial
-poissonBinomialTest: build/discrete.d.ts#poissonBinomialTest
-poissonInterval: build/discrete.d.ts#poissonInterval
-polyaLogLikelihood: build/polya.d.ts#polyaLogLikelihood
-polyaPredictive: build/polya.d.ts#polyaPredictive
-pooledRate: build/gamma-rates.d.ts#pooledRate
-pooledRateUpper: build/gamma-rates.d.ts#pooledRateUpper
-precisionOrder: build/label-precision.d.ts#precisionOrder
-predictResponse: build/response.d.ts#predictResponse
-predictionInterval: build/discrete.d.ts#predictionInterval
-proportionMean: build/discrete.d.ts#proportionMean
-quantile: build/describe.d.ts#quantile
-quantileInterval: build/discrete.d.ts#quantileInterval
-quantileSamples: build/discrete.d.ts#quantileSamples
-quantileSorted: build/describe.d.ts#quantileSorted
-quantileSummary: build/describe.d.ts#quantileSummary
-rankQuestions: build/information.d.ts#rankQuestions
-rankSeparable: build/separable.d.ts#rankSeparable
-ranks: build/rank.d.ts#ranks
-ratchet: build/ratchet.d.ts#ratchet
-ratingToStrength: build/rating.d.ts#ratingToStrength
-ratingUncertainty: build/pair-choice.d.ts#ratingUncertainty
-reliability: build/compare.d.ts#reliability
-reliabilityTest: build/compare.d.ts#reliabilityTest
-responseCells: build/response.d.ts#responseCells
-ridgeSolve: build/ridge.d.ts#ridgeSolve
-robustScale: build/outlier.d.ts#robustScale
-rooflineAt: build/roofline.d.ts#rooflineAt
-runningMean: build/running.d.ts#runningMean
-runningOf: build/running.d.ts#runningOf
-runningSd: build/running.d.ts#runningSd
-saltelliIndices: build/saltelli.d.ts#saltelliIndices
-sampleTotalInterval: build/bootstrap.d.ts#sampleTotalInterval
-scaledProbabilities: build/recalibration.d.ts#scaledProbabilities
-sd: build/describe.d.ts#sd
-selectRatingModel: build/rating-models.d.ts#selectRatingModel
-setsReliability: build/sets-reliability.d.ts#setsReliability
-signFlipTest: build/tests.d.ts#signFlipTest
-signTest: build/tests.d.ts#signTest
-signTestPower: build/tests.d.ts#signTestPower
-sliceResponse: build/response.d.ts#sliceResponse
-smoothLawScores: build/distribution.d.ts#smoothLawScores
-sobolIndices: build/response-sobol.d.ts#sobolIndices
-sorted: build/describe.d.ts#sorted
-spearman: build/rank.d.ts#spearman
-splitAtSteps: build/clusters.d.ts#splitAtSteps
-splitHoldout: build/two-level-rates.d.ts#splitHoldout
-stratifiedRecall: build/stratified-recall.d.ts#stratifiedRecall
-strengthToRating: build/rating.d.ts#strengthToRating
-summarize: build/describe.d.ts#summarize
-surfaceResponse: build/response.d.ts#surfaceResponse
-survivalAt: build/survival.d.ts#survivalAt
-survivalBand: build/survival.d.ts#survivalBand
-survivalBootstrap: build/survival-draws.d.ts#survivalBootstrap
-survivalBootstrapMany: build/survival-draws.d.ts#survivalBootstrapMany
-survivalCombination: build/survival.d.ts#survivalCombination
-survivalDifference: build/survival.d.ts#survivalDifference
-survivalDifferenceOf: build/survival.d.ts#survivalDifferenceOf
-survivalDraw: build/survival-draws.d.ts#survivalDraw
-survivalQuantile: build/survival.d.ts#survivalQuantile
-survivalQuantileInterval: build/survival.d.ts#survivalQuantileInterval
-tQuantile: build/power.d.ts#tQuantile
-thinUnits: build/two-level-rates.d.ts#thinUnits
-thinningHoldout: build/two-level-rates.d.ts#thinningHoldout
-timeWeightedMean: build/describe.d.ts#timeWeightedMean
-totalCalibration: build/compare.d.ts#totalCalibration
-twoModesTest: build/two-modes.d.ts#twoModesTest
-twoNormals: build/two-modes.d.ts#twoNormals
-twoSamplePermutation: build/tests.d.ts#twoSamplePermutation
-uStatisticInterval: build/u-statistic.d.ts#uStatisticInterval
-vectorScaling: build/recalibration.d.ts#vectorScaling
-verdictCounts: build/label-precision.d.ts#verdictCounts
-weightedBernoulliTest: build/weighted-bernoulli.d.ts#weightedBernoulliTest
-whenHolds: build/response.d.ts#whenHolds
-wilson: build/tests.d.ts#wilson
-wilsonSampleSize: build/tests.d.ts#wilsonSampleSize
+optionFloor: .#optionFloor
+pairInformation: .#pairInformation
+pairProbabilities: .#pairProbabilities
+pairedPermutation: .#pairedPermutation
+parseResponseRecord: .#parseResponseRecord
+partialConjunction: .#partialConjunction
+pearson: .#pearson
+poissonBinomial: .#poissonBinomial
+poissonBinomialTest: .#poissonBinomialTest
+poissonInterval: .#poissonInterval
+polyaLogLikelihood: .#polyaLogLikelihood
+polyaPredictive: .#polyaPredictive
+pooledRate: .#pooledRate
+pooledRateUpper: .#pooledRateUpper
+precisionOrder: .#precisionOrder
+predictResponse: .#predictResponse
+predictionInterval: .#predictionInterval
+proportionMean: .#proportionMean
+quantile: .#quantile
+quantileInterval: .#quantileInterval
+quantileSamples: .#quantileSamples
+quantileSorted: .#quantileSorted
+quantileSummary: .#quantileSummary
+rankQuestions: .#rankQuestions
+rankSeparable: .#rankSeparable
+ranks: .#ranks
+ratchet: .#ratchet
+ratingToStrength: .#ratingToStrength
+ratingUncertainty: .#ratingUncertainty
+reliability: .#reliability
+reliabilityTest: .#reliabilityTest
+responseCells: .#responseCells
+ridgeSolve: .#ridgeSolve
+robustScale: .#robustScale
+rooflineAt: .#rooflineAt
+runningMean: .#runningMean
+runningOf: .#runningOf
+runningSd: .#runningSd
+saltelliIndices: .#saltelliIndices
+sampleTotalInterval: .#sampleTotalInterval
+scaledProbabilities: .#scaledProbabilities
+sd: .#sd
+selectRatingModel: .#selectRatingModel
+setsReliability: .#setsReliability
+signFlipTest: .#signFlipTest
+signTest: .#signTest
+signTestPower: .#signTestPower
+sliceResponse: .#sliceResponse
+smoothLawScores: .#smoothLawScores
+sobolIndices: .#sobolIndices
+sorted: .#sorted
+spearman: .#spearman
+splitAtSteps: .#splitAtSteps
+splitHoldout: .#splitHoldout
+stratifiedRecall: .#stratifiedRecall
+strengthToRating: .#strengthToRating
+summarize: .#summarize
+surfaceResponse: .#surfaceResponse
+survivalAt: .#survivalAt
+survivalBand: .#survivalBand
+survivalBootstrap: .#survivalBootstrap
+survivalBootstrapMany: .#survivalBootstrapMany
+survivalCombination: .#survivalCombination
+survivalDifference: .#survivalDifference
+survivalDifferenceOf: .#survivalDifferenceOf
+survivalDraw: .#survivalDraw
+survivalQuantile: .#survivalQuantile
+survivalQuantileInterval: .#survivalQuantileInterval
+tQuantile: .#tQuantile
+thinUnits: .#thinUnits
+thinningHoldout: .#thinningHoldout
+timeWeightedMean: .#timeWeightedMean
+totalCalibration: .#totalCalibration
+twoModesTest: .#twoModesTest
+twoNormals: .#twoNormals
+twoSamplePermutation: .#twoSamplePermutation
+uStatisticInterval: .#uStatisticInterval
+vectorScaling: .#vectorScaling
+verdictCounts: .#verdictCounts
+weightedBernoulliTest: .#weightedBernoulliTest
+whenHolds: .#whenHolds
+wilson: .#wilson
+wilsonSampleSize: .#wilsonSampleSize
 
 ## Declarations
 
-### build/agreement.d.ts#ClassScore
-export interface ClassScore<T> {
-  readonly label: T;
-  readonly support: number;
-  readonly predicted: number;
-  readonly hits: number;
-  readonly recall: number | undefined;
-  readonly recallInterval: Proportion;
-  readonly precision: number | undefined;
-  readonly f1: number | undefined;
+### .#BRADLEY_TERRY_DENSE_LIMIT
+export declare const BRADLEY_TERRY_DENSE_LIMIT = 200;
+
+### .#BinomialSide
+export type BinomialSide = "less" | "greater";
+
+### .#BlockBootstrapOptions
+export interface BlockBootstrapOptions extends BootstrapOptions {
+  readonly block?: number;
+  readonly circular?: boolean;
 }
 
-### build/agreement.d.ts#Confusion
-export interface Confusion<T> {
-  readonly labels: readonly T[];
-  readonly counts: readonly (readonly number[])[];
-  readonly n: number;
-  readonly correct: number;
+### .#BlockInterval
+export interface BlockInterval extends Interval {
+  readonly block: number;
+  readonly circular: boolean;
 }
 
-### build/agreement.d.ts#Kappa
-export interface Kappa {
-  readonly n: number;
-  readonly observed: number;
-  readonly chance: number;
-  readonly kappa: number | undefined;
-}
-
-### build/agreement.d.ts#classScores
-export declare function classScores<T>(table: Confusion<T>, z?: number): ClassScore<T>[];
-
-### build/agreement.d.ts#cohenKappa
-export declare function cohenKappa<T>(a: readonly T[], b: readonly T[]): Kappa;
-
-### build/agreement.d.ts#confusion
-export declare function confusion<T>(truth: readonly T[], predicted: readonly T[], labels?: readonly T[]): Confusion<T>;
-
-### build/bootstrap.d.ts#BootstrapOptions
+### .#BootstrapOptions
 export interface BootstrapOptions {
   readonly runs?: number;
   readonly level?: number;
@@ -511,95 +492,7 @@ export interface BootstrapOptions {
   readonly shrink?: number;
 }
 
-### build/bootstrap.d.ts#Interval
-export interface Interval extends Partial<SideP> {
-  readonly estimate: number;
-  readonly low: number;
-  readonly high: number;
-  readonly level: number;
-  readonly runs: number;
-  readonly finite: number;
-  readonly seed: number;
-}
-
-### build/bootstrap.d.ts#MinimumTerm
-export interface MinimumTerm {
-  readonly low: number;
-  readonly high: number;
-  readonly wideHigh: number;
-}
-
-### build/bootstrap.d.ts#SampleTotalOptions
-export interface SampleTotalOptions extends BootstrapOptions {
-  readonly population: number;
-  readonly scale?: number;
-}
-
-### build/bootstrap.d.ts#SideP
-export interface SideP {
-  readonly against: number;
-  readonly pAbove: number;
-  readonly pBelow: number;
-}
-
-### build/bootstrap.d.ts#bootstrap
-export declare function bootstrap<T>(data: readonly T[], statistic: (sample: readonly T[]) => number, options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapClusters
-export declare function bootstrapClusters<T>(rows: readonly T[], cluster: (row: T) => string, statistic: (rows: readonly T[]) => number, options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapLeastSquares
-export declare function bootstrapLeastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: BootstrapOptions & LeastSquaresOptions): Interval[];
-
-### build/bootstrap.d.ts#bootstrapLeastSquaresReplicates
-export declare function bootstrapLeastSquaresReplicates(x: readonly (readonly number[])[], y: readonly number[], options?: Pick<BootstrapOptions, "runs" | "seed"> & LeastSquaresOptions): LeastSquaresReplicates;
-
-### build/bootstrap.d.ts#bootstrapMedian
-export declare function bootstrapMedian(values: readonly number[], options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapMedianDifference
-export declare function bootstrapMedianDifference(a: readonly number[], b: readonly number[], options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapMedianRatio
-export declare function bootstrapMedianRatio(numerator: readonly number[], denominator: readonly number[], options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapStrata
-export declare function bootstrapStrata<T>(strata: readonly (readonly T[])[], statistic: (samples: readonly (readonly T[])[]) => number, options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#bootstrapTwo
-export declare function bootstrapTwo<A, B>(a: readonly A[], b: readonly B[], statistic: (a: readonly A[], b: readonly B[]) => number, options?: BootstrapOptions): Interval;
-
-### build/bootstrap.d.ts#medianDifferenceShrink
-export declare const medianDifferenceShrink = .93;
-
-### build/bootstrap.d.ts#minimumInterval
-export declare function minimumInterval(terms: readonly MinimumTerm[]): {
-  readonly low: number;
-  readonly high: number;
-};
-
-### build/bootstrap.d.ts#sampleTotalInterval
-export declare function sampleTotalInterval(values: readonly number[], options: SampleTotalOptions): Interval;
-
-### build/bradley-terry-sparse.d.ts#BradleyTerrySparseFit
-export interface BradleyTerrySparseFit extends BradleyTerryFit {
-  readonly se: number[];
-  readonly iterations: number;
-  readonly converged: boolean;
-  readonly bound: number;
-  readonly pairs: number;
-}
-
-### build/bradley-terry-sparse.d.ts#BradleyTerrySparseOptions
-export interface BradleyTerrySparseOptions extends BradleyTerryOptions {
-  readonly maxIterations?: number;
-  readonly tolerance?: number;
-}
-
-### build/bradley-terry-sparse.d.ts#bradleyTerrySparse
-export declare function bradleyTerrySparse(items: number, comparisons: readonly PairComparison[], options?: BradleyTerrySparseOptions): BradleyTerrySparseFit;
-
-### build/bradley-terry.d.ts#BradleyTerryFit
+### .#BradleyTerryFit
 export interface BradleyTerryFit {
   readonly strengths: number[];
   readonly se: number[];
@@ -609,7 +502,7 @@ export interface BradleyTerryFit {
   readonly converged: boolean;
 }
 
-### build/bradley-terry.d.ts#BradleyTerryOptions
+### .#BradleyTerryOptions
 export interface BradleyTerryOptions {
   readonly priorMean?: number;
   readonly priorSd?: number;
@@ -620,77 +513,28 @@ export interface BradleyTerryOptions {
   readonly start?: BradleyTerryStart;
 }
 
-### build/bradley-terry.d.ts#BradleyTerryStart
+### .#BradleyTerrySparseFit
+export interface BradleyTerrySparseFit extends BradleyTerryFit {
+  readonly se: number[];
+  readonly iterations: number;
+  readonly converged: boolean;
+  readonly bound: number;
+  readonly pairs: number;
+}
+
+### .#BradleyTerrySparseOptions
+export interface BradleyTerrySparseOptions extends BradleyTerryOptions {
+  readonly maxIterations?: number;
+  readonly tolerance?: number;
+}
+
+### .#BradleyTerryStart
 export interface BradleyTerryStart {
   readonly strengths: readonly number[];
   readonly tie?: number;
 }
 
-### build/bradley-terry.d.ts#PairComparison
-export interface PairComparison {
-  readonly a: number;
-  readonly b: number;
-  readonly outcome: PairOutcome;
-  readonly weight?: number;
-}
-
-### build/bradley-terry.d.ts#PairOutcome
-export type PairOutcome = "a" | "b" | "tie";
-
-### build/bradley-terry.d.ts#TieModel
-export type TieModel = "davidson" | "half";
-
-### build/bradley-terry.d.ts#bradleyTerry
-export declare function bradleyTerry(items: number, comparisons: readonly PairComparison[], options?: BradleyTerryOptions): BradleyTerryFit;
-
-### build/chi-square.d.ts#ChiSquare
-export interface ChiSquare {
-  readonly statistic: number;
-  readonly df: number;
-  readonly p: number;
-}
-
-### build/chi-square.d.ts#FitBin
-export interface FitBin {
-  readonly label: string;
-  readonly observed: number;
-  readonly expected: number;
-}
-
-### build/chi-square.d.ts#GeometricFit
-export interface GeometricFit extends ChiSquare {
-  readonly share: number;
-  readonly bins: readonly FitBin[];
-}
-
-### build/chi-square.d.ts#GeometricFitOptions
-export interface GeometricFitOptions {
-  readonly share?: number;
-  readonly minExpected?: number;
-}
-
-### build/chi-square.d.ts#ShareCount
-export interface ShareCount {
-  readonly failures: number;
-  readonly tries: number;
-}
-
-### build/chi-square.d.ts#chiSquareFit
-export declare function chiSquareFit(observed: readonly number[], expected: readonly number[], fitted?: number): ChiSquare;
-
-### build/chi-square.d.ts#chiSquareP
-export declare function chiSquareP(statistic: number, df: number): number;
-
-### build/chi-square.d.ts#equalShares
-export declare function equalShares(groups: readonly ShareCount[]): ChiSquare;
-
-### build/chi-square.d.ts#geometricFit
-export declare function geometricFit(runs: readonly number[], options?: GeometricFitOptions): GeometricFit;
-
-### build/clusters.d.ts#splitAtSteps
-export declare function splitAtSteps(values: readonly number[], step: number): number[][];
-
-### build/compare.d.ts#CalibrationLevel
+### .#CalibrationLevel
 export interface CalibrationLevel {
   readonly stated: number;
   readonly n: number;
@@ -699,14 +543,45 @@ export interface CalibrationLevel {
   readonly interval: Proportion;
 }
 
-### build/compare.d.ts#CompareOptions
+### .#CategoricalDimension
+export interface CategoricalDimension extends ResponseDimensionBase {
+  readonly kind: "categorical";
+  readonly levels: readonly string[];
+}
+
+### .#ChiSquare
+export interface ChiSquare {
+  readonly statistic: number;
+  readonly df: number;
+  readonly p: number;
+}
+
+### .#ClassForecast
+export interface ClassForecast {
+  readonly probabilities: readonly number[];
+  readonly label: number;
+}
+
+### .#ClassScore
+export interface ClassScore<T> {
+  readonly label: T;
+  readonly support: number;
+  readonly predicted: number;
+  readonly hits: number;
+  readonly recall: number | undefined;
+  readonly recallInterval: Proportion;
+  readonly precision: number | undefined;
+  readonly f1: number | undefined;
+}
+
+### .#CompareOptions
 export interface CompareOptions {
   readonly better?: "higher" | "lower";
   readonly tie?: number;
   readonly noise?: number;
 }
 
-### build/compare.d.ts#Comparison
+### .#Comparison
 export interface Comparison {
   readonly n: number;
   readonly ties: number;
@@ -722,128 +597,67 @@ export interface Comparison {
   readonly dropInterval: Proportion;
 }
 
-### build/compare.d.ts#Effect
-export interface Effect {
-  readonly n: number;
-  readonly median: number;
-  readonly p10: number;
-  readonly p90: number;
+### .#ConcentrationOptions
+export interface ConcentrationOptions {
+  readonly low?: number | undefined;
+  readonly high?: number | undefined;
 }
 
-### build/compare.d.ts#Forecast
-export interface Forecast {
+### .#Confusion
+export interface Confusion<T> {
+  readonly labels: readonly T[];
+  readonly counts: readonly (readonly number[])[];
+  readonly n: number;
+  readonly correct: number;
+}
+
+### .#ContinuousDimension
+export interface ContinuousDimension extends ResponseDimensionBase {
+  readonly kind: "continuous";
+  readonly range: readonly [number, number];
+  readonly log?: boolean;
+}
+
+### .#Corrected
+export interface Corrected {
   readonly p: number;
-  readonly hit: boolean;
-}
-
-### build/compare.d.ts#NoiseOptions
-export interface NoiseOptions {
-  readonly k?: number;
-  readonly minimum?: number;
-  readonly margin?: number;
-}
-
-### build/compare.d.ts#NoiseState
-export type NoiseState = "gain" | "loss" | "noise" | "no-spread";
-
-### build/compare.d.ts#NoiseVerdict
-export interface NoiseVerdict {
-  readonly n: number;
-  readonly mean: number;
-  readonly sd: number;
-  readonly spread: number;
-  readonly margin: number;
-  readonly threshold: number;
-  readonly state: NoiseState;
-}
-
-### build/compare.d.ts#ReliabilityBin
-export interface ReliabilityBin {
-  readonly low: number;
-  readonly high: number;
-  readonly n: number;
-  readonly stated: number;
-  readonly hits: number;
-  readonly rate: number;
-  readonly interval: Proportion;
-}
-
-### build/compare.d.ts#ReliabilityOptions
-export interface ReliabilityOptions {
-  readonly bins?: number;
-}
-
-### build/compare.d.ts#ReliabilityTestOptions
-export interface ReliabilityTestOptions extends ReliabilityOptions {
-  readonly minCount?: number;
-  readonly level?: number;
-}
-
-### build/compare.d.ts#TestedBin
-export interface TestedBin extends ReliabilityBin {
-  readonly p?: number;
-  readonly adjusted?: number;
+  readonly adjusted: number;
   readonly reject: boolean;
 }
 
-### build/compare.d.ts#TotalCalibration
-export interface TotalCalibration {
-  readonly n: number;
-  readonly expected: number;
-  readonly hits: number;
-  readonly sd: number;
-  readonly z: number;
-  readonly within2: boolean;
-  readonly pLess: number;
-  readonly pGreater: number;
-  readonly pTwoSided: number;
+### .#CorrelationMethod
+export type CorrelationMethod = "pearson" | "spearman" | ((a: readonly number[], b: readonly number[]) => number);
+
+### .#CorrelationPermutationOptions
+export interface CorrelationPermutationOptions {
+  readonly method?: CorrelationMethod;
+  readonly side?: CorrelationSide;
+  readonly runs?: number;
+  readonly seed?: number | string;
 }
 
-### build/compare.d.ts#brier
-export declare function brier(forecasts: readonly Forecast[]): number;
+### .#CorrelationPermutationResult
+export interface CorrelationPermutationResult extends PermutationResult {
+  readonly exact: boolean;
+}
 
-### build/compare.d.ts#calibration
-export declare function calibration(forecasts: readonly Forecast[]): CalibrationLevel[];
-
-### build/compare.d.ts#calibrationError
-export declare function calibrationError(forecasts: readonly Forecast[], options?: ReliabilityOptions): number;
-
-### build/compare.d.ts#compareRatios
-export declare function compareRatios(ratios: readonly number[], options?: CompareOptions): Comparison;
-
-### build/compare.d.ts#logLoss
-export declare function logLoss(forecasts: readonly Forecast[]): number;
-
-### build/compare.d.ts#noiseFloor
-export declare function noiseFloor(values: readonly number[], options?: NoiseOptions): number;
-
-### build/compare.d.ts#noiseVerdict
-export declare function noiseVerdict(values: readonly number[], options?: NoiseOptions & {
-  readonly better?: "higher" | "lower";
-}): NoiseVerdict;
-
-### build/compare.d.ts#reliability
-export declare function reliability(forecasts: readonly Forecast[], options?: ReliabilityOptions): ReliabilityBin[];
-
-### build/compare.d.ts#reliabilityTest
-export declare function reliabilityTest(forecasts: readonly Forecast[], options?: ReliabilityTestOptions): TestedBin[];
-
-### build/compare.d.ts#totalCalibration
-export declare function totalCalibration(forecasts: readonly Forecast[]): TotalCalibration;
-
-### build/correlation-ratio.d.ts#CorrelationRatio
+### .#CorrelationRatio
 export interface CorrelationRatio {
   readonly eta2: number;
   readonly eps2: number;
 }
 
-### build/correlation-ratio.d.ts#correlationRatio
-export declare function correlationRatio<T>(values: readonly number[], labels: readonly T[]): CorrelationRatio;
+### .#CorrelationSide
+export type CorrelationSide = "both" | "greater" | "less";
 
-### build/correlation.d.ts#pearson
-export declare function pearson(a: readonly number[], b: readonly number[]): number;
+### .#CountInterval
+export interface CountInterval {
+  readonly low: number;
+  readonly high: number;
+  readonly coverage: number;
+}
 
-### build/coverage.d.ts#CoverageBar
+### .#CoverageBar
 export interface CoverageBar {
   readonly level: number;
   readonly alpha: number;
@@ -851,7 +665,7 @@ export interface CoverageBar {
   readonly z?: number;
 }
 
-### build/coverage.d.ts#CoverageCell
+### .#CoverageCell
 export interface CoverageCell {
   readonly name: string;
   readonly sample: number;
@@ -859,17 +673,17 @@ export interface CoverageCell {
   readonly draws: number;
 }
 
-### build/coverage.d.ts#CoverageMinSample
+### .#CoverageMinSample
 export interface CoverageMinSample {
   readonly minSample: number;
   readonly blocking?: number;
   readonly steps: readonly CoverageStep[];
 }
 
-### build/coverage.d.ts#CoverageReason
+### .#CoverageReason
 export type CoverageReason = "qualifies" | "cell-rejected" | "pooled-low" | "cell-rejected-and-pooled-low";
 
-### build/coverage.d.ts#CoverageStep
+### .#CoverageStep
 export interface CoverageStep {
   readonly sample: number;
   readonly cells: number;
@@ -882,10 +696,7 @@ export interface CoverageStep {
   readonly reason: CoverageReason;
 }
 
-### build/coverage.d.ts#coverageMinSample
-export declare function coverageMinSample(cells: readonly CoverageCell[], bar: CoverageBar): CoverageMinSample;
-
-### build/crossed-effects.d.ts#CrossedEffects
+### .#CrossedEffects
 export interface CrossedEffects {
   readonly count: number;
   readonly sd: {
@@ -897,18 +708,18 @@ export interface CrossedEffects {
   readonly predict: (row: string, column: string, options?: CrossedPredictOptions) => CrossedPrediction;
 }
 
-### build/crossed-effects.d.ts#CrossedEffectsOptions
+### .#CrossedEffectsOptions
 export interface CrossedEffectsOptions {
   readonly steps?: number;
 }
 
-### build/crossed-effects.d.ts#CrossedPredictOptions
+### .#CrossedPredictOptions
 export interface CrossedPredictOptions {
   readonly level?: number;
   readonly of?: "next" | "mean";
 }
 
-### build/crossed-effects.d.ts#CrossedPrediction
+### .#CrossedPrediction
 export interface CrossedPrediction {
   readonly estimate: number;
   readonly low: number;
@@ -918,17 +729,14 @@ export interface CrossedPrediction {
   readonly columnValues: number;
 }
 
-### build/crossed-effects.d.ts#CrossedValue
+### .#CrossedValue
 export interface CrossedValue {
   readonly row: string;
   readonly column: string;
   readonly value: number;
 }
 
-### build/crossed-effects.d.ts#crossedEffects
-export declare function crossedEffects(values: readonly CrossedValue[], options?: CrossedEffectsOptions): CrossedEffects;
-
-### build/cusum.d.ts#CusumPlan
+### .#CusumPlan
 export interface CusumPlan {
   readonly failureStep: number;
   readonly successStep: number;
@@ -938,166 +746,13 @@ export interface CusumPlan {
   readonly successes: number;
 }
 
-### build/cusum.d.ts#cusumAlarm
-export declare function cusumAlarm(failed: Iterable<boolean>, plan: Pick<CusumPlan, "failureStep" | "successStep" | "threshold">): number;
-
-### build/cusum.d.ts#cusumPlan
-export declare function cusumPlan(healthy: number, faulty: number, runLength: number): CusumPlan;
-
-### build/describe.d.ts#NanPolicy
-export type NanPolicy = "raise" | "propagate" | "omit";
-
-### build/describe.d.ts#QuantileMethod
-export type QuantileMethod = "linear" | "nearest-rank" | "higher";
-
-### build/describe.d.ts#QuantileOptions
-export interface QuantileOptions {
-  readonly nan?: NanPolicy | undefined;
-}
-
-### build/describe.d.ts#QuantileSummary
-export interface QuantileSummary {
-  readonly min: number;
-  readonly p25: number;
-  readonly median: number;
-  readonly p75: number;
-  readonly p90: number;
-  readonly max: number;
-}
-
-### build/describe.d.ts#Summary
-export interface Summary {
-  readonly n: number;
-  readonly mean: number;
-  readonly sd: number;
-  readonly min: number;
-  readonly q1: number;
-  readonly median: number;
-  readonly q3: number;
-  readonly max: number;
-  readonly iqr: number;
-}
-
-### build/describe.d.ts#mean
-export declare function mean(values: readonly number[]): number;
-
-### build/describe.d.ts#median
-export declare function median(values: readonly number[]): number;
-
-### build/describe.d.ts#quantile
-export declare function quantile(values: readonly number[], p: number, method?: QuantileMethod, options?: QuantileOptions): number;
-
-### build/describe.d.ts#quantileSorted
-export declare function quantileSorted(sortedValues: readonly number[], p: number, method?: QuantileMethod): number;
-
-### build/describe.d.ts#quantileSummary
-export declare function quantileSummary(values: readonly number[], method?: QuantileMethod): QuantileSummary;
-
-### build/describe.d.ts#sd
-export declare function sd(values: readonly number[]): number;
-
-### build/describe.d.ts#sorted
-export declare function sorted(values: readonly number[]): number[];
-
-### build/describe.d.ts#summarize
-export declare function summarize(values: readonly number[]): Summary;
-
-### build/describe.d.ts#timeWeightedMean
-export declare function timeWeightedMean(times: readonly number[], values: readonly number[]): number;
-
-### build/discrete.d.ts#BinomialSide
-export type BinomialSide = "less" | "greater";
-
-### build/discrete.d.ts#CountInterval
-export interface CountInterval {
-  readonly low: number;
-  readonly high: number;
-  readonly coverage: number;
-}
-
-### build/discrete.d.ts#MedianInterval
-export interface MedianInterval {
-  readonly low: number;
-  readonly high: number;
-  readonly rank: number;
-  readonly coverage: number;
-}
-
-### build/discrete.d.ts#PredictionInterval
-export interface PredictionInterval {
-  readonly low: number;
-  readonly high: number;
-  readonly rank: number;
-  readonly coverage: number;
-}
-
-### build/discrete.d.ts#ProportionPrior
-export type ProportionPrior = "jeffreys" | "laplace";
-
-### build/discrete.d.ts#QuantileInterval
-export interface QuantileInterval {
-  readonly low: number;
-  readonly high: number;
-  readonly lowRank: number;
-  readonly highRank: number;
-  readonly coverage: number;
-}
-
-### build/discrete.d.ts#RateInterval
-export interface RateInterval {
-  readonly low: number;
-  readonly high: number;
-}
-
-### build/discrete.d.ts#binomialInterval
-export declare function binomialInterval(n: number, p: number, level?: number): CountInterval;
-
-### build/discrete.d.ts#binomialTest
-export declare function binomialTest(k: number, n: number, p: number, side: BinomialSide): number;
-
-### build/discrete.d.ts#clopperPearson
-export declare function clopperPearson(k: number, n: number, level?: number): Proportion;
-
-### build/discrete.d.ts#medianInterval
-export declare function medianInterval(values: readonly number[], level?: number): MedianInterval;
-
-### build/discrete.d.ts#negativeBinomialCdf
-export declare function negativeBinomialCdf(k: number, successes: number, p: number): number;
-
-### build/discrete.d.ts#negativeBinomialInterval
-export declare function negativeBinomialInterval(successes: number, p: number, level?: number): CountInterval;
-
-### build/discrete.d.ts#negativeBinomialQuantile
-export declare function negativeBinomialQuantile(q: number, successes: number, p: number): number;
-
-### build/discrete.d.ts#poissonBinomial
-export declare function poissonBinomial(ps: readonly number[]): number[];
-
-### build/discrete.d.ts#poissonBinomialTest
-export declare function poissonBinomialTest(k: number, ps: readonly number[], side: BinomialSide): number;
-
-### build/discrete.d.ts#poissonInterval
-export declare function poissonInterval(k: number, exposure?: number, level?: number): RateInterval;
-
-### build/discrete.d.ts#predictionInterval
-export declare function predictionInterval(values: readonly number[], level?: number): PredictionInterval;
-
-### build/discrete.d.ts#proportionMean
-export declare function proportionMean(k: number, n: number, prior?: ProportionPrior): number;
-
-### build/discrete.d.ts#quantileInterval
-export declare function quantileInterval(values: readonly number[], p: number, level?: number): QuantileInterval;
-
-### build/discrete.d.ts#quantileSamples
-export declare function quantileSamples(p: number, level?: number): number;
-
-### build/dispersion.d.ts#DISPERSION_MAX_PARTITIONS
+### .#DISPERSION_MAX_PARTITIONS
 export declare const DISPERSION_MAX_PARTITIONS: number;
 
-### build/dispersion.d.ts#DISPERSION_MAX_WORK
+### .#DISPERSION_MAX_WORK
 export declare const DISPERSION_MAX_WORK: number;
 
-### build/dispersion.d.ts#DispersionOptions
+### .#DispersionOptions
 export interface DispersionOptions {
   readonly exposures?: readonly number[] | undefined;
   readonly draws?: number | undefined;
@@ -1107,7 +762,7 @@ export interface DispersionOptions {
   readonly maxPartitions?: number | undefined;
 }
 
-### build/dispersion.d.ts#DispersionTest
+### .#DispersionTest
 export interface DispersionTest {
   readonly statistic: number;
   readonly p: number;
@@ -1118,46 +773,71 @@ export interface DispersionTest {
   readonly exact: boolean;
 }
 
-### build/dispersion.d.ts#dispersionTest
-export declare function dispersionTest(counts: readonly number[], options?: DispersionOptions): DispersionTest;
+### .#EMPTY_RUNNING
+export declare const EMPTY_RUNNING: RunningSummary;
 
-### build/distribution.d.ts#ModeOptions
-export interface ModeOptions {
-  readonly minShare?: number;
-  readonly valleyRatio?: number;
+### .#Effect
+export interface Effect {
+  readonly n: number;
+  readonly median: number;
+  readonly p10: number;
+  readonly p90: number;
 }
 
-### build/distribution.d.ts#SmoothLaw
-export type SmoothLaw = "uniform" | "normal" | "exponential" | "log-normal" | "pareto";
-
-### build/distribution.d.ts#SmoothLawScore
-export interface SmoothLawScore {
-  readonly law: SmoothLaw;
-  readonly meanLogDensity: number;
+### .#EloOptions
+export interface EloOptions extends RatingScale {
+  readonly k?: number;
 }
 
-### build/distribution.d.ts#bestSmoothLaw
-export declare function bestSmoothLaw(values: readonly number[]): SmoothLaw;
+### .#EloReplayOptions
+export interface EloReplayOptions extends EloOptions {
+  readonly start?: number;
+}
 
-### build/distribution.d.ts#modeCount
-export declare function modeCount(values: readonly number[], options?: ModeOptions): number;
+### .#EloUpdate
+export interface EloUpdate {
+  readonly a: number;
+  readonly b: number;
+  readonly expected: number;
+}
 
-### build/distribution.d.ts#smoothLawScores
-export declare function smoothLawScores(values: readonly number[]): readonly SmoothLawScore[];
-
-### build/fold-rule.d.ts#FOLD_RULE_BAR
+### .#FOLD_RULE_BAR
 export declare const FOLD_RULE_BAR = .05;
 
-### build/fold-rule.d.ts#FOLD_RULE_MIN_FOLDS
+### .#FOLD_RULE_MIN_FOLDS
 export declare const FOLD_RULE_MIN_FOLDS = 5;
 
-### build/fold-rule.d.ts#FoldRuleOptions
+### .#FindingVerdict
+export type FindingVerdict = "real" | "false" | "undecided" | undefined;
+
+### .#FitBin
+export interface FitBin {
+  readonly label: string;
+  readonly observed: number;
+  readonly expected: number;
+}
+
+### .#FitError
+export interface FitError {
+  readonly mae: number;
+  readonly rmse: number;
+  readonly n: number;
+  readonly missing: number;
+}
+
+### .#FixedActions
+export interface FixedActions {
+  readonly before: number;
+  readonly after: readonly number[];
+}
+
+### .#FoldRuleOptions
 export interface FoldRuleOptions {
   readonly minFolds?: number;
   readonly bar?: number;
 }
 
-### build/fold-rule.d.ts#FoldVerdict
+### .#FoldVerdict
 export interface FoldVerdict {
   readonly verdict: FoldVerdictKind;
   readonly folds: number;
@@ -1167,68 +847,106 @@ export interface FoldVerdict {
   readonly reasons: readonly string[];
 }
 
-### build/fold-rule.d.ts#FoldVerdictKind
+### .#FoldVerdictKind
 export type FoldVerdictKind = "pass" | "fail" | "no read";
 
-### build/fold-rule.d.ts#foldRule
-export declare function foldRule(skills: readonly number[], options?: FoldRuleOptions): FoldVerdict;
+### .#Forecast
+export interface Forecast {
+  readonly p: number;
+  readonly hit: boolean;
+}
 
-### build/fold-rule.d.ts#foldSkills
-export declare function foldSkills(record: Pick<ResponseRecord, "folds">, measure: string): number[];
-
-### build/gamma-rates.d.ts#GammaRates
+### .#GammaRates
 export interface GammaRates {
   readonly shape: number;
   readonly mean: number;
 }
 
-### build/gamma-rates.d.ts#GammaRatesOptions
+### .#GammaRatesOptions
 export interface GammaRatesOptions {
   readonly low?: number | undefined;
   readonly high?: number | undefined;
 }
 
-### build/gamma-rates.d.ts#RateUnit
-export interface RateUnit {
-  readonly count: number;
-  readonly exposure: number;
-}
-
-### build/gamma-rates.d.ts#fitGammaRates
-export declare function fitGammaRates(units: readonly RateUnit[], options?: GammaRatesOptions): GammaRates;
-
-### build/gamma-rates.d.ts#gammaPoissonLogLikelihood
-export declare function gammaPoissonLogLikelihood(units: readonly RateUnit[], shape: number, mean: number): number;
-
-### build/gamma-rates.d.ts#pooledRate
-export declare function pooledRate(unit: RateUnit, law: GammaRates): number;
-
-### build/gamma-rates.d.ts#pooledRateUpper
-export declare function pooledRateUpper(unit: RateUnit, law: GammaRates, level?: number): number;
-
-### build/gamma.d.ts#gammaCdf
-export declare function gammaCdf(x: number, shape: number, rate: number): number;
-
-### build/gamma.d.ts#gammaQuantile
-export declare function gammaQuantile(p: number, shape: number, rate: number): number;
-
-### build/gamma.d.ts#gammaTail
-export declare function gammaTail(x: number, shape: number, rate: number): number;
-
-### build/gaps.d.ts#GapReading
+### .#GapReading
 export interface GapReading {
   readonly gaps: number;
   readonly least: number;
   readonly under: number;
 }
 
-### build/gaps.d.ts#gapReading
-export declare function gapReading(times: readonly number[], limit: number): GapReading;
+### .#GeometricFit
+export interface GeometricFit extends ChiSquare {
+  readonly share: number;
+  readonly bins: readonly FitBin[];
+}
 
-### build/histogram.d.ts#HISTOGRAM_RELATIVE_ERROR
+### .#GeometricFitOptions
+export interface GeometricFitOptions {
+  readonly share?: number;
+  readonly minExpected?: number;
+}
+
+### .#Glicko2Game
+export interface Glicko2Game {
+  readonly rating: number;
+  readonly rd: number;
+  readonly score: number;
+}
+
+### .#Glicko2Options
+export interface Glicko2Options {
+  readonly tau?: number;
+  readonly tolerance?: number;
+}
+
+### .#Glicko2Rating
+export interface Glicko2Rating {
+  readonly rating: number;
+  readonly rd: number;
+  readonly volatility: number;
+}
+
+### .#Glicko2ReplayOptions
+export interface Glicko2ReplayOptions extends Glicko2Options {
+  readonly start?: Glicko2Rating;
+}
+
+### .#GreenwoodRead
+export interface GreenwoodRead {
+  readonly time: number;
+  readonly chance: number;
+  readonly sum: number;
+}
+
+### .#GroupLaw
+export interface GroupLaw extends GammaRates {
+  readonly units: number;
+  readonly count: number;
+  readonly from: "group" | "groups";
+}
+
+### .#GroupedRateUnit
+export interface GroupedRateUnit extends RateUnit {
+  readonly group: string;
+}
+
+### .#HISTOGRAM_RELATIVE_ERROR
 export declare const HISTOGRAM_RELATIVE_ERROR = .01;
 
-### build/histogram.d.ts#Histogram
+### .#HeldOutSeparable
+export interface HeldOutSeparable {
+  readonly residuals: number[];
+  readonly predictions: number[];
+}
+
+### .#HeldOutSeparableOptions
+export interface HeldOutSeparableOptions extends SeparableOptions {
+  readonly groups?: readonly SeparableGroup[];
+  readonly residual?: SeparableResidual;
+}
+
+### .#Histogram
 export interface Histogram {
   readonly relativeError: number;
   readonly n: number;
@@ -1240,78 +958,43 @@ export interface Histogram {
   readonly negative: readonly HistogramBucket[];
 }
 
-### build/histogram.d.ts#HistogramBucket
+### .#HistogramBucket
 export interface HistogramBucket {
   readonly index: number;
   readonly count: number;
 }
 
-### build/histogram.d.ts#addAllToHistogram
-export declare function addAllToHistogram(h: Histogram, values: Iterable<number>): Histogram;
-
-### build/histogram.d.ts#addToHistogram
-export declare function addToHistogram(h: Histogram, value: number): Histogram;
-
-### build/histogram.d.ts#emptyHistogram
-export declare function emptyHistogram(relativeError?: number): Histogram;
-
-### build/histogram.d.ts#histogramOf
-export declare function histogramOf(values: Iterable<number>, relativeError?: number): Histogram;
-
-### build/histogram.d.ts#histogramQuantile
-export declare function histogramQuantile(h: Histogram, p: number): number;
-
-### build/histogram.d.ts#mergeHistograms
-export declare function mergeHistograms(a: Histogram, b: Histogram): Histogram;
-
-### build/information.d.ts#FixedActions
-export interface FixedActions {
-  readonly before: number;
-  readonly after: readonly number[];
+### .#Interval
+export interface Interval extends Partial<SideP> {
+  readonly estimate: number;
+  readonly low: number;
+  readonly high: number;
+  readonly level: number;
+  readonly runs: number;
+  readonly finite: number;
+  readonly seed: number;
 }
 
-### build/information.d.ts#Loss
-export type Loss = "log" | readonly (readonly number[])[];
+### .#KENDALL_EXACT
+export declare const KENDALL_EXACT = 1500;
 
-### build/information.d.ts#Question
-export interface Question {
-  readonly id: string;
-  readonly likelihood: readonly (readonly number[])[];
-  readonly cost?: number | undefined;
-  readonly fixed?: FixedActions | undefined;
+### .#Kappa
+export interface Kappa {
+  readonly n: number;
+  readonly observed: number;
+  readonly chance: number;
+  readonly kappa: number | undefined;
 }
 
-### build/information.d.ts#QuestionValue
-export interface QuestionValue {
-  readonly question: Question;
-  readonly value: number;
+### .#KsCriticalOptions
+export interface KsCriticalOptions {
+  readonly fitted?: boolean;
 }
 
-### build/information.d.ts#VALUE_RESOLUTION
-export declare const VALUE_RESOLUTION = 1e-9;
+### .#KsLevel
+export type KsLevel = 0.15 | 0.1 | 0.05 | 0.025 | 0.01;
 
-### build/information.d.ts#answerValue
-export declare function answerValue(prior: readonly number[], likelihood: readonly (readonly number[])[], loss: Loss): number;
-
-### build/information.d.ts#bayesRisk
-export declare function bayesRisk(probabilities: readonly number[], loss: Loss): number;
-
-### build/information.d.ts#entropy
-export declare function entropy(probabilities: readonly number[]): number;
-
-### build/information.d.ts#fixedAnswerValue
-export declare function fixedAnswerValue(prior: readonly number[], likelihood: readonly (readonly number[])[], loss: Loss, fixed: FixedActions): number;
-
-### build/information.d.ts#informationGain
-export declare function informationGain(prior: readonly number[], likelihood: readonly (readonly number[])[]): number;
-
-### build/information.d.ts#rankQuestions
-export declare function rankQuestions(candidates: readonly Question[], outcomes: readonly number[], loss: Loss): QuestionValue[];
-
-### build/label-precision.d.ts#FindingVerdict
-export type FindingVerdict = "real" | "false" | "undecided" | undefined;
-
-### build/label-precision.d.ts#LabelPrecision
+### .#LabelPrecision
 export interface LabelPrecision extends VerdictCounts {
   readonly findings: number;
   readonly checked: number;
@@ -1319,47 +1002,21 @@ export interface LabelPrecision extends VerdictCounts {
   readonly interval: Proportion | undefined;
 }
 
-### build/label-precision.d.ts#PrecisionOrder
-export interface PrecisionOrder {
-  readonly need: number;
-  readonly periods: readonly string[];
-  readonly held: readonly string[];
-  readonly high: LabelPrecision;
-  readonly low: LabelPrecision;
-  readonly holds: boolean;
+### .#LeastSquaresFit
+export interface LeastSquaresFit {
+  readonly coefficients: number[];
+  readonly residualSd: number;
+  readonly r2: number;
+  readonly n: number;
+  readonly k: number;
 }
 
-### build/label-precision.d.ts#PrecisionOrderOptions
-export interface PrecisionOrderOptions {
-  readonly need?: number;
-  readonly z?: number;
+### .#LeastSquaresOptions
+export interface LeastSquaresOptions {
+  readonly intercept?: boolean;
 }
 
-### build/label-precision.d.ts#PrecisionPeriod
-export interface PrecisionPeriod {
-  readonly id: string;
-  readonly high: VerdictCounts;
-  readonly low: VerdictCounts;
-}
-
-### build/label-precision.d.ts#VerdictCounts
-export interface VerdictCounts {
-  readonly real: number;
-  readonly false: number;
-  readonly undecided: number;
-  readonly unchecked: number;
-}
-
-### build/label-precision.d.ts#labelPrecision
-export declare function labelPrecision(groups: Iterable<VerdictCounts>, z?: number): LabelPrecision;
-
-### build/label-precision.d.ts#precisionOrder
-export declare function precisionOrder(periods: Iterable<PrecisionPeriod>, options?: PrecisionOrderOptions): PrecisionOrder;
-
-### build/label-precision.d.ts#verdictCounts
-export declare function verdictCounts(verdicts: Iterable<FindingVerdict>): VerdictCounts;
-
-### build/linear-histogram.d.ts#LinearHistogram
+### .#LinearHistogram
 export interface LinearHistogram {
   readonly lo: number;
   readonly hi: number;
@@ -1370,7 +1027,7 @@ export interface LinearHistogram {
   readonly n: number;
 }
 
-### build/linear-histogram.d.ts#LinearHistogramOptions
+### .#LinearHistogramOptions
 export interface LinearHistogramOptions {
   readonly lo: number;
   readonly hi: number;
@@ -1378,40 +1035,20 @@ export interface LinearHistogramOptions {
   readonly clamp?: boolean;
 }
 
-### build/linear-histogram.d.ts#linearHistogram
-export declare function linearHistogram(values: Iterable<number>, options: LinearHistogramOptions): LinearHistogram;
-
-### build/log-normal.d.ts#KsCriticalOptions
-export interface KsCriticalOptions {
-  readonly fitted?: boolean;
-}
-
-### build/log-normal.d.ts#KsLevel
-export type KsLevel = 0.15 | 0.1 | 0.05 | 0.025 | 0.01;
-
-### build/log-normal.d.ts#LogNormalLaw
+### .#LogNormalLaw
 export interface LogNormalLaw {
   readonly meanLog: number;
   readonly sdLog: number;
   readonly n: number;
 }
 
-### build/log-normal.d.ts#fitLogNormal
-export declare function fitLogNormal(values: readonly number[]): LogNormalLaw;
+### .#Loss
+export type Loss = "log" | readonly (readonly number[])[];
 
-### build/log-normal.d.ts#ksCritical
-export declare function ksCritical(n: number, level?: KsLevel, options?: KsCriticalOptions): number;
+### .#MODIFIED_Z_CUT
+export declare const MODIFIED_Z_CUT = 3.5;
 
-### build/log-normal.d.ts#ksDistance
-export declare function ksDistance(values: readonly number[], cdf: (x: number) => number): number;
-
-### build/log-normal.d.ts#logNormalCdf
-export declare function logNormalCdf(law: LogNormalLaw, x: number): number;
-
-### build/log-normal.d.ts#logNormalQuantile
-export declare function logNormalQuantile(law: LogNormalLaw, p: number): number;
-
-### build/mean-interval.d.ts#MeanInterval
+### .#MeanInterval
 export interface MeanInterval {
   readonly mean: number;
   readonly half: number;
@@ -1422,34 +1059,28 @@ export interface MeanInterval {
   readonly t: number;
 }
 
-### build/mean-interval.d.ts#meanInterval
-export declare function meanInterval(values: readonly number[], level?: number): MeanInterval;
-
-### build/moving-block.d.ts#BlockBootstrapOptions
-export interface BlockBootstrapOptions extends BootstrapOptions {
-  readonly block?: number;
-  readonly circular?: boolean;
+### .#MedianInterval
+export interface MedianInterval {
+  readonly low: number;
+  readonly high: number;
+  readonly rank: number;
+  readonly coverage: number;
 }
 
-### build/moving-block.d.ts#BlockInterval
-export interface BlockInterval extends Interval {
-  readonly block: number;
-  readonly circular: boolean;
+### .#MinimumTerm
+export interface MinimumTerm {
+  readonly low: number;
+  readonly high: number;
+  readonly wideHigh: number;
 }
 
-### build/moving-block.d.ts#blockLength
-export declare function blockLength(series: readonly number[]): number;
+### .#ModeOptions
+export interface ModeOptions {
+  readonly minShare?: number;
+  readonly valleyRatio?: number;
+}
 
-### build/moving-block.d.ts#bootstrapMovingBlock
-export declare function bootstrapMovingBlock<T>(series: readonly T[], statistic: (sample: readonly T[]) => number, options?: BlockBootstrapOptions): BlockInterval;
-
-### build/moving-block.d.ts#bootstrapMovingBlockLeastSquares
-export declare function bootstrapMovingBlockLeastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: BlockBootstrapOptions & LeastSquaresOptions): BlockInterval[];
-
-### build/outlier.d.ts#MODIFIED_Z_CUT
-export declare const MODIFIED_Z_CUT = 3.5;
-
-### build/outlier.d.ts#ModifiedZ
+### .#ModifiedZ
 export interface ModifiedZ {
   readonly median: number;
   readonly mad: number;
@@ -1457,81 +1088,47 @@ export interface ModifiedZ {
   readonly outliers: readonly number[];
 }
 
-### build/outlier.d.ts#ModifiedZOptions
+### .#ModifiedZOptions
 export interface ModifiedZOptions {
   readonly cut?: number;
   readonly side?: OutlierSide;
 }
 
-### build/outlier.d.ts#OutlierSide
-export type OutlierSide = "high" | "low" | "both";
+### .#NanPolicy
+export type NanPolicy = "raise" | "propagate" | "omit";
 
-### build/outlier.d.ts#modifiedZ
-export declare function modifiedZ(values: readonly number[], options?: ModifiedZOptions): ModifiedZ;
-
-### build/outlier.d.ts#robustScale
-export declare function robustScale(values: readonly number[]): number;
-
-### build/pair-choice.d.ts#PAIR_FULL_SEARCH
-export declare const PAIR_FULL_SEARCH = 64;
-
-### build/pair-choice.d.ts#PairChoice
-export interface PairChoice {
-  readonly a: string;
-  readonly b: string;
-  readonly information: number;
+### .#NoiseOptions
+export interface NoiseOptions {
+  readonly k?: number;
+  readonly minimum?: number;
+  readonly margin?: number;
 }
 
-### build/pair-choice.d.ts#PairChoiceOptions
-export interface PairChoiceOptions<T extends RatedItem = RatedItem> {
-  readonly seed: number | string;
-  readonly recent?: readonly (readonly [string, string])[];
-  readonly candidates?: number;
-  readonly information?: (a: T, b: T) => number | undefined;
+### .#NoiseState
+export type NoiseState = "gain" | "loss" | "noise" | "no-spread";
+
+### .#NoiseVerdict
+export interface NoiseVerdict {
+  readonly n: number;
+  readonly mean: number;
+  readonly sd: number;
+  readonly spread: number;
+  readonly margin: number;
+  readonly threshold: number;
+  readonly state: NoiseState;
 }
 
-### build/pair-choice.d.ts#RATING_START_UNCERTAINTY
-export declare const RATING_START_UNCERTAINTY = 350;
-
-### build/pair-choice.d.ts#RatedItem
-export interface RatedItem {
-  readonly id: string;
-  readonly rating: number;
-  readonly se?: number | undefined;
-  readonly picks: number;
+### .#NormalMode
+export interface NormalMode {
+  readonly share: number;
+  readonly mean: number;
+  readonly sd: number;
 }
 
-### build/pair-choice.d.ts#choosePair
-export declare function choosePair<T extends RatedItem>(items: readonly T[], options: PairChoiceOptions<T>): PairChoice | undefined;
+### .#OneModeLaw
+export type OneModeLaw = keyof typeof ONE_LAWS;
 
-### build/pair-choice.d.ts#pairInformation
-export declare function pairInformation(a: RatedItem, b: RatedItem, options?: RatingScale): number;
-
-### build/pair-choice.d.ts#ratingUncertainty
-export declare function ratingUncertainty(item: Pick<RatedItem, "se" | "picks">): number;
-
-### build/polya.d.ts#ConcentrationOptions
-export interface ConcentrationOptions {
-  readonly low?: number | undefined;
-  readonly high?: number | undefined;
-}
-
-### build/polya.d.ts#PolyaUnit
-export interface PolyaUnit {
-  readonly observations: readonly string[];
-  readonly base: Readonly<Record<string, number>>;
-}
-
-### build/polya.d.ts#fitConcentration
-export declare function fitConcentration(units: readonly PolyaUnit[], options?: ConcentrationOptions): number;
-
-### build/polya.d.ts#polyaLogLikelihood
-export declare function polyaLogLikelihood(observations: readonly string[], base: Readonly<Record<string, number>>, concentration: number): number;
-
-### build/polya.d.ts#polyaPredictive
-export declare function polyaPredictive(base: number, concentration: number, same: number, earlier: number): number;
-
-### build/power.d.ts#OptionFloorOptions
+### .#OptionFloorOptions
 export interface OptionFloorOptions {
   readonly sigma: number;
   readonly delta: number;
@@ -1540,31 +1137,189 @@ export interface OptionFloorOptions {
   readonly power?: number;
 }
 
-### build/power.d.ts#optionFloor
-export declare function optionFloor(options: OptionFloorOptions): number;
+### .#OrdinalDimension
+export interface OrdinalDimension extends ResponseDimensionBase {
+  readonly kind: "ordinal";
+  readonly levels: readonly number[] | readonly string[];
+  readonly log?: boolean;
+}
 
-### build/power.d.ts#tQuantile
-export declare function tQuantile(p: number, df: number): number;
+### .#OutlierSide
+export type OutlierSide = "high" | "low" | "both";
 
-### build/rank.d.ts#KENDALL_EXACT
-export declare const KENDALL_EXACT = 1500;
+### .#PAIR_FULL_SEARCH
+export declare const PAIR_FULL_SEARCH = 64;
 
-### build/rank.d.ts#kendallTau
-export declare function kendallTau(a: readonly number[], b: readonly number[], seed?: number | string): number;
+### .#PairChoice
+export interface PairChoice {
+  readonly a: string;
+  readonly b: string;
+  readonly information: number;
+}
 
-### build/rank.d.ts#ranks
-export declare function ranks(values: readonly number[]): number[];
+### .#PairChoiceOptions
+export interface PairChoiceOptions<T extends RatedItem = RatedItem> {
+  readonly seed: number | string;
+  readonly recent?: readonly (readonly [string, string])[];
+  readonly candidates?: number;
+  readonly information?: (a: T, b: T) => number | undefined;
+}
 
-### build/rank.d.ts#spearman
-export declare function spearman(a: readonly number[], b: readonly number[]): number;
+### .#PairComparison
+export interface PairComparison {
+  readonly a: number;
+  readonly b: number;
+  readonly outcome: PairOutcome;
+  readonly weight?: number;
+}
 
-### build/ratchet.d.ts#RATCHET_K
+### .#PairOutcome
+export type PairOutcome = "a" | "b" | "tie";
+
+### .#PairProbabilities
+export interface PairProbabilities {
+  readonly a: number;
+  readonly b: number;
+  readonly tie: number;
+}
+
+### .#ParsedResponseRecord
+export type ParsedResponseRecord = {
+  readonly ok: true;
+  readonly record: ResponseRecord;
+} | {
+  readonly ok: false;
+  readonly faults: readonly ResponseFault[];
+};
+
+### .#PermutationOptions
+export interface PermutationOptions {
+  readonly runs?: number;
+  readonly seed?: number | string;
+  readonly statistic?: (differences: readonly number[]) => number;
+}
+
+### .#PermutationResult
+export interface PermutationResult {
+  readonly observed: number;
+  readonly p: number;
+  readonly runs: number;
+}
+
+### .#PolyaUnit
+export interface PolyaUnit {
+  readonly observations: readonly string[];
+  readonly base: Readonly<Record<string, number>>;
+}
+
+### .#PrecisionOrder
+export interface PrecisionOrder {
+  readonly need: number;
+  readonly periods: readonly string[];
+  readonly held: readonly string[];
+  readonly high: LabelPrecision;
+  readonly low: LabelPrecision;
+  readonly holds: boolean;
+}
+
+### .#PrecisionOrderOptions
+export interface PrecisionOrderOptions {
+  readonly need?: number;
+  readonly z?: number;
+}
+
+### .#PrecisionPeriod
+export interface PrecisionPeriod {
+  readonly id: string;
+  readonly high: VerdictCounts;
+  readonly low: VerdictCounts;
+}
+
+### .#PredictionInterval
+export interface PredictionInterval {
+  readonly low: number;
+  readonly high: number;
+  readonly rank: number;
+  readonly coverage: number;
+}
+
+### .#Proportion
+export interface Proportion {
+  readonly low: number;
+  readonly high: number;
+}
+
+### .#ProportionPrior
+export type ProportionPrior = "jeffreys" | "laplace";
+
+### .#QuantileInterval
+export interface QuantileInterval {
+  readonly low: number;
+  readonly high: number;
+  readonly lowRank: number;
+  readonly highRank: number;
+  readonly coverage: number;
+}
+
+### .#QuantileMethod
+export type QuantileMethod = "linear" | "nearest-rank" | "higher";
+
+### .#QuantileOptions
+export interface QuantileOptions {
+  readonly nan?: NanPolicy | undefined;
+}
+
+### .#QuantileSummary
+export interface QuantileSummary {
+  readonly min: number;
+  readonly p25: number;
+  readonly median: number;
+  readonly p75: number;
+  readonly p90: number;
+  readonly max: number;
+}
+
+### .#Question
+export interface Question {
+  readonly id: string;
+  readonly likelihood: readonly (readonly number[])[];
+  readonly cost?: number | undefined;
+  readonly fixed?: FixedActions | undefined;
+}
+
+### .#QuestionValue
+export interface QuestionValue {
+  readonly question: Question;
+  readonly value: number;
+}
+
+### .#RATCHET_K
 export declare const RATCHET_K = 3;
 
-### build/ratchet.d.ts#RATCHET_WINDOW
+### .#RATCHET_WINDOW
 export declare const RATCHET_WINDOW = 5;
 
-### build/ratchet.d.ts#Ratchet
+### .#RATING_START_UNCERTAINTY
+export declare const RATING_START_UNCERTAINTY = 350;
+
+### .#RESPONSE_LAMBDAS
+export declare const RESPONSE_LAMBDAS: readonly number[];
+
+### .#RESPONSE_MAX_POWER
+export declare const RESPONSE_MAX_POWER = 8;
+
+### .#RESPONSE_MAX_TERMS
+export declare const RESPONSE_MAX_TERMS = 1024;
+
+### .#RESPONSE_RECORDS_SCHEMA
+export declare const RESPONSE_RECORDS_SCHEMA = "response-records/1";
+
+### .#RankSeparableOptions
+export interface RankSeparableOptions extends HeldOutSeparableOptions {
+  readonly by?: "mae" | "rmse";
+}
+
+### .#Ratchet
 export interface Ratchet {
   readonly n: number;
   readonly state: RatchetState;
@@ -1576,7 +1331,7 @@ export interface Ratchet {
   readonly steps: readonly RatchetStep[];
 }
 
-### build/ratchet.d.ts#RatchetOptions
+### .#RatchetOptions
 export interface RatchetOptions {
   readonly better?: "higher" | "lower";
   readonly window?: number;
@@ -1585,40 +1340,44 @@ export interface RatchetOptions {
   readonly margin?: number;
 }
 
-### build/ratchet.d.ts#RatchetState
+### .#RatchetState
 export type RatchetState = "gain" | "hold" | "loss" | "too-few";
 
-### build/ratchet.d.ts#RatchetStep
+### .#RatchetStep
 export interface RatchetStep {
   readonly at: number;
   readonly level: number;
   readonly band: number;
 }
 
-### build/ratchet.d.ts#ratchet
-export declare function ratchet(values: readonly number[], options?: RatchetOptions): Ratchet;
-
-### build/rating-models.d.ts#BRADLEY_TERRY_DENSE_LIMIT
-export declare const BRADLEY_TERRY_DENSE_LIMIT = 200;
-
-### build/rating-models.d.ts#EloReplayOptions
-export interface EloReplayOptions extends EloOptions {
-  readonly start?: number;
+### .#RateInterval
+export interface RateInterval {
+  readonly low: number;
+  readonly high: number;
 }
 
-### build/rating-models.d.ts#Glicko2ReplayOptions
-export interface Glicko2ReplayOptions extends Glicko2Options {
-  readonly start?: Glicko2Rating;
+### .#RateUnit
+export interface RateUnit {
+  readonly count: number;
+  readonly exposure: number;
 }
 
-### build/rating-models.d.ts#RatingFit
+### .#RatedItem
+export interface RatedItem {
+  readonly id: string;
+  readonly rating: number;
+  readonly se?: number | undefined;
+  readonly picks: number;
+}
+
+### .#RatingFit
 export interface RatingFit {
   readonly strengths: number[];
   readonly se: (number | undefined)[];
   readonly tie: number;
 }
 
-### build/rating-models.d.ts#RatingFitOptions
+### .#RatingFitOptions
 export interface RatingFitOptions {
   readonly bradleyTerry?: BradleyTerryOptions;
   readonly denseLimit?: number;
@@ -1626,10 +1385,10 @@ export interface RatingFitOptions {
   readonly glicko2?: Glicko2ReplayOptions;
 }
 
-### build/rating-models.d.ts#RatingModel
+### .#RatingModel
 export type RatingModel = "bradley-terry" | "elo" | "glicko2";
 
-### build/rating-models.d.ts#RatingModelChoice
+### .#RatingModelChoice
 export interface RatingModelChoice {
   readonly model: RatingModel;
   readonly scores: RatingModelScore[];
@@ -1637,164 +1396,115 @@ export interface RatingModelChoice {
   readonly tested: number;
 }
 
-### build/rating-models.d.ts#RatingModelOptions
+### .#RatingModelOptions
 export interface RatingModelOptions extends RatingFitOptions {
   readonly holdout?: number;
   readonly minimum?: number;
   readonly models?: readonly RatingModel[];
 }
 
-### build/rating-models.d.ts#RatingModelScore
+### .#RatingModelScore
 export interface RatingModelScore {
   readonly model: RatingModel;
   readonly logLoss: number;
 }
 
-### build/rating-models.d.ts#eloReplay
-export declare function eloReplay(items: number, comparisons: readonly PairComparison[], options?: EloReplayOptions): number[];
-
-### build/rating-models.d.ts#fitRatings
-export declare function fitRatings(model: RatingModel, items: number, comparisons: readonly PairComparison[], options?: RatingFitOptions): RatingFit;
-
-### build/rating-models.d.ts#glicko2Replay
-export declare function glicko2Replay(items: number, comparisons: readonly PairComparison[], options?: Glicko2ReplayOptions): Glicko2Rating[];
-
-### build/rating-models.d.ts#selectRatingModel
-export declare function selectRatingModel(items: number, comparisons: readonly PairComparison[], options?: RatingModelOptions): RatingModelChoice;
-
-### build/rating.d.ts#EloOptions
-export interface EloOptions extends RatingScale {
-  readonly k?: number;
-}
-
-### build/rating.d.ts#EloUpdate
-export interface EloUpdate {
-  readonly a: number;
-  readonly b: number;
-  readonly expected: number;
-}
-
-### build/rating.d.ts#Glicko2Game
-export interface Glicko2Game {
-  readonly rating: number;
-  readonly rd: number;
-  readonly score: number;
-}
-
-### build/rating.d.ts#Glicko2Options
-export interface Glicko2Options {
-  readonly tau?: number;
-  readonly tolerance?: number;
-}
-
-### build/rating.d.ts#Glicko2Rating
-export interface Glicko2Rating {
-  readonly rating: number;
-  readonly rd: number;
-  readonly volatility: number;
-}
-
-### build/rating.d.ts#PairProbabilities
-export interface PairProbabilities {
-  readonly a: number;
-  readonly b: number;
-  readonly tie: number;
-}
-
-### build/rating.d.ts#RatingScale
+### .#RatingScale
 export interface RatingScale {
   readonly center?: number;
   readonly scale?: number;
   readonly base?: number;
 }
 
-### build/rating.d.ts#eloExpected
-export declare function eloExpected(ra: number, rb: number, options?: RatingScale): number;
-
-### build/rating.d.ts#eloUpdate
-export declare function eloUpdate(ra: number, rb: number, score: number, options?: EloOptions): EloUpdate;
-
-### build/rating.d.ts#glicko2Idle
-export declare function glicko2Idle(player: Glicko2Rating): Glicko2Rating;
-
-### build/rating.d.ts#glicko2Update
-export declare function glicko2Update(player: Glicko2Rating, games: readonly Glicko2Game[], options?: Glicko2Options): Glicko2Rating;
-
-### build/rating.d.ts#pairProbabilities
-export declare function pairProbabilities(sa: number, sb: number, tie?: number): PairProbabilities;
-
-### build/rating.d.ts#ratingToStrength
-export declare function ratingToStrength(rating: number, options?: RatingScale): number;
-
-### build/rating.d.ts#strengthToRating
-export declare function strengthToRating(strength: number, options?: RatingScale): number;
-
-### build/recalibration.d.ts#ClassForecast
-export interface ClassForecast {
-  readonly probabilities: readonly number[];
-  readonly label: number;
+### .#RecallStratum
+export interface RecallStratum {
+  readonly population: number;
+  readonly sample: number;
+  readonly found?: number | undefined;
+  readonly missed?: number | undefined;
 }
 
-### build/recalibration.d.ts#ScalingForm
-export type ScalingForm = "scalar" | "diagonal";
-
-### build/recalibration.d.ts#VectorScaling
-export interface VectorScaling {
-  readonly slopes: readonly number[];
-  readonly biases: readonly number[];
-}
-
-### build/recalibration.d.ts#VectorScalingFit
-export interface VectorScalingFit extends VectorScaling {
-  readonly slopeSe: number[];
-  readonly biasSe: number[];
-  readonly logLikelihood: number;
-  readonly iterations: number;
-  readonly converged: boolean;
-  readonly skipped: number;
-}
-
-### build/recalibration.d.ts#VectorScalingOptions
-export interface VectorScalingOptions {
-  readonly form?: ScalingForm;
-  readonly priorSd?: number;
-  readonly maxIterations?: number;
-  readonly tolerance?: number;
-}
-
-### build/recalibration.d.ts#scaledProbabilities
-export declare function scaledProbabilities(probabilities: readonly number[], scaling: VectorScaling): number[];
-
-### build/recalibration.d.ts#vectorScaling
-export declare function vectorScaling(classes: number, forecasts: readonly ClassForecast[], options?: VectorScalingOptions): VectorScalingFit;
-
-### build/regression.d.ts#LeastSquaresFit
-export interface LeastSquaresFit {
-  readonly coefficients: number[];
-  readonly residualSd: number;
-  readonly r2: number;
+### .#ReliabilityBin
+export interface ReliabilityBin {
+  readonly low: number;
+  readonly high: number;
   readonly n: number;
-  readonly k: number;
+  readonly stated: number;
+  readonly hits: number;
+  readonly rate: number;
+  readonly interval: Proportion;
 }
 
-### build/regression.d.ts#LeastSquaresOptions
-export interface LeastSquaresOptions {
-  readonly intercept?: boolean;
+### .#ReliabilityOptions
+export interface ReliabilityOptions {
+  readonly bins?: number;
 }
 
-### build/regression.d.ts#leastSquares
-export declare function leastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): LeastSquaresFit;
+### .#ReliabilityTestOptions
+export interface ReliabilityTestOptions extends ReliabilityOptions {
+  readonly minCount?: number;
+  readonly level?: number;
+}
 
-### build/regression.d.ts#leaveOneOutResiduals
-export declare function leaveOneOutResiduals(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): number[];
+### .#ResponseAbsentPoint
+export interface ResponseAbsentPoint {
+  readonly id: string;
+  readonly at: ResponseValue;
+  readonly reason: string | null;
+  readonly group?: string;
+}
 
-### build/response-fit.d.ts#RESPONSE_LAMBDAS
-export declare const RESPONSE_LAMBDAS: readonly number[];
+### .#ResponseBand
+export interface ResponseBand {
+  readonly value: number;
+  readonly low: number;
+  readonly high: number;
+  readonly nearest: number;
+  readonly clipped?: true;
+}
 
-### build/response-fit.d.ts#RESPONSE_MAX_TERMS
-export declare const RESPONSE_MAX_TERMS = 1024;
+### .#ResponseCurvePoint
+export interface ResponseCurvePoint extends ResponseBand {
+  readonly at: ResponseValue;
+}
 
-### build/response-fit.d.ts#ResponseFitOptions
+### .#ResponseData
+export interface ResponseData {
+  readonly schema: typeof RESPONSE_RECORDS_SCHEMA;
+  readonly name: string;
+  readonly dimensions: readonly ResponseDimension[];
+  readonly measures: readonly ResponseMeasure[];
+  readonly reasons?: readonly ResponseReason[];
+  readonly points: readonly ResponsePoint[];
+}
+
+### .#ResponseDimension
+export type ResponseDimension = ContinuousDimension | OrdinalDimension | CategoricalDimension;
+
+### .#ResponseDimensionBase
+export interface ResponseDimensionBase {
+  readonly id: string;
+  readonly label: string;
+  readonly unit: string;
+  readonly when?: ResponseWhen;
+}
+
+### .#ResponseFactor
+export type ResponseFactor = {
+  readonly dimension: string;
+  readonly power: number;
+} | {
+  readonly dimension: string;
+  readonly level: ResponseValue;
+};
+
+### .#ResponseFault
+export interface ResponseFault {
+  readonly path: string;
+  readonly message: string;
+}
+
+### .#ResponseFitOptions
 export interface ResponseFitOptions {
   readonly folds?: number;
   readonly seed?: number | string;
@@ -1808,145 +1518,14 @@ export interface ResponseFitOptions {
   readonly outOfFold?: boolean;
 }
 
-### build/response-fit.d.ts#fitResponse
-export declare function fitResponse(data: ResponseData, options?: ResponseFitOptions): ResponseRecord;
-
-### build/response-parse.d.ts#ParsedResponseRecord
-export type ParsedResponseRecord = {
-  readonly ok: true;
-  readonly record: ResponseRecord;
-} | {
-  readonly ok: false;
-  readonly faults: readonly ResponseFault[];
-};
-
-### build/response-parse.d.ts#RESPONSE_MAX_POWER
-export declare const RESPONSE_MAX_POWER = 8;
-
-### build/response-parse.d.ts#ResponseFault
-export interface ResponseFault {
-  readonly path: string;
-  readonly message: string;
-}
-
-### build/response-parse.d.ts#parseResponseRecord
-export declare function parseResponseRecord(value: unknown): ParsedResponseRecord;
-
-### build/response-sobol.d.ts#SobolIndex
-export interface SobolIndex {
-  readonly dimension: string;
-  readonly first: number;
-  readonly total: number;
-  readonly firstInterval?: Interval;
-  readonly totalInterval?: Interval;
-}
-
-### build/response-sobol.d.ts#SobolIndices
-export interface SobolIndices {
-  readonly measure: string;
-  readonly scale: "measure" | "model";
-  readonly n: number;
-  readonly evaluations: number;
-  readonly seed: number;
-  readonly mean: number;
-  readonly variance: number;
-  readonly indices: readonly SobolIndex[];
-}
-
-### build/response-sobol.d.ts#SobolOptions
-export interface SobolOptions {
-  readonly n?: number;
-  readonly seed?: number | string;
-  readonly scale?: "measure" | "model";
-  readonly interval?: BootstrapOptions;
-}
-
-### build/response-sobol.d.ts#sobolIndices
-export declare function sobolIndices(record: Pick<ResponseRecord, "dimensions" | "models">, measure: string, options?: SobolOptions): SobolIndices;
-
-### build/response.d.ts#CategoricalDimension
-export interface CategoricalDimension extends ResponseDimensionBase {
-  readonly kind: "categorical";
-  readonly levels: readonly string[];
-}
-
-### build/response.d.ts#ContinuousDimension
-export interface ContinuousDimension extends ResponseDimensionBase {
-  readonly kind: "continuous";
-  readonly range: readonly [number, number];
-  readonly log?: boolean;
-}
-
-### build/response.d.ts#OrdinalDimension
-export interface OrdinalDimension extends ResponseDimensionBase {
-  readonly kind: "ordinal";
-  readonly levels: readonly number[] | readonly string[];
-  readonly log?: boolean;
-}
-
-### build/response.d.ts#RESPONSE_RECORDS_SCHEMA
-export declare const RESPONSE_RECORDS_SCHEMA = "response-records/1";
-
-### build/response.d.ts#ResponseAbsentPoint
-export interface ResponseAbsentPoint {
-  readonly id: string;
-  readonly at: ResponseValue;
-  readonly reason: string | null;
-  readonly group?: string;
-}
-
-### build/response.d.ts#ResponseBand
-export interface ResponseBand {
-  readonly value: number;
-  readonly low: number;
-  readonly high: number;
-  readonly nearest: number;
-  readonly clipped?: true;
-}
-
-### build/response.d.ts#ResponseCurvePoint
-export interface ResponseCurvePoint extends ResponseBand {
-  readonly at: ResponseValue;
-}
-
-### build/response.d.ts#ResponseData
-export interface ResponseData {
-  readonly schema: typeof RESPONSE_RECORDS_SCHEMA;
-  readonly name: string;
-  readonly dimensions: readonly ResponseDimension[];
-  readonly measures: readonly ResponseMeasure[];
-  readonly reasons?: readonly ResponseReason[];
-  readonly points: readonly ResponsePoint[];
-}
-
-### build/response.d.ts#ResponseDimension
-export type ResponseDimension = ContinuousDimension | OrdinalDimension | CategoricalDimension;
-
-### build/response.d.ts#ResponseDimensionBase
-export interface ResponseDimensionBase {
-  readonly id: string;
-  readonly label: string;
-  readonly unit: string;
-  readonly when?: ResponseWhen;
-}
-
-### build/response.d.ts#ResponseFactor
-export type ResponseFactor = {
-  readonly dimension: string;
-  readonly power: number;
-} | {
-  readonly dimension: string;
-  readonly level: ResponseValue;
-};
-
-### build/response.d.ts#ResponseFold
+### .#ResponseFold
 export interface ResponseFold {
   readonly heldOut: readonly string[];
   readonly errors: Readonly<Record<string, ResponseFoldError>>;
   readonly predictions?: Readonly<Record<string, Readonly<Record<string, number>>>>;
 }
 
-### build/response.d.ts#ResponseFoldError
+### .#ResponseFoldError
 export interface ResponseFoldError {
   readonly n: number;
   readonly mae: number;
@@ -1954,7 +1533,7 @@ export interface ResponseFoldError {
   readonly baselineMae: number;
 }
 
-### build/response.d.ts#ResponseHeldOutError
+### .#ResponseHeldOutError
 export interface ResponseHeldOutError {
   readonly n: number;
   readonly folds: number;
@@ -1964,10 +1543,10 @@ export interface ResponseHeldOutError {
   readonly skill: number | null;
 }
 
-### build/response.d.ts#ResponseInputValue
+### .#ResponseInputValue
 export type ResponseInputValue = ResponseValue | null;
 
-### build/response.d.ts#ResponseMeasure
+### .#ResponseMeasure
 export interface ResponseMeasure {
   readonly id: string;
   readonly label: string;
@@ -1976,17 +1555,17 @@ export interface ResponseMeasure {
   readonly range?: readonly [number, number];
 }
 
-### build/response.d.ts#ResponseModel
+### .#ResponseModel
 export type ResponseModel = RidgeResponseModel | TableResponseModel;
 
-### build/response.d.ts#ResponseModelBase
+### .#ResponseModelBase
 export interface ResponseModelBase {
   readonly measure: string;
   readonly scale: "linear" | "log";
   readonly floor?: number;
 }
 
-### build/response.d.ts#ResponsePoint
+### .#ResponsePoint
 export interface ResponsePoint {
   readonly id: string;
   readonly values: Readonly<Record<string, ResponseInputValue>>;
@@ -1995,19 +1574,19 @@ export interface ResponsePoint {
   readonly absent?: Readonly<Record<string, string>>;
 }
 
-### build/response.d.ts#ResponseReason
+### .#ResponseReason
 export interface ResponseReason {
   readonly id: string;
   readonly label: string;
 }
 
-### build/response.d.ts#ResponseRecord
+### .#ResponseRecord
 export interface ResponseRecord extends ResponseData {
   readonly models: readonly ResponseModel[];
   readonly folds: readonly ResponseFold[];
 }
 
-### build/response.d.ts#ResponseSlice
+### .#ResponseSlice
 export interface ResponseSlice {
   readonly measure: string;
   readonly vary: string;
@@ -2019,12 +1598,12 @@ export interface ResponseSlice {
   readonly clipped: number;
 }
 
-### build/response.d.ts#ResponseSliceOptions
+### .#ResponseSliceOptions
 export interface ResponseSliceOptions extends ResponseViewOptions {
   readonly vary: string;
 }
 
-### build/response.d.ts#ResponseSlicePoint
+### .#ResponseSlicePoint
 export interface ResponseSlicePoint {
   readonly id: string;
   readonly at: ResponseValue;
@@ -2032,7 +1611,7 @@ export interface ResponseSlicePoint {
   readonly group?: string;
 }
 
-### build/response.d.ts#ResponseSurface
+### .#ResponseSurface
 export interface ResponseSurface {
   readonly measure: string;
   readonly vary: readonly [string, string];
@@ -2046,7 +1625,7 @@ export interface ResponseSurface {
   readonly clipped: number;
 }
 
-### build/response.d.ts#ResponseSurfaceAbsentPoint
+### .#ResponseSurfaceAbsentPoint
 export interface ResponseSurfaceAbsentPoint {
   readonly id: string;
   readonly at: readonly [ResponseValue, ResponseValue];
@@ -2054,12 +1633,12 @@ export interface ResponseSurfaceAbsentPoint {
   readonly group?: string;
 }
 
-### build/response.d.ts#ResponseSurfaceOptions
+### .#ResponseSurfaceOptions
 export interface ResponseSurfaceOptions extends ResponseViewOptions {
   readonly vary: readonly [string, string];
 }
 
-### build/response.d.ts#ResponseSurfacePoint
+### .#ResponseSurfacePoint
 export interface ResponseSurfacePoint {
   readonly id: string;
   readonly at: readonly [ResponseValue, ResponseValue];
@@ -2067,17 +1646,17 @@ export interface ResponseSurfacePoint {
   readonly group?: string;
 }
 
-### build/response.d.ts#ResponseTableCell
+### .#ResponseTableCell
 export interface ResponseTableCell {
   readonly at: readonly ResponseInputValue[];
   readonly value: number;
   readonly n: number;
 }
 
-### build/response.d.ts#ResponseValue
+### .#ResponseValue
 export type ResponseValue = number | string;
 
-### build/response.d.ts#ResponseViewOptions
+### .#ResponseViewOptions
 export interface ResponseViewOptions {
   readonly hold?: Readonly<Record<string, ResponseInputValue>>;
   readonly steps?: number;
@@ -2085,28 +1664,28 @@ export interface ResponseViewOptions {
   readonly width?: number;
 }
 
-### build/response.d.ts#ResponseWhen
+### .#ResponseWhen
 export interface ResponseWhen {
   readonly dimension: string;
   readonly levels: readonly ResponseValue[];
 }
 
-### build/response.d.ts#RidgeInput
+### .#RidgeInput
 export type RidgeInput = RidgeNumberInput | RidgeRankInput | RidgeLevelInput;
 
-### build/response.d.ts#RidgeInputBase
+### .#RidgeInputBase
 export interface RidgeInputBase {
   readonly dimension: string;
   readonly conditional?: boolean;
 }
 
-### build/response.d.ts#RidgeLevelInput
+### .#RidgeLevelInput
 export interface RidgeLevelInput extends RidgeInputBase {
   readonly kind: "level";
   readonly levels: readonly string[];
 }
 
-### build/response.d.ts#RidgeNumberInput
+### .#RidgeNumberInput
 export interface RidgeNumberInput extends RidgeInputBase {
   readonly kind: "number";
   readonly center: number;
@@ -2114,7 +1693,12 @@ export interface RidgeNumberInput extends RidgeInputBase {
   readonly log?: boolean;
 }
 
-### build/response.d.ts#RidgeRankInput
+### .#RidgeOptions
+export interface RidgeOptions {
+  readonly free?: readonly number[];
+}
+
+### .#RidgeRankInput
 export interface RidgeRankInput extends RidgeInputBase {
   readonly kind: "rank";
   readonly levels: readonly string[];
@@ -2122,7 +1706,7 @@ export interface RidgeRankInput extends RidgeInputBase {
   readonly spread: number;
 }
 
-### build/response.d.ts#RidgeResponseModel
+### .#RidgeResponseModel
 export interface RidgeResponseModel extends ResponseModelBase {
   readonly kind: "ridge";
   readonly lambda: number;
@@ -2131,51 +1715,13 @@ export interface RidgeResponseModel extends ResponseModelBase {
   readonly terms: readonly RidgeTerm[];
 }
 
-### build/response.d.ts#RidgeTerm
+### .#RidgeTerm
 export interface RidgeTerm {
   readonly factors: readonly ResponseFactor[];
   readonly weight: number;
 }
 
-### build/response.d.ts#TableResponseModel
-export interface TableResponseModel extends ResponseModelBase {
-  readonly kind: "table";
-  readonly dimensions: readonly string[];
-  readonly conditional?: readonly string[];
-  readonly cells: readonly ResponseTableCell[];
-  readonly fallback: number;
-}
-
-### build/response.d.ts#heldOutError
-export declare function heldOutError(record: Pick<ResponseRecord, "folds">, measure: string): ResponseHeldOutError;
-
-### build/response.d.ts#heldOutErrorAt
-export declare function heldOutErrorAt(record: ResponseRecord, measure: string, ids: readonly string[]): ResponseHeldOutError;
-
-### build/response.d.ts#predictResponse
-export declare function predictResponse(model: ResponseModel, inputs: Readonly<Record<string, ResponseInputValue>>): number;
-
-### build/response.d.ts#responseCells
-export declare function responseCells(record: Pick<ResponseRecord, "dimensions">, vary: string | readonly [string, string], steps?: number): number;
-
-### build/response.d.ts#sliceResponse
-export declare function sliceResponse(record: ResponseRecord, measure: string, options: ResponseSliceOptions): ResponseSlice;
-
-### build/response.d.ts#surfaceResponse
-export declare function surfaceResponse(record: ResponseRecord, measure: string, options: ResponseSurfaceOptions): ResponseSurface;
-
-### build/response.d.ts#whenHolds
-export declare function whenHolds(dimension: ResponseDimension, values: Readonly<Record<string, unknown>>): boolean;
-
-### build/ridge.d.ts#RidgeOptions
-export interface RidgeOptions {
-  readonly free?: readonly number[];
-}
-
-### build/ridge.d.ts#ridgeSolve
-export declare function ridgeSolve(gram: ArrayLike<number>, moment: ArrayLike<number>, lambda: number, options?: RidgeOptions): number[];
-
-### build/roofline.d.ts#RooflineFit
+### .#RooflineFit
 export interface RooflineFit {
   readonly a: number;
   readonly b: number;
@@ -2184,23 +1730,14 @@ export interface RooflineFit {
   readonly n: number;
 }
 
-### build/roofline.d.ts#RooflineRow
+### .#RooflineRow
 export interface RooflineRow {
   readonly y: number;
   readonly x: number;
   readonly u: number;
 }
 
-### build/roofline.d.ts#fitRoofline
-export declare function fitRoofline(rows: readonly RooflineRow[]): RooflineFit;
-
-### build/roofline.d.ts#rooflineAt
-export declare function rooflineAt(fit: Pick<RooflineFit, "a" | "b">, x: number, u: number): number;
-
-### build/running.d.ts#EMPTY_RUNNING
-export declare const EMPTY_RUNNING: RunningSummary;
-
-### build/running.d.ts#RunningSummary
+### .#RunningSummary
 export interface RunningSummary {
   readonly n: number;
   readonly sum: number;
@@ -2209,89 +1746,61 @@ export interface RunningSummary {
   readonly m2: number;
 }
 
-### build/running.d.ts#addToRunning
-export declare function addToRunning(s: RunningSummary, value: number): RunningSummary;
+### .#SEPARABLE_BOOTSTRAP_RUNS
+export declare const SEPARABLE_BOOTSTRAP_RUNS = 1e3;
 
-### build/running.d.ts#mergeRunning
-export declare function mergeRunning(a: RunningSummary, b: RunningSummary): RunningSummary;
+### .#SEPARABLE_EDGE_TOLERANCE
+export declare const SEPARABLE_EDGE_TOLERANCE = 1e-6;
 
-### build/running.d.ts#runningMean
-export declare function runningMean(s: RunningSummary): number;
+### .#SEPARABLE_MAX_COMBINATIONS
+export declare const SEPARABLE_MAX_COMBINATIONS = 1e4;
 
-### build/running.d.ts#runningOf
-export declare function runningOf(values: Iterable<number>): RunningSummary;
+### .#SEPARABLE_MAX_CYCLES
+export declare const SEPARABLE_MAX_CYCLES = 200;
 
-### build/running.d.ts#runningSd
-export declare function runningSd(s: RunningSummary): number;
+### .#SEPARABLE_RSS_TOLERANCE
+export declare const SEPARABLE_RSS_TOLERANCE = 1e-12;
 
-### build/saltelli.d.ts#SaltelliIndex
+### .#SEPARABLE_SEARCH_TOLERANCE
+export declare const SEPARABLE_SEARCH_TOLERANCE = 1e-10;
+
+### .#SIGN_FLIP_EXACT_LIMIT
+export declare const SIGN_FLIP_EXACT_LIMIT = 24;
+
+### .#SIGN_FLIP_EXACT_MAX
+export declare const SIGN_FLIP_EXACT_MAX = 16;
+
+### .#SaltelliIndex
 export interface SaltelliIndex {
   readonly first: number;
   readonly total: number;
 }
 
-### build/saltelli.d.ts#SaltelliRow
+### .#SaltelliRow
 export interface SaltelliRow {
   readonly a: number;
   readonly b: number;
   readonly ab: readonly number[];
 }
 
-### build/saltelli.d.ts#saltelliIndices
-export declare function saltelliIndices(rows: readonly SaltelliRow[]): SaltelliIndex[];
-
-### build/separable.d.ts#FitError
-export interface FitError {
-  readonly mae: number;
-  readonly rmse: number;
-  readonly n: number;
-  readonly missing: number;
+### .#SampleTotalOptions
+export interface SampleTotalOptions extends BootstrapOptions {
+  readonly population: number;
+  readonly scale?: number;
 }
 
-### build/separable.d.ts#HeldOutSeparable
-export interface HeldOutSeparable {
-  readonly residuals: number[];
-  readonly predictions: number[];
-}
+### .#ScalingForm
+export type ScalingForm = "scalar" | "diagonal";
 
-### build/separable.d.ts#HeldOutSeparableOptions
-export interface HeldOutSeparableOptions extends SeparableOptions {
-  readonly groups?: readonly SeparableGroup[];
-  readonly residual?: SeparableResidual;
-}
-
-### build/separable.d.ts#RankSeparableOptions
-export interface RankSeparableOptions extends HeldOutSeparableOptions {
-  readonly by?: "mae" | "rmse";
-}
-
-### build/separable.d.ts#SEPARABLE_BOOTSTRAP_RUNS
-export declare const SEPARABLE_BOOTSTRAP_RUNS = 1e3;
-
-### build/separable.d.ts#SEPARABLE_EDGE_TOLERANCE
-export declare const SEPARABLE_EDGE_TOLERANCE = 1e-6;
-
-### build/separable.d.ts#SEPARABLE_MAX_COMBINATIONS
-export declare const SEPARABLE_MAX_COMBINATIONS = 1e4;
-
-### build/separable.d.ts#SEPARABLE_MAX_CYCLES
-export declare const SEPARABLE_MAX_CYCLES = 200;
-
-### build/separable.d.ts#SEPARABLE_RSS_TOLERANCE
-export declare const SEPARABLE_RSS_TOLERANCE = 1e-12;
-
-### build/separable.d.ts#SEPARABLE_SEARCH_TOLERANCE
-export declare const SEPARABLE_SEARCH_TOLERANCE = 1e-10;
-
-### build/separable.d.ts#SeparableBootstrapOptions
+### .#SeparableBootstrapOptions
 export interface SeparableBootstrapOptions extends SeparableOptions, Pick<BootstrapOptions, "runs" | "level" | "seed"> {
   readonly groups?: readonly SeparableGroup[];
 }
 
-### build/separable.d.ts#SeparableEdge
+### .#SeparableEdge
 export type SeparableEdge = "low" | "high" | null;
 
-### build/separable.d.ts#SeparableFit
+### .#SeparableFit
 export interface SeparableFit {
   readonly coefficients: number[];
   readonly shapes: number[];
@@ -2301,30 +1810,30 @@ export interface SeparableFit {
   readonly evaluations: number;
 }
 
-### build/separable.d.ts#SeparableGroup
+### .#SeparableGroup
 export type SeparableGroup = string | number;
 
-### build/separable.d.ts#SeparableModel
+### .#SeparableModel
 export interface SeparableModel<X> {
   readonly terms: readonly string[];
   readonly shapes: readonly ShapeParameter[];
   design(shapes: readonly number[], xs: readonly X[]): readonly (readonly number[])[] | null;
 }
 
-### build/separable.d.ts#SeparableOptions
+### .#SeparableOptions
 export interface SeparableOptions {
   readonly weights?: readonly number[];
   readonly atLeast?: readonly boolean[];
 }
 
-### build/separable.d.ts#SeparableRank
+### .#SeparableRank
 export interface SeparableRank {
   readonly id: string;
   readonly fit: SeparableFit | null;
   readonly error: FitError;
 }
 
-### build/separable.d.ts#SeparableReplicates
+### .#SeparableReplicates
 export interface SeparableReplicates {
   readonly estimate: SeparableFit;
   readonly replicates: number[][];
@@ -2334,46 +1843,23 @@ export interface SeparableReplicates {
   readonly seed: number;
 }
 
-### build/separable.d.ts#SeparableResidual
+### .#SeparableResidual
 export type SeparableResidual = "absolute" | "relative";
 
-### build/separable.d.ts#ShapeParameter
-export interface ShapeParameter {
-  readonly id: string;
-  readonly candidates: readonly number[];
-  readonly min?: number;
-  readonly max?: number;
-}
-
-### build/separable.d.ts#bootstrapSeparable
-export declare function bootstrapSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: SeparableBootstrapOptions): SeparableReplicates | null;
-
-### build/separable.d.ts#fitError
-export declare function fitError(residuals: readonly number[]): FitError;
-
-### build/separable.d.ts#fitSeparable
-export declare function fitSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: SeparableOptions): SeparableFit | null;
-
-### build/separable.d.ts#heldOutSeparable
-export declare function heldOutSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: HeldOutSeparableOptions): HeldOutSeparable;
-
-### build/separable.d.ts#rankSeparable
-export declare function rankSeparable<X>(models: Readonly<Record<string, SeparableModel<X>>>, xs: readonly X[], y: readonly number[], options?: RankSeparableOptions): SeparableRank[];
-
-### build/sets-reliability.d.ts#SetsReliability
+### .#SetsReliability
 export interface SetsReliability<N> {
   readonly value: N;
   readonly importance: readonly N[];
   readonly steps: number;
 }
 
-### build/sets-reliability.d.ts#SetsReliabilityOptions
+### .#SetsReliabilityOptions
 export interface SetsReliabilityOptions {
   readonly atLeast?: number | undefined;
   readonly maxSteps?: number | undefined;
 }
 
-### build/sets-reliability.d.ts#SetsReliabilityOverBudget
+### .#SetsReliabilityOverBudget
 export interface SetsReliabilityOverBudget<N> {
   readonly low: N;
   readonly high: N;
@@ -2381,7 +1867,7 @@ export interface SetsReliabilityOverBudget<N> {
   readonly steps: number;
 }
 
-### build/sets-reliability.d.ts#SetsReliabilityRing
+### .#SetsReliabilityRing
 export interface SetsReliabilityRing<N> {
   readonly zero: N;
   readonly one: N;
@@ -2391,51 +1877,114 @@ export interface SetsReliabilityRing<N> {
   readonly compare: (a: N, b: N) => number;
 }
 
-### build/sets-reliability.d.ts#setsReliability
-export declare function setsReliability<N>(sets: readonly (readonly number[])[], chances: readonly N[], ring: SetsReliabilityRing<N>, options?: SetsReliabilityOptions): Result<SetsReliability<N>, SetsReliabilityOverBudget<N>>;
-
-### build/stratified-recall.d.ts#RecallStratum
-export interface RecallStratum {
-  readonly population: number;
-  readonly sample: number;
-  readonly found?: number | undefined;
-  readonly missed?: number | undefined;
+### .#ShapeParameter
+export interface ShapeParameter {
+  readonly id: string;
+  readonly candidates: readonly number[];
+  readonly min?: number;
+  readonly max?: number;
 }
 
-### build/stratified-recall.d.ts#StratifiedRecall
+### .#ShareCount
+export interface ShareCount {
+  readonly failures: number;
+  readonly tries: number;
+}
+
+### .#SideP
+export interface SideP {
+  readonly against: number;
+  readonly pAbove: number;
+  readonly pBelow: number;
+}
+
+### .#SignFlipOptions
+export interface SignFlipOptions {
+  readonly exactMax?: number;
+  readonly runs?: number;
+  readonly seed?: number | string;
+}
+
+### .#SignFlipResult
+export interface SignFlipResult {
+  readonly observed: number;
+  readonly p: number;
+  readonly exact: boolean;
+  readonly runs: number;
+}
+
+### .#SmoothLaw
+export type SmoothLaw = "uniform" | "normal" | "exponential" | "log-normal" | "pareto";
+
+### .#SmoothLawScore
+export interface SmoothLawScore {
+  readonly law: SmoothLaw;
+  readonly meanLogDensity: number;
+}
+
+### .#SobolIndex
+export interface SobolIndex {
+  readonly dimension: string;
+  readonly first: number;
+  readonly total: number;
+  readonly firstInterval?: Interval;
+  readonly totalInterval?: Interval;
+}
+
+### .#SobolIndices
+export interface SobolIndices {
+  readonly measure: string;
+  readonly scale: "measure" | "model";
+  readonly n: number;
+  readonly evaluations: number;
+  readonly seed: number;
+  readonly mean: number;
+  readonly variance: number;
+  readonly indices: readonly SobolIndex[];
+}
+
+### .#SobolOptions
+export interface SobolOptions {
+  readonly n?: number;
+  readonly seed?: number | string;
+  readonly scale?: "measure" | "model";
+  readonly interval?: BootstrapOptions;
+}
+
+### .#SplitHoldout
+export interface SplitHoldout {
+  readonly seenUnits: number;
+  readonly methods: Readonly<Record<string, ThinningScore>>;
+}
+
+### .#StratifiedRecall
 export interface StratifiedRecall extends Proportion {
   readonly recall: number | undefined;
   readonly found: number;
   readonly missed: number;
 }
 
-### build/stratified-recall.d.ts#stratifiedRecall
-export declare function stratifiedRecall(strata: readonly RecallStratum[], z?: number): StratifiedRecall;
-
-### build/survival-draws.d.ts#survivalBootstrap
-export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
-
-### build/survival-draws.d.ts#survivalBootstrapMany
-export declare function survivalBootstrapMany(curves: readonly (readonly GreenwoodRead[])[], statistics: (chances: readonly (readonly number[])[]) => readonly number[], options?: BootstrapOptions): Interval[];
-
-### build/survival-draws.d.ts#survivalDraw
-export declare function survivalDraw(reads: readonly GreenwoodRead[], r: Random): number[];
-
-### build/survival.d.ts#GreenwoodRead
-export interface GreenwoodRead {
-  readonly time: number;
-  readonly chance: number;
-  readonly sum: number;
+### .#Summary
+export interface Summary {
+  readonly n: number;
+  readonly mean: number;
+  readonly sd: number;
+  readonly min: number;
+  readonly q1: number;
+  readonly median: number;
+  readonly q3: number;
+  readonly max: number;
+  readonly iqr: number;
 }
 
-### build/survival.d.ts#SurvivalBand
+### .#SurvivalBand
 export interface SurvivalBand {
   readonly low: number;
   readonly chance: number;
   readonly high: number;
 }
 
-### build/survival.d.ts#SurvivalCombination
+### .#SurvivalCombination
 export interface SurvivalCombination {
   readonly value: number;
   readonly se: number;
@@ -2443,7 +1992,7 @@ export interface SurvivalCombination {
   readonly high: number;
 }
 
-### build/survival.d.ts#SurvivalCurve
+### .#SurvivalCurve
 export interface SurvivalCurve {
   readonly steps: readonly SurvivalStep[];
   readonly count: number;
@@ -2452,7 +2001,7 @@ export interface SurvivalCurve {
   readonly last: number;
 }
 
-### build/survival.d.ts#SurvivalDifference
+### .#SurvivalDifference
 export interface SurvivalDifference {
   readonly from: number;
   readonly to: number;
@@ -2462,7 +2011,7 @@ export interface SurvivalDifference {
   readonly high: number;
 }
 
-### build/survival.d.ts#SurvivalStep
+### .#SurvivalStep
 export interface SurvivalStep {
   readonly time: number;
   readonly atRisk: number;
@@ -2471,190 +2020,42 @@ export interface SurvivalStep {
   readonly se: number;
 }
 
-### build/survival.d.ts#SurvivalTerm
+### .#SurvivalTerm
 export interface SurvivalTerm {
   readonly read: GreenwoodRead;
   readonly weight: number;
 }
 
-### build/survival.d.ts#TimeToEvent
-export interface TimeToEvent {
-  readonly time: number;
-  readonly censored?: boolean | undefined;
-  readonly count?: number | undefined;
+### .#TableResponseModel
+export interface TableResponseModel extends ResponseModelBase {
+  readonly kind: "table";
+  readonly dimensions: readonly string[];
+  readonly conditional?: readonly string[];
+  readonly cells: readonly ResponseTableCell[];
+  readonly fallback: number;
 }
 
-### build/survival.d.ts#greenwoodRead
-export declare function greenwoodRead(curve: SurvivalCurve, time: number): GreenwoodRead | undefined;
-
-### build/survival.d.ts#kaplanMeier
-export declare function kaplanMeier(observations: readonly TimeToEvent[]): SurvivalCurve;
-
-### build/survival.d.ts#survivalAt
-export declare function survivalAt(curve: SurvivalCurve, time: number): number | undefined;
-
-### build/survival.d.ts#survivalBand
-export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
-
-### build/survival.d.ts#survivalCombination
-export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;
-
-### build/survival.d.ts#survivalDifference
-export declare function survivalDifference(curve: SurvivalCurve, from: number, to: number, z?: number): SurvivalDifference | undefined;
-
-### build/survival.d.ts#survivalDifferenceOf
-export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodRead, z?: number): SurvivalDifference;
-
-### build/survival.d.ts#survivalQuantile
-export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
-
-### build/survival.d.ts#survivalQuantileInterval
-export declare function survivalQuantileInterval(curve: SurvivalCurve, p: number, z?: number): SurvivalQuantileInterval;
-
-### build/tests.d.ts#Corrected
-export interface Corrected {
-  readonly p: number;
-  readonly adjusted: number;
+### .#TestedBin
+export interface TestedBin extends ReliabilityBin {
+  readonly p?: number;
+  readonly adjusted?: number;
   readonly reject: boolean;
 }
 
-### build/tests.d.ts#CorrelationMethod
-export type CorrelationMethod = "pearson" | "spearman" | ((a: readonly number[], b: readonly number[]) => number);
-
-### build/tests.d.ts#CorrelationPermutationOptions
-export interface CorrelationPermutationOptions {
-  readonly method?: CorrelationMethod;
-  readonly side?: CorrelationSide;
-  readonly runs?: number;
-  readonly seed?: number | string;
-}
-
-### build/tests.d.ts#CorrelationPermutationResult
-export interface CorrelationPermutationResult extends PermutationResult {
-  readonly exact: boolean;
-}
-
-### build/tests.d.ts#CorrelationSide
-export type CorrelationSide = "both" | "greater" | "less";
-
-### build/tests.d.ts#PermutationOptions
-export interface PermutationOptions {
-  readonly runs?: number;
-  readonly seed?: number | string;
-  readonly statistic?: (differences: readonly number[]) => number;
-}
-
-### build/tests.d.ts#PermutationResult
-export interface PermutationResult {
-  readonly observed: number;
-  readonly p: number;
-  readonly runs: number;
-}
-
-### build/tests.d.ts#Proportion
-export interface Proportion {
-  readonly low: number;
-  readonly high: number;
-}
-
-### build/tests.d.ts#SIGN_FLIP_EXACT_LIMIT
-export declare const SIGN_FLIP_EXACT_LIMIT = 24;
-
-### build/tests.d.ts#SIGN_FLIP_EXACT_MAX
-export declare const SIGN_FLIP_EXACT_MAX = 16;
-
-### build/tests.d.ts#SignFlipOptions
-export interface SignFlipOptions {
-  readonly exactMax?: number;
-  readonly runs?: number;
-  readonly seed?: number | string;
-}
-
-### build/tests.d.ts#SignFlipResult
-export interface SignFlipResult {
-  readonly observed: number;
-  readonly p: number;
-  readonly exact: boolean;
-  readonly runs: number;
-}
-
-### build/tests.d.ts#TwoSamplePermutationOptions
-export interface TwoSamplePermutationOptions {
-  readonly runs?: number;
-  readonly seed?: number | string;
-  readonly statistic?: (a: readonly number[], b: readonly number[]) => number;
-}
-
-### build/tests.d.ts#TwoSamplePermutationResult
-export interface TwoSamplePermutationResult extends PermutationResult {
-  readonly exact: boolean;
-}
-
-### build/tests.d.ts#Z95
-export declare const Z95 = 1.959963984540054;
-
-### build/tests.d.ts#correlationPermutation
-export declare function correlationPermutation(a: readonly number[], b: readonly number[], options?: CorrelationPermutationOptions): CorrelationPermutationResult;
-
-### build/tests.d.ts#holm
-export declare function holm(pValues: readonly number[], level?: number): Corrected[];
-
-### build/tests.d.ts#pairedPermutation
-export declare function pairedPermutation(candidate: readonly number[], baseline: readonly number[], options?: PermutationOptions): PermutationResult;
-
-### build/tests.d.ts#partialConjunction
-export declare function partialConjunction(pValues: readonly number[], need: number): number;
-
-### build/tests.d.ts#signFlipTest
-export declare function signFlipTest(terms: readonly number[], options?: SignFlipOptions): SignFlipResult;
-
-### build/tests.d.ts#signTest
-export declare function signTest(better: number, worse: number, sides?: 1 | 2): number;
-
-### build/tests.d.ts#signTestPower
-export declare function signTestPower(n: number, level?: number, sides?: 1 | 2): number | undefined;
-
-### build/tests.d.ts#twoSamplePermutation
-export declare function twoSamplePermutation(a: readonly number[], b: readonly number[], options?: TwoSamplePermutationOptions): TwoSamplePermutationResult;
-
-### build/tests.d.ts#wilson
-export declare function wilson(k: number, n: number, z?: number): Proportion;
-
-### build/tests.d.ts#wilsonSampleSize
-export declare function wilsonSampleSize(target: number, expected: number, z?: number, max?: number): number | undefined;
-
-### build/two-level-rates.d.ts#GroupLaw
-export interface GroupLaw extends GammaRates {
-  readonly units: number;
-  readonly count: number;
-  readonly from: "group" | "groups";
-}
-
-### build/two-level-rates.d.ts#GroupedRateUnit
-export interface GroupedRateUnit extends RateUnit {
-  readonly group: string;
-}
-
-### build/two-level-rates.d.ts#SplitHoldout
-export interface SplitHoldout {
-  readonly seenUnits: number;
-  readonly methods: Readonly<Record<string, ThinningScore>>;
-}
-
-### build/two-level-rates.d.ts#ThinningHoldout
+### .#ThinningHoldout
 export interface ThinningHoldout {
   readonly rounds: number;
   readonly seenUnits: number;
   readonly methods: Readonly<Record<string, ThinningScore>>;
 }
 
-### build/two-level-rates.d.ts#ThinningHoldoutOptions
+### .#ThinningHoldoutOptions
 export interface ThinningHoldoutOptions {
   readonly draw: () => boolean;
   readonly rounds?: number | undefined;
 }
 
-### build/two-level-rates.d.ts#ThinningScore
+### .#ThinningScore
 export interface ThinningScore {
   readonly logLikelihood: number;
   readonly squared: number;
@@ -2662,43 +2063,44 @@ export interface ThinningScore {
   readonly lost: number;
 }
 
-### build/two-level-rates.d.ts#TwoLevelRates
+### .#TieModel
+export type TieModel = "davidson" | "half";
+
+### .#TimeToEvent
+export interface TimeToEvent {
+  readonly time: number;
+  readonly censored?: boolean | undefined;
+  readonly count?: number | undefined;
+}
+
+### .#TotalCalibration
+export interface TotalCalibration {
+  readonly n: number;
+  readonly expected: number;
+  readonly hits: number;
+  readonly sd: number;
+  readonly z: number;
+  readonly within2: boolean;
+  readonly pLess: number;
+  readonly pGreater: number;
+  readonly pTwoSided: number;
+}
+
+### .#TwoLevelRates
 export interface TwoLevelRates {
   readonly groups: GammaRates;
   readonly laws: Readonly<Record<string, GroupLaw>>;
   readonly rates: readonly number[];
 }
 
-### build/two-level-rates.d.ts#fitTwoLevelGammaRates
-export declare function fitTwoLevelGammaRates(units: readonly GroupedRateUnit[], options?: GammaRatesOptions): TwoLevelRates;
-
-### build/two-level-rates.d.ts#splitHoldout
-export declare function splitHoldout<U extends RateUnit>(fit: readonly U[], score: readonly RateUnit[], methods: Readonly<Record<string, (fit: readonly U[]) => readonly number[]>>): SplitHoldout;
-
-### build/two-level-rates.d.ts#thinUnits
-export declare function thinUnits<U extends RateUnit>(units: readonly U[], draw: () => boolean): readonly [U[], U[]];
-
-### build/two-level-rates.d.ts#thinningHoldout
-export declare function thinningHoldout<U extends RateUnit>(units: readonly U[], methods: Readonly<Record<string, (fit: readonly U[]) => readonly number[]>>, options: ThinningHoldoutOptions): ThinningHoldout;
-
-### build/two-modes.d.ts#NormalMode
-export interface NormalMode {
-  readonly share: number;
-  readonly mean: number;
-  readonly sd: number;
-}
-
-### build/two-modes.d.ts#OneModeLaw
-export type OneModeLaw = keyof typeof ONE_LAWS;
-
-### build/two-modes.d.ts#TwoModesOptions
+### .#TwoModesOptions
 export interface TwoModesOptions extends TwoNormalsOptions {
   readonly minShare?: number;
   readonly minSeparation?: number;
   readonly minGain?: number;
 }
 
-### build/two-modes.d.ts#TwoModesTest
+### .#TwoModesTest
 export interface TwoModesTest {
   readonly twoModes: boolean;
   readonly reason: string;
@@ -2708,7 +2110,7 @@ export interface TwoModesTest {
   readonly fit: TwoNormals;
 }
 
-### build/two-modes.d.ts#TwoNormals
+### .#TwoNormals
 export interface TwoNormals {
   readonly lower: NormalMode;
   readonly upper: NormalMode;
@@ -2717,19 +2119,25 @@ export interface TwoNormals {
   readonly logLikelihood: number;
 }
 
-### build/two-modes.d.ts#TwoNormalsOptions
+### .#TwoNormalsOptions
 export interface TwoNormalsOptions {
   readonly minSd?: number;
   readonly background?: number;
 }
 
-### build/two-modes.d.ts#twoModesTest
-export declare function twoModesTest(groups: readonly (readonly number[])[], options?: TwoModesOptions): TwoModesTest;
+### .#TwoSamplePermutationOptions
+export interface TwoSamplePermutationOptions {
+  readonly runs?: number;
+  readonly seed?: number | string;
+  readonly statistic?: (a: readonly number[], b: readonly number[]) => number;
+}
 
-### build/two-modes.d.ts#twoNormals
-export declare function twoNormals(values: readonly number[], options?: TwoNormalsOptions): TwoNormals;
+### .#TwoSamplePermutationResult
+export interface TwoSamplePermutationResult extends PermutationResult {
+  readonly exact: boolean;
+}
 
-### build/u-statistic.d.ts#UStatisticInterval
+### .#UStatisticInterval
 export interface UStatisticInterval {
   readonly estimate: number;
   readonly low: number;
@@ -2743,17 +2151,17 @@ export interface UStatisticInterval {
   readonly df?: number;
 }
 
-### build/u-statistic.d.ts#UStatisticMean
+### .#UStatisticMean
 export interface UStatisticMean {
   readonly estimate: number;
   readonly low: number;
   readonly high: number;
 }
 
-### build/u-statistic.d.ts#UStatisticMethod
+### .#UStatisticMethod
 export type UStatisticMethod = "conservative" | "tight" | "auto";
 
-### build/u-statistic.d.ts#UStatisticOptions
+### .#UStatisticOptions
 export interface UStatisticOptions {
   readonly order: number;
   readonly population: number;
@@ -2762,32 +2170,624 @@ export interface UStatisticOptions {
   readonly range?: readonly [low: number, high: number];
 }
 
-### build/u-statistic.d.ts#U_STATISTIC_TIGHT_MIN_SAMPLE
+### .#U_STATISTIC_TIGHT_MIN_SAMPLE
 export declare const U_STATISTIC_TIGHT_MIN_SAMPLE: number;
 
-### build/u-statistic.d.ts#uStatisticInterval
-export declare function uStatisticInterval(totals: readonly number[], options: UStatisticOptions): UStatisticInterval;
+### .#VALUE_RESOLUTION
+export declare const VALUE_RESOLUTION = 1e-9;
 
-### build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_CELLS
+### .#VectorScaling
+export interface VectorScaling {
+  readonly slopes: readonly number[];
+  readonly biases: readonly number[];
+}
+
+### .#VectorScalingFit
+export interface VectorScalingFit extends VectorScaling {
+  readonly slopeSe: number[];
+  readonly biasSe: number[];
+  readonly logLikelihood: number;
+  readonly iterations: number;
+  readonly converged: boolean;
+  readonly skipped: number;
+}
+
+### .#VectorScalingOptions
+export interface VectorScalingOptions {
+  readonly form?: ScalingForm;
+  readonly priorSd?: number;
+  readonly maxIterations?: number;
+  readonly tolerance?: number;
+}
+
+### .#VerdictCounts
+export interface VerdictCounts {
+  readonly real: number;
+  readonly false: number;
+  readonly undecided: number;
+  readonly unchecked: number;
+}
+
+### .#WEIGHTED_TAIL_CELLS
 export declare const WEIGHTED_TAIL_CELLS = 1024;
 
-### build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_MAX_WORK
+### .#WEIGHTED_TAIL_MAX_WORK
 export declare const WEIGHTED_TAIL_MAX_WORK: number;
 
-### build/weighted-bernoulli.d.ts#WEIGHTED_TAIL_TOLERANCE
+### .#WEIGHTED_TAIL_TOLERANCE
 export declare const WEIGHTED_TAIL_TOLERANCE = 1e-12;
 
-### build/weighted-bernoulli.d.ts#WeightedTail
+### .#WeightedTail
 export interface WeightedTail {
   readonly low: number;
   readonly high: number;
 }
 
-### build/weighted-bernoulli.d.ts#WeightedTailOptions
+### .#WeightedTailOptions
 export interface WeightedTailOptions {
   readonly cells?: number;
   readonly maxWork?: number;
 }
 
-### build/weighted-bernoulli.d.ts#weightedBernoulliTest
+### .#Z95
+export declare const Z95 = 1.959963984540054;
+
+### .#addAllToHistogram
+export declare function addAllToHistogram(h: Histogram, values: Iterable<number>): Histogram;
+
+### .#addToHistogram
+export declare function addToHistogram(h: Histogram, value: number): Histogram;
+
+### .#addToRunning
+export declare function addToRunning(s: RunningSummary, value: number): RunningSummary;
+
+### .#answerValue
+export declare function answerValue(prior: readonly number[], likelihood: readonly (readonly number[])[], loss: Loss): number;
+
+### .#bayesRisk
+export declare function bayesRisk(probabilities: readonly number[], loss: Loss): number;
+
+### .#bestSmoothLaw
+export declare function bestSmoothLaw(values: readonly number[]): SmoothLaw;
+
+### .#binomialInterval
+export declare function binomialInterval(n: number, p: number, level?: number): CountInterval;
+
+### .#binomialTest
+export declare function binomialTest(k: number, n: number, p: number, side: BinomialSide): number;
+
+### .#blockLength
+export declare function blockLength(series: readonly number[]): number;
+
+### .#bootstrap
+export declare function bootstrap<T>(data: readonly T[], statistic: (sample: readonly T[]) => number, options?: BootstrapOptions): Interval;
+
+### .#bootstrapClusters
+export declare function bootstrapClusters<T>(rows: readonly T[], cluster: (row: T) => string, statistic: (rows: readonly T[]) => number, options?: BootstrapOptions): Interval;
+
+### .#bootstrapLeastSquares
+export declare function bootstrapLeastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: BootstrapOptions & LeastSquaresOptions): Interval[];
+
+### .#bootstrapLeastSquaresReplicates
+export declare function bootstrapLeastSquaresReplicates(x: readonly (readonly number[])[], y: readonly number[], options?: Pick<BootstrapOptions, "runs" | "seed"> & LeastSquaresOptions): LeastSquaresReplicates;
+
+### .#bootstrapMedian
+export declare function bootstrapMedian(values: readonly number[], options?: BootstrapOptions): Interval;
+
+### .#bootstrapMedianDifference
+export declare function bootstrapMedianDifference(a: readonly number[], b: readonly number[], options?: BootstrapOptions): Interval;
+
+### .#bootstrapMedianRatio
+export declare function bootstrapMedianRatio(numerator: readonly number[], denominator: readonly number[], options?: BootstrapOptions): Interval;
+
+### .#bootstrapMovingBlock
+export declare function bootstrapMovingBlock<T>(series: readonly T[], statistic: (sample: readonly T[]) => number, options?: BlockBootstrapOptions): BlockInterval;
+
+### .#bootstrapMovingBlockLeastSquares
+export declare function bootstrapMovingBlockLeastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: BlockBootstrapOptions & LeastSquaresOptions): BlockInterval[];
+
+### .#bootstrapSeparable
+export declare function bootstrapSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: SeparableBootstrapOptions): SeparableReplicates | null;
+
+### .#bootstrapStrata
+export declare function bootstrapStrata<T>(strata: readonly (readonly T[])[], statistic: (samples: readonly (readonly T[])[]) => number, options?: BootstrapOptions): Interval;
+
+### .#bootstrapTwo
+export declare function bootstrapTwo<A, B>(a: readonly A[], b: readonly B[], statistic: (a: readonly A[], b: readonly B[]) => number, options?: BootstrapOptions): Interval;
+
+### .#bradleyTerry
+export declare function bradleyTerry(items: number, comparisons: readonly PairComparison[], options?: BradleyTerryOptions): BradleyTerryFit;
+
+### .#bradleyTerrySparse
+export declare function bradleyTerrySparse(items: number, comparisons: readonly PairComparison[], options?: BradleyTerrySparseOptions): BradleyTerrySparseFit;
+
+### .#brier
+export declare function brier(forecasts: readonly Forecast[]): number;
+
+### .#calibration
+export declare function calibration(forecasts: readonly Forecast[]): CalibrationLevel[];
+
+### .#calibrationError
+export declare function calibrationError(forecasts: readonly Forecast[], options?: ReliabilityOptions): number;
+
+### .#chiSquareFit
+export declare function chiSquareFit(observed: readonly number[], expected: readonly number[], fitted?: number): ChiSquare;
+
+### .#chiSquareP
+export declare function chiSquareP(statistic: number, df: number): number;
+
+### .#choosePair
+export declare function choosePair<T extends RatedItem>(items: readonly T[], options: PairChoiceOptions<T>): PairChoice | undefined;
+
+### .#classScores
+export declare function classScores<T>(table: Confusion<T>, z?: number): ClassScore<T>[];
+
+### .#clopperPearson
+export declare function clopperPearson(k: number, n: number, level?: number): Proportion;
+
+### .#cohenKappa
+export declare function cohenKappa<T>(a: readonly T[], b: readonly T[]): Kappa;
+
+### .#compareRatios
+export declare function compareRatios(ratios: readonly number[], options?: CompareOptions): Comparison;
+
+### .#confusion
+export declare function confusion<T>(truth: readonly T[], predicted: readonly T[], labels?: readonly T[]): Confusion<T>;
+
+### .#correlationPermutation
+export declare function correlationPermutation(a: readonly number[], b: readonly number[], options?: CorrelationPermutationOptions): CorrelationPermutationResult;
+
+### .#correlationRatio
+export declare function correlationRatio<T>(values: readonly number[], labels: readonly T[]): CorrelationRatio;
+
+### .#coverageMinSample
+export declare function coverageMinSample(cells: readonly CoverageCell[], bar: CoverageBar): CoverageMinSample;
+
+### .#crossedEffects
+export declare function crossedEffects(values: readonly CrossedValue[], options?: CrossedEffectsOptions): CrossedEffects;
+
+### .#cusumAlarm
+export declare function cusumAlarm(failed: Iterable<boolean>, plan: Pick<CusumPlan, "failureStep" | "successStep" | "threshold">): number;
+
+### .#cusumPlan
+export declare function cusumPlan(healthy: number, faulty: number, runLength: number): CusumPlan;
+
+### .#dispersionTest
+export declare function dispersionTest(counts: readonly number[], options?: DispersionOptions): DispersionTest;
+
+### .#eloExpected
+export declare function eloExpected(ra: number, rb: number, options?: RatingScale): number;
+
+### .#eloReplay
+export declare function eloReplay(items: number, comparisons: readonly PairComparison[], options?: EloReplayOptions): number[];
+
+### .#eloUpdate
+export declare function eloUpdate(ra: number, rb: number, score: number, options?: EloOptions): EloUpdate;
+
+### .#emptyHistogram
+export declare function emptyHistogram(relativeError?: number): Histogram;
+
+### .#entropy
+export declare function entropy(probabilities: readonly number[]): number;
+
+### .#equalShares
+export declare function equalShares(groups: readonly ShareCount[]): ChiSquare;
+
+### .#fitConcentration
+export declare function fitConcentration(units: readonly PolyaUnit[], options?: ConcentrationOptions): number;
+
+### .#fitError
+export declare function fitError(residuals: readonly number[]): FitError;
+
+### .#fitGammaRates
+export declare function fitGammaRates(units: readonly RateUnit[], options?: GammaRatesOptions): GammaRates;
+
+### .#fitLogNormal
+export declare function fitLogNormal(values: readonly number[]): LogNormalLaw;
+
+### .#fitRatings
+export declare function fitRatings(model: RatingModel, items: number, comparisons: readonly PairComparison[], options?: RatingFitOptions): RatingFit;
+
+### .#fitResponse
+export declare function fitResponse(data: ResponseData, options?: ResponseFitOptions): ResponseRecord;
+
+### .#fitRoofline
+export declare function fitRoofline(rows: readonly RooflineRow[]): RooflineFit;
+
+### .#fitSeparable
+export declare function fitSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: SeparableOptions): SeparableFit | null;
+
+### .#fitTwoLevelGammaRates
+export declare function fitTwoLevelGammaRates(units: readonly GroupedRateUnit[], options?: GammaRatesOptions): TwoLevelRates;
+
+### .#fixedAnswerValue
+export declare function fixedAnswerValue(prior: readonly number[], likelihood: readonly (readonly number[])[], loss: Loss, fixed: FixedActions): number;
+
+### .#foldRule
+export declare function foldRule(skills: readonly number[], options?: FoldRuleOptions): FoldVerdict;
+
+### .#foldSkills
+export declare function foldSkills(record: Pick<ResponseRecord, "folds">, measure: string): number[];
+
+### .#gammaCdf
+export declare function gammaCdf(x: number, shape: number, rate: number): number;
+
+### .#gammaPoissonLogLikelihood
+export declare function gammaPoissonLogLikelihood(units: readonly RateUnit[], shape: number, mean: number): number;
+
+### .#gammaQuantile
+export declare function gammaQuantile(p: number, shape: number, rate: number): number;
+
+### .#gammaTail
+export declare function gammaTail(x: number, shape: number, rate: number): number;
+
+### .#gapReading
+export declare function gapReading(times: readonly number[], limit: number): GapReading;
+
+### .#geometricFit
+export declare function geometricFit(runs: readonly number[], options?: GeometricFitOptions): GeometricFit;
+
+### .#glicko2Idle
+export declare function glicko2Idle(player: Glicko2Rating): Glicko2Rating;
+
+### .#glicko2Replay
+export declare function glicko2Replay(items: number, comparisons: readonly PairComparison[], options?: Glicko2ReplayOptions): Glicko2Rating[];
+
+### .#glicko2Update
+export declare function glicko2Update(player: Glicko2Rating, games: readonly Glicko2Game[], options?: Glicko2Options): Glicko2Rating;
+
+### .#greenwoodRead
+export declare function greenwoodRead(curve: SurvivalCurve, time: number): GreenwoodRead | undefined;
+
+### .#heldOutError
+export declare function heldOutError(record: Pick<ResponseRecord, "folds">, measure: string): ResponseHeldOutError;
+
+### .#heldOutErrorAt
+export declare function heldOutErrorAt(record: ResponseRecord, measure: string, ids: readonly string[]): ResponseHeldOutError;
+
+### .#heldOutSeparable
+export declare function heldOutSeparable<X>(model: SeparableModel<X>, xs: readonly X[], y: readonly number[], options?: HeldOutSeparableOptions): HeldOutSeparable;
+
+### .#histogramOf
+export declare function histogramOf(values: Iterable<number>, relativeError?: number): Histogram;
+
+### .#histogramQuantile
+export declare function histogramQuantile(h: Histogram, p: number): number;
+
+### .#holm
+export declare function holm(pValues: readonly number[], level?: number): Corrected[];
+
+### .#informationGain
+export declare function informationGain(prior: readonly number[], likelihood: readonly (readonly number[])[]): number;
+
+### .#kaplanMeier
+export declare function kaplanMeier(observations: readonly TimeToEvent[]): SurvivalCurve;
+
+### .#kendallTau
+export declare function kendallTau(a: readonly number[], b: readonly number[], seed?: number | string): number;
+
+### .#ksCritical
+export declare function ksCritical(n: number, level?: KsLevel, options?: KsCriticalOptions): number;
+
+### .#ksDistance
+export declare function ksDistance(values: readonly number[], cdf: (x: number) => number): number;
+
+### .#labelPrecision
+export declare function labelPrecision(groups: Iterable<VerdictCounts>, z?: number): LabelPrecision;
+
+### .#leastSquares
+export declare function leastSquares(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): LeastSquaresFit;
+
+### .#leaveOneOutResiduals
+export declare function leaveOneOutResiduals(x: readonly (readonly number[])[], y: readonly number[], options?: LeastSquaresOptions): number[];
+
+### .#linearHistogram
+export declare function linearHistogram(values: Iterable<number>, options: LinearHistogramOptions): LinearHistogram;
+
+### .#logLoss
+export declare function logLoss(forecasts: readonly Forecast[]): number;
+
+### .#logNormalCdf
+export declare function logNormalCdf(law: LogNormalLaw, x: number): number;
+
+### .#logNormalQuantile
+export declare function logNormalQuantile(law: LogNormalLaw, p: number): number;
+
+### .#mean
+export declare function mean(values: readonly number[]): number;
+
+### .#meanInterval
+export declare function meanInterval(values: readonly number[], level?: number): MeanInterval;
+
+### .#median
+export declare function median(values: readonly number[]): number;
+
+### .#medianDifferenceShrink
+export declare const medianDifferenceShrink = .93;
+
+### .#medianInterval
+export declare function medianInterval(values: readonly number[], level?: number): MedianInterval;
+
+### .#mergeHistograms
+export declare function mergeHistograms(a: Histogram, b: Histogram): Histogram;
+
+### .#mergeRunning
+export declare function mergeRunning(a: RunningSummary, b: RunningSummary): RunningSummary;
+
+### .#minimumInterval
+export declare function minimumInterval(terms: readonly MinimumTerm[]): {
+  readonly low: number;
+  readonly high: number;
+};
+
+### .#modeCount
+export declare function modeCount(values: readonly number[], options?: ModeOptions): number;
+
+### .#modifiedZ
+export declare function modifiedZ(values: readonly number[], options?: ModifiedZOptions): ModifiedZ;
+
+### .#negativeBinomialCdf
+export declare function negativeBinomialCdf(k: number, successes: number, p: number): number;
+
+### .#negativeBinomialInterval
+export declare function negativeBinomialInterval(successes: number, p: number, level?: number): CountInterval;
+
+### .#negativeBinomialQuantile
+export declare function negativeBinomialQuantile(q: number, successes: number, p: number): number;
+
+### .#noiseFloor
+export declare function noiseFloor(values: readonly number[], options?: NoiseOptions): number;
+
+### .#noiseVerdict
+export declare function noiseVerdict(values: readonly number[], options?: NoiseOptions & {
+  readonly better?: "higher" | "lower";
+}): NoiseVerdict;
+
+### .#optionFloor
+export declare function optionFloor(options: OptionFloorOptions): number;
+
+### .#pairInformation
+export declare function pairInformation(a: RatedItem, b: RatedItem, options?: RatingScale): number;
+
+### .#pairProbabilities
+export declare function pairProbabilities(sa: number, sb: number, tie?: number): PairProbabilities;
+
+### .#pairedPermutation
+export declare function pairedPermutation(candidate: readonly number[], baseline: readonly number[], options?: PermutationOptions): PermutationResult;
+
+### .#parseResponseRecord
+export declare function parseResponseRecord(value: unknown): ParsedResponseRecord;
+
+### .#partialConjunction
+export declare function partialConjunction(pValues: readonly number[], need: number): number;
+
+### .#pearson
+export declare function pearson(a: readonly number[], b: readonly number[]): number;
+
+### .#poissonBinomial
+export declare function poissonBinomial(ps: readonly number[]): number[];
+
+### .#poissonBinomialTest
+export declare function poissonBinomialTest(k: number, ps: readonly number[], side: BinomialSide): number;
+
+### .#poissonInterval
+export declare function poissonInterval(k: number, exposure?: number, level?: number): RateInterval;
+
+### .#polyaLogLikelihood
+export declare function polyaLogLikelihood(observations: readonly string[], base: Readonly<Record<string, number>>, concentration: number): number;
+
+### .#polyaPredictive
+export declare function polyaPredictive(base: number, concentration: number, same: number, earlier: number): number;
+
+### .#pooledRate
+export declare function pooledRate(unit: RateUnit, law: GammaRates): number;
+
+### .#pooledRateUpper
+export declare function pooledRateUpper(unit: RateUnit, law: GammaRates, level?: number): number;
+
+### .#precisionOrder
+export declare function precisionOrder(periods: Iterable<PrecisionPeriod>, options?: PrecisionOrderOptions): PrecisionOrder;
+
+### .#predictResponse
+export declare function predictResponse(model: ResponseModel, inputs: Readonly<Record<string, ResponseInputValue>>): number;
+
+### .#predictionInterval
+export declare function predictionInterval(values: readonly number[], level?: number): PredictionInterval;
+
+### .#proportionMean
+export declare function proportionMean(k: number, n: number, prior?: ProportionPrior): number;
+
+### .#quantile
+export declare function quantile(values: readonly number[], p: number, method?: QuantileMethod, options?: QuantileOptions): number;
+
+### .#quantileInterval
+export declare function quantileInterval(values: readonly number[], p: number, level?: number): QuantileInterval;
+
+### .#quantileSamples
+export declare function quantileSamples(p: number, level?: number): number;
+
+### .#quantileSorted
+export declare function quantileSorted(sortedValues: readonly number[], p: number, method?: QuantileMethod): number;
+
+### .#quantileSummary
+export declare function quantileSummary(values: readonly number[], method?: QuantileMethod): QuantileSummary;
+
+### .#rankQuestions
+export declare function rankQuestions(candidates: readonly Question[], outcomes: readonly number[], loss: Loss): QuestionValue[];
+
+### .#rankSeparable
+export declare function rankSeparable<X>(models: Readonly<Record<string, SeparableModel<X>>>, xs: readonly X[], y: readonly number[], options?: RankSeparableOptions): SeparableRank[];
+
+### .#ranks
+export declare function ranks(values: readonly number[]): number[];
+
+### .#ratchet
+export declare function ratchet(values: readonly number[], options?: RatchetOptions): Ratchet;
+
+### .#ratingToStrength
+export declare function ratingToStrength(rating: number, options?: RatingScale): number;
+
+### .#ratingUncertainty
+export declare function ratingUncertainty(item: Pick<RatedItem, "se" | "picks">): number;
+
+### .#reliability
+export declare function reliability(forecasts: readonly Forecast[], options?: ReliabilityOptions): ReliabilityBin[];
+
+### .#reliabilityTest
+export declare function reliabilityTest(forecasts: readonly Forecast[], options?: ReliabilityTestOptions): TestedBin[];
+
+### .#responseCells
+export declare function responseCells(record: Pick<ResponseRecord, "dimensions">, vary: string | readonly [string, string], steps?: number): number;
+
+### .#ridgeSolve
+export declare function ridgeSolve(gram: ArrayLike<number>, moment: ArrayLike<number>, lambda: number, options?: RidgeOptions): number[];
+
+### .#robustScale
+export declare function robustScale(values: readonly number[]): number;
+
+### .#rooflineAt
+export declare function rooflineAt(fit: Pick<RooflineFit, "a" | "b">, x: number, u: number): number;
+
+### .#runningMean
+export declare function runningMean(s: RunningSummary): number;
+
+### .#runningOf
+export declare function runningOf(values: Iterable<number>): RunningSummary;
+
+### .#runningSd
+export declare function runningSd(s: RunningSummary): number;
+
+### .#saltelliIndices
+export declare function saltelliIndices(rows: readonly SaltelliRow[]): SaltelliIndex[];
+
+### .#sampleTotalInterval
+export declare function sampleTotalInterval(values: readonly number[], options: SampleTotalOptions): Interval;
+
+### .#scaledProbabilities
+export declare function scaledProbabilities(probabilities: readonly number[], scaling: VectorScaling): number[];
+
+### .#sd
+export declare function sd(values: readonly number[]): number;
+
+### .#selectRatingModel
+export declare function selectRatingModel(items: number, comparisons: readonly PairComparison[], options?: RatingModelOptions): RatingModelChoice;
+
+### .#setsReliability
+export declare function setsReliability<N>(sets: readonly (readonly number[])[], chances: readonly N[], ring: SetsReliabilityRing<N>, options?: SetsReliabilityOptions): Result<SetsReliability<N>, SetsReliabilityOverBudget<N>>;
+
+### .#signFlipTest
+export declare function signFlipTest(terms: readonly number[], options?: SignFlipOptions): SignFlipResult;
+
+### .#signTest
+export declare function signTest(better: number, worse: number, sides?: 1 | 2): number;
+
+### .#signTestPower
+export declare function signTestPower(n: number, level?: number, sides?: 1 | 2): number | undefined;
+
+### .#sliceResponse
+export declare function sliceResponse(record: ResponseRecord, measure: string, options: ResponseSliceOptions): ResponseSlice;
+
+### .#smoothLawScores
+export declare function smoothLawScores(values: readonly number[]): readonly SmoothLawScore[];
+
+### .#sobolIndices
+export declare function sobolIndices(record: Pick<ResponseRecord, "dimensions" | "models">, measure: string, options?: SobolOptions): SobolIndices;
+
+### .#sorted
+export declare function sorted(values: readonly number[]): number[];
+
+### .#spearman
+export declare function spearman(a: readonly number[], b: readonly number[]): number;
+
+### .#splitAtSteps
+export declare function splitAtSteps(values: readonly number[], step: number): number[][];
+
+### .#splitHoldout
+export declare function splitHoldout<U extends RateUnit>(fit: readonly U[], score: readonly RateUnit[], methods: Readonly<Record<string, (fit: readonly U[]) => readonly number[]>>): SplitHoldout;
+
+### .#stratifiedRecall
+export declare function stratifiedRecall(strata: readonly RecallStratum[], z?: number): StratifiedRecall;
+
+### .#strengthToRating
+export declare function strengthToRating(strength: number, options?: RatingScale): number;
+
+### .#summarize
+export declare function summarize(values: readonly number[]): Summary;
+
+### .#surfaceResponse
+export declare function surfaceResponse(record: ResponseRecord, measure: string, options: ResponseSurfaceOptions): ResponseSurface;
+
+### .#survivalAt
+export declare function survivalAt(curve: SurvivalCurve, time: number): number | undefined;
+
+### .#survivalBand
+export declare function survivalBand(curve: SurvivalCurve, time: number, z?: number): SurvivalBand | undefined;
+
+### .#survivalBootstrap
+export declare function survivalBootstrap(curves: readonly (readonly GreenwoodRead[])[], statistic: (chances: readonly (readonly number[])[]) => number, options?: BootstrapOptions): Interval;
+
+### .#survivalBootstrapMany
+export declare function survivalBootstrapMany(curves: readonly (readonly GreenwoodRead[])[], statistics: (chances: readonly (readonly number[])[]) => readonly number[], options?: BootstrapOptions): Interval[];
+
+### .#survivalCombination
+export declare function survivalCombination(terms: readonly SurvivalTerm[], z?: number): SurvivalCombination;
+
+### .#survivalDifference
+export declare function survivalDifference(curve: SurvivalCurve, from: number, to: number, z?: number): SurvivalDifference | undefined;
+
+### .#survivalDifferenceOf
+export declare function survivalDifferenceOf(from: GreenwoodRead, to: GreenwoodRead, z?: number): SurvivalDifference;
+
+### .#survivalDraw
+export declare function survivalDraw(reads: readonly GreenwoodRead[], r: Random): number[];
+
+### .#survivalQuantile
+export declare function survivalQuantile(curve: SurvivalCurve, p: number): number | undefined;
+
+### .#survivalQuantileInterval
+export declare function survivalQuantileInterval(curve: SurvivalCurve, p: number, z?: number): SurvivalQuantileInterval;
+
+### .#tQuantile
+export declare function tQuantile(p: number, df: number): number;
+
+### .#thinUnits
+export declare function thinUnits<U extends RateUnit>(units: readonly U[], draw: () => boolean): readonly [U[], U[]];
+
+### .#thinningHoldout
+export declare function thinningHoldout<U extends RateUnit>(units: readonly U[], methods: Readonly<Record<string, (fit: readonly U[]) => readonly number[]>>, options: ThinningHoldoutOptions): ThinningHoldout;
+
+### .#timeWeightedMean
+export declare function timeWeightedMean(times: readonly number[], values: readonly number[]): number;
+
+### .#totalCalibration
+export declare function totalCalibration(forecasts: readonly Forecast[]): TotalCalibration;
+
+### .#twoModesTest
+export declare function twoModesTest(groups: readonly (readonly number[])[], options?: TwoModesOptions): TwoModesTest;
+
+### .#twoNormals
+export declare function twoNormals(values: readonly number[], options?: TwoNormalsOptions): TwoNormals;
+
+### .#twoSamplePermutation
+export declare function twoSamplePermutation(a: readonly number[], b: readonly number[], options?: TwoSamplePermutationOptions): TwoSamplePermutationResult;
+
+### .#uStatisticInterval
+export declare function uStatisticInterval(totals: readonly number[], options: UStatisticOptions): UStatisticInterval;
+
+### .#vectorScaling
+export declare function vectorScaling(classes: number, forecasts: readonly ClassForecast[], options?: VectorScalingOptions): VectorScalingFit;
+
+### .#verdictCounts
+export declare function verdictCounts(verdicts: Iterable<FindingVerdict>): VerdictCounts;
+
+### .#weightedBernoulliTest
 export declare function weightedBernoulliTest(threshold: number, ps: readonly number[], weights: readonly number[], options?: WeightedTailOptions): WeightedTail;
+
+### .#whenHolds
+export declare function whenHolds(dimension: ResponseDimension, values: Readonly<Record<string, unknown>>): boolean;
+
+### .#wilson
+export declare function wilson(k: number, n: number, z?: number): Proportion;
+
+### .#wilsonSampleSize
+export declare function wilsonSampleSize(target: number, expected: number, z?: number, max?: number): number | undefined;

@@ -6,98 +6,111 @@
 
 ## . (build/index.d.ts): names
 
-type ArrayOptions: build/covering.d.ts#ArrayOptions
-type BetaShares: build/quantiles.d.ts#BetaShares
-COVERING_CANDIDATES: build/covering.d.ts#COVERING_CANDIDATES
-COVERING_LIMIT: build/covering.d.ts#COVERING_LIMIT
-type CanonicalOptions: build/hash.d.ts#CanonicalOptions
-type Coverage: build/covering.d.ts#Coverage
-type CoveringOptions: build/covering.d.ts#CoveringOptions
-DIAGRAM_BOX_AREA: build/recorded.d.ts#DIAGRAM_BOX_AREA
-type Dimension: build/designs.d.ts#Dimension
-type Distribution: build/quantiles.d.ts#Distribution
-type DistributionSpec: build/distributions.d.ts#DistributionSpec
-type Forbid: build/covering.d.ts#Forbid
-type ForbidOptions: build/covering.d.ts#ForbidOptions
-GIT_BLOB_BYTES: build/recorded.d.ts#GIT_BLOB_BYTES
-type InputFamily: build/designs.d.ts#InputFamily
-type LevelRule: build/covering.d.ts#LevelRule
-MATRIX_FULL_LIMIT: build/covering.d.ts#MATRIX_FULL_LIMIT
-type MatrixOptions: build/covering.d.ts#MatrixOptions
-type Param: build/distributions.d.ts#Param
-type Point: build/designs.d.ts#Point
-RECORDED_TABLES: build/recorded.d.ts#RECORDED_TABLES
-type Random: build/random.d.ts#Random
-type RecordedTable: build/recorded.d.ts#RecordedTable
-type RowsOptions: build/covering.d.ts#RowsOptions
-SHRINK_CHECKS: build/shrink.d.ts#SHRINK_CHECKS
-SHRINK_TOLERANCE: build/shrink.d.ts#SHRINK_TOLERANCE
-type SaltelliDesign: build/designs.d.ts#SaltelliDesign
-type Sha256: build/hash.d.ts#Sha256
-type Sha256Options: build/hash.d.ts#Sha256Options
-type ShrinkOptions: build/shrink.d.ts#ShrinkOptions
-type ShrinkStep: build/shrink.d.ts#ShrinkStep
-type Shrunk: build/shrink.d.ts#Shrunk
-type Source: build/random.d.ts#Source
-type SubsetOptions: build/covering.d.ts#SubsetOptions
-type TailDistribution: build/quantiles.d.ts#TailDistribution
-betaCdf: build/quantiles.d.ts#betaCdf
-betaShares: build/quantiles.d.ts#betaShares
-breaksRule: build/covering.d.ts#breaksRule
-canonicalHash: build/hash.d.ts#canonicalHash
-canonicalJson: build/hash.d.ts#canonicalJson
-coveringArray: build/covering.d.ts#coveringArray
-coveringRows: build/covering.d.ts#coveringRows
-coveringSubset: build/covering.d.ts#coveringSubset
-createSha256: build/hash.d.ts#createSha256
-dependsOnLibm: build/distributions.d.ts#dependsOnLibm
-deriveSeed: build/random.d.ts#deriveSeed
-distributionOf: build/quantiles.d.ts#distributionOf
-familyMap: build/designs.d.ts#familyMap
-familyPoints: build/designs.d.ts#familyPoints
-fnv1a32: build/random.d.ts#fnv1a32
-latinHypercube: build/designs.d.ts#latinHypercube
-logBeta: build/quantiles.d.ts#logBeta
-logGamma: build/quantiles.d.ts#logGamma
-matrixRows: build/covering.d.ts#matrixRows
-millsRatio: build/normal.d.ts#millsRatio
-mulberry32: build/random.d.ts#mulberry32
-normalCdf: build/normal.d.ts#normalCdf
-normalQuantile: build/normal.d.ts#normalQuantile
-oneAtATimePoints: build/designs.d.ts#oneAtATimePoints
-plackettLuceOrder: build/random.d.ts#plackettLuceOrder
-productRows: build/covering.d.ts#productRows
-random: build/random.d.ts#random
-randomDesign: build/designs.d.ts#randomDesign
-randomOf: build/random.d.ts#randomOf
-recordedSpec: build/recorded.d.ts#recordedSpec
-remainderQuantile: build/quantiles.d.ts#remainderQuantile
-saltelliDesign: build/designs.d.ts#saltelliDesign
-sampler: build/distributions.d.ts#sampler
-seedOf: build/random.d.ts#seedOf
-seedsFrom: build/random.d.ts#seedsFrom
-sha256Hex: build/hash.d.ts#sha256Hex
-shrinkPoint: build/shrink.d.ts#shrinkPoint
-shrinkPointAsync: build/shrink.d.ts#shrinkPointAsync
-shrinkTarget: build/shrink.d.ts#shrinkTarget
-stablePick: build/random.d.ts#stablePick
-stratifiedDesign: build/designs.d.ts#stratifiedDesign
-tupleCoverage: build/covering.d.ts#tupleCoverage
+type ArrayOptions: .#ArrayOptions
+type BetaShares: .#BetaShares
+COVERING_CANDIDATES: .#COVERING_CANDIDATES
+COVERING_LIMIT: .#COVERING_LIMIT
+type CanonicalOptions: .#CanonicalOptions
+type Coverage: .#Coverage
+type CoveringOptions: .#CoveringOptions
+DIAGRAM_BOX_AREA: .#DIAGRAM_BOX_AREA
+type Dimension: .#Dimension
+type Distribution: .#Distribution
+type DistributionSpec: .#DistributionSpec
+type Forbid: .#Forbid
+type ForbidOptions: .#ForbidOptions
+GIT_BLOB_BYTES: .#GIT_BLOB_BYTES
+type InputFamily: .#InputFamily
+type LevelRule: .#LevelRule
+MATRIX_FULL_LIMIT: .#MATRIX_FULL_LIMIT
+type MatrixOptions: .#MatrixOptions
+type Param: .#Param
+type Point: .#Point
+RECORDED_TABLES: .#RECORDED_TABLES
+type Random: .#Random
+type RecordedTable: .#RecordedTable
+type RowsOptions: .#RowsOptions
+SHRINK_CHECKS: .#SHRINK_CHECKS
+SHRINK_TOLERANCE: .#SHRINK_TOLERANCE
+type SaltelliDesign: .#SaltelliDesign
+type Sha256: .#Sha256
+type Sha256Options: .#Sha256Options
+type ShrinkOptions: .#ShrinkOptions
+type ShrinkStep: .#ShrinkStep
+type Shrunk: .#Shrunk
+type Source: .#Source
+type SubsetOptions: .#SubsetOptions
+type TailDistribution: .#TailDistribution
+betaCdf: .#betaCdf
+betaShares: .#betaShares
+breaksRule: .#breaksRule
+canonicalHash: .#canonicalHash
+canonicalJson: .#canonicalJson
+coveringArray: .#coveringArray
+coveringRows: .#coveringRows
+coveringSubset: .#coveringSubset
+createSha256: .#createSha256
+dependsOnLibm: .#dependsOnLibm
+deriveSeed: .#deriveSeed
+distributionOf: .#distributionOf
+familyMap: .#familyMap
+familyPoints: .#familyPoints
+fnv1a32: .#fnv1a32
+latinHypercube: .#latinHypercube
+logBeta: .#logBeta
+logGamma: .#logGamma
+matrixRows: .#matrixRows
+millsRatio: .#millsRatio
+mulberry32: .#mulberry32
+normalCdf: .#normalCdf
+normalQuantile: .#normalQuantile
+oneAtATimePoints: .#oneAtATimePoints
+plackettLuceOrder: .#plackettLuceOrder
+productRows: .#productRows
+random: .#random
+randomDesign: .#randomDesign
+randomOf: .#randomOf
+recordedSpec: .#recordedSpec
+remainderQuantile: .#remainderQuantile
+saltelliDesign: .#saltelliDesign
+sampler: .#sampler
+seedOf: .#seedOf
+seedsFrom: .#seedsFrom
+sha256Hex: .#sha256Hex
+shrinkPoint: .#shrinkPoint
+shrinkPointAsync: .#shrinkPointAsync
+shrinkTarget: .#shrinkTarget
+stablePick: .#stablePick
+stratifiedDesign: .#stratifiedDesign
+tupleCoverage: .#tupleCoverage
 
 ## Declarations
 
-### build/covering.d.ts#ArrayOptions
+### .#ArrayOptions
 export interface ArrayOptions extends CoveringOptions {
   readonly forbid?: readonly LevelRule[];
 }
 
-### build/covering.d.ts#COVERING_CANDIDATES
+### .#BetaShares
+export interface BetaShares {
+  readonly below: number;
+  readonly above: number;
+}
+
+### .#COVERING_CANDIDATES
 export declare const COVERING_CANDIDATES = 50;
 
-### build/covering.d.ts#COVERING_LIMIT
+### .#COVERING_LIMIT
 export declare const COVERING_LIMIT = 1e7;
 
-### build/covering.d.ts#Coverage
+### .#CanonicalOptions
+export interface CanonicalOptions {
+  readonly form?: "jcs" | "json";
+  readonly bigint?: "error" | "suffix";
+  readonly tags?: "none" | "typed";
+}
+
+### .#Coverage
 export interface Coverage {
   readonly tuples: number;
   readonly covered: number;
@@ -107,61 +120,16 @@ export interface Coverage {
   readonly forbidden?: number;
 }
 
-### build/covering.d.ts#CoveringOptions
+### .#CoveringOptions
 export interface CoveringOptions {
   readonly strength?: number;
   readonly candidates?: number;
 }
 
-### build/covering.d.ts#Forbid
-export type Forbid = Readonly<Record<string, readonly unknown[]>>;
+### .#DIAGRAM_BOX_AREA
+export declare const DIAGRAM_BOX_AREA: RecordedTable;
 
-### build/covering.d.ts#ForbidOptions
-export interface ForbidOptions {
-  readonly forbid?: readonly Forbid[];
-}
-
-### build/covering.d.ts#LevelRule
-export type LevelRule = readonly (readonly number[] | undefined)[];
-
-### build/covering.d.ts#MATRIX_FULL_LIMIT
-export declare const MATRIX_FULL_LIMIT = 256;
-
-### build/covering.d.ts#MatrixOptions
-export interface MatrixOptions extends RowsOptions {
-  readonly limit?: number;
-}
-
-### build/covering.d.ts#RowsOptions
-export interface RowsOptions extends CoveringOptions, ForbidOptions {}
-
-### build/covering.d.ts#SubsetOptions
-export interface SubsetOptions extends ForbidOptions {
-  readonly cost?: readonly number[];
-}
-
-### build/covering.d.ts#breaksRule
-export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[]): boolean;
-
-### build/covering.d.ts#coveringArray
-export declare function coveringArray(levels: readonly number[], r: Random, options?: ArrayOptions): number[][];
-
-### build/covering.d.ts#coveringRows
-export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: RowsOptions): { [K in keyof D]: D[K][number]; }[];
-
-### build/covering.d.ts#coveringSubset
-export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: SubsetOptions): number[];
-
-### build/covering.d.ts#matrixRows
-export declare function matrixRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: MatrixOptions): { [K in keyof D]: D[K][number]; }[];
-
-### build/covering.d.ts#productRows
-export declare function productRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D): { [K in keyof D]: D[K][number]; }[];
-
-### build/covering.d.ts#tupleCoverage
-export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: ForbidOptions): Coverage;
-
-### build/designs.d.ts#Dimension
+### .#Dimension
 export interface Dimension {
   readonly name: string;
   readonly min: number;
@@ -171,44 +139,15 @@ export interface Dimension {
   readonly integer?: boolean;
 }
 
-### build/designs.d.ts#InputFamily
-export interface InputFamily {
-  readonly name: string;
-  readonly dimensions: readonly Dimension[];
+### .#Distribution
+export interface Distribution {
+  readonly family: DistributionSpec["family"];
+  readonly discrete: boolean;
+  cdf(x: number): number;
+  quantile(u: number): number;
 }
 
-### build/designs.d.ts#Point
-export type Point = Readonly<Record<string, number>>;
-
-### build/designs.d.ts#SaltelliDesign
-export interface SaltelliDesign {
-  readonly a: number[][];
-  readonly b: number[][];
-  readonly ab: number[][][];
-}
-
-### build/designs.d.ts#familyMap
-export declare function familyMap(family: InputFamily, r: Random): (unit: readonly number[]) => Point;
-
-### build/designs.d.ts#familyPoints
-export declare function familyPoints(family: InputFamily, unit: readonly (readonly number[])[], r: Random): Point[];
-
-### build/designs.d.ts#latinHypercube
-export declare function latinHypercube(n: number, d: number, r: Random): number[][];
-
-### build/designs.d.ts#oneAtATimePoints
-export declare function oneAtATimePoints(family: InputFamily, n: number, base: Point, r: Random): Point[];
-
-### build/designs.d.ts#randomDesign
-export declare function randomDesign(n: number, d: number, r: Random): number[][];
-
-### build/designs.d.ts#saltelliDesign
-export declare function saltelliDesign(n: number, d: number, r: Random, base?: "random" | "latin"): SaltelliDesign;
-
-### build/designs.d.ts#stratifiedDesign
-export declare function stratifiedDesign(strata: number, d: number, r: Random, limit?: number): number[][];
-
-### build/distributions.d.ts#DistributionSpec
+### .#DistributionSpec
 export type DistributionSpec = {
   readonly family: "lognormal";
   readonly mu: Param;
@@ -236,93 +175,44 @@ export type DistributionSpec = {
   readonly values: readonly number[];
 };
 
-### build/distributions.d.ts#Param
+### .#Forbid
+export type Forbid = Readonly<Record<string, readonly unknown[]>>;
+
+### .#ForbidOptions
+export interface ForbidOptions {
+  readonly forbid?: readonly Forbid[];
+}
+
+### .#GIT_BLOB_BYTES
+export declare const GIT_BLOB_BYTES: RecordedTable;
+
+### .#InputFamily
+export interface InputFamily {
+  readonly name: string;
+  readonly dimensions: readonly Dimension[];
+}
+
+### .#LevelRule
+export type LevelRule = readonly (readonly number[] | undefined)[];
+
+### .#MATRIX_FULL_LIMIT
+export declare const MATRIX_FULL_LIMIT = 256;
+
+### .#MatrixOptions
+export interface MatrixOptions extends RowsOptions {
+  readonly limit?: number;
+}
+
+### .#Param
 export type Param = number | readonly [min: number, max: number];
 
-### build/distributions.d.ts#dependsOnLibm
-export declare function dependsOnLibm(spec: DistributionSpec): boolean;
+### .#Point
+export type Point = Readonly<Record<string, number>>;
 
-### build/distributions.d.ts#sampler
-export declare function sampler(spec: DistributionSpec, r: Random): () => number;
+### .#RECORDED_TABLES
+export declare const RECORDED_TABLES: Readonly<Record<string, RecordedTable>>;
 
-### build/hash.d.ts#CanonicalOptions
-export interface CanonicalOptions {
-  readonly form?: "jcs" | "json";
-  readonly bigint?: "error" | "suffix";
-  readonly tags?: "none" | "typed";
-}
-
-### build/hash.d.ts#Sha256
-export interface Sha256 {
-  update(bytes: Uint8Array): Sha256;
-  digest(): string;
-}
-
-### build/hash.d.ts#Sha256Options
-export interface Sha256Options {
-  readonly input?: "utf8" | "wtf8";
-}
-
-### build/hash.d.ts#canonicalHash
-export declare function canonicalHash(value: unknown, options?: CanonicalOptions): string;
-
-### build/hash.d.ts#canonicalJson
-export declare function canonicalJson(value: unknown, options?: CanonicalOptions): string;
-
-### build/hash.d.ts#createSha256
-export declare function createSha256(): Sha256;
-
-### build/hash.d.ts#sha256Hex
-export declare function sha256Hex(value: string | Uint8Array, options?: Sha256Options): string;
-
-### build/normal.d.ts#millsRatio
-export declare function millsRatio(z: number): number;
-
-### build/normal.d.ts#normalCdf
-export declare function normalCdf(x: number): number;
-
-### build/normal.d.ts#normalQuantile
-export declare function normalQuantile(p: number): number;
-
-### build/quantiles.d.ts#BetaShares
-export interface BetaShares {
-  readonly below: number;
-  readonly above: number;
-}
-
-### build/quantiles.d.ts#Distribution
-export interface Distribution {
-  readonly family: DistributionSpec["family"];
-  readonly discrete: boolean;
-  cdf(x: number): number;
-  quantile(u: number): number;
-}
-
-### build/quantiles.d.ts#TailDistribution
-export interface TailDistribution extends Distribution {
-  survival(x: number): number;
-  survivalQuantile(s: number): number;
-}
-
-### build/quantiles.d.ts#betaCdf
-export declare function betaCdf(x: number, a: number, b: number): number;
-
-### build/quantiles.d.ts#betaShares
-export declare function betaShares(x: number, y: number, a: number, b: number): BetaShares;
-
-### build/quantiles.d.ts#distributionOf
-export declare function distributionOf(spec: DistributionSpec, r: Random): TailDistribution;
-
-### build/quantiles.d.ts#logBeta
-export declare function logBeta(a: number, b: number): number;
-
-### build/quantiles.d.ts#logGamma
-export declare function logGamma(x: number): number;
-
-### build/quantiles.d.ts#remainderQuantile
-export declare function remainderQuantile(d: Distribution, done: number, p: number): number;
-
-### build/random.d.ts#Random
+### .#Random
 export interface Random {
   readonly seed: number;
   next(): number;
@@ -339,48 +229,7 @@ export interface Random {
   fork(label: string): Random;
 }
 
-### build/random.d.ts#Source
-export type Source = () => number;
-
-### build/random.d.ts#deriveSeed
-export declare function deriveSeed(seed: number, label: string): number;
-
-### build/random.d.ts#fnv1a32
-export declare function fnv1a32(text: string, options?: {
-  readonly input?: "utf8" | "utf16" | "wtf8";
-}): number;
-
-### build/random.d.ts#mulberry32
-export declare function mulberry32(seed: number): Source;
-
-### build/random.d.ts#plackettLuceOrder
-export declare function plackettLuceOrder<T>(seed: number | string, items: readonly T[], logWeightOf: (item: T) => number, keyOf?: (item: T) => string): T[];
-
-### build/random.d.ts#random
-export declare function random(seed: number | string, source?: (seed: number) => Source): Random;
-
-### build/random.d.ts#randomOf
-export declare function randomOf(next: Source, seed: number, source?: (seed: number) => Source): Random;
-
-### build/random.d.ts#seedOf
-export declare function seedOf(seed: number | string): number;
-
-### build/random.d.ts#seedsFrom
-export declare function seedsFrom(given: string | undefined, defaults: readonly number[]): number[];
-
-### build/random.d.ts#stablePick
-export declare function stablePick<T>(seed: number, items: readonly T[], keyOf?: (item: T) => string): T;
-
-### build/recorded.d.ts#DIAGRAM_BOX_AREA
-export declare const DIAGRAM_BOX_AREA: RecordedTable;
-
-### build/recorded.d.ts#GIT_BLOB_BYTES
-export declare const GIT_BLOB_BYTES: RecordedTable;
-
-### build/recorded.d.ts#RECORDED_TABLES
-export declare const RECORDED_TABLES: Readonly<Record<string, RecordedTable>>;
-
-### build/recorded.d.ts#RecordedTable
+### .#RecordedTable
 export interface RecordedTable {
   readonly name: string;
   readonly measure: string;
@@ -393,29 +242,47 @@ export interface RecordedTable {
   readonly quantiles: readonly number[];
 }
 
-### build/recorded.d.ts#recordedSpec
-export declare function recordedSpec(table: RecordedTable): DistributionSpec;
+### .#RowsOptions
+export interface RowsOptions extends CoveringOptions, ForbidOptions {}
 
-### build/shrink.d.ts#SHRINK_CHECKS
+### .#SHRINK_CHECKS
 export declare const SHRINK_CHECKS = 1e3;
 
-### build/shrink.d.ts#SHRINK_TOLERANCE
+### .#SHRINK_TOLERANCE
 export declare const SHRINK_TOLERANCE = 1e-6;
 
-### build/shrink.d.ts#ShrinkOptions
+### .#SaltelliDesign
+export interface SaltelliDesign {
+  readonly a: number[][];
+  readonly b: number[][];
+  readonly ab: number[][][];
+}
+
+### .#Sha256
+export interface Sha256 {
+  update(bytes: Uint8Array): Sha256;
+  digest(): string;
+}
+
+### .#Sha256Options
+export interface Sha256Options {
+  readonly input?: "utf8" | "wtf8";
+}
+
+### .#ShrinkOptions
 export interface ShrinkOptions {
   readonly maxChecks?: number;
   readonly tolerance?: number;
 }
 
-### build/shrink.d.ts#ShrinkStep
+### .#ShrinkStep
 export interface ShrinkStep {
   readonly dimension: string;
   readonly from: number;
   readonly to: number;
 }
 
-### build/shrink.d.ts#Shrunk
+### .#Shrunk
 export interface Shrunk {
   readonly point: Point;
   readonly steps: readonly ShrinkStep[];
@@ -423,11 +290,144 @@ export interface Shrunk {
   readonly exhausted: boolean;
 }
 
-### build/shrink.d.ts#shrinkPoint
+### .#Source
+export type Source = () => number;
+
+### .#SubsetOptions
+export interface SubsetOptions extends ForbidOptions {
+  readonly cost?: readonly number[];
+}
+
+### .#TailDistribution
+export interface TailDistribution extends Distribution {
+  survival(x: number): number;
+  survivalQuantile(s: number): number;
+}
+
+### .#betaCdf
+export declare function betaCdf(x: number, a: number, b: number): number;
+
+### .#betaShares
+export declare function betaShares(x: number, y: number, a: number, b: number): BetaShares;
+
+### .#breaksRule
+export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[]): boolean;
+
+### .#canonicalHash
+export declare function canonicalHash(value: unknown, options?: CanonicalOptions): string;
+
+### .#canonicalJson
+export declare function canonicalJson(value: unknown, options?: CanonicalOptions): string;
+
+### .#coveringArray
+export declare function coveringArray(levels: readonly number[], r: Random, options?: ArrayOptions): number[][];
+
+### .#coveringRows
+export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: RowsOptions): { [K in keyof D]: D[K][number]; }[];
+
+### .#coveringSubset
+export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: SubsetOptions): number[];
+
+### .#createSha256
+export declare function createSha256(): Sha256;
+
+### .#dependsOnLibm
+export declare function dependsOnLibm(spec: DistributionSpec): boolean;
+
+### .#deriveSeed
+export declare function deriveSeed(seed: number, label: string): number;
+
+### .#distributionOf
+export declare function distributionOf(spec: DistributionSpec, r: Random): TailDistribution;
+
+### .#familyMap
+export declare function familyMap(family: InputFamily, r: Random): (unit: readonly number[]) => Point;
+
+### .#familyPoints
+export declare function familyPoints(family: InputFamily, unit: readonly (readonly number[])[], r: Random): Point[];
+
+### .#fnv1a32
+export declare function fnv1a32(text: string, options?: {
+  readonly input?: "utf8" | "utf16" | "wtf8";
+}): number;
+
+### .#latinHypercube
+export declare function latinHypercube(n: number, d: number, r: Random): number[][];
+
+### .#logBeta
+export declare function logBeta(a: number, b: number): number;
+
+### .#logGamma
+export declare function logGamma(x: number): number;
+
+### .#matrixRows
+export declare function matrixRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: MatrixOptions): { [K in keyof D]: D[K][number]; }[];
+
+### .#millsRatio
+export declare function millsRatio(z: number): number;
+
+### .#mulberry32
+export declare function mulberry32(seed: number): Source;
+
+### .#normalCdf
+export declare function normalCdf(x: number): number;
+
+### .#normalQuantile
+export declare function normalQuantile(p: number): number;
+
+### .#oneAtATimePoints
+export declare function oneAtATimePoints(family: InputFamily, n: number, base: Point, r: Random): Point[];
+
+### .#plackettLuceOrder
+export declare function plackettLuceOrder<T>(seed: number | string, items: readonly T[], logWeightOf: (item: T) => number, keyOf?: (item: T) => string): T[];
+
+### .#productRows
+export declare function productRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D): { [K in keyof D]: D[K][number]; }[];
+
+### .#random
+export declare function random(seed: number | string, source?: (seed: number) => Source): Random;
+
+### .#randomDesign
+export declare function randomDesign(n: number, d: number, r: Random): number[][];
+
+### .#randomOf
+export declare function randomOf(next: Source, seed: number, source?: (seed: number) => Source): Random;
+
+### .#recordedSpec
+export declare function recordedSpec(table: RecordedTable): DistributionSpec;
+
+### .#remainderQuantile
+export declare function remainderQuantile(d: Distribution, done: number, p: number): number;
+
+### .#saltelliDesign
+export declare function saltelliDesign(n: number, d: number, r: Random, base?: "random" | "latin"): SaltelliDesign;
+
+### .#sampler
+export declare function sampler(spec: DistributionSpec, r: Random): () => number;
+
+### .#seedOf
+export declare function seedOf(seed: number | string): number;
+
+### .#seedsFrom
+export declare function seedsFrom(given: string | undefined, defaults: readonly number[]): number[];
+
+### .#sha256Hex
+export declare function sha256Hex(value: string | Uint8Array, options?: Sha256Options): string;
+
+### .#shrinkPoint
 export declare function shrinkPoint(family: InputFamily, point: Point, fails: (point: Point) => boolean, options?: ShrinkOptions): Shrunk;
 
-### build/shrink.d.ts#shrinkPointAsync
+### .#shrinkPointAsync
 export declare function shrinkPointAsync(family: InputFamily, point: Point, fails: (point: Point) => boolean | Promise<boolean>, options?: ShrinkOptions): Promise<Shrunk>;
 
-### build/shrink.d.ts#shrinkTarget
+### .#shrinkTarget
 export declare function shrinkTarget(dimension: Dimension): number;
+
+### .#stablePick
+export declare function stablePick<T>(seed: number, items: readonly T[], keyOf?: (item: T) => string): T;
+
+### .#stratifiedDesign
+export declare function stratifiedDesign(strata: number, d: number, r: Random, limit?: number): number[][];
+
+### .#tupleCoverage
+export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: ForbidOptions): Coverage;
