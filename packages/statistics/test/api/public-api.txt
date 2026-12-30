@@ -7,6 +7,8 @@
 ## . (build/index.d.ts): names
 
 BRADLEY_TERRY_DENSE_LIMIT: .#BRADLEY_TERRY_DENSE_LIMIT
+type BinomialSampleSize: .#BinomialSampleSize
+type BinomialSampleSizeOptions: .#BinomialSampleSizeOptions
 type BinomialSide: .#BinomialSide
 type BlockBootstrapOptions: .#BlockBootstrapOptions
 type BlockInterval: .#BlockInterval
@@ -279,6 +281,7 @@ answerValue: .#answerValue
 bayesRisk: .#bayesRisk
 bestSmoothLaw: .#bestSmoothLaw
 binomialInterval: .#binomialInterval
+binomialSampleSize: .#binomialSampleSize
 binomialTest: .#binomialTest
 blockLength: .#blockLength
 bootstrap: .#bootstrap
@@ -464,6 +467,23 @@ wilsonSampleSize: .#wilsonSampleSize
 
 ### .#BRADLEY_TERRY_DENSE_LIMIT
 export declare const BRADLEY_TERRY_DENSE_LIMIT = 200;
+
+### .#BinomialSampleSize
+export interface BinomialSampleSize {
+  readonly count: number;
+  readonly reject: number;
+  readonly side: BinomialSide;
+  readonly alpha: number;
+  readonly power: number;
+}
+
+### .#BinomialSampleSizeOptions
+export interface BinomialSampleSizeOptions {
+  readonly claim: number;
+  readonly actual: number;
+  readonly alpha?: number;
+  readonly power?: number;
+}
 
 ### .#BinomialSide
 export type BinomialSide = "less" | "greater";
@@ -2252,6 +2272,9 @@ export declare function bestSmoothLaw(values: readonly number[]): SmoothLaw;
 
 ### .#binomialInterval
 export declare function binomialInterval(n: number, p: number, level?: number): CountInterval;
+
+### .#binomialSampleSize
+export declare function binomialSampleSize(options: BinomialSampleSizeOptions): BinomialSampleSize;
 
 ### .#binomialTest
 export declare function binomialTest(k: number, n: number, p: number, side: BinomialSide): number;
