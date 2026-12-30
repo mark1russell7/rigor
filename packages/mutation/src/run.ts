@@ -501,7 +501,7 @@ async function scores(lane: Lane, laneDir: string, names: readonly string[], o: 
   // One selection at a time: two selections of a package share one read of its Vitest config.
   const results: Score[] = [];
   for (const name of names) results.push(await scoreOf(name));
-  const faults = o.testFiles && o.alone !== true ? await testFileReasons(lane, laneDir, names, reports, matchedFor, note) : new Map<string, string>();
+  const faults = o.testFiles && o.alone !== true ? await testFileReasons(lane, laneDir, names, reports, graphFor, matchedFor, note) : new Map<string, string>();
   const packages = o.alone === true ? [] : names.map((n) => select(lane, n)).filter(byPackage).map((s) => s.pkg);
   const totals = [...new Set(packages)].map((pkg) => {
     const p = lane.packages[pkg];
@@ -554,7 +554,7 @@ ${summaryMarkdown(shown)}
  * reads. No selection starts a test file that the Vitest config leaves out, so such a file is not a fault. The function
  * gives the reason of the fault of each package, and notes each file.
  */
-async function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, matchedFor: MatchedOf, note: (name: string, line: string) => void): Promise<Map<string, string>> {
+async function testFileReasons(lane: Lane, laneDir: string, names: readonly string[], reports: ReadonlyMap<string, MutationReport>, graphFor: GraphOf, matchedFor: MatchedOf, note: (name: string, line: string) => void): Promise<Map<string, string>> {
   const reasons = new Map<string, string>();
   for (const [pkg, p] of Object.entries(lane.packages)) {
     const own = packageRuns(lane, pkg);
@@ -570,7 +570,7 @@ async function testFileReasons(lane: Lane, laneDir: string, names: readonly stri
       continue;
     }
     const dir = resolve(laneDir, p.dir);
-    const onDisk = sourcesOf(lane, laneDir, dir, true).filter((f) => TEST.test(f) && !f.endsWith(".d.ts"));
+    const onDisk = graphFor(dir).files.filter((f) => TEST.test(f));
     const { unread: notRead, stale } = testFileFaults(read, onDisk, p.notRead, dir);
     const { unread, reason } = await expectedOf(select(lane, pkg), notRead, matchedFor, "the package", (line) => note(at, line));
     for (const f of unread) note(at, `  read by no selection: ${p.dir}/${f}`);
@@ -752,18 +752,21 @@ function runsAllTests(s: Selection): boolean {
   return typeof vitest === "object" && vitest !== null && (vitest as Record<string, unknown>)["related"] === false;
 }
 
-/** This function gives the loads between the files of a package. */
-type GraphOf = (pkg: string, dir: string) => LoadGraph;
+/** This function gives the loads between the files of a folder. */
+type GraphOf = (dir: string) => LoadGraph;
 
-/** This function gives a `GraphOf` that reads the files of each package one time, at its first use. */
+/**
+ * This function gives a `GraphOf` that reads the files of each folder one time, at its first use. Many packages of a lane
+ * can have the same folder, for example the root of the repository. They share one read.
+ */
 function graphOf(lane: Lane, laneDir: string): GraphOf {
   const known = new Map<string, LoadGraph>();
-  return (pkg, dir) => {
-    const before = known.get(pkg);
+  return (dir) => {
+    const before = known.get(dir);
     if (before !== undefined) return before;
     const files = sourcesOf(lane, laneDir, dir, true).filter((f) => !f.endsWith(".d.ts"));
     const graph = loadGraph(files.map((file) => ({ file, text: readFileSync(resolve(dir, file), "utf8") })));
-    known.set(pkg, graph);
+    known.set(dir, graph);
     return graph;
   };
 }
@@ -779,7 +782,7 @@ async function checkTestFiles(lane: Lane, laneDir: string, s: Selection, report:
   if (p === undefined) return score;
   const dir = resolve(laneDir, p.dir);
   if (report.testFiles === undefined) return failScore(score, `the report has no "testFiles", so the test files that it read are not known`);
-  const graph = graphFor(s.pkg, dir);
+  const graph = graphFor(dir);
   const started = runsAllTests(s) ? graph.files.filter((f) => TEST.test(f)) : relatedIn(graph, (file) => globsSelect(s.mutate, file));
   const { unread, reason } = await expectedOf(s, unreadTestFiles(report, started, p.notRead, dir), matchedFor, "the selection", note);
   for (const f of unread) note(`  not read: ${p.dir}/${f}`);

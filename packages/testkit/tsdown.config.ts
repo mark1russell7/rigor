@@ -8,7 +8,7 @@ import { defineConfig } from "tsdown";
 // rigor-proxy (an optional peer dependency) only when a script has them. The entry otlp is a stand-in collector on it.
 // The entry http-peer starts a scripted server in another process, and the bin rigor-peer (src/peer-cli.ts) is that process.
 // The entry fakes has test fakes of browser objects, with no dependency.
-// The entry child starts a server of a test in a child process on node:child_process, with no dependency.
+// The entry child starts the child processes and the servers of a test on node:child_process. It has no peer.
 // The entry stop runs a program of a test to a stop of a plan of rigor-chaos (an optional peer dependency), so the
 // other entries do not load it.
 // The entry stop-point is the child side of the entry stop. It imports only node: modules, so a copy of its built
@@ -44,8 +44,10 @@ import { defineConfig } from "tsdown";
 // The entry network-quiet waits until a page has no open request. It imports no browser library.
 // The entry screen checks the layout width of a page before a screenshot. It imports no browser library.
 // The entry awaits reads the source of tests with the parser of vitest/node (an optional peer dependency), so the other entries do not load it.
+// The entry temp-folders makes the temporary folders of a test on node: modules only. The entries wait-until and fake-fetch import no
+// node: module, so they also run in a browser.
 export default defineConfig({
-  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/http-peer.ts", "src/peer-cli.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts", "src/test-plan.ts", "src/test-plan-vitest.ts", "src/warm-pool.ts", "src/screen.ts", "src/run-guards.ts", "src/document.ts", "src/indexed-db.ts", "src/program-faults.ts", "src/clock-shift.ts", "src/clock-shift-setup.ts", "src/network-quiet.ts", "src/otel-active.ts", "src/awaits.ts"],
+  entry: ["src/index.ts", "src/model.ts", "src/metamorphic.ts", "src/arbitrary.ts", "src/propagation.ts", "src/otel.ts", "src/http.ts", "src/http-peer.ts", "src/peer-cli.ts", "src/otlp.ts", "src/fakes.ts", "src/child.ts", "src/stop.ts", "src/stop-point.ts", "src/behavior.ts", "src/xmpp.ts", "src/tls.ts", "src/process-starts.ts", "src/git-fixture.ts", "src/folder-fixture.ts", "src/outcome-pins.ts", "src/rigs.ts", "src/rigs-cli.ts", "src/flip.ts", "src/flip-cli.ts", "src/test-cpu.ts", "src/test-cpu-setup.ts", "src/property-limit.ts", "src/property-limit-setup.ts", "src/test-inputs.ts", "src/test-inputs-setup.ts", "src/test-inputs-child.ts", "src/test-plan.ts", "src/test-plan-vitest.ts", "src/warm-pool.ts", "src/screen.ts", "src/run-guards.ts", "src/document.ts", "src/indexed-db.ts", "src/program-faults.ts", "src/clock-shift.ts", "src/clock-shift-setup.ts", "src/network-quiet.ts", "src/otel-active.ts", "src/awaits.ts", "src/temp-folders.ts", "src/wait-until.ts", "src/fake-fetch.ts"],
   outDir: "build",
   format: "esm",
   platform: "node",

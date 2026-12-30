@@ -168,15 +168,27 @@ createFakeEventTarget: ./fakes#createFakeEventTarget
 
 ## ./child (build/child.d.ts): names
 
+ChildCommand: ./child#ChildCommand
+ChildError: ./child#ChildError
 type ChildExit: ./child#ChildExit
+ChildGroup: ./child#ChildGroup
+ChildGroupOptions: ./child#ChildGroupOptions
+ChildOptions: ./child#ChildOptions
 ChildServer: ./child#ChildServer
 ChildServerError: ./child#ChildServerError
 ChildServerGroup: ./child#ChildServerGroup
 ChildServerOptions: ./child#ChildServerOptions
 PORT_LINE: ./child#PORT_LINE
 PortReport: ./child#PortReport
+type ReservePortOptions: ./child#ReservePortOptions
+type ReservedPort: ./child#ReservedPort
+RunningChild: ./child#RunningChild
+TestChild: ./child#TestChild
+childGroup: ./child#childGroup
 childServerGroup: ./child#childServerGroup
 portOfText: ./child#portOfText
+reservePort: ./child#reservePort
+startChild: ./child#startChild
 startChildServer: ./child#startChildServer
 
 ## ./stop (build/stop.d.ts): names
@@ -610,6 +622,32 @@ UnawaitedProperty: ./awaits#UnawaitedProperty
 unawaitedProperties: ./awaits#unawaitedProperties
 unawaitedPropertiesOf: ./awaits#unawaitedPropertiesOf
 
+## ./temp-folders (build/temp-folders.d.ts): names
+
+TempFolders: ./temp-folders#TempFolders
+TempFoldersOptions: ./temp-folders#TempFoldersOptions
+tempFolders: ./temp-folders#tempFolders
+
+## ./wait-until (build/wait-until.d.ts): names
+
+AcceptOptions: ./wait-until#AcceptOptions
+Held: ./wait-until#Held
+WaitClock: ./wait-until#WaitClock
+WaitOptions: ./wait-until#WaitOptions
+WaitTimeoutError: ./wait-until#WaitTimeoutError
+waitUntil: ./wait-until#waitUntil
+
+## ./fake-fetch (build/fake-fetch.d.ts): names
+
+FakeAnswer: ./fake-fetch#FakeAnswer
+FakeAnswerer: ./fake-fetch#FakeAnswerer
+FakeFetch: ./fake-fetch#FakeFetch
+FakeFetchCall: ./fake-fetch#FakeFetchCall
+FakeFetchOptions: ./fake-fetch#FakeFetchOptions
+FakeFetchScript: ./fake-fetch#FakeFetchScript
+FakeResponse: ./fake-fetch#FakeResponse
+fakeFetch: ./fake-fetch#fakeFetch
+
 ## bin: 3 commands
 
 rigor-flip: ./build/flip-cli.js
@@ -806,22 +844,17 @@ export declare function behaviorForm(value: unknown): string;
 ### ./behavior#compareDigests
 export declare function compareDigests(x: BehaviorDigest, y: BehaviorDigest): DigestComparison;
 
-### ./child#ChildExit
-export interface ChildExit {
-  readonly code: number | null;
-  readonly signal: NodeJS.Signals | null;
+### ./child#ChildCommand
+export interface ChildCommand {
+  readonly command: string;
+  readonly args?: readonly string[];
+  readonly cwd?: string;
+  readonly env?: Readonly<Record<string, string | undefined>>;
+  readonly stopGraceMs?: number;
 }
 
-### ./child#ChildServer
-export interface ChildServer {
-  readonly port: number;
-  readonly child: ChildProcess;
-  output(): string;
-  stop(): Promise<ChildExit>;
-}
-
-### ./child#ChildServerError
-export declare class ChildServerError extends Error {
+### ./child#ChildError
+export declare class ChildError extends Error {
   readonly pid: number | undefined;
   readonly output: string;
   readonly exit: ChildExit | undefined;
@@ -832,6 +865,40 @@ export declare class ChildServerError extends Error {
   }, options?: ErrorOptions);
 }
 
+### ./child#ChildExit
+export interface ChildExit {
+  readonly code: number | null;
+  readonly signal: NodeJS.Signals | null;
+}
+
+### ./child#ChildGroup
+export interface ChildGroup {
+  start(options: ChildOptions): Promise<TestChild>;
+  startServer(options: ChildServerOptions): Promise<ChildServer>;
+  stopAll(): Promise<void>;
+}
+
+### ./child#ChildGroupOptions
+export interface ChildGroupOptions {
+  readonly after?: (stopAll: () => Promise<void>) => unknown;
+}
+
+### ./child#ChildOptions
+export interface ChildOptions extends ChildCommand {
+  readonly stdin?: "ignore" | "pipe";
+  readonly ipc?: boolean;
+}
+
+### ./child#ChildServer
+export interface ChildServer extends RunningChild {
+  readonly port: number;
+}
+
+### ./child#ChildServerError
+export declare class ChildServerError extends ChildError {
+  constructor(...args: ConstructorParameters<typeof ChildError>);
+}
+
 ### ./child#ChildServerGroup
 export interface ChildServerGroup {
   start(options: ChildServerOptions): Promise<ChildServer>;
@@ -839,16 +906,11 @@ export interface ChildServerGroup {
 }
 
 ### ./child#ChildServerOptions
-export interface ChildServerOptions {
-  readonly command: string;
-  readonly args?: readonly string[];
-  readonly cwd?: string;
-  readonly env?: Readonly<Record<string, string | undefined>>;
+export interface ChildServerOptions extends ChildCommand {
   readonly report?: PortReport;
   readonly ready?: RegExp;
   readonly timeoutMs?: number;
   readonly pollMs?: number;
-  readonly stopGraceMs?: number;
   readonly signal?: AbortSignal;
 }
 
@@ -868,11 +930,48 @@ export type PortReport = {
   readonly read: (child: ChildProcess) => number | undefined | Promise<number | undefined>;
 };
 
+### ./child#ReservePortOptions
+export interface ReservePortOptions {
+  readonly host?: string;
+  readonly from?: number;
+  readonly to?: number;
+}
+
+### ./child#ReservedPort
+export interface ReservedPort {
+  readonly port: number;
+  release(): Promise<void>;
+}
+
+### ./child#RunningChild
+export interface RunningChild {
+  readonly child: ChildProcess;
+  output(): string;
+  stop(): Promise<ChildExit>;
+}
+
+### ./child#TestChild
+export interface TestChild extends RunningChild {
+  readonly ended: Promise<ChildExit>;
+  line(pattern: RegExp, options?: {
+    readonly timeoutMs?: number;
+  }): Promise<RegExpExecArray>;
+}
+
+### ./child#childGroup
+export declare function childGroup(options?: ChildGroupOptions): ChildGroup;
+
 ### ./child#childServerGroup
 export declare function childServerGroup(): ChildServerGroup;
 
 ### ./child#portOfText
 export declare function portOfText(text: string): number | undefined;
+
+### ./child#reservePort
+export declare function reservePort(options?: ReservePortOptions): Promise<ReservedPort>;
+
+### ./child#startChild
+export declare function startChild(options: ChildOptions): Promise<TestChild>;
 
 ### ./child#startChildServer
 export declare function startChildServer(options: ChildServerOptions): Promise<ChildServer>;
@@ -1222,6 +1321,47 @@ export declare function appendMarkup(parent: TestParent, markup: string): void;
 
 ### ./document#openTestPage
 export declare function openTestPage(options?: TestPageOptions): TestPage;
+
+### ./fake-fetch#FakeAnswer
+export type FakeAnswer = FakeResponse | Response | Error;
+
+### ./fake-fetch#FakeAnswerer
+export type FakeAnswerer = (call: FakeFetchCall, index: number) => FakeAnswer | Promise<FakeAnswer>;
+
+### ./fake-fetch#FakeFetch
+export interface FakeFetch {
+  readonly fetch: (input: string | URL | Request, init?: RequestInit) => Promise<Response>;
+  readonly calls: readonly FakeFetchCall[];
+  readonly unanswered: readonly FakeFetchCall[];
+  left(): number;
+}
+
+### ./fake-fetch#FakeFetchCall
+export interface FakeFetchCall {
+  readonly url: string;
+  readonly method: string;
+  readonly headers: Readonly<Record<string, string>>;
+  readonly body: string | undefined;
+  readonly init: RequestInit | undefined;
+}
+
+### ./fake-fetch#FakeFetchOptions
+export interface FakeFetchOptions {
+  readonly repeatLast?: boolean;
+}
+
+### ./fake-fetch#FakeFetchScript
+export type FakeFetchScript = FakeAnswer | FakeAnswerer | readonly (FakeAnswer | FakeAnswerer)[];
+
+### ./fake-fetch#FakeResponse
+export interface FakeResponse {
+  readonly status?: number;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: unknown;
+}
+
+### ./fake-fetch#fakeFetch
+export declare function fakeFetch(script: FakeFetchScript, options?: FakeFetchOptions): FakeFetch;
 
 ### ./fakes#FakeEventTarget
 export interface FakeEventTarget {
@@ -2930,6 +3070,23 @@ export declare function stopOrderOf(stop: Stop | undefined, progress: string): S
 ### ./stop#stopPoint
 export declare function stopPoint(label?: string): void;
 
+### ./temp-folders#TempFolders
+export interface TempFolders {
+  folder(): string;
+  file(name: string): string;
+  removeAll(): void;
+}
+
+### ./temp-folders#TempFoldersOptions
+export interface TempFoldersOptions {
+  readonly prefix?: string;
+  readonly parent?: string;
+  readonly after?: (removeAll: () => void) => unknown;
+}
+
+### ./temp-folders#tempFolders
+export declare function tempFolders(options?: TempFoldersOptions): TempFolders;
+
 ### ./test-cpu#CpuReportOptions
 export interface CpuReportOptions {
   readonly top?: number;
@@ -3220,6 +3377,47 @@ export declare function testCertificates(options: TestCertificateOptions): TestC
 
 ### ./tls#trustCertificate
 export declare function trustCertificate(ca: string): () => void;
+
+### ./wait-until#AcceptOptions
+export interface AcceptOptions<T> extends WaitOptions {
+  readonly accept: (value: T) => boolean;
+}
+
+### ./wait-until#Held
+export type Held<T> = Exclude<T, false | null | undefined>;
+
+### ./wait-until#WaitClock
+export interface WaitClock {
+  now(): number;
+  sleep(ms: number): unknown;
+}
+
+### ./wait-until#WaitOptions
+export interface WaitOptions {
+  readonly what?: string;
+  readonly timeoutMs?: number;
+  readonly pollMs?: number;
+  readonly retryErrors?: boolean;
+  readonly clock?: WaitClock;
+}
+
+### ./wait-until#WaitTimeoutError
+export declare class WaitTimeoutError extends Error {
+  readonly what: string;
+  readonly last: unknown;
+  readonly reads: number;
+  readonly waitedMs: number;
+  constructor(message: string, details: {
+    what: string;
+    last: unknown;
+    reads: number;
+    waitedMs: number;
+  }, options?: ErrorOptions);
+}
+
+### ./wait-until#waitUntil
+export declare function waitUntil<T>(read: () => T | PromiseLike<T>, options: AcceptOptions<T>): Promise<T>;
+export declare function waitUntil<T>(read: () => T | PromiseLike<T>, options?: WaitOptions): Promise<Held<T>>;
 
 ### ./warm-pool#BrowserLike
 export interface BrowserLike {
