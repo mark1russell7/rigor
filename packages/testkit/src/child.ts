@@ -258,8 +258,8 @@ export async function startChild(options: ChildOptions): Promise<TestChild> {
     while (size > OUTPUT_LIMIT && lines.length > 1) size -= (lines.shift() ?? "").length + 1;
     for (const listener of listeners) listener(line);
   };
-  onLines(streams.stdout, onLine);
-  onLines(streams.stderr, onLine);
+  onLines(streams.stdout, onLine, { last: true });
+  onLines(streams.stderr, onLine, { last: true });
 
   await new Promise<void>((resolve, reject) => {
     child.once("spawn", resolve);
@@ -480,19 +480,19 @@ function matchLine(pattern: RegExp, line: string): RegExpExecArray | null {
 }
 
 /**
- * This function gives each line of a stream to `onLine`, without its newline and its carriage return. The last line can
- * have no line break. The function that it gives stops the reads.
+ * This function gives each line of a stream to `onLine`, without its newline and its carriage return. With
+ * `last`, it also gives a last line with no line break. The report of a port has no `last`: a child that ends in the
+ * middle of the line gives a part of the port. The function that it gives stops the reads.
  */
-function onLines(stream: Readable, onLine: (line: string) => void): () => void {
+function onLines(stream: Readable, onLine: (line: string) => void, { last = false }: { readonly last?: boolean } = {}): () => void {
   let partial = "";
   const onData = (chunk: string): void => {
     const lines = (partial + chunk).split("\n");
     partial = (lines.pop() ?? "").slice(-OUTPUT_LIMIT);
     for (const line of lines) onLine(line.replace(/\r$/, ""));
   };
-  // The last line can end with no line break
   const onEnd = (): void => {
-    if (partial !== "") onLine(partial.replace(/\r$/, ""));
+    if (last && partial !== "") onLine(partial.replace(/\r$/, ""));
     partial = "";
   };
   stream.on("data", onData).once("end", onEnd);

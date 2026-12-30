@@ -68,6 +68,11 @@ describe("startChildServer", () => {
     expect(server.output()).toContain(`\x1b[33m${server.port}\x1b[39m`);
   });
 
+  it("rejects for a child that ends in the middle of its port line", async () => {
+    const error = await failure(node('process.stdout.write("43")'));
+    expect(error.message).toContain("The child ended before it reported a port");
+  });
+
   it("joins a line that comes in two writes", async () => {
     const script = `${HTTP} server.listen(0, "127.0.0.1", () => {
       const port = String(server.address().port);
