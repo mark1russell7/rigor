@@ -3,17 +3,25 @@ export { dependsOnLibm, sampler, type DistributionSpec, type Param } from "./dis
 export { millsRatio, normalCdf, normalQuantile } from "./normal.ts";
 export { betaCdf, betaShares, type BetaShares, distributionOf, type Distribution, logBeta, logGamma, remainderQuantile, type TailDistribution } from "./quantiles.ts";
 export {
+  familyLevels,
   familyMap,
   familyPoints,
   latinHypercube,
+  mixColumn,
   oneAtATimePoints,
   randomDesign,
   saltelliDesign,
+  saltelliOutputs,
   stratifiedDesign,
   type Dimension,
   type InputFamily,
+  type LevelsDimension,
   type Point,
+  type PointOf,
   type SaltelliDesign,
+  type SaltelliOutputs,
+  type SpaceDimension,
+  type ValueOf,
 } from "./designs.ts";
 export { canonicalHash, canonicalJson, createSha256, sha256Hex, type CanonicalOptions, type Sha256, type Sha256Options } from "./hash.ts";
 export { SHRINK_CHECKS, SHRINK_TOLERANCE, shrinkPoint, shrinkPointAsync, shrinkTarget, type ShrinkOptions, type ShrinkStep, type Shrunk } from "./shrink.ts";

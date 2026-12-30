@@ -1,4 +1,4 @@
-import { random } from "@mark1russell7/rigor-generators";
+import { familyMap, random, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { bootstrap } from "./bootstrap.ts";
 import { type SaltelliRow, saltelliIndices } from "./saltelli.ts";
@@ -71,5 +71,25 @@ describe("saltelliIndices", () => {
     expect(() => saltelliIndices([])).toThrow(/no rows/u);
     expect(() => saltelliIndices([{ a: 1, b: 2, ab: [1] }, { a: 1, b: 2, ab: [1, 2] }])).toThrow(/row 1 has 2 factors, and row 0 has 1/u);
     expect(() => saltelliIndices([{ a: 1, b: 2, ab: [Number.NaN] }])).toThrow(/NaN in row 0/u);
+  });
+});
+
+describe("saltelliIndices of a design over a family", () => {
+  it("takes the outputs of saltelliDesign, also for a dimension of levels", () => {
+    // The levels add 0, 1, 2 and 3 (variance 1.25), and 1.5 x on [-1, 1] adds 0.75. Thus the shares are 0.625, 0.375 and 0.
+    const cost: Record<string, number> = { p: 0, q: 1, r: 2, s: 3 };
+    const family = { name: "joined", dimensions: [{ name: "kind", levels: ["p", "q", "r", "s"] }, { name: "x", min: -1, max: 1 }, { name: "idle", min: 0, max: 1 }] };
+    const point = familyMap(family, random("family"));
+    const rows: SaltelliRow[] = saltelliOutputs(saltelliDesign(16_384, 3, random("design")), (unit) => {
+      const { kind, x } = point(unit);
+      return cost[kind as string]! + 1.5 * (x as number);
+    });
+    const [kind, x, idle] = saltelliIndices(rows);
+    // The tolerance is the one of the tests of `sobolIndices`: four errors at this number of rows.
+    for (const index of ["first", "total"] as const) {
+      expect(Math.abs(kind![index] - 0.625)).toBeLessThan(0.04);
+      expect(Math.abs(x![index] - 0.375)).toBeLessThan(0.04);
+      expect(idle![index]).toBe(0);
+    }
   });
 });

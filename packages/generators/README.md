@@ -144,7 +144,7 @@ The Student t law with `df` degrees of freedom has its shares between `-t` and `
 
 ## Input families and designs
 
-An input family has named dimensions. Each dimension has a range from `min` to `max`. It can also have one of these:
+An input family has named dimensions. A dimension has a list of `levels`, or a range from `min` to `max`. Each level of a list has the same probability. A range can also have one of these:
 
 - a `distribution`, cut to the range,
 - the `scale` `log`, so the logarithm of the value is uniform,
@@ -183,6 +183,41 @@ The parameters of a dimension come from `r.fork("dimension:" + name)`. The same 
 
 For the mean of a sum of 3 inputs from 50 points, the Latin hypercube gives 0.00042 of the variance of the random design. A test holds the ratio below 1/1000.
 
+### One space for a design, a covering array and a shrink
+
+A dimension of levels can hold values of each type, for example the names of some strategies. The type of a point follows from its dimensions: `PointOf<typeof family.dimensions[number]>`.
+
+`familyLevels(family, strata, r)` gives the levels of each dimension for `coveringRows`. A dimension with a range gets one value from the middle of each of `strata` equal parts of its probability.
+
+```ts
+import { coveringRows, familyLevels, familyPoints, latinHypercube, random } from "@mark1russell7/rigor-generators";
+
+const family = {
+  name: "layouts",
+  dimensions: [
+    { name: "strategy", levels: ["shelf", "skyline", "guillotine"] },
+    { name: "count", min: 1, max: 1000, integer: true, scale: "log" },
+  ],
+} as const;
+const points = familyPoints(family, latinHypercube(200, 2, random("design")), random("family"));
+const rows = coveringRows(familyLevels(family, 4, random("family")), random("rows"));
+```
+
+### The outputs of a Saltelli design
+
+`saltelliOutputs(design, model)` gives the output of a model for each row of a Saltelli design. `saltelliIndices` of `@mark1russell7/rigor-statistics` takes them and gives the Sobol indices of each dimension:
+
+```ts
+import { familyMap, random, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators";
+import { saltelliIndices } from "@mark1russell7/rigor-statistics";
+
+const point = familyMap(family, random("family"));
+const rows = saltelliOutputs(saltelliDesign(4096, 2, random("design")), (unit) => cost(point(unit)));
+const [strategy, count] = saltelliIndices(rows);
+```
+
+`mixColumn(a, b, i)` gives one matrix `ab[i]`. Use it when the matrices together use too much memory, or for rows with values of each type.
+
 ### Shrink a point that fails
 
 `shrinkPoint` finds a smaller point of a family that still fails. Give it the family, the point and a function that gives `true` for a failure:
@@ -194,7 +229,11 @@ const shrunk = shrinkPoint(family, points[17]!, (point) => !check(point));
 // shrunk.point, shrunk.steps, shrunk.checks, shrunk.exhausted
 ```
 
-- The target of each dimension is the value of its range nearest to 0 (`shrinkTarget`).
+- The target of each dimension is the value of its range nearest to 0, or the first level of its list (`shrinkTarget`).
+- With a `distribution`, the target and each value of the bisection are values that the distribution gives. The bisection is on the probability.
+- When a parameter of the distribution is a range, the random source gives the parameter. Then the option `random` takes the source of `familyMap`. An example is `{ random: random("family") }`.
+- A dimension of levels tries each level before the present one, in the order of the list. Put the simplest level first.
+- A value of the first point that the distribution does not give stays until its dimension moves.
 - In each round, each dimension first tries its target. Then a bisection on the scale of the dimension finds the edge of the failure.
 - A bisection of a double stops within `tolerance` of the range (default `SHRINK_TOLERANCE`, 1e-6). A log dimension uses the range of its logarithm.
 - The rounds continue until no dimension moves, or until `maxChecks` checks (default `SHRINK_CHECKS`, 1000). Then `exhausted` is `true`.
@@ -202,7 +241,7 @@ const shrunk = shrinkPoint(family, points[17]!, (point) => !check(point));
 - The shrink has no random draws. The same point and the same function give the same result.
 - `shrinkPointAsync` takes a function that gives a promise, for example a check in a child process.
 
-A first point that does not fail is a `RangeError`. A value out of its range, or a value that is not an integer in an integer dimension, is also a `RangeError`.
+A first point that does not fail is a `RangeError`. A value out of its range and a value that is not a level are also a `RangeError`. In an integer dimension, a value that is not an integer is a `RangeError`.
 
 ## Covering arrays
 

@@ -1,3 +1,4 @@
+import { canonicalHash } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type ResponseDimension, type RidgeResponseModel, type RidgeTerm, type TableResponseModel, sobolIndices } from "./index.ts";
 
@@ -40,6 +41,22 @@ describe("sobolIndices", () => {
     expect(Math.abs(indexOf(result, "x1").total - 0.8)).toBeLessThan(TOLERANCE);
     expect(Math.abs(indexOf(result, "x2").first - 0.2)).toBeLessThan(TOLERANCE);
     expect(Math.abs(indexOf(result, "x2").total - 0.2)).toBeLessThan(TOLERANCE);
+  });
+
+  it("keeps the draws and each digit of the indices", () => {
+    // The hash is from the code before the shared function `mixColumn`. No dimension has a log scale, so no function of the platform is in the path.
+    const kind: ResponseDimension = { id: "kind", label: "Kind", unit: "", kind: "categorical", levels: ["p", "q", "r"] };
+    const count: ResponseDimension = { id: "count", label: "Count", unit: "", kind: "ordinal", levels: [1, 2, 4] };
+    const model = ridge(
+      [{ dimension: "kind", kind: "level", levels: ["p", "q", "r"] }, number("count"), number("x")],
+      [
+        { factors: [{ dimension: "kind", level: "q" }], weight: 1 },
+        { factors: [{ dimension: "kind", level: "r" }, power("x")], weight: 2 },
+        { factors: [power("count"), power("x")], weight: 0.5 },
+      ],
+    );
+    const result = sobolIndices({ dimensions: [kind, count, unit("x")], models: [model] }, "y", { n: 256, seed: "pin", interval: { seed: 3, runs: 100 } });
+    expect(canonicalHash(result)).toBe("a14c9ef1a1166b2e16b9db4563f8ce190017071d39e0a5d45100b3e3db9b0fc7");
   });
 
   it("puts a pure product term in the total index and not in the first-order index", () => {

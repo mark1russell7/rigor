@@ -144,7 +144,7 @@ sobol.evaluations; // n * (dimensions + 2) evaluations of the model
 
 A test examines models with known indices. At N = 16384, the root mean square error of an index is approximately 0.01.
 
-`saltelliIndices(rows)` uses the same estimators on outputs that you measured, with no fitted model. Give the rows to `bootstrap` for an interval of an index.
+`saltelliIndices(rows)` uses the same estimators on outputs that you measured, with no fitted model. `saltelliOutputs` of `@mark1russell7/rigor-generators` gives these rows from a design. Give the rows to `bootstrap` for an interval of an index.
 
 ### The fold rule
 
