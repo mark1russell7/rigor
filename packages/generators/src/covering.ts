@@ -139,7 +139,7 @@ function compileRules(levels: readonly number[], rules: readonly LevelRule[], wh
 }
 
 /** This function gives the text of a value. An object with no text, for example one with a null prototype, gives its tag. */
-function textOf(value: unknown): string {
+function levelText(value: unknown): string {
   try {
     return String(value);
   } catch {
@@ -165,7 +165,7 @@ function namedLevels(name: string, values: readonly unknown[], who: string): Nam
     const same = exact.get(value);
     if (same !== undefined) return same;
     exact.set(value, v);
-    const text = textOf(value);
+    const text = levelText(value);
     const list = texts.get(text);
     if (list === undefined) texts.set(text, [v]);
     else list.push(v);
@@ -174,8 +174,8 @@ function namedLevels(name: string, values: readonly unknown[], who: string): Nam
   const find = (value: unknown): number => {
     const same = exact.get(value);
     if (same !== undefined) return same;
-    const list = (texts.get(textOf(value)) ?? []).filter((v) => !(isObject(value) && isObject(values[v])));
-    if (list.length > 1) throw new RangeError(`${who}: the value "${textOf(value)}" of "${name}" has the text of ${list.length} levels. Give the level itself.`);
+    const list = (texts.get(levelText(value)) ?? []).filter((v) => !(isObject(value) && isObject(values[v])));
+    if (list.length > 1) throw new RangeError(`${who}: the value "${levelText(value)}" of "${name}" has the text of ${list.length} levels. Give the level itself.`);
     return list[0] ?? -1;
   };
   return { level, find };
@@ -209,7 +209,7 @@ function levelRules(space: Space, forbid: readonly Forbid[], who: string): Level
       const { level, find } = space.dimensions[d]!;
       out[d] = values.flatMap((value) => {
         const named = find(value);
-        if (named < 0) throw new RangeError(`${who}: rule ${i} names the value "${textOf(value)}" of "${name}", which is not one of its levels.`);
+        if (named < 0) throw new RangeError(`${who}: rule ${i} names the value "${levelText(value)}" of "${name}", which is not one of its levels.`);
         // The rule names each item of the list that is this level.
         return level.flatMap((own, v) => (own === named ? [v] : []));
       });
@@ -221,7 +221,7 @@ function levelRules(space: Space, forbid: readonly Forbid[], who: string): Level
 /** This function gives the text of each level of a dimension for a key. Two levels have two texts. */
 function levelLabels(values: readonly unknown[], { level }: NamedLevels): string[] {
   const labels = values.map((value) => {
-    const text = textOf(value);
+    const text = levelText(value);
     return text.includes("&") ? JSON.stringify(text) : text;
   });
   // A text of two levels gets the index of each. The new text can be the text of another level, thus the loop looks again.
@@ -482,7 +482,7 @@ export function coveringRows<D extends Readonly<Record<string, readonly unknown[
  */
 export function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[], dimensions?: Readonly<Record<string, readonly unknown[]>>): boolean {
   if (dimensions !== undefined) return ruleCheck(spaceOf(dimensions, "breaksRule"), forbid, "breaksRule")(row);
-  const equal = (a: unknown, b: unknown): boolean => a === b || (!(isObject(a) && isObject(b)) && textOf(a) === textOf(b));
+  const equal = (a: unknown, b: unknown): boolean => a === b || (!(isObject(a) && isObject(b)) && levelText(a) === levelText(b));
   return forbid.some((rule) => {
     const entries = Object.entries(rule);
     return entries.length > 0 && entries.every(([name, values]) => name in row && values.some((value) => equal(value, row[name])));
@@ -651,7 +651,7 @@ export function coveringSubset(candidates: readonly Readonly<Record<string, unkn
     const row = levelsOfRow(space, candidate);
     for (const [d, name] of names.entries()) {
       if (!(name in candidate)) throw new RangeError(`coveringSubset: candidate ${i} has no value of "${name}".`);
-      if (row[d]! < 0) throw new RangeError(`coveringSubset: candidate ${i} has the value "${textOf(candidate[name])}" of "${name}", which the space does not have.`);
+      if (row[d]! < 0) throw new RangeError(`coveringSubset: candidate ${i} has the value "${levelText(candidate[name])}" of "${name}", which the space does not have.`);
     }
     if (!rules.breaks(row)) permitted.push({ i, row });
   }
