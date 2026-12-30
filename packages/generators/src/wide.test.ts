@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { sha256Hex } from "./hash.ts";
-import { deriveSeed, random } from "./random.ts";
+import { deriveSeed, random, seedOf } from "./random.ts";
 import { wideRandom } from "./wide.ts";
 
 const M = 2n ** 32n;
@@ -34,7 +34,7 @@ describe("wideRandom", () => {
         const r = labels.reduce((parent, label) => parent.fork(label), wideRandom(seed));
         expect(draws(r.next, 20)).toEqual(draws(reference(seed, labels), 20));
       }),
-      { numRuns: 50 },
+      { seed: seedOf("wide source"), numRuns: 50 },
     );
   });
 

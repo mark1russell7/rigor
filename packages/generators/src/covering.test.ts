@@ -1,8 +1,9 @@
+import { spawnSync } from "node:child_process";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
 import { canonicalHash } from "./hash.ts";
-import { random } from "./random.ts";
+import { random, seedOf } from "./random.ts";
 
 /** The rows of named dimensions from the level indices of `coveringArray`. */
 const named = (levels: readonly number[], rows: readonly number[][]): { dims: Record<string, number[]>; rows: Record<string, number>[] } => ({
@@ -445,10 +446,13 @@ describe("the work of a search", () => {
         const all = productRows(dims).filter((row) => !breaksRule(row, forbid));
         const coverage = tupleCoverage(all, dims, 2, { forbid });
         expect(coverage.missing).toEqual([]);
+        // The search of the rules agrees with the full list of the permitted rows on each pair that a row can hold.
+        const pairs = new Set(all.flatMap((row) => levels.flatMap((_, i) => levels.slice(0, i).map((_, j) => `${j}=${row[`d${j}`]}&${i}=${row[`d${i}`]}`))));
+        expect(coverage.tuples).toBe(pairs.size);
         if (all.length === 0) expect(() => coveringArray(levels, random(1), { forbid: rules, candidates: 2 })).toThrow(/permit no row/);
         else expect(tupleCoverage(coveringRows(dims, random(1), { forbid, candidates: 2 }), dims, 2, { forbid }).missing).toEqual([]);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("covering tight rules"), numRuns: 200 },
     );
   });
 
@@ -471,10 +475,24 @@ describe("the work of a search", () => {
     expect(tupleCoverage([], { ...wide, none: [] }, 401)).toEqual({ tuples: 0, covered: 0, share: 1, missing: [] });
   });
 
-  it("picks from a row with millions of combinations in a small memory", () => {
+  it("counts a value that a list has two times as one level", () => {
+    expect(tupleCoverage([{ x: "q" }], { x: ["p", "p", "q"] }, 1)).toEqual({ tuples: 2, covered: 1, share: 0.5, missing: ["x=p"] });
+    expect(tupleCoverage([], { x: ["p", "p", "q"], y: [1, 1] })).toMatchObject({ tuples: 2, missing: ["x=p&y=1", "x=q&y=1"] });
+  });
+
+  it("picks from a row with 3,838,380 combinations in a heap of 100 MB", () => {
+    // One text for each combination needs more than this heap, thus the process then ends with a fault.
+    const code = `import { coveringSubset } from ${JSON.stringify(new URL("./covering.ts", import.meta.url).href)};
+      const names = Array.from({ length: 40 }, (_, d) => "d" + d);
+      const of = (value) => Object.fromEntries(names.map((name) => [name, value]));
+      console.log(JSON.stringify(coveringSubset([of(0)], of([0, 1]), 6)));`;
+    const child = spawnSync(process.execPath, ["--max-old-space-size=100", "--input-type=module", "-e", code], { encoding: "utf8" });
+    expect(child.stdout, child.stderr.slice(-500)).toBe("[0]\n");
+  });
+
+  it("picks one of two equal rows", () => {
     const dims = Object.fromEntries(Array.from({ length: 24 }, (_, d) => [`d${d}`, [0, 1]]));
     const row = (v: number): Record<string, number> => Object.fromEntries(Object.keys(dims).map((name) => [name, v]));
-    // C(24, 5) is 42,504 sets for each row.
     expect(coveringSubset([row(0), row(0), row(1)], dims, 5)).toEqual([0, 2]);
   });
 });

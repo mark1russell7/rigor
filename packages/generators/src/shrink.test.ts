@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type Dimension, type DistributionSpec, type InputFamily, type Point, SHRINK_TOLERANCE, distributionOf, familyMap, random, shrinkPoint, shrinkPointAsync, shrinkTarget } from "./index.ts";
+import { type Dimension, type DistributionSpec, type InputFamily, type Point, SHRINK_TOLERANCE, distributionOf, familyMap, random, seedOf, shrinkPoint, shrinkPointAsync, shrinkTarget } from "./index.ts";
 
 const ints: InputFamily = {
   name: "ints",
@@ -140,7 +140,7 @@ describe("the shrink of a dimension with a distribution", () => {
         const between = support.filter((x) => fails({ x }) && (x - target) * (x - first["x"]!) <= 0);
         expect(Math.abs(point["x"]! - target)).toBe(Math.min(...between.map((x) => Math.abs(x - target))));
       }),
-      { numRuns: 300 },
+      { seed: seedOf("shrink of a law"), numRuns: 300 },
     );
   });
 

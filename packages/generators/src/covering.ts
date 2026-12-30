@@ -564,7 +564,9 @@ export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[]
   const { names, sizes } = space;
   const t = strengthOf(names.length, { strength });
   // The count comes before the list of the sets of dimensions, because this list alone can be larger than the memory.
-  const all = countTuples(sizes, t);
+  // A value that a list has two times is one level, and it counts one time.
+  const own = space.dimensions.map(({ level }) => level.flatMap((first, v) => (first === v ? [v] : [])));
+  const all = countTuples(own.map((list) => list.length), t);
   if (all > COVERING_LIMIT) throw new RangeError(`tupleCoverage: ${all} combinations of values, more than ${COVERING_LIMIT}.`);
   const rules = compileRules(sizes, levelRules(space, options.forbid ?? [], who), who);
   // A set with an empty dimension has no combination, thus the list has only the sets of the other dimensions.
@@ -590,13 +592,13 @@ export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[]
   for (const [c, combo] of combos.entries()) {
     const walk = (i: number): void => {
       if (i === combo.length) {
-        if (seen[c]![combo.reduce((index, d) => index * sizes[d]! + space.dimensions[d]!.level[row[d]!]!, 0)] === 1) return;
+        if (seen[c]![indexOf(combo, row)] === 1) return;
         if (rules.none || rules.feasible(row)) missing.push(combo.map((d) => `${keys[d]}=${labels[d]![row[d]!]}`).join("&"));
         else infeasible++;
         return;
       }
       const d = combo[i]!;
-      for (let v = 0; v < sizes[d]!; v++) {
+      for (const v of own[d]!) {
         row[d] = v;
         walk(i + 1);
       }

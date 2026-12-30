@@ -576,7 +576,7 @@ describe("the quantile of a probability that cdf gives", () => {
         const support = spec.family === "recorded" ? [...new Set(spec.values)].sort((a, b) => a - b) : Array.from({ length: (spec as { n: number }).n }, (_, i) => i + 1);
         expect(d.quantile(u)).toBe(support.find((x) => d.cdf(x) >= u));
       }),
-      { numRuns: 500 },
+      { seed: seedOf("quantile of a cdf"), numRuns: 500 },
     );
   });
 });
