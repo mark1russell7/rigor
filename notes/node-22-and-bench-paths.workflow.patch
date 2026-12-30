@@ -1,0 +1,65 @@
+diff --git a/.github/workflows/bench-canonical.yml b/.github/workflows/bench-canonical.yml
+index 7719628..264702c 100644
+--- a/.github/workflows/bench-canonical.yml
++++ b/.github/workflows/bench-canonical.yml
+@@ -9,6 +9,7 @@ on:
+     paths:
+       - packages/generators/src/hash.ts
+       - packages/generators/src/canonical-0.2.3.fixture.ts
++      - scripts/bench-arms.ts
+       - scripts/bench-canonical.ts
+       - scripts/bench-canonical-child.ts
+       - .github/workflows/bench-canonical.yml
+@@ -52,9 +53,12 @@ jobs:
+         env:
+           ROUNDS: ${{ inputs.rounds || '12' }}
+         run: |
+-          node scripts/bench-canonical.ts --rounds "$ROUNDS" --out bench-canonical.json | tee summary.txt
++          node scripts/bench-canonical.ts --rounds "$ROUNDS" --out bench-canonical.json | tee summary.txt || status=$?
+           { echo "## Bench canonicalJson: $ROUNDS rounds"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
++          exit "${status:-0}"
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        # A red bench keeps its raw times.
++        if: always()
+         with:
+           name: bench-canonical-${{ github.run_id }}
+           path: bench-canonical.json
+diff --git a/.github/workflows/bench-sha256.yml b/.github/workflows/bench-sha256.yml
+index 28c1bec..ce28ec9 100644
+--- a/.github/workflows/bench-sha256.yml
++++ b/.github/workflows/bench-sha256.yml
+@@ -8,6 +8,7 @@ on:
+   pull_request:
+     paths:
+       - packages/generators/src/hash.ts
++      - scripts/bench-arms.ts
+       - scripts/bench-sha256.ts
+       - scripts/bench-sha256-child.ts
+       - .github/workflows/bench-sha256.yml
+@@ -51,9 +52,12 @@ jobs:
+         env:
+           ROUNDS: ${{ inputs.rounds || '12' }}
+         run: |
+-          node scripts/bench-sha256.ts --rounds "$ROUNDS" --out bench-sha256.json | tee summary.txt
++          node scripts/bench-sha256.ts --rounds "$ROUNDS" --out bench-sha256.json | tee summary.txt || status=$?
+           { echo "## Bench sha256: $ROUNDS rounds"; echo '```'; cat summary.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
++          exit "${status:-0}"
+       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
++        # A red bench keeps its raw times.
++        if: always()
+         with:
+           name: bench-sha256-${{ github.run_id }}
+           path: bench-sha256.json
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 5f084d3..b114e9f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -26,6 +26,8 @@ defaults:
+ jobs:
+   ci:
+     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@844115e42200b2806af31dcc433e0aa119b4d3bc # main
++    with:
++      node-versions: '["22", "26"]'
+     secrets:
+       CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
+ 

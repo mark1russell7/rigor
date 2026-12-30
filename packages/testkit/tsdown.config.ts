@@ -23,7 +23,7 @@ import { defineConfig } from "tsdown";
 // with rigor-generators, and it loads the OpenTelemetry API (an optional peer dependency) only when the program has it.
 // The entry outcome-pins holds the outcome of each known fail of a suite. It has no import, so it also runs in a browser.
 // The entry rigs is the map of the rigs of a test program and its gap query. It uses the constrained coverage of
-// rigor-generators (an optional peer dependency, 0.2.10 or later), so the other entries do not load it.
+// rigor-generators (a dependency), so the other entries do not load it.
 // The bin rigor-rigs (src/rigs-cli.ts) checks the rig records of a repository. It reads GitHub with the GitHub CLI gh.
 // The entry flip runs the flip tests of a gate on node:child_process, and the bin rigor-flip (src/flip-cli.ts) reads them
 // from a JSON file. It writes a span only when the program installs @opentelemetry/api (an optional peer dependency).

@@ -8,16 +8,15 @@ Many engines make their own copies of these tools. The duplication atlas ([codea
 
 ## Packages
 
-| Package | State | What it gives |
+| Package | Versions | What it gives |
 | --- | --- | --- |
-| [`@mark1russell7/rigor-generators`](packages/generators) | 0.1.0 | A seeded generator (mulberry32) and its draws: integers, picks, weights, shuffles, samples, normal and Gumbel values and named streams. |
-| [`@mark1russell7/rigor-bench`](packages/bench) | 0.2.6 | The paired-time records of a bench, the order that turns each round, the time and limit verdicts against an A/A arm, and the budget verdict of one build. Also the determinism gate, the promotion test and the evidence of a speed claim. |
-| statistics | planned | Bootstrap intervals, paired permutation tests, Holm, Wilson, Sobol, Brier and the noise rule of 5 seeds. |
-| testgen | planned | Property tests on fast-check, pairwise and covering arrays, metamorphic relations. |
-| [`@mark1russell7/rigor-testkit`](packages/testkit) | new | Test helpers: the code blocks of Markdown files as test cases. Property, pairwise and metamorphic helpers come here too. |
-| [`@mark1russell7/rigor-chaos`](packages/chaos) | 0.1.6 | Open-loop load schedules from a rate profile, seeded fault plans for a proxy, a measure of latency from the planned time, and a check of a history for linearizability, or of transactions for strict serializability. |
-| [`@mark1russell7/rigor-proxy`](packages/proxy) | new | A TCP proxy that applies a fault plan to TCP, HTTP and WebSocket streams, and records each fault. |
-| [`@mark1russell7/rigor-mutation`](packages/mutation) | 0.1.0 | Mutation tests with Stryker for each package: the Stryker config of each package or part, a score with a gate for each package, and a check of the disabled mutants. |
+| [`@mark1russell7/rigor-generators`](packages/generators) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-generators) | A seeded generator (mulberry32) and its draws: integers, picks, weights, shuffles, samples, normal and Gumbel values and named streams. Also families of distributions, designs over named dimensions, covering arrays (pairwise and of strength `t`), a shrink of a point that fails, canonical JSON (RFC 8785) and SHA-256. |
+| [`@mark1russell7/rigor-statistics`](packages/statistics) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-statistics) | Quantiles, means and medians, bootstrap intervals, sign and permutation tests, Holm, Wilson, Sobol indices, Brier scores, noise floors and fits of laws. |
+| [`@mark1russell7/rigor-bench`](packages/bench) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-bench) | The paired-time records of a bench, the order that turns each round, the time and limit verdicts against an A/A arm, and the budget verdict of one build. Also the determinism gate, the promotion test and the evidence of a speed claim. |
+| [`@mark1russell7/rigor-testkit`](packages/testkit) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-testkit) | Test helpers: the code blocks of Markdown files as test cases, model-based tests, metamorphic relations, the capture of telemetry, scripted servers, and the plan and the pool of a test suite. |
+| [`@mark1russell7/rigor-chaos`](packages/chaos) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-chaos) | Open-loop load schedules from a rate profile, seeded fault plans for a proxy, a measure of latency from the planned time, and a check of a history for linearizability, or of transactions for strict serializability. |
+| [`@mark1russell7/rigor-proxy`](packages/proxy) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-proxy) | A TCP proxy that applies a fault plan to TCP, HTTP and WebSocket streams, and records each fault. |
+| [`@mark1russell7/rigor-mutation`](packages/mutation) | [npm](https://www.npmjs.com/package/@mark1russell7/rigor-mutation) | Mutation tests with Stryker for each package: the Stryker config of each package or part, a score with a gate for each package, and a check of the disabled mutants. |
 
 The roadmap is in [docs/ROADMAP.md](docs/ROADMAP.md). The win test that layout-contract, packing and highways share is in [docs/WIN-TEST.md](docs/WIN-TEST.md).
 
@@ -32,7 +31,7 @@ import { random, seedsFrom } from "@mark1russell7/rigor-generators";
 
 for (const seed of seedsFrom(process.env.SEED, [1, 2, 3, 4, 5])) {
   const r = random(seed);
-  const lanes = r.fork("lanes"); // an independent stream for one part of the work
+  const lanes = r.fork("lanes"); // a stream of its own for one part of the work
   const n = r.int(10, 1000); // 10 to 1000, both included
 }
 ```

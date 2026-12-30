@@ -1,7 +1,8 @@
-// Input families and the designs that draw their points (R5). A design gives points of the unit cube. `familyMap`
+// Input families and the designs that draw their points. A design gives points of the unit cube. `familyMap`
 // takes each point to a point of the family: a value from the range of each dimension.
+import { checkWhole } from "./checks.ts";
 import type { DistributionSpec } from "./distributions.ts";
-import { distributionOf, nextDown, nextUp } from "./quantiles.ts";
+import { distributionOf, nextDown, nextUp, type TailDistribution } from "./quantiles.ts";
 import type { Random } from "./random.ts";
 
 /** One dimension of an input family with a range of numbers. */
@@ -10,9 +11,12 @@ export interface Dimension {
   readonly name: string;
   /** The smallest value. */
   readonly min: number;
-  /** The largest value. A uniform or log dimension that is not `integer` gets values below `max`. */
+  /** The largest value. A uniform or log dimension that is not `integer` gets values from `min` to `max`. It gets `max` only by rounding, in a range with few doubles. */
   readonly max: number;
-  /** The distribution of the values, cut to the range. Without it, the values are uniform in the range. */
+  /**
+   * The distribution of the values, cut to the range. Without it, the values are uniform in the range. In a far upper tail, the
+   * probability of the range has few digits, so the dimension gives fewer different values.
+   */
   readonly distribution?: DistributionSpec;
   /** With `log`, the logarithm of the value is uniform. `min` must be above 0. A dimension with a distribution has no scale. */
   readonly scale?: "linear" | "log";
@@ -78,13 +82,9 @@ function belowOne(x: number): number {
   return x < 1 ? x : BELOW_ONE;
 }
 
-function count(fn: string, name: string, value: number): void {
-  if (!Number.isSafeInteger(value) || value < 1) throw new RangeError(`${fn}: ${name} is ${value}, and it must be an integer from 1.`);
-}
-
 /**
- * This function examines a dimension of a family. A range that is not finite, an integer dimension without integer ends and
- * a bad scale are each a `RangeError`. A list with no level is also a `RangeError`.
+ * This function examines a dimension of a family. A range that is not finite and a range that starts above its end are each a
+ * `RangeError`. An integer dimension without integer ends, a bad scale and a list with no level are too.
  */
 export function checkDimension(family: string, dim: SpaceDimension): void {
   const where = `${family}.${dim.name}`;
@@ -92,13 +92,13 @@ export function checkDimension(family: string, dim: SpaceDimension): void {
     if (dim.levels.length === 0) throw new RangeError(`${where}: the list of the levels is empty.`);
     return;
   }
-  if (!Number.isFinite(dim.min) || !Number.isFinite(dim.max) || dim.min > dim.max) {
-    throw new RangeError(`${where}: the range ${dim.min} to ${dim.max} is not a finite range.`);
-  }
+  if (!Number.isFinite(dim.min) || !Number.isFinite(dim.max)) throw new RangeError(`${where}: the range ${dim.min} to ${dim.max} is not a finite range.`);
+  if (dim.min > dim.max) throw new RangeError(`${where}: the range ${dim.min} to ${dim.max} starts above its end.`);
   if (dim.integer === true && (!Number.isSafeInteger(dim.min) || !Number.isSafeInteger(dim.max))) {
     throw new RangeError(`${where}: an integer dimension needs integer ends, not ${dim.min} and ${dim.max}.`);
   }
   if (dim.distribution !== undefined && dim.scale !== undefined) throw new RangeError(`${where}: a dimension with a distribution has no scale.`);
+  if (dim.scale !== undefined && dim.scale !== "linear" && dim.scale !== "log") throw new RangeError(`${where}: the scale is "linear" or "log", not ${String(dim.scale)}.`);
   if (dim.scale === "log" && !(dim.min > 0)) throw new RangeError(`${where}: a log scale needs a minimum above 0, not ${dim.min}.`);
 }
 
@@ -124,7 +124,11 @@ export function dimensionMap(family: string, dim: Dimension, r: Random): (u: num
     const d = distributionOf(dim.distribution, r);
     const low = d.cdf(nextDown(dim.min));
     const high = d.cdf(top);
-    if (!(high > low)) throw new RangeError(`${where}: the distribution has no probability from ${dim.min} to ${dim.max}.`);
+    if (!(high > low)) {
+      const tail = tailMap(d, dim.min, top);
+      if (tail === undefined) throw new RangeError(`${where}: the distribution has no probability from ${dim.min} to ${dim.max}.`);
+      return (u) => whole(clamp(tail(u)));
+    }
     // A discrete quantile at `low` can be a value below `min`. The smallest value above `low` is then the first value in the range.
     const first = d.quantile(nextUp(low));
     return (u) => {
@@ -135,9 +139,31 @@ export function dimensionMap(family: string, dim: Dimension, r: Random): (u: num
   if (dim.scale === "log") {
     // The form `min * exp(u * span)` gives `min` exactly at 0.
     const span = Math.log(end / dim.min);
-    return (u) => whole(clamp(dim.min * Math.exp(u * span)));
+    if (Number.isFinite(span)) return (u) => whole(clamp(dim.min * Math.exp(u * span)));
+    // The quotient of the ends is above the largest double, so the logs of the two ends give the span.
+    const start = Math.log(dim.min);
+    const wide = Math.log(end) - start;
+    return (u) => (u === 0 ? dim.min : whole(clamp(Math.exp(start + u * wide))));
   }
-  return (u) => whole(clamp(dim.min + u * (end - dim.min)));
+  const width = end - dim.min;
+  if (!Number.isFinite(width)) throw new RangeError(`${where}: the width of the range ${dim.min} to ${dim.max} is above the largest number.`);
+  return (u) => whole(clamp(dim.min + u * width));
+}
+
+/**
+ * This function gives the map of a dimension far in the upper tail of a law. There, `cdf` rounds to 1 at both ends of the range. The
+ * probabilities above the values keep their digits there. With no probability in the range, it gives `undefined`.
+ */
+function tailMap(d: TailDistribution, min: number, top: number): ((u: number) => number) | undefined {
+  const above = d.survival(nextDown(min));
+  const rest = d.survival(top);
+  if (!(above > rest)) return undefined;
+  // As in `dimensionMap`, a discrete law can give a value below `min` at the first probability.
+  const first = d.survivalQuantile(nextDown(above));
+  return (u) => {
+    const x = d.survivalQuantile(above - u * (above - rest));
+    return x < min ? first : x;
+  };
 }
 
 /**
@@ -167,7 +193,10 @@ export function familyMap<D extends SpaceDimension = Dimension>(family: InputFam
     maps.forEach((map, i) => {
       const u = unit[i]!;
       if (!(u >= 0 && u < 1)) throw new RangeError(`${family.name}: coordinate ${i} is ${u}, and it must be from 0 to below 1.`);
-      point[names[i]!] = map(u);
+      const name = names[i]!;
+      // A plain write to this one name changes the prototype of the point, and the value is lost.
+      if (name === "__proto__") Object.defineProperty(point, name, { value: map(u), enumerable: true, configurable: true, writable: true });
+      else point[name] = map(u);
     });
     return point as PointOf<D>;
   };
@@ -186,7 +215,7 @@ export function familyPoints<D extends SpaceDimension = Dimension>(family: Input
  * The parameters of a distribution come from `r`, as in `familyMap`.
  */
 export function familyLevels<D extends SpaceDimension = Dimension>(family: InputFamily<D>, strata: number, r: Random): Record<string, ValueOf<D>[]> {
-  count("familyLevels", "strata", strata);
+  checkWhole("familyLevels", "strata", strata, 1);
   const names = familyNames(family);
   return Object.fromEntries(
     family.dimensions.map((dim, i) => {
@@ -199,8 +228,8 @@ export function familyLevels<D extends SpaceDimension = Dimension>(family: Input
 
 /** This function gives `n` independent uniform points of the unit cube in `d` dimensions. The draws go row by row. */
 export function randomDesign(n: number, d: number, r: Random): number[][] {
-  count("randomDesign", "n", n);
-  count("randomDesign", "d", d);
+  checkWhole("randomDesign", "n", n, 1);
+  checkWhole("randomDesign", "d", d, 1);
   return Array.from({ length: n }, () => Array.from({ length: d }, () => r.next()));
 }
 
@@ -209,8 +238,8 @@ export function randomDesign(n: number, d: number, r: Random): number[][] {
  * the `n` strata `[k/n, (k+1)/n)`. For each column, the draws are one shuffle of the strata, then one draw in each point.
  */
 export function latinHypercube(n: number, d: number, r: Random): number[][] {
-  count("latinHypercube", "n", n);
-  count("latinHypercube", "d", d);
+  checkWhole("latinHypercube", "n", n, 1);
+  checkWhole("latinHypercube", "d", d, 1);
   const rows = Array.from({ length: n }, () => new Array<number>(d));
   const strata = Array.from({ length: n }, (_, k) => k);
   for (let j = 0; j < d; j++) {
@@ -225,8 +254,8 @@ export function latinHypercube(n: number, d: number, r: Random): number[][] {
  * each cell. The cells go in the order of their index in base `strata`, with the first dimension as the last digit.
  */
 export function stratifiedDesign(strata: number, d: number, r: Random, limit = 1_000_000): number[][] {
-  count("stratifiedDesign", "strata", strata);
-  count("stratifiedDesign", "d", d);
+  checkWhole("stratifiedDesign", "strata", strata, 1);
+  checkWhole("stratifiedDesign", "d", d, 1);
   const n = strata ** d;
   if (n > limit) throw new RangeError(`stratifiedDesign: ${strata}^${d} = ${n} cells is above the limit ${limit}.`);
   return Array.from({ length: n }, (_, cell) => {
@@ -273,6 +302,7 @@ export function saltelliOutputs<T>(design: SaltelliDesign<T>, model: (row: reado
  * from `r.fork("B")`. With `base` `"latin"`, each is a Latin hypercube.
  */
 export function saltelliDesign(n: number, d: number, r: Random, base: "random" | "latin" = "random"): SaltelliDesign {
+  if (base !== "random" && base !== "latin") throw new RangeError(`saltelliDesign: base is "random" or "latin", not ${String(base)}.`);
   const make = base === "latin" ? latinHypercube : randomDesign;
   const a = make(n, d, r.fork("A"));
   const b = make(n, d, r.fork("B"));
@@ -289,7 +319,7 @@ export function saltelliDesign(n: number, d: number, r: Random, base: "random" |
  * A fraction for an integer dimension, a base value that is not a level, and a base value with no dimension are also a `RangeError`.
  */
 export function oneAtATimePoints<D extends SpaceDimension = Dimension>(family: InputFamily<D>, n: number, base: PointOf<D>, r: Random): PointOf<D>[] {
-  count("oneAtATimePoints", "n", n);
+  checkWhole("oneAtATimePoints", "n", n, 1);
   const map = familyMap(family, r);
   const names = familyNames(family);
   const extra = Object.keys(base).find((name) => !names.includes(name));

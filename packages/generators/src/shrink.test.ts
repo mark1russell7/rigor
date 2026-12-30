@@ -56,6 +56,27 @@ describe("shrinkPoint", () => {
     expect(result.point["n"]).toBeGreaterThanOrEqual(1000);
     expect(Math.log(result.point["n"]! / 1000)).toBeLessThanOrEqual(SHRINK_TOLERANCE * Math.log(1e6));
     expect(result.exhausted).toBe(false);
+    // The checks after the first point and the target are the geometric means of the last good value and the last bad value.
+    const seen: number[] = [];
+    shrinkPoint(family, { n: 5e5 }, (p) => (seen.push(p["n"]!), p["n"]! >= 1000));
+    expect(seen.slice(0, 2)).toEqual([5e5, 1]);
+    let [good, bad] = [5e5, 1];
+    for (const n of seen.slice(2, 12)) {
+      expect(n / Math.sqrt(good * bad)).toBeCloseTo(1, 12);
+      if (n >= 1000) good = n;
+      else bad = n;
+    }
+  });
+
+  it("finds the edge of a log range whose quotient or product is not a normal double", () => {
+    for (const [min, max, from, edge] of [[1e-200, 1e200, 1e180, 1e-50], [1e180, 1e300, 1e299, 1e250], [1e-300, 1e-180, 1e-190, 1e-250]] as const) {
+      const family: InputFamily = { name: "wide", dimensions: [{ name: "x", min, max, scale: "log" }] };
+      const result = shrinkPoint(family, { x: from }, (p) => p["x"]! >= edge);
+      const range = Math.log(max) - Math.log(min);
+      expect(result.point["x"], `${min}`).toBeGreaterThanOrEqual(edge);
+      expect(Math.log(result.point["x"]!) - Math.log(edge), `${min}`).toBeLessThanOrEqual(1.01 * SHRINK_TOLERANCE * range);
+      expect(result.exhausted).toBe(false);
+    }
   });
 
   it("moves a negative range toward its largest value, and a range across 0 toward 0", () => {
@@ -83,6 +104,16 @@ describe("shrinkPoint", () => {
     expect(fails(result.point)).toBe(true);
     const one = shrinkPoint(ints, { a: 50, b: 80 }, fails, { maxChecks: 1 });
     expect(one).toMatchObject({ point: { a: 50, b: 80 }, checks: 1, exhausted: true, steps: [] });
+  });
+
+  it("stops at the budget in a second round, with the best point of that round", () => {
+    // The dimension a can move only after b moves, so a moves in the second round.
+    const fails = (p: Point): boolean => p["a"]! >= p["b"]! / 2;
+    const whole = shrinkPoint(ints, { a: 40, b: 80 }, fails);
+    expect(whole.point).toEqual({ a: 0, b: 0 });
+    expect(whole.steps.map((step) => step.dimension)).toEqual(["b", "a"]);
+    const cut = shrinkPoint(ints, { a: 40, b: 80 }, fails, { maxChecks: whole.checks - 1 });
+    expect(cut).toEqual({ point: { a: 40, b: 0 }, steps: [{ dimension: "b", from: 80, to: 0 }], checks: whole.checks - 1, exhausted: true });
   });
 
   it("refuses a first point that does not fail, and bad values", () => {

@@ -2,12 +2,17 @@
  * Covering arrays: few rows that still hold each combination of `t` values of `t` different dimensions.
  * With the strength 2, each pair of values of 2 dimensions is in one row or more (a pairwise array).
  */
+import { checkWhole, isWhole } from "./checks.ts";
 import type { Random } from "./random.ts";
 
 /** The default count of candidate rows for each row that `coveringArray` keeps. */
 export const COVERING_CANDIDATES = 50;
 
-/** The largest count of combinations of values that one array covers. A larger array is an error, not a long run. */
+/**
+ * The largest count of combinations of values that one array covers. A larger array is an error, because its tables do not fit in the memory.
+ * This limit is not a limit of the time. `coveringArray` reads each combination of its candidate rows, for each row that it keeps.
+ * Thus the time grows with the count of rows, the candidates and the count of combinations of one row.
+ */
 export const COVERING_LIMIT = 10_000_000;
 
 /** The options of `coveringArray` and `coveringRows`. */
@@ -26,7 +31,7 @@ export type LevelRule = readonly (readonly number[] | undefined)[];
 
 /** The options of `coveringArray`: the options of a covering array, and the rules of a constrained space. */
 export interface ArrayOptions extends CoveringOptions {
-  /** No row of the array breaks one of these rules. The array covers only the combinations that an permitted row can hold. */
+  /** No row of the array breaks one of these rules. The array covers only the combinations that a permitted row can hold. */
   readonly forbid?: readonly LevelRule[];
 }
 
@@ -44,12 +49,18 @@ export interface ForbidOptions {
   readonly forbid?: readonly Forbid[];
 }
 
+/** The options of `tupleCoverage`: the strength, and the rules of a constrained space. */
+export interface TupleOptions extends ForbidOptions {
+  /** The strength `t`: the count of dimensions of a combination. The default is 2. */
+  readonly strength?: number;
+}
+
 /** The options of `coveringRows`: the options of a covering array, and the rules by name. */
 export interface RowsOptions extends CoveringOptions, ForbidOptions {}
 
 /** The coverage of a set of rows over some dimensions. */
 export interface Coverage {
-  /** The count of the combinations of `t` values of `t` different dimensions that an permitted row can hold. */
+  /** The count of the combinations of `t` values of `t` different dimensions that a permitted row can hold. */
   readonly tuples: number;
   /** The count of the combinations that one permitted row or more holds. */
   readonly covered: number;
@@ -67,29 +78,38 @@ export interface Coverage {
   readonly forbidden?: number;
 }
 
-const isWhole = (value: unknown, least: number): value is number => typeof value === "number" && Number.isSafeInteger(value) && value >= least;
-
 /** The checks of a constrained space by index. A row has the level index of each dimension, or -1 for no level yet. */
 interface Rules {
   /** This function tells if the levels that a row has break a rule. A level of -1 breaks no rule. */
   readonly breaks: (row: readonly number[]) => boolean;
-  /** This function tells if an permitted full row exists with each level that `row` has. */
+  /** This function tells if a permitted full row exists with each level that `row` has. */
   readonly feasible: (row: readonly number[]) => boolean;
   /** True when there is no rule. Then each row is permitted. */
   readonly none: boolean;
 }
 
+/** This function gives the text of the dimension `d` in an error. */
+type NameOf = (d: number) => string;
+
+const byIndex: NameOf = (d) => `dimension ${d}`;
+
+/** This function gives the texts of named dimensions in an error. */
+const byName =
+  (names: readonly string[]): NameOf =>
+  (d) =>
+    `the dimension "${names[d]}"`;
+
 /** This function checks the rules by index against the levels, and gives the checks of the space. */
-function compileRules(levels: readonly number[], rules: readonly LevelRule[], who: string): Rules {
+function compileRules(levels: readonly number[], rules: readonly LevelRule[], who: string, nameOf: NameOf): Rules {
   const compiled = rules.map((rule, i) => {
     if (rule.length > levels.length) throw new RangeError(`${who}: rule ${i} names dimension ${rule.length - 1}, but there are ${levels.length} dimensions.`);
     const named: { d: number; take: Uint8Array }[] = [];
     for (const [d, list] of rule.entries()) {
       if (list === undefined) continue;
-      if (list.length === 0) throw new RangeError(`${who}: rule ${i} names dimension ${d} with no level, thus it forbids nothing.`);
+      if (list.length === 0) throw new RangeError(`${who}: rule ${i} names ${nameOf(d)} with no level, thus it forbids nothing.`);
       const take = new Uint8Array(levels[d]!);
       for (const v of list) {
-        if (!isWhole(v, 0) || v >= levels[d]!) throw new RangeError(`${who}: rule ${i} names level ${String(v)} of dimension ${d}, which has ${levels[d]} levels.`);
+        if (!isWhole(v, 0) || v >= levels[d]!) throw new RangeError(`${who}: rule ${i} names level ${String(v)} of ${nameOf(d)}, which has ${levels[d]} levels.`);
         take[v] = 1;
       }
       named.push({ d, take });
@@ -194,9 +214,14 @@ function spaceOf(dimensions: Readonly<Record<string, readonly unknown[]>>, who: 
   return { names, sizes: names.map((name) => dimensions[name]!.length), dimensions: names.map((name) => namedLevels(name, dimensions[name]!, who)) };
 }
 
+/** This function tells if a row has a field. A name of `Object.prototype`, for example `toString`, is a field only when the row itself has it. */
+function hasField(row: Readonly<Record<string, unknown>>, name: string): boolean {
+  return Object.hasOwn(row, name) || (name in row && !(name in Object.prototype));
+}
+
 /** This function gives the level of each dimension of a row by name. A dimension that the row does not name, or an unknown value, gives -1. */
 function levelsOfRow(space: Space, row: Readonly<Record<string, unknown>>): number[] {
-  return space.names.map((name, d) => (name in row ? space.dimensions[d]!.find(row[name]) : -1));
+  return space.names.map((name, d) => (hasField(row, name) ? space.dimensions[d]!.find(row[name]) : -1));
 }
 
 /** This function changes the rules by name into rules by index. A dimension or a value that the space does not have is a `RangeError`. */
@@ -258,8 +283,13 @@ function eachCombination(k: number, t: number, visit: (pick: readonly number[]) 
   walk(0);
 }
 
-/** This function gives the sets of `eachCombination` as a list. Count them first: the list of a large space does not fit in the memory. */
-function combinations(k: number, t: number): number[][] {
+/**
+ * This function gives each set of `t` indices from 0 to `k - 1`, each set in increasing order, the sets in lexical order. With `t` 0, it
+ * gives one empty set. With `t` above `k`, it gives no set. The list of a large space does not fit in the memory, so count the sets first.
+ */
+export function combinations(k: number, t: number): number[][] {
+  checkWhole("combinations", "k", k, 0);
+  checkWhole("combinations", "t", t, 0);
   const out: number[][] = [];
   eachCombination(k, t, (pick) => out.push([...pick]));
   return out;
@@ -279,10 +309,11 @@ function countTuples(sizes: readonly number[], t: number): number {
   return sums[t]!;
 }
 
-/** This function checks the options and gives the strength for `k` dimensions: the given strength, or `k` when there are fewer dimensions. */
-function strengthOf(k: number, options: CoveringOptions): number {
+/** This function checks the strength and the candidates, and it gives the strength for `k` dimensions. With fewer dimensions than the given strength, this is `k`. */
+function strengthOf(k: number, options: CoveringOptions, who: string): number {
   const strength = options.strength ?? 2;
-  if (!isWhole(strength, 1)) throw new RangeError(`covering: the strength is a whole number of 1 or more, not ${String(strength)}.`);
+  checkWhole(who, "the strength", strength, 1);
+  checkWhole(who, "candidates", options.candidates ?? COVERING_CANDIDATES, 1);
   return Math.min(strength, k);
 }
 
@@ -296,8 +327,8 @@ function strengthOf(k: number, options: CoveringOptions): number {
  * Each dimension takes the level that covers the most new combinations with the dimensions before it.
  * The random draws come from `r`, thus the same levels, options and seed give the same rows.
  *
- * With the rules of `options.forbid`, no row breaks a rule, and the array covers only the combinations that an permitted row can
- * hold. A candidate that comes to a dimension with no permitted level stops. When no candidate gains, the next row is an permitted
+ * With the rules of `options.forbid`, no row breaks a rule, and the array covers only the combinations that a permitted row can
+ * hold. A candidate that comes to a dimension with no permitted level stops. When no candidate gains, the next row is a permitted
  * row with the first open combination. Without rules, the rows and the draws are the same as before the rules existed.
  * The check of each combination searches the dimensions that the rules name, so a space with many tight rules takes more time.
  * A dimension that no rule names adds nothing to this search.
@@ -306,29 +337,40 @@ function strengthOf(k: number, options: CoveringOptions): number {
  * It also throws a `RangeError` for rules that permit no row, and for more than `COVERING_LIMIT` combinations.
  */
 export function coveringArray(levels: readonly number[], r: Random, options: ArrayOptions = {}): number[][] {
+  return arrayOf(levels, r, options, "coveringArray", byIndex);
+}
+
+/** This function is `coveringArray`, with the name of the caller and the names of the dimensions for its errors. */
+function arrayOf(levels: readonly number[], r: Random, options: ArrayOptions, who: string, nameOf: NameOf): number[][] {
   for (const [i, size] of levels.entries()) {
-    if (!isWhole(size, 1)) throw new RangeError(`coveringArray: dimension ${i} has ${String(size)} levels, not a whole number of 1 or more.`);
+    if (!isWhole(size, 1)) throw new RangeError(`${who}: ${nameOf(i)} has ${String(size)} levels, not a whole number of 1 or more.`);
   }
-  const t = strengthOf(levels.length, options);
+  const t = strengthOf(levels.length, options, who);
   const candidates = options.candidates ?? COVERING_CANDIDATES;
-  if (!isWhole(candidates, 1)) throw new RangeError(`coveringArray: candidates is a whole number of 1 or more, not ${String(candidates)}.`);
   const k = levels.length;
-  const rules = compileRules(levels, options.forbid ?? [], "coveringArray");
-  if (!rules.none && !rules.feasible(new Array<number>(k).fill(-1))) throw new RangeError("coveringArray: the rules permit no row.");
+  const rules = compileRules(levels, options.forbid ?? [], who, nameOf);
+  if (!rules.none && !rules.feasible(new Array<number>(k).fill(-1))) throw new RangeError(`${who}: the rules permit no row.`);
   if (k === 0) return [[]];
 
   // The count comes before the list of the sets of dimensions, because this list alone can be larger than the memory.
   const total = countTuples(levels, t);
-  if (total > COVERING_LIMIT) throw new RangeError(`coveringArray: ${total} combinations of values, more than ${COVERING_LIMIT}.`);
+  if (total > COVERING_LIMIT) throw new RangeError(`${who}: ${total} combinations of values, more than ${COVERING_LIMIT}.`);
   const combos = combinations(k, t);
-  const comboOf = new Map(combos.map((combo, index) => [combo.join(","), index]));
+  // The number of a set of dimensions in `combos` is the sum of one number for each of its places: `place[i][d]` for dimension `d` at place `i`.
+  const place = placesOf(k, t);
   const sizes = combos.map((combo) => combo.reduce((product, d) => product * levels[d]!, 1));
   // open[c][index] is 1 while the combination `index` of the values of the dimensions `combos[c]` has no row.
   const open = sizes.map((size) => new Uint8Array(size).fill(1));
   // openBy[d][v] is the count of the open combinations that hold level `v` of dimension `d`.
-  const openBy = levels.map((size, d) => new Array<number>(size).fill(combos.reduce((sum, combo, c) => sum + (combo.includes(d) ? sizes[c]! / levels[d]! : 0), 0)));
+  const openOf = new Array<number>(k).fill(0);
+  for (const [c, combo] of combos.entries()) for (const d of combo) openOf[d]! += sizes[c]! / levels[d]!;
+  const openBy = levels.map((size, d) => new Array<number>(size).fill(openOf[d]!));
   let left = total;
-  const indexOf = (combo: readonly number[], row: readonly number[]): number => combo.reduce((index, d) => index * levels[d]! + row[d]!, 0);
+  const indexOf = (combo: readonly number[], row: readonly number[]): number => {
+    let index = 0;
+    for (const d of combo) index = index * levels[d]! + row[d]!;
+    return index;
+  };
   // The row of the levels of the combination `index` of the dimensions `combo`, with -1 at each other dimension.
   const rowOf = (combo: readonly number[], index: number): number[] => {
     const row = new Array<number>(k).fill(-1);
@@ -350,44 +392,58 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
       }
     }
   }
-  // The level of dimension `f` that closes the most open combinations with the levels of the row on the dimensions `done`.
-  // The gain of a level counts each set of `t - 1` dimensions of `done` with `f`. The function draws among the ties with `choose`.
+  // The gain of each level of dimension `f`: the count of the open combinations that the level closes with the levels of the row on the
+  // dimensions `done`. It counts each set of `t - 1` dimensions of `done` with `f`. `done` is in increasing order.
+  const gainsOf = (f: number, row: readonly number[], done: readonly number[]): number[] => {
+    const gains = new Array<number>(levels[f]!).fill(0);
+    let before = 0;
+    while (before < done.length && done[before]! < f) before++;
+    // One call of `walk` adds one dimension to the set, in increasing order. The step is 0 until `f` is in the set. From there, the
+    // combination with level `v` of `f` has the index `index + v * step`.
+    const walk = (from: number, count: number, index: number, step: number, set: number): void => {
+      if (count === t) {
+        const flags = open[set]!;
+        for (let v = 0; v < gains.length; v++) gains[v]! += flags[index + v * step]!;
+        return;
+      }
+      const at = place[count]!;
+      if (step === 0) walk(before, count + 1, index * gains.length, 1, set + at[f]!);
+      const end = step === 0 ? before : done.length;
+      if (step === 0 && count === t - 1) return;
+      for (let i = from; i < end; i++) {
+        const d = done[i]!;
+        walk(i + 1, count + 1, index * levels[d]! + row[d]!, step * levels[d]!, set + at[d]!);
+      }
+    };
+    walk(0, 0, 0, 0, 0);
+    return gains;
+  };
+  // The level of dimension `f` with the most gain. The function draws among the ties with `choose`.
   // A level that breaks a rule with the levels of the row is not a choice. With no permitted level, the function gives the gain -1.
   const bestLevel = (f: number, row: number[], done: readonly number[], choose: (ties: number[]) => number): [level: number, gain: number] => {
-    const sets = combinations(done.length, t - 1).map((rest) => {
-      const combo = [...rest.map((i) => done[i]!), f].sort((a, b) => a - b);
-      return { flags: open[comboOf.get(combo.join(","))!]!, combo };
-    });
     let top = -1;
     let tops: number[] = [];
-    for (let v = 0; v < levels[f]!; v++) {
+    for (const [v, gain] of gainsOf(f, row, done).entries()) {
+      if (gain < top) continue;
       row[f] = v;
       if (!rules.none && rules.breaks(row)) continue;
-      let n = 0;
-      for (const { flags, combo } of sets) n += flags[indexOf(combo, row)]!;
-      if (n > top) {
-        top = n;
+      if (gain > top) {
+        top = gain;
         tops = [];
       }
-      if (n === top) tops.push(v);
+      tops.push(v);
     }
     row[f] = -1;
     return tops.length === 0 ? [-1, -1] : [choose(tops), top];
   };
-  // The level of dimension `f` with the most gain, the lowest first among ties, that leaves an permitted full row with the levels of the row.
+  // The level of dimension `f` with the most gain, the lowest first among ties, that leaves a permitted full row with the levels of the row.
   const allowedLevel = (f: number, row: number[], done: readonly number[]): number => {
-    const sets = combinations(done.length, t - 1).map((rest) => [...rest.map((i) => done[i]!), f].sort((a, b) => a - b));
-    const gains: [level: number, gain: number][] = [];
-    for (let v = 0; v < levels[f]!; v++) {
-      row[f] = v;
-      gains.push([v, sets.reduce((n, combo) => n + open[comboOf.get(combo.join(","))!]![indexOf(combo, row)]!, 0)]);
-    }
-    gains.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+    const gains = [...gainsOf(f, row, done).entries()].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
     for (const [v] of gains) {
       row[f] = v;
       if (rules.feasible(row)) return v;
     }
-    throw new Error("coveringArray: an open combination has no permitted row. This is a bug.");
+    throw new Error(`${who}: an open combination has no permitted row. This is a bug.`);
   };
 
   const rows: number[][] = [];
@@ -410,7 +466,7 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
       const row = new Array<number>(k).fill(-1);
       row[first] = level;
       const done = [first];
-      let gain = t === 1 ? open[comboOf.get(String(first))!]![level]! : 0;
+      let gain = t === 1 ? open[first]![level]! : 0;
       for (const f of r.shuffle([...Array(k).keys()].filter((d) => d !== first))) {
         const [chosen, top] = bestLevel(f, row, done, (ties) => r.pick(ties));
         if (chosen < 0) {
@@ -420,7 +476,7 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
         }
         row[f] = chosen;
         gain += top;
-        done.push(f);
+        insertSorted(done, f);
       }
       if (gain > bestGain) {
         best = row;
@@ -430,7 +486,7 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
     if (bestGain <= 0) {
       // With a strength of 3 or more, or with rules, the greedy rows can miss each open combination. The row then starts from
       // the first open combination, and each other dimension takes its lowest level with the most gain. With rules, the level
-      // must also leave an permitted full row. The combination is open only when an permitted row holds it, thus a level exists.
+      // must also leave a permitted full row. The combination is open only when a permitted row holds it, thus a level exists.
       // This row closes one combination or more.
       const c = open.findIndex((flags) => flags.includes(1));
       best = rowOf(combos[c]!, open[c]!.indexOf(1));
@@ -439,7 +495,7 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
         if (done.includes(f)) continue;
         if (rules.none) best[f] = bestLevel(f, best, done, (ties) => ties[0]!)[0];
         else best[f] = allowedLevel(f, best, done);
-        done.push(f);
+        insertSorted(done, f);
       }
     }
     for (const [c, combo] of combos.entries()) {
@@ -455,6 +511,25 @@ export function coveringArray(levels: readonly number[], r: Random, options: Arr
   return rows;
 }
 
+/** This function puts a number into a list of numbers in increasing order. */
+function insertSorted(list: number[], value: number): void {
+  let at = list.length;
+  for (; at > 0 && list[at - 1]! > value; at--) list[at] = list[at - 1]!;
+  list[at] = value;
+}
+
+/**
+ * This function gives the table that numbers the sets of `combinations(k, t)`: the number of the set `d0 < d1 < ...` in the lexical
+ * order is `place[0][d0] + place[1][d1] + ...`. The dimension `d` at place `i` passes the sets that start their place `i` before `d`.
+ */
+function placesOf(k: number, t: number): number[][] {
+  // choose[n][m] is the count of the sets of `m` of `n` items.
+  const choose: number[][] = [];
+  for (let n = 0; n <= k; n++) choose.push(Array.from({ length: t + 1 }, (_, m) => (m === 0 ? 1 : n === 0 ? 0 : choose[n - 1]![m - 1]! + choose[n - 1]![m]!)));
+  // The number is the count of all sets, less 1, less the count of the sets after it. The last count is one term for each place.
+  return Array.from({ length: t }, (_, i) => Array.from({ length: k }, (__, d) => (i === 0 ? choose[k]![t]! - 1 : 0) - choose[k - 1 - d]![t - i]!));
+}
+
 /**
  * This function gives a covering array over named dimensions: each row has one value of each dimension. The values of a
  * dimension are its levels, in their order. The options and the draws are those of `coveringArray`. The value of each name
@@ -465,10 +540,13 @@ export function coveringRows<D extends Readonly<Record<string, readonly unknown[
   const names = Object.keys(dimensions);
   const levels: Readonly<Record<string, readonly unknown[]>> = dimensions;
   const { forbid, ...covering } = options;
-  return coveringArray(
+  const who = "coveringRows";
+  return arrayOf(
     names.map((name) => levels[name]!.length),
     r,
-    forbid === undefined ? covering : { ...covering, forbid: levelRules(spaceOf(levels, "coveringRows"), forbid, "coveringRows") },
+    forbid === undefined ? covering : { ...covering, forbid: levelRules(spaceOf(levels, who), forbid, who) },
+    who,
+    byName(names),
   ).map((row) => Object.fromEntries(names.map((name, i) => [name, levels[name]![row[i]!]])) as { [K in keyof D]: D[K][number] });
 }
 
@@ -485,13 +563,13 @@ export function breaksRule(row: Readonly<Record<string, unknown>>, forbid: reado
   const equal = (a: unknown, b: unknown): boolean => a === b || (!(isObject(a) && isObject(b)) && levelText(a) === levelText(b));
   return forbid.some((rule) => {
     const entries = Object.entries(rule);
-    return entries.length > 0 && entries.every(([name, values]) => name in row && values.some((value) => equal(value, row[name])));
+    return entries.length > 0 && entries.every(([name, values]) => hasField(row, name) && values.some((value) => equal(value, row[name])));
   });
 }
 
 /** This function gives the check of rows by name against the rules of a space. */
 function ruleCheck(space: Space, forbid: readonly Forbid[], who: string): (row: Readonly<Record<string, unknown>>) => boolean {
-  const rules = compileRules(space.sizes, levelRules(space, forbid, who), who);
+  const rules = compileRules(space.sizes, levelRules(space, forbid, who), who, byName(space.names));
   return (row) => rules.breaks(levelsOfRow(space, row));
 }
 
@@ -533,10 +611,14 @@ export interface MatrixOptions extends RowsOptions {
  * product of `productRows`. Above it, it gives the covering array of `coveringRows` with the same options. Thus a small
  * matrix tests each combination, and a large matrix stays small. Only a covering array uses the draws of `r`.
  * With `options.forbid`, the full product keeps only the permitted rows, and the limit counts the full product before the rules.
+ *
+ * A dimension with no level gives no rows, as in `productRows`. This is different from `coveringRows`, where it is a `RangeError`. A bad
+ * option is a `RangeError` for each count of combinations.
  */
 export function matrixRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options: MatrixOptions = {}): { [K in keyof D]: D[K][number] }[] {
   const limit = options.limit ?? MATRIX_FULL_LIMIT;
-  if (!isWhole(limit, 1)) throw new RangeError(`matrixRows: the limit is a whole number of 1 or more, not ${String(limit)}.`);
+  checkWhole("matrixRows", "the limit", limit, 1);
+  strengthOf(0, options, "matrixRows");
   const { limit: _limit, ...rows } = options;
   if (productCount(dimensions) > limit) return coveringRows(dimensions, r, rows);
   const forbid = options.forbid ?? [];
@@ -547,8 +629,14 @@ export function matrixRows<D extends Readonly<Record<string, readonly unknown[]>
   return permitted;
 }
 
+/** This function gives the options of a call that has the strength in its options, or as a number before its options. */
+function withStrength<O extends TupleOptions>(third: O | number | undefined, fourth: Omit<O, "strength"> | undefined): O {
+  if (typeof third === "object") return third;
+  return { ...fourth, ...(third === undefined ? {} : { strength: third }) } as O;
+}
+
 /**
- * This function gives the coverage of some rows over named dimensions, with the strength `t` (the default is 2). A row holds a
+ * This function gives the coverage of some rows over named dimensions, with the strength `t` of `options.strength` (the default is 2). A row holds a
  * combination when it has each of its levels. A value of a row is the level that is the same value. When no level is the same value,
  * it is the one level with the same text, so `"2"` is the level `2`. A text of two levels is a `RangeError`. An object is a level only
  * by identity. A row with no field for a dimension covers no combination with this dimension, and other fields have no effect.
@@ -558,17 +646,21 @@ export function matrixRows<D extends Readonly<Record<string, readonly unknown[]>
  * With `options.forbid`, a row that breaks a rule covers nothing, and a combination that no permitted row can hold is not in
  * `tuples` or `missing`. `infeasible` and `forbidden` give their counts. The check of each combination searches the dimensions of the rules.
  */
-export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength = 2, options: ForbidOptions = {}): Coverage {
+export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, options?: TupleOptions): Coverage;
+/** @deprecated Give the strength as `options.strength`. */
+export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength: number | undefined, options?: ForbidOptions): Coverage;
+export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, third?: TupleOptions | number, fourth?: ForbidOptions): Coverage {
+  const options = withStrength(third, fourth);
   const who = "tupleCoverage";
   const space = spaceOf(dimensions, who);
   const { names, sizes } = space;
-  const t = strengthOf(names.length, { strength });
+  const t = strengthOf(names.length, options, who);
   // The count comes before the list of the sets of dimensions, because this list alone can be larger than the memory.
   // A value that a list has two times is one level, and it counts one time.
   const own = space.dimensions.map(({ level }) => level.flatMap((first, v) => (first === v ? [v] : [])));
   const all = countTuples(own.map((list) => list.length), t);
   if (all > COVERING_LIMIT) throw new RangeError(`tupleCoverage: ${all} combinations of values, more than ${COVERING_LIMIT}.`);
-  const rules = compileRules(sizes, levelRules(space, options.forbid ?? [], who), who);
+  const rules = compileRules(sizes, levelRules(space, options.forbid ?? [], who), who, byName(names));
   // A set with an empty dimension has no combination, thus the list has only the sets of the other dimensions.
   const filled = names.flatMap((_, d) => (sizes[d]! > 0 ? [d] : []));
   const combos = combinations(filled.length, t).map((combo) => combo.map((i) => filled[i]!));
@@ -612,8 +704,8 @@ export function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[]
   return options.forbid === undefined ? { tuples, covered, share, missing } : { tuples, covered, share, missing, infeasible, forbidden };
 }
 
-/** The options of `coveringSubset`: the rules of the space, and the cost of each candidate row. */
-export interface SubsetOptions extends ForbidOptions {
+/** The options of `coveringSubset`: the strength, the rules of the space, and the cost of each candidate row. */
+export interface SubsetOptions extends TupleOptions {
   /**
    * The cost of each candidate, by its index, for example the minutes of its run. Each cost is a finite number above 0.
    * The default cost of each candidate is 1. Thus the default pick has few rows.
@@ -623,7 +715,7 @@ export interface SubsetOptions extends ForbidOptions {
 
 /**
  * This function picks few rows from some candidate rows, so that the picked rows hold each combination of `t` values that the
- * candidates hold. The strength `t` has the default 2. Each candidate has one value of each dimension. The function gives the
+ * candidates hold. `options.strength` gives `t`, and the default is 2. Each candidate has one value of each dimension. The function gives the
  * indices of the picked candidates, in the order of the pick. It uses no draws, so the same input gives the same pick.
  *
  * The pick is greedy. Each step takes the candidate with the most open combinations for each unit of its cost. Of equal
@@ -635,12 +727,16 @@ export interface SubsetOptions extends ForbidOptions {
  * This function throws a `RangeError` for a candidate with no value of a dimension or with an unknown value, and for a bad cost.
  * It also throws a `RangeError` for a bad rule, and when the candidates hold more than `COVERING_LIMIT` combinations.
  */
-export function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength = 2, options: SubsetOptions = {}): number[] {
+export function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, options?: SubsetOptions): number[];
+/** @deprecated Give the strength as `options.strength`. */
+export function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength: number | undefined, options?: Omit<SubsetOptions, "strength">): number[];
+export function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, third?: SubsetOptions | number, fourth?: Omit<SubsetOptions, "strength">): number[] {
+  const options = withStrength<SubsetOptions>(third, fourth);
   const who = "coveringSubset";
   const space = spaceOf(dimensions, who);
   const { names, sizes } = space;
-  const t = strengthOf(names.length, { strength });
-  const rules = compileRules(sizes, levelRules(space, options.forbid ?? [], who), who);
+  const t = strengthOf(names.length, options, who);
+  const rules = compileRules(sizes, levelRules(space, options.forbid ?? [], who), who, byName(names));
   const cost = options.cost ?? [];
   if (options.cost !== undefined && cost.length !== candidates.length) {
     throw new RangeError(`coveringSubset: ${cost.length} costs for ${candidates.length} candidates. Give one cost for each candidate.`);
@@ -652,7 +748,7 @@ export function coveringSubset(candidates: readonly Readonly<Record<string, unkn
     if (!(Number.isFinite(own) && own > 0)) throw new RangeError(`coveringSubset: the cost of candidate ${i} is ${String(own)}, not a finite number above 0.`);
     const row = levelsOfRow(space, candidate);
     for (const [d, name] of names.entries()) {
-      if (!(name in candidate)) throw new RangeError(`coveringSubset: candidate ${i} has no value of "${name}".`);
+      if (!hasField(candidate, name)) throw new RangeError(`coveringSubset: candidate ${i} has no value of "${name}".`);
       if (row[d]! < 0) throw new RangeError(`coveringSubset: candidate ${i} has the value "${levelText(candidate[name])}" of "${name}", which the space does not have.`);
     }
     if (!rules.breaks(row)) permitted.push({ i, row });
@@ -688,16 +784,19 @@ export function coveringSubset(candidates: readonly Readonly<Record<string, unkn
   const open = new Uint8Array(count).fill(1);
   let left = count;
   const picked: number[] = [];
-  const taken = new Uint8Array(n);
+  // The last known score of each candidate. A pick only closes combinations, so a score never goes up. Thus a candidate whose last score
+  // does not pass the best score of this step needs no new count.
+  const lastScore = new Float64Array(n).fill(Number.POSITIVE_INFINITY);
   while (left > 0) {
     let best = -1;
     let bestScore = 0;
     for (let j = 0; j < n; j++) {
-      if (taken[j] === 1) continue;
+      if (!(lastScore[j]! > bestScore)) continue;
       let gain = 0;
       for (let k = j; k < held.length; k += n) gain += open[held[k]!]!;
       const score = gain / (cost[permitted[j]!.i] ?? 1);
-      if (gain > 0 && score > bestScore) {
+      lastScore[j] = score;
+      if (score > bestScore) {
         best = j;
         bestScore = score;
       }
@@ -706,7 +805,7 @@ export function coveringSubset(candidates: readonly Readonly<Record<string, unkn
       left -= open[held[k]!]!;
       open[held[k]!] = 0;
     }
-    taken[best] = 1;
+    lastScore[best] = 0;
     picked.push(permitted[best]!.i);
   }
   return picked;

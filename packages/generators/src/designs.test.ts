@@ -10,6 +10,10 @@ const variance = (xs: readonly number[]): number => {
   return xs.reduce((s, x) => s + (x - mean) ** 2, 0) / (xs.length - 1);
 };
 
+const familyOf = (dimension: InputFamily["dimensions"][number]): InputFamily => ({ name: "one", dimensions: [dimension] });
+/** The largest number below 1. */
+const LAST = 1 - 2 ** -53;
+
 describe("the unit designs", () => {
   it("gives a Latin hypercube with one point in each stratum of each column", () => {
     for (const n of [1, 7, 100]) {
@@ -41,6 +45,20 @@ describe("the unit designs", () => {
       );
       expect(a).not.toEqual(b);
     }
+  });
+
+  it("gives one point in each stratum of each Saltelli matrix with the base latin, and refuses an unknown base", () => {
+    const strataOf = (rows: number[][], j: number): number[] => rows.map((row) => Math.floor(row[j]! * 20)).sort((x, y) => x - y);
+    const each = Array.from({ length: 20 }, (_, k) => k);
+    const latin = saltelliDesign(20, 3, random("strata"), "latin");
+    for (const m of [latin.a, latin.b, ...latin.ab]) for (let j = 0; j < 3; j++) expect(strataOf(m, j)).toEqual(each);
+    expect(strataOf(saltelliDesign(20, 3, random("strata")).a, 0)).not.toEqual(each);
+    expect(() => saltelliDesign(4, 2, random(1), "Latin" as "latin")).toThrow('base is "random" or "latin", not Latin');
+  });
+
+  it("names the function and the argument of a bad count", () => {
+    expect(() => latinHypercube(0, 2, random(1))).toThrow("latinHypercube: n is a whole number of 1 or more, not 0.");
+    expect(() => randomDesign(3, 1.5, random(1))).toThrow("randomDesign: d is a whole number of 1 or more, not 1.5.");
   });
 
   it("keeps each coordinate in [0, 1) and refuses an empty design", () => {
@@ -137,6 +155,76 @@ describe("the map to a family", () => {
     const wider: InputFamily = { ...family, dimensions: [...family.dimensions, { name: "extra", min: 0, max: 1 }] };
     const more = familyPoints(wider, unit.map((row) => [...row, 0.5]), random("seed"));
     expect(more.map(({ extra: _, ...rest }) => rest)).toEqual(once);
+    // The place of the new dimension does not matter, also for one with a law that draws its parameter.
+    const drawn = { name: "extra", min: 0.1, max: 90, distribution: { family: "lognormal", mu: [0, 2], sigma: 1 } } as const;
+    for (const at of [0, 2]) {
+      const mixed: InputFamily = { ...family, dimensions: family.dimensions.toSpliced(at, 0, drawn) };
+      const points = familyPoints(mixed, unit.map((row) => row.toSpliced(at, 0, 0.5)), random("seed"));
+      expect(points.map(({ extra: _, ...rest }) => rest), `${at}`).toEqual(once);
+    }
+  });
+
+  it("keeps each value in the range at the two ends of [0, 1), for each kind of dimension", () => {
+    const ends = (dimension: InputFamily["dimensions"][number]): number[] => [0, LAST].map((u) => familyMap(familyOf(dimension), random(1))([u])["x"]!);
+    expect(ends({ name: "x", min: 1, max: 6, integer: true })).toEqual([1, 6]);
+    expect(ends({ name: "x", min: 1, max: 1000, integer: true, scale: "log" })).toEqual([1, 1000]);
+    expect(ends({ name: "x", min: 2, max: 9, integer: true, distribution: { family: "lognormal", mu: 1, sigma: 1 } })).toEqual([2, 9]);
+    // The range has 3 doubles only. The sum of min and the width rounds up to max, and no value is above max.
+    const next = 1 + 2 * Number.EPSILON;
+    expect(ends({ name: "x", min: 1, max: next })).toEqual([1, next]);
+    const [low, high] = ends({ name: "x", min: 0.1, max: 0.3, scale: "log" });
+    expect(low).toBe(0.1);
+    expect(high).toBeLessThanOrEqual(0.3);
+    expect(ends({ name: "x", min: 5, max: 5 })).toEqual([5, 5]);
+  });
+
+  it("gives a uniform logarithm in a log range whose quotient is above the largest double", () => {
+    const map = familyMap(familyOf({ name: "x", min: 1e-200, max: 1e200, scale: "log" }), random(1));
+    const logs = [0, 0.25, 0.5, 0.75, LAST].map((u) => Math.log10(map([u])["x"]!));
+    logs.forEach((log, i) => expect(log).toBeCloseTo(-200 + 100 * i, 9));
+    expect(map([0])["x"]).toBe(1e-200);
+  });
+
+  it("gives a value for each point of a range far in the upper tail of a law", () => {
+    // Above 9 standard deviations, the cdf is 1 at both ends of the range.
+    const spec = { family: "lognormal", mu: 0, sigma: 0.25 } as const;
+    const law = distributionOf(spec, random(1));
+    expect([law.cdf(9), law.cdf(20)]).toEqual([1, 1]);
+    const map = familyMap(familyOf({ name: "x", min: 9, max: 20, distribution: spec }), random(1));
+    const [from, to] = [law.survival(9), law.survival(20)];
+    for (const u of [0, 0.1, 0.5, 0.9]) {
+      const x = map([u])["x"]!;
+      expect(x).toBeGreaterThanOrEqual(9);
+      expect(x).toBeLessThanOrEqual(20);
+      expect(Math.abs((from - law.survival(x)) / (from - to) - u), `${u}`).toBeLessThan(1e-9);
+    }
+    const ranks = familyMap(familyOf({ name: "x", min: 40, max: 60, distribution: { family: "zipf", n: 60, exponent: 20 } }), random(1));
+    expect(ranks([0])["x"]).toBe(40);
+    expect([0.3, 0.6, 0.9, LAST].map((u) => ranks([u])["x"]!).every((x) => Number.isInteger(x) && x >= 40 && x <= 60)).toBe(true);
+  });
+
+  it("gives only values of a discrete law, for each cut", () => {
+    const r = random("cuts of a discrete law");
+    for (let i = 0; i < 400; i++) {
+      const values = Array.from({ length: r.int(1, 12) }, () => r.int(-40, 40) / 4);
+      const [min, max] = [r.int(-44, 44) / 4, r.int(-44, 44) / 4].sort((a, b) => a - b) as [number, number];
+      const inside = values.filter((x) => x >= min && x <= max);
+      const cut = familyOf({ name: "x", min, max, distribution: { family: "recorded", values } });
+      if (inside.length === 0) {
+        expect(() => familyMap(cut, random(1)), JSON.stringify(cut)).toThrow(/no probability/);
+        continue;
+      }
+      const map = familyMap(cut, random(1));
+      const got = [0, LAST, ...Array.from({ length: 30 }, () => r.next())].map((u) => map([u])["x"]!);
+      for (const x of got) expect(inside, JSON.stringify(cut)).toContain(x);
+      expect(got.slice(0, 2), JSON.stringify(cut)).toEqual([Math.min(...inside), Math.max(...inside)]);
+    }
+  });
+
+  it("keeps the value of a dimension with the name __proto__", () => {
+    const point = familyMap(familyOf({ name: "__proto__", min: 3, max: 4 }), random(1))([0]);
+    expect(Object.entries(point)).toEqual([["__proto__", 3]]);
+    expect(Object.getPrototypeOf(point)).toBe(Object.prototype);
   });
 
   it("gives the same uniform points on each platform (no libm in the path)", () => {
@@ -147,7 +235,10 @@ describe("the map to a family", () => {
 
   it("refuses a bad dimension", () => {
     const bad = (dimension: InputFamily["dimensions"][number]) => () => familyMap({ name: "bad", dimensions: [dimension] }, random(1));
-    expect(bad({ name: "x", min: 2, max: 1 })).toThrow(/finite range/);
+    expect(bad({ name: "x", min: 2, max: 1 })).toThrow("starts above its end");
+    expect(bad({ name: "x", min: 0, max: Number.NaN })).toThrow(/not a finite range/);
+    expect(bad({ name: "x", min: -1e308, max: 1e308 })).toThrow(/the width of the range .* is above the largest number/);
+    expect(bad({ name: "x", min: 1, max: 2, scale: "logarithmic" as "log" })).toThrow('the scale is "linear" or "log", not logarithmic');
     expect(bad({ name: "x", min: 0, max: 1, scale: "log" })).toThrow(/above 0/);
     expect(bad({ name: "x", min: 0.5, max: 3, integer: true })).toThrow(/integer ends/);
     expect(bad({ name: "x", min: 1, max: 2, scale: "log", distribution: { family: "beta", a: 2, b: 2 } })).toThrow(/no scale/);
@@ -201,6 +292,13 @@ describe("the design of one dimension at a time", () => {
     const wider: InputFamily = { name: "load", dimensions: [...family.dimensions, { name: "age", min: 0, max: 3600 }] };
     const more = oneAtATimePoints(wider, 6, { ...base, age: 0 }, random("same"));
     expect(more.slice(0, 18).map(({ age, ...rest }) => (expect(age).toBe(0), rest))).toEqual(points);
+    // A new dimension at the start or in the middle adds its own block there, and the other blocks stay.
+    for (const at of [0, 1]) {
+      const mixed: InputFamily = { name: "load", dimensions: family.dimensions.toSpliced(at, 0, { name: "age", min: 0, max: 3600 }) };
+      const all = oneAtATimePoints(mixed, 6, { ...base, age: 0 }, random("same"));
+      const others = all.toSpliced(at * 6, 6);
+      expect(others.map(({ age, ...rest }) => (expect(age).toBe(0), rest)), `${at}`).toEqual(points);
+    }
   });
 
   it("refuses a base with a missing value, a value that is not finite, a fraction of an integer dimension or an unknown name", () => {
