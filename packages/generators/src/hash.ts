@@ -360,12 +360,19 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
   if (form !== "jcs" && form !== "json") throw new RangeError(`canonicalJson: form is "jcs" or "json", not ${String(form)}.`);
   if (bigint !== "error" && bigint !== "suffix") throw new RangeError(`canonicalJson: bigint is "error" or "suffix", not ${String(bigint)}.`);
   const jcs = form === "jcs";
-  // The key of each open object on the path to the current value. The array can keep old keys past `depth`.
-  const trail: (string | number)[] = [];
-  let depth = 0;
-  // This function throws an error with the place of the value. The place is a JSON Pointer, and the root has none.
-  const fail = (Type: typeof RangeError | typeof TypeError, problem: string): never => {
-    throw new Type(`canonicalJson: ${problem}${placeOf(trail, depth)}`);
+  // The fault of this call. Each open object adds its key while the fault leaves. Thus a value with no fault does no work for its place.
+  let fault: Fault | undefined;
+  const fail = (Type: Fault["Type"], problem: string, ofKey = false): never => {
+    fault = { Type, problem, ofKey, keys: [] };
+    throw fault;
+  };
+  // This function adds the key of an open object to the fault. An error of a getter or a method toJSON is not a fault, and it stays as it is.
+  const leaves = (e: unknown, key: string | number): unknown => {
+    if (fault === undefined || e !== fault) return e;
+    // The place of a bad key is the place of its object.
+    if (fault.ofKey) fault.ofKey = false;
+    else fault.keys.push(key);
+    return e;
   };
   // The open objects are the objects on the path from the value to the current object. An object on the path again is a cycle.
   // The first objects of the path are in an array, so that a plain object needs no hash of its identity. The deep part is in a set.
@@ -374,21 +381,18 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
   const enter = (o: object): void => {
     for (let i = 0; i < path.length; i++) if (path[i] === o) fail(TypeError, "the value has a cycle.");
     if (deep.size > 0 && deep.has(o)) fail(TypeError, "the value has a cycle.");
-    if (path.length < 32) path.push(o);
+    if (path.length < SHALLOW) path.push(o);
     else deep.add(o);
-    depth++;
   };
   // The objects leave in the reverse order of their entry. Thus the last object is in the set when the set is not empty.
   const leave = (o: object): void => {
-    depth--;
     if (deep.size > 0) deep.delete(o);
     else path.pop();
   };
   const text = (s: string, isKey?: boolean): string => {
     if (jcs && !(s as string & { isWellFormed(): boolean }).isWellFormed()) {
-      // The error does not hold the string, because the string can be a secret. The place of a bad key is the place of its object.
-      if (isKey) depth--;
-      fail(RangeError, `a ${isKey ? "key" : "string"} has a lone surrogate at the index ${s.search(/\p{Surrogate}/u)}, which RFC 8785 does not allow.`);
+      // The error does not hold the string, because the string can be a secret.
+      fail(RangeError, `a ${isKey ? "key" : "string"} has a lone surrogate at the index ${s.search(/\p{Surrogate}/u)}, which RFC 8785 does not allow.`, isKey);
     }
     return JSON.stringify(s);
   };
@@ -473,52 +477,64 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
     if (v === null || typeof v !== "object") return scalar(v);
     const o = settle(v, key);
     if (typeof o === "string") return o;
-    const at = depth - 1;
     const own = kind;
-    if (at >= RECURSION) return writeOpen(o, own);
+    if (deep.size > RECURSION - SHALLOW) return writeOpen(o, own);
     let out: string;
-    if (own === ARRAY) {
-      // The loop reads each index. The method `map` skips a hole, and it calls the constructor of a subclass.
-      const list = o as unknown[];
-      const { length } = list;
-      out = "[";
-      for (let i = 0; i < length; i++) {
-        trail[at] = i;
-        out += `${i === 0 ? "" : ","}${write(list[i], i)}`;
+    // The key of the current item.
+    let at: string | number = 0;
+    try {
+      if (own === ARRAY) {
+        // The loop reads each index. The method `map` skips a hole, and it calls the constructor of a subclass.
+        // The join makes one flat string. A string that grows by `+=` keeps each of its parts in memory, and it is slower.
+        const list = o as unknown[];
+        const { length } = list;
+        const items: string[] = [];
+        for (let i = 0; i < length; i++) {
+          at = i;
+          items.push(write(list[i], i));
+        }
+        out = `[${items.join(",")}]`;
+      } else if (own !== OBJECT) {
+        const f = frameOf(o, own);
+        for (; f.i < f.count; f.i++) {
+          at = placeIn(f);
+          f.parts!.push(write((f.items as unknown[])[f.i], ""));
+        }
+        out = closed(f);
+      } else {
+        const r = o as Record<string, unknown>;
+        const keys = keysOf(r);
+        out = "{";
+        for (let i = 0; i < keys.length; i++) {
+          const k = keys[i]!;
+          at = k;
+          out += `${i === 0 ? "" : ","}${text(k, true)}:${write(r[k], k)}`;
+        }
+        out += "}";
       }
-      out += "]";
-    } else if (own !== OBJECT) {
-      const f = frameOf(o, own);
-      for (; f.i < f.count; f.i++) {
-        trail[at] = placeIn(f);
-        f.parts!.push(write((f.items as unknown[])[f.i], ""));
-      }
-      out = closed(f);
-    } else {
-      const r = o as Record<string, unknown>;
-      const keys = keysOf(r);
-      out = "{";
-      for (let i = 0; i < keys.length; i++) {
-        const k = keys[i]!;
-        trail[at] = k;
-        out += `${i === 0 ? "" : ","}${text(k, true)}:${write(r[k], k)}`;
-      }
-      out += "}";
+    } catch (e) {
+      throw leaves(e, at);
     }
     leave(o);
     return out;
   };
   // This function writes an open object with a list of the open objects in place of recursion. Thus a deep value cannot fill the stack.
   const writeOpen = (first: object, firstKind: number): string => {
-    const base = depth;
     const frames: Frame[] = [frameOf(first, firstKind)];
+    try {
+      return writeFrames(frames);
+    } catch (e) {
+      for (let i = frames.length - 1; i >= 0; i--) leaves(e, frames[i]!.keys?.[frames[i]!.i] ?? placeIn(frames[i]!));
+      throw e;
+    }
+  };
+  const writeFrames = (frames: Frame[]): string => {
     for (;;) {
       const f = frames[frames.length - 1]!;
       let done: string;
       if (f.i < f.count) {
         const { i } = f;
         const k = f.keys?.[i];
-        trail[base + frames.length - 2] = k ?? placeIn(f);
         if (i > 0) f.out += ",";
         if (k !== undefined) f.out += `${text(k, true)}:`;
         const v = (f.items as Record<string | number, unknown>)[k ?? i];
@@ -540,7 +556,22 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
       up.i++;
     }
   };
-  return write(value, "");
+  try {
+    return write(value, "");
+  } catch (e) {
+    if (fault === undefined || e !== fault) throw e;
+    throw new fault.Type(`canonicalJson: ${fault.problem}${placeOf(fault.keys)}`);
+  }
+}
+
+/** A value with no canonical form, on its way out of `canonicalJson`. */
+interface Fault {
+  readonly Type: typeof RangeError | typeof TypeError;
+  readonly problem: string;
+  /** This is true for a bad key, until the fault leaves the object of the key. */
+  ofKey: boolean;
+  /** The keys of the open objects, from the object of the value to the root. */
+  readonly keys: (string | number)[];
 }
 
 /** The kinds of the objects whose items `canonicalJson` writes. */
@@ -548,6 +579,9 @@ const OBJECT = 0;
 const ARRAY = 1;
 const MAP = 2;
 const SET = 3;
+
+/** The count of open objects that `canonicalJson` keeps in an array. A set keeps the others. */
+const SHALLOW = 32;
 
 /** Up to this count of open objects, `canonicalJson` uses recursion, which is faster. The stack of each platform holds more objects. */
 const RECURSION = 256;
@@ -613,9 +647,9 @@ function keysOf(r: Record<string, unknown>): string[] {
 }
 
 /** This function gives the end of an error: the place of a value as a JSON Pointer (RFC 6901), or nothing for the root. A long place loses its middle. */
-function placeOf(trail: readonly (string | number)[], depth: number): string {
-  if (depth === 0) return "";
-  const pointer = trail.slice(0, depth).map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
+function placeOf(keys: readonly (string | number)[]): string {
+  if (keys.length === 0) return "";
+  const pointer = keys.map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).reverse().join("");
   const half = PLACE_LENGTH / 2;
   return ` The place is ${JSON.stringify(pointer.length > PLACE_LENGTH ? `${pointer.slice(0, half)}...${pointer.slice(-half)}` : pointer)}.`;
 }

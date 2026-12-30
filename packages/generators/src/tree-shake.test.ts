@@ -50,7 +50,7 @@ describe("the bundle of a user of this package", () => {
     ["fnv1a32", 2300],
     ["random", 4200],
     ["sha256Hex", 5500],
-    ["canonicalJson", 5200],
+    ["canonicalJson", 5450],
   ])("%s stays below its limit of bytes", async (name, limit) => {
     expect(Buffer.byteLength(await bundleOf(name))).toBeLessThan(limit);
   });

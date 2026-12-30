@@ -29,8 +29,11 @@ export interface ArmBench {
   readonly work: string;
   /** The default file of the raw times. */
   readonly out: string;
-  /** True when a slower new arm is a red exit. */
-  readonly redWhenSlower: boolean;
+  /**
+   * The highest ratio new / base that the bench permits. The exit is red when the interval of the ratio reaches above it, thus a noisy run is red too.
+   * With no value, the bench only reports.
+   */
+  readonly highest?: number;
 }
 
 /** This function reads the interval of new / base against the interval of the A/A pair. Only an interval fully outside the noise is a decision. */
@@ -89,9 +92,11 @@ export async function runArmBench(bench: ArmBench, argv: readonly string[]): Pro
     `A/A ${base} / ${base}: ${interval(noise)}`,
     `decision: ${texts[decision]}`,
   ];
+  const red = bench.highest !== undefined && speed.high > bench.highest;
+  if (bench.highest !== undefined) lines.push(`limit: ${red ? "red, the interval of the ratio reaches above" : "the interval of the ratio is not above"} ${bench.highest}`);
   const ms = { [base]: baseMs, [`${base}-aa`]: aaMs, [next]: nextMs };
   // The log also keeps the raw times, because a red step can lose the file.
   console.log([...lines, `raw ms: ${JSON.stringify(ms)}`].join("\n"));
-  writeFileSync(out, `${JSON.stringify({ env: benchEnv(), rounds: run.rounds, ms, speed, noise, decision, processes: run.processes }, null, 2)}\n`);
-  return bench.redWhenSlower && decision === "slower" ? 1 : 0;
+  writeFileSync(out, `${JSON.stringify({ env: benchEnv(), rounds: run.rounds, ms, speed, noise, decision, highest: bench.highest, processes: run.processes }, null, 2)}\n`);
+  return red ? 1 : 0;
 }

@@ -420,7 +420,7 @@ The build has one file for each source file, and a bundler drops each file that 
 | `fnv1a32` | 903 |
 | `random` | 4058 |
 | `sha256Hex` | 3779 |
-| `canonicalJson` | 5130 |
+| `canonicalJson` | 5379 |
 
 The test `tree-shake.test.ts` holds a limit for each row. It also holds that the recorded tables, with their license texts, are only in a bundle that imports them.
 
