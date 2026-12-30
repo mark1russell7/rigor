@@ -290,8 +290,8 @@ export function benchOptions<const Options extends Readonly<Record<string, Bench
     for (const word of words) fault(word, `The word ${JSON.stringify(word)} belongs to no option.`);
   } else {
     const { name, min = 0, max = Infinity } = program.words;
-    if (words.length < min) fault(`<${name}>`, `Give ${min} or more of <${name}>, not ${words.length}.`);
-    if (words.length > max) fault(`<${name}>`, `Give ${max} or less of <${name}>, not ${words.length}.`);
+    const count = words.length < min ? min : words.length > max ? max : undefined;
+    if (count !== undefined) fault(`<${name}>`, `Give ${count}${min === max ? "" : count === min ? " or more" : " or less"} of <${name}>, not ${words.length}.`);
   }
   if (faults.length > 0) return err(new BenchOptionsError(faults, usageOf(program)));
   return ok({ values: Object.fromEntries(values) as BenchOptionsRead<Options>["values"], words });

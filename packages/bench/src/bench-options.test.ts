@@ -100,6 +100,8 @@ describe("benchOptions", () => {
     expect(read("a", "--out", "o", "--check", "b")).toMatchObject({ value: { words: ["a", "b"], values: { out: "o", check: true } } });
     expect(read("--out", "o")).toMatchObject({ error: { faults: [{ at: "<folder>", text: "Give 1 or more of <folder>, not 0." }] } });
     expect(read("a", "b", "c", "--out", "o")).toMatchObject({ error: { faults: [{ at: "<folder>", text: "Give 2 or less of <folder>, not 3." }] } });
+    const two = { ...words, min: 2 };
+    expect(benchOptions(["a"], { command: "bench", options: {}, words: two })).toMatchObject({ error: { faults: [{ text: "Give 2 of <folder>, not 1." }] } });
     expect(faultsOf("results", "--out", "o")).toEqual([["results", 'The word "results" belongs to no option.']]);
   });
 
