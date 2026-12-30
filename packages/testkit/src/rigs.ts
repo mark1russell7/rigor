@@ -2,14 +2,13 @@
  * The map of the rigs of a test program, as data, and its gap query. A rig map has a space of named dimensions, the traits of
  * their values, and the rigs. Each rig holds some cells of the space. The query gives the state of each combination of `t`
  * values: held by a gate, held with no gate, only planned, or a gap. The core names no topic: the dimensions, the values
- * and the traits are input data. The entry imports `rigor-generators` (a dependency, 0.2.10 or later), the glob
+ * and the traits are input data. The entry imports `rigor-generators` (a dependency), the glob
  * matcher of `@mark1russell7/files` and no module of Node.js.
  *
  * The gate probe `gateProblems` tells if a change of the code of a gated rig starts its gate.
  */
 
-import * as generators from "@mark1russell7/rigor-generators";
-import { breaksRule, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators";
+import { breaksRule, combinations, coveringSubset, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators";
 
 /** The format of a rig map. */
 export const RIG_MAP_FORMAT = "rigor-rigs/1";
@@ -253,20 +252,6 @@ function keyOfRow(names: readonly string[], row: Readonly<Record<string, unknown
   return names.map((name) => `${name}=${String(row[name])}`).join("&");
 }
 
-/** This function gives each set of `t` indices from 0 to `k - 1`, each set in increasing order, the sets in lexical order. */
-function combinations(k: number, t: number): number[][] {
-  const out: number[][] = [];
-  const walk = (from: number, pick: number[]): void => {
-    if (pick.length === t) {
-      out.push(pick);
-      return;
-    }
-    for (let i = from; i <= k - (t - pick.length); i++) walk(i + 1, [...pick, i]);
-  };
-  walk(0, []);
-  return out;
-}
-
 /** This function tells if a problem of the map stops each query: a problem of its format, space, traits or rules. */
 function spoilsSpace(problems: readonly string[]): boolean {
   return problems.some((problem) => !problem.startsWith("Cell set") && !problem.startsWith("Two rigs"));
@@ -287,7 +272,7 @@ function* cellsOf(map: RigMap, rig: Rig, rules: readonly Forbid[]): Generator<Re
 /**
  * This function gives the gap query of a rig map: the state of each combination of `t` values that a cell can hold.
  * A cell of a rig that breaks a rule holds nothing, and `problems` tells it. The combinations come from `tupleCoverage`
- * of `rigor-generators` with the rules of the map. This function throws an `Error` when that package is older than 0.2.10.
+ * of `rigor-generators` with the rules of the map.
  */
 export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigCoverage {
   const asked = options.strength ?? 2;
@@ -300,8 +285,7 @@ export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigC
   // removes only the bad cells of that rig.
   if (spoilsSpace(problems)) return empty;
   const rules = mapRules(map);
-  const space = tupleCoverage([], map.dimensions, asked, { forbid: rules });
-  if (space.infeasible === undefined) throw new Error("rigCoverage: the rules need @mark1russell7/rigor-generators 0.2.10 or later.");
+  const space = tupleCoverage([], map.dimensions, { strength: asked, forbid: rules });
 
   const combos = combinations(names.length, strength);
   const holders = new Map<string, { gated: string[]; built: string[]; planned: string[]; all: string[] }>();
@@ -334,7 +318,7 @@ export function rigCoverage(map: RigMap, options: RigCoverageOptions = {}): RigC
     const values = Object.fromEntries(key === "" ? [] : key.split("&").map((part) => part.split("=") as [string, string]));
     cells.push({ key, values, state, rigs: entry?.all ?? [] });
   }
-  return { strength, tuples: space.tuples, infeasible: space.infeasible, counts, cells, gaps: cells.filter((cell) => cell.state === "gap"), single, problems };
+  return { strength, tuples: space.tuples, infeasible: space.infeasible ?? 0, counts, cells, gaps: cells.filter((cell) => cell.state === "gap"), single, problems };
 }
 
 /** One square of a matrix of two dimensions: a state, or `infeasible` when no cell can hold the pair. */
@@ -439,7 +423,6 @@ export interface RigPlan {
  * runs on the first rig that holds it. A built rig with a gate comes first, then a built rig, then a planned rig. Rigs of
  * one kind come in the order of the map. The pick is `coveringSubset` of `rigor-generators`. It uses the rules of the map
  * and the costs of `options.cost`. The same map gives the same plan. A plan has no cell that breaks a rule. This function throws a `RangeError` for a bad strength or cost.
- * It throws an `Error` when `rigor-generators` is older than 0.2.10.
  */
 export function rigPlan(map: RigMap, options: RigPlanOptions = {}): RigPlan {
   const asked = options.strength ?? 2;
@@ -469,12 +452,8 @@ export function rigPlan(map: RigMap, options: RigPlanOptions = {}): RigPlan {
     }
   }
   const rows = candidates.map(([, { cell }]) => cell);
-  // The peer range of rigor-generators also permits versions with no coveringSubset. A named import of it stops the load of
-  // this entry with such a version, thus the check is here.
-  const coveringSubset = (generators as Partial<typeof generators>).coveringSubset;
-  if (coveringSubset === undefined) throw new Error("rigPlan: the plan needs @mark1russell7/rigor-generators 0.2.10 or later.");
-  const picked = coveringSubset(rows, map.dimensions, strength, cost === undefined ? {} : { cost });
-  const tuples = names.length === 0 ? 0 : tupleCoverage(rows, map.dimensions, strength).covered;
+  const picked = coveringSubset(rows, map.dimensions, { strength, ...(cost === undefined ? {} : { cost }) });
+  const tuples = names.length === 0 ? 0 : tupleCoverage(rows, map.dimensions, { strength }).covered;
   const runs = picked.map((i) => ({ key: candidates[i]![0], cell: candidates[i]![1].cell, rig: candidates[i]![1].rig.id }));
   return { strength, from, runs, cells: candidates.length, tuples, problems };
 }

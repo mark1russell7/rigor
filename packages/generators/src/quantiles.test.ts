@@ -38,6 +38,10 @@ describe("the log of the gamma function", () => {
     expect(relative(logGamma(0.25) + logGamma(0.75), Math.log(Math.PI * Math.SQRT2))).toBeLessThan(1e-14);
     expect(relative(logGamma(100), 359.13420536957539878)).toBeLessThan(1e-14);
   });
+
+  it("has the domain above 0, as its doc tells", () => {
+    expect([logGamma(0), logGamma(Number.NaN), logGamma(-0.5)]).toEqual([Number.POSITIVE_INFINITY, Number.NaN, Number.NaN]);
+  });
 });
 
 describe("the beta cumulative distribution", () => {
@@ -50,6 +54,25 @@ describe("the beta cumulative distribution", () => {
     }
     expect(betaCdf(0, 2, 3)).toBe(0);
     expect(betaCdf(1, 2, 3)).toBe(1);
+  });
+});
+
+describe("the parameters of the beta law", () => {
+  it("refuses a parameter that is not a finite number above 0, also where the point gives the share", () => {
+    const { NaN: nan, POSITIVE_INFINITY: inf } = Number;
+    for (const bad of [0, -1, nan, inf]) {
+      for (const [a, b] of [[bad, 2], [2, bad]] as const) {
+        for (const x of [0, 0.5, 1]) expect(() => betaShares(x, 1 - x, a, b), `${x}, ${a}, ${b}`).toThrow(/^betaShares: a and b are finite numbers above 0/);
+        for (const x of [-1, 0.5, 2]) expect(() => betaCdf(x, a, b), `${x}, ${a}, ${b}`).toThrow(/^betaCdf: a and b are finite numbers above 0/);
+      }
+    }
+    expect(betaCdf(nan, 2, 3)).toBeNaN();
+  });
+
+  it("refuses a parameter that is too small for a share with digits, in place of NaN", () => {
+    expect(() => betaShares(0.3, 0.7, 1e-300, 1)).toThrow(/too far from 1/);
+    // The absolute error of a small parameter stays below 1e-14: the share below 0.5 is 1 less approximately a log(2) of the share above.
+    for (const a of [1e-3, 1e-6, 1e-9]) expect(Math.abs(betaCdf(0.5, a, 1) - 0.5 ** a)).toBeLessThan(1e-14);
   });
 });
 
@@ -236,6 +259,38 @@ describe("the point of the family", () => {
   });
 });
 
+describe("the quantile of a mixture with an infinite part", () => {
+  const wide: DistributionSpec = {
+    family: "mixture",
+    parts: [{ weight: 1, part: { family: "lognormal", mu: 0, sigma: 1 } }, { weight: 1e-3, part: { family: "pareto", scale: 1, shape: 1e-3 } }],
+  };
+
+  it("is finite when the mixture reaches the probability at a finite value", () => {
+    const d = distributionOf(wide, random(1));
+    // The Pareto part has the quantile Infinity at 0.6, because 0.4^(-1000) is above the largest double.
+    expect(distributionOf({ family: "pareto", scale: 1, shape: 1e-3 }, random(1)).quantile(0.6)).toBe(Number.POSITIVE_INFINITY);
+    for (const u of [0.51, 0.6, 0.9, 0.998]) {
+      const x = d.quantile(u);
+      expect(Number.isFinite(x), `${u}`).toBe(true);
+      expect(Math.abs(d.cdf(x) - u), `${u}`).toBeLessThan(1e-12);
+      const y = d.survivalQuantile(1 - u);
+      expect(relative(y, x), `${u}`).toBeLessThan(1e-9);
+    }
+  });
+
+  it("is Infinity when no double reaches the probability", () => {
+    const d = distributionOf(wide, random(1));
+    expect(d.cdf(Number.MAX_VALUE)).toBeLessThan(0.9996);
+    expect([d.quantile(0.9996), d.quantile(1), d.survivalQuantile(0)]).toEqual([Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY, Number.POSITIVE_INFINITY]);
+  });
+
+  it("is found below 0 too, for a recorded part with a negative value", () => {
+    const d = distributionOf({ family: "mixture", parts: [{ weight: 9, part: { family: "recorded", values: [-5, -4] } }, { weight: 1, part: { family: "pareto", scale: 1, shape: 1e-3 } }] }, random(1));
+    expect(d.quantile(0.8)).toBe(-4);
+    expect(d.quantile(0.92)).toBeGreaterThan(1);
+  });
+});
+
 describe("the discrete families", () => {
   it("gives the smallest value whose cdf is u or more", () => {
     const zipf = distributionOf({ family: "zipf", n: 4, exponent: 0 }, random(1));
@@ -324,6 +379,14 @@ describe("the probability above a value", () => {
     const point = distributionOf({ family: "lognormal", mu: 0, sigma: 0 }, random(1));
     expect([0.5, 1, 2].map((x) => point.survival(x))).toEqual([1, 0, 0]);
     expect([0, 0.5, 1].map((s) => point.survivalQuantile(s))).toEqual([1, 1, 1]);
+  });
+
+  it("gives NaN for NaN in the cdf and the survival of each family", () => {
+    const point: DistributionSpec = { family: "lognormal", mu: 0, sigma: 0 };
+    for (const spec of [...CONTINUOUS, ...DISCRETE, point]) {
+      const d = distributionOf(spec, random(1));
+      expect([d.cdf(Number.NaN), d.survival(Number.NaN)], JSON.stringify(spec)).toEqual([Number.NaN, Number.NaN]);
+    }
   });
 
   it("gives NaN for NaN where the cdf does, and refuses a probability outside 0 to 1", () => {

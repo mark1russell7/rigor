@@ -31,6 +31,21 @@ describe("the recorded tables", () => {
   });
 });
 
+describe("the entry of the tables", () => {
+  it("has the tables, and the root entry keeps the same names", async () => {
+    // The text of the address is a value, so the type checker does not read the deprecated names of the root.
+    const root = (await import("./index.ts")) as unknown as Record<string, unknown>;
+    const entry = (await import("@mark1russell7/rigor-generators/recorded")) as unknown as Record<string, unknown>;
+    expect(Object.keys(entry).sort()).toEqual(["DIAGRAM_BOX_AREA", "GIT_BLOB_BYTES", "RECORDED_TABLES", "recordedSpec"]);
+    for (const name of Object.keys(entry)) expect(root[name], name).toBe(entry[name]);
+  });
+
+  it("has the notice of each license", () => {
+    for (const table of tables) expect(table.notice, table.name).toMatch(/Copyright \(c\) \d{4}/);
+    expect(GIT_BLOB_BYTES.notice).toContain("The above copyright notice and this permission notice shall be included");
+  });
+});
+
 describe("recordedSpec", () => {
   it.each(tables.map((t) => [t.name, t] as const))("%s draws keep the recorded median within 5 percent", (_, table) => {
     const next = sampler(recordedSpec(table), random(`recorded/${table.name}`));

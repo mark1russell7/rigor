@@ -41,4 +41,5 @@ const start = performance.now();
 let outputs: string[] = [];
 for (let i = 0; i < 5; i++) outputs = pass();
 const ms = performance.now() - start;
-console.log(JSON.stringify({ ms, hash: sha256Hex(outputs.join("")) }));
+const hash = sha256Hex(outputs.join(""));
+console.log(JSON.stringify({ ms, hash, digest: hash }));

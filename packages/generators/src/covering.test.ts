@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
+import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, combinations, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
 import { canonicalHash } from "./hash.ts";
 import { random, seedOf } from "./random.ts";
 
@@ -35,7 +35,7 @@ describe("coveringArray", () => {
         const largest = [...levels].sort((a, b) => b - a).slice(0, t).reduce((p, n) => p * n, 1);
         expect(rows.length).toBeGreaterThanOrEqual(largest);
       }),
-      { numRuns: 150 },
+      { seed: seedOf("covering array laws"), numRuns: 150 },
     );
   });
 
@@ -172,7 +172,7 @@ describe("constrained spaces", () => {
       forbid: picks.map((rule) => Object.fromEntries(rule.map(([d, vs]) => [`d${d % levels.length}`, vs.map((v) => v % levels[d % levels.length]!)]))),
     }));
 
-  it("keeps each row permitted, covers each combination that an permitted row holds, and the same seed gives the same rows", async () => {
+  it("keeps each row permitted, covers each combination that a permitted row holds, and the same seed gives the same rows", async () => {
     await fc.assert(
       fc.property(constrained, ({ levels, strength, candidates, seed, forbid }) => {
         const { dims } = named(levels, []);
@@ -191,7 +191,7 @@ describe("constrained spaces", () => {
         expect([full.missing, full.tuples, full.infeasible]).toEqual([[], coverage.tuples, coverage.infeasible]);
         expect(rows.length).toBeLessThanOrEqual(all.length);
       }),
-      { numRuns: 150 },
+      { seed: seedOf("covering array rules"), numRuns: 150 },
     );
   });
 
@@ -288,7 +288,7 @@ describe("coveringSubset", () => {
         expect(held(rows, dims, strength)).toEqual(held(permitted, dims, strength));
         expect(coveringSubset(candidates, dims, strength, options)).toEqual(picked);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("covering subset laws"), numRuns: 200 },
     );
   });
 
@@ -494,5 +494,68 @@ describe("the work of a search", () => {
     const dims = Object.fromEntries(Array.from({ length: 24 }, (_, d) => [`d${d}`, [0, 1]]));
     const row = (v: number): Record<string, number> => Object.fromEntries(Object.keys(dims).map((name) => [name, v]));
     expect(coveringSubset([row(0), row(0), row(1)], dims, 5)).toEqual([0, 2]);
+  });
+});
+
+describe("the names and the options of the covering functions", () => {
+  const space = { colour: ["red", "blue"], size: [1, 2, 3], shape: ["round", "flat"] };
+
+  it("names the called function and the dimension in each error", () => {
+    expect(() => coveringRows({ ...space, "no levels": [] }, random(1))).toThrow('coveringRows: the dimension "no levels" has 0 levels, not a whole number of 1 or more.');
+    expect(() => coveringRows(space, random(1), { strength: 0 })).toThrow("coveringRows: the strength is a whole number of 1 or more, not 0.");
+    expect(() => coveringRows(space, random(1), { candidates: 1.5 })).toThrow("coveringRows: candidates is a whole number of 1 or more, not 1.5.");
+    expect(() => coveringRows(space, random(1), { forbid: [{ size: [] }] })).toThrow('coveringRows: rule 0 names the dimension "size" with no level, thus it forbids nothing.');
+    expect(() => coveringRows({ x: [...Array(4000).keys()], y: [...Array(4000).keys()] }, random(1))).toThrow("coveringRows: 16000000 combinations of values, more than 10000000.");
+    // An array of levels has no names, thus its errors give the number of the dimension.
+    expect(() => coveringArray([2, 0], random(1))).toThrow("coveringArray: dimension 1 has 0 levels, not a whole number of 1 or more.");
+  });
+
+  it("does not read a name of each object as a field of a row", () => {
+    const names = { toString: ["a", "b"], constructor: ["c", "d"] };
+    const inherited = Object.prototype.toString as unknown;
+    expect(breaksRule({}, [{ toString: [inherited] }])).toBe(false);
+    expect(breaksRule({ toString: "a" }, [{ toString: ["a"] }])).toBe(true);
+    expect(tupleCoverage([{}], { toString: [inherited] }, { strength: 1 }).covered).toBe(0);
+    expect(() => coveringSubset([{ toString: "a" }], names)).toThrow('coveringSubset: candidate 0 has no value of "constructor".');
+    expect(tupleCoverage(coveringRows(names, random(1)), names).missing).toEqual([]);
+  });
+
+  it("refuses a bad strength and a bad count of candidates in matrixRows for a small product too", () => {
+    for (const bad of [0, -1, 1.5, Number.NaN]) {
+      expect(() => matrixRows(space, random(1), { strength: bad })).toThrow(`matrixRows: the strength is a whole number of 1 or more, not ${bad}.`);
+      expect(() => matrixRows(space, random(1), { candidates: bad })).toThrow(`matrixRows: candidates is a whole number of 1 or more, not ${bad}.`);
+    }
+    expect(matrixRows(space, random(1), { strength: 3, candidates: 1 })).toHaveLength(12);
+  });
+
+  it("takes the strength in the options, with the result of the number before the options", () => {
+    const rows = productRows(space).filter((_, i) => i % 3 !== 1);
+    const forbid = [{ colour: ["red"], size: [2] }];
+    for (const strength of [1, 2, 3]) {
+      expect(tupleCoverage(rows, space, { strength, forbid })).toEqual(tupleCoverage(rows, space, strength, { forbid }));
+      expect(coveringSubset(rows, space, { strength, forbid })).toEqual(coveringSubset(rows, space, strength, { forbid }));
+    }
+    expect(tupleCoverage(rows, space, { strength: 1 }).tuples).toBe(7);
+    expect(tupleCoverage(rows, space, undefined, { forbid })).toEqual(tupleCoverage(rows, space, { forbid }));
+    expect(() => tupleCoverage(rows, space, { strength: 0 })).toThrow("tupleCoverage: the strength is a whole number of 1 or more, not 0.");
+  });
+
+  it("gives the sets of t of k numbers in the lexical order", () => {
+    expect(combinations(4, 2)).toEqual([[0, 1], [0, 2], [0, 3], [1, 2], [1, 3], [2, 3]]);
+    expect(combinations(3, 0)).toEqual([[]]);
+    expect(combinations(2, 3)).toEqual([]);
+    expect(combinations(10, 4)).toHaveLength(210);
+    expect(() => combinations(-1, 2)).toThrow("combinations: k is a whole number of 0 or more, not -1.");
+    expect(() => combinations(3, 1.5)).toThrow("combinations: t is a whole number of 0 or more, not 1.5.");
+  });
+
+  it("refuses a subset above the size limit before it reads the combinations", () => {
+    // 2000 candidates with 4,950 pairs of 100 dimensions hold 9,900,000 combinations, and 2100 candidates hold more than the limit.
+    const dims = Object.fromEntries(Array.from({ length: 100 }, (_, d) => [`d${d}`, [0, 1]]));
+    let reads = 0;
+    const row = new Proxy(Object.fromEntries(Object.keys(dims).map((name) => [name, 0])), { get: (target, key) => (reads++, Reflect.get(target, key) as unknown) });
+    expect(() => coveringSubset(Array<typeof row>(2100).fill(row), dims)).toThrow("coveringSubset: the candidates hold more than 10000000 combinations.");
+    // It reads each value of each candidate a small number of times, and no value for each combination.
+    expect(reads).toBeLessThan(2100 * 100 * 4);
   });
 });

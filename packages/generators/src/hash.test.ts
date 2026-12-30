@@ -73,7 +73,13 @@ describe("sha256Hex with no node:crypto, as in a browser", () => {
     const hash = await portable();
     expect(hash("abc")).toBe("ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
     for (const n of [0, 55, 56, 57, 63, 64, 65, 119, 120, 128, 1000]) expect(hash("x".repeat(n)), String(n)).toBe(sha256Hex("x".repeat(n)));
-    for (const s of ["�", "a�b", "�", "x�😀"]) expect(hash(s), JSON.stringify(s)).toBe(sha256Hex(s));
+    for (const s of ["\ud800", "a\udc00b", "\ud83d", "x\ud83d😀", "\ufffd"]) {
+      expect(hash(s), JSON.stringify(s)).toBe(sha256Hex(s));
+      expect(hash(s, { input: "wtf8" }), JSON.stringify(s)).toBe(sha256Hex(s, { input: "wtf8" }));
+    }
+    // The digest of the 3 bytes of U+FFFD, and the digest of the 3 bytes of the lone surrogate.
+    expect(hash("\ud800")).toBe(nodeSha(new Uint8Array([0xef, 0xbf, 0xbd])));
+    expect(hash("\ud800", { input: "wtf8" })).toBe(nodeSha(new Uint8Array([0xed, 0xa0, 0x80])));
     const r = random("sha256Hex portable");
     for (let i = 0; i < 300; i++) {
       const s = textOf(r, r.int(0, 200));
@@ -184,6 +190,13 @@ function bytesSuite(load: () => Promise<{ sha256Hex: typeof sha256Hex; createSha
     for (const bad of [null, [1, 2], new Uint16Array(2), new ArrayBuffer(4), new DataView(new ArrayBuffer(4))]) {
       expect(() => mod.createSha256().update(bad as never)).toThrow(TypeError);
     }
+  });
+
+  it("names the function of the call in the error of a value that is not bytes", async () => {
+    const mod = await load();
+    expect(() => mod.sha256Hex(null as never)).toThrow("sha256Hex: the bytes are a Uint8Array, not null.");
+    expect(() => mod.sha256Hex(new Map() as never)).toThrow("sha256Hex: the bytes are a Uint8Array, not Map.");
+    expect(() => mod.createSha256().update(5 as never)).toThrow("createSha256: the bytes are a Uint8Array, not number.");
   });
 
   it("refuses an update or a digest after the digest", async () => {
@@ -583,6 +596,20 @@ function outcome(f: () => string): string {
   }
 }
 
+/**
+ * The result of one call with the texts of version 0.2.3. Two parts of the errors are new since then: the end with the place of the
+ * value, and the text for a lone surrogate, which does not hold the string.
+ */
+function sameOutcome(f: () => string): string {
+  const text = outcome(f);
+  if (text.startsWith("ok ")) return text;
+  return text
+    .replace(/ The place is "(?:[^"\\]|\\.)*"\.$/u, "")
+    .replace(/canonicalJson: the string .* has a lone surrogate, /su, "canonicalJson: a string has a lone surrogate, ")
+    .replace("canonicalJson: a key has", "canonicalJson: a string has")
+    .replace(/ has a lone surrogate at the index \d+, /u, " has a lone surrogate, ");
+}
+
 /** The options that each comparison with version 0.2.3 uses. */
 const optionSets: readonly (CanonicalOptions | undefined)[] = [
   undefined,
@@ -761,8 +788,8 @@ describe("canonicalJson against version 0.2.3", () => {
   it("gives the same text or the same error for each edge of the brand path, with each set of options", () => {
     for (const [name, make] of edges) {
       for (const options of optionSets) {
-        const now = outcome(() => canonicalJson(make(), options));
-        expect(now, `${name} ${JSON.stringify(options)}`).toBe(outcome(() => canonicalJsonV023(make(), options)));
+        const now = sameOutcome(() => canonicalJson(make(), options));
+        expect(now, `${name} ${JSON.stringify(options)}`).toBe(sameOutcome(() => canonicalJsonV023(make(), options)));
       }
     }
   });
@@ -795,8 +822,8 @@ describe("canonicalJson against version 0.2.3", () => {
       for (const options of optionSets) {
         const now = logged(make());
         const old = logged(make());
-        const text = outcome(() => canonicalJson({ p: now.proxy }, options));
-        expect(text, JSON.stringify(options)).toBe(outcome(() => canonicalJsonV023({ p: old.proxy }, options)));
+        const text = sameOutcome(() => canonicalJson({ p: now.proxy }, options));
+        expect(text, JSON.stringify(options)).toBe(sameOutcome(() => canonicalJsonV023({ p: old.proxy }, options)));
         // Version 0.2.3 read an array with its method `map`, which also reads the constructor and tests each index.
         const reads = old.log.filter((call) => call !== "get map" && call !== "get constructor" && !/^has \d+$/.test(call));
         expect(now.log, `${text} ${JSON.stringify(options)}`).toEqual(reads);
@@ -810,7 +837,7 @@ describe("canonicalJson against version 0.2.3", () => {
       revoke();
       return proxy;
     };
-    expect(outcome(() => canonicalJson({ p: revoked() }))).toBe(outcome(() => canonicalJsonV023({ p: revoked() })));
+    expect(sameOutcome(() => canonicalJson({ p: revoked() }))).toBe(sameOutcome(() => canonicalJsonV023({ p: revoked() })));
     // The proxy gets the brand Object, and then the test of an array throws.
     const selfRevoking = (): object => {
       const box: { revoke?: () => void } = {};
@@ -826,8 +853,8 @@ describe("canonicalJson against version 0.2.3", () => {
       box.revoke = revoke;
       return proxy;
     };
-    const now = outcome(() => canonicalJson({ p: selfRevoking() }));
-    expect(now).toBe(outcome(() => canonicalJsonV023({ p: selfRevoking() })));
+    const now = sameOutcome(() => canonicalJson({ p: selfRevoking() }));
+    expect(now).toBe(sameOutcome(() => canonicalJsonV023({ p: selfRevoking() })));
     expect(now).toMatch(/^TypeError/);
   });
 
@@ -848,7 +875,7 @@ describe("canonicalJson against version 0.2.3", () => {
     });
     await fc.assert(
       fc.property(values, (v) => {
-        for (const options of optionSets) expect(outcome(() => canonicalJson(v, options))).toBe(outcome(() => canonicalJsonV023(v, options)));
+        for (const options of optionSets) expect(sameOutcome(() => canonicalJson(v, options))).toBe(sameOutcome(() => canonicalJsonV023(v, options)));
       }),
       { numRuns: 400, seed: 8785 },
     );
@@ -863,11 +890,11 @@ describe("canonicalJson against version 0.2.3", () => {
         });
         const shared = { s: 1 };
         nodes[depth - 1]!["leaf"] = [shared, shared, { shared }];
-        expect(outcome(() => canonicalJson(nodes[0])), `${depth} with no cycle`).toBe(outcome(() => canonicalJsonV023(nodes[0])));
+        expect(sameOutcome(() => canonicalJson(nodes[0])), `${depth} with no cycle`).toBe(sameOutcome(() => canonicalJsonV023(nodes[0])));
         expect(canonicalJson(nodes[0])).not.toMatch(/^TypeError/);
         nodes[depth - 1]!["back"] = nodes[back];
-        const now = outcome(() => canonicalJson(nodes[0]));
-        expect(now, `${depth} back to ${back}`).toBe(outcome(() => canonicalJsonV023(nodes[0])));
+        const now = sameOutcome(() => canonicalJson(nodes[0]));
+        expect(now, `${depth} back to ${back}`).toBe(sameOutcome(() => canonicalJsonV023(nodes[0])));
         expect(now).toBe("TypeError: canonicalJson: the value has a cycle.");
       }
     }
@@ -877,8 +904,8 @@ describe("canonicalJson against version 0.2.3", () => {
     for (let i = 0; i < 40; i++) tail = (tail["next"] = { v: i + 1 }) as Record<string, unknown>;
     const map = new Map<unknown, unknown>([["root", deepMap]]);
     tail["map"] = map;
-    expect(outcome(() => canonicalJson(map, { tags: "typed" }))).toBe(outcome(() => canonicalJsonV023(map, { tags: "typed" })));
-    expect(outcome(() => canonicalJson(map, { tags: "typed" }))).toMatch(/has a cycle/);
+    expect(sameOutcome(() => canonicalJson(map, { tags: "typed" }))).toBe(sameOutcome(() => canonicalJsonV023(map, { tags: "typed" })));
+    expect(sameOutcome(() => canonicalJson(map, { tags: "typed" }))).toMatch(/has a cycle/);
   });
 
   it("gives the same text for the edges of the numbers", () => {
@@ -917,6 +944,101 @@ describe("canonicalJson against version 0.2.3", () => {
       };
       for (const v of [record, JSON.parse(JSON.stringify(record)) as unknown]) expect(canonicalJson(v)).toBe(canonicalJsonV023(v));
     }
+  });
+});
+
+describe("the errors of canonicalJson", () => {
+  const message = (v: unknown, options?: CanonicalOptions): string => outcome(() => canonicalJson(v, options));
+
+  it("ends with the place of the value as a JSON Pointer", () => {
+    expect(message({ a: { "b/c~d": [1, Number.NaN] } })).toBe('RangeError: canonicalJson: NaN is not a JSON number. The place is "/a/b~1c~0d/1".');
+    expect(message([0, { f: () => 1 }])).toBe('TypeError: canonicalJson: a function has no JSON form. The place is "/1/f".');
+    expect(message({ list: [new Map()] })).toMatch(/^TypeError: canonicalJson: the type Map has no JSON form\..* The place is "\/list\/0"\.$/);
+    // After a deep part, the place has only the keys of the open objects.
+    expect(message({ a: { b: { c: 1 } }, z: 5n })).toMatch(/The place is "\/z"\.$/);
+  });
+
+  it("gives no place for the value itself", () => {
+    expect(message(Number.NaN)).toBe("RangeError: canonicalJson: NaN is not a JSON number.");
+  });
+
+  it("gives the index of the entry in a Map and a Set", () => {
+    const typed = { tags: "typed" } as const;
+    expect(message({ m: new Map<unknown, unknown>([[1, 2], [3, Symbol("s")]]) }, typed)).toMatch(/The place is "\/m\/1"\.$/);
+    expect(message({ m: new Map<unknown, unknown>([[1, 2], [Symbol("s"), 3]]) }, typed)).toMatch(/The place is "\/m\/1"\.$/);
+    expect(message([new Set([1, 2, Number.NaN])], typed)).toMatch(/The place is "\/0\/2"\.$/);
+  });
+
+  it("gives the index of a lone surrogate, and not the string", () => {
+    expect(message({ token: "secret\ud800x" })).toBe('RangeError: canonicalJson: a string has a lone surrogate at the index 6, which RFC 8785 does not allow. The place is "/token".');
+    // The key is the string, so the place is the object that has the key. Deep objects take the path with no recursion.
+    expect(message({ in: [0, { ["secret\ud800x"]: 1 }] })).toBe('RangeError: canonicalJson: a key has a lone surrogate at the index 6, which RFC 8785 does not allow. The place is "/in/1".');
+    expect(message({ ["secret\ud800x"]: 1 })).toBe("RangeError: canonicalJson: a key has a lone surrogate at the index 6, which RFC 8785 does not allow.");
+    let deep: unknown = { ["secret\ud800x"]: 1 };
+    for (let i = 0; i < 300; i++) deep = [deep];
+    expect(message(deep)).toMatch(/a key has a lone surrogate at the index 6, .* The place is "(\/0)+\.\.\.(\/?0)?(\/0)+"\.$/);
+    expect(message("😀\udc00")).toBe("RangeError: canonicalJson: a string has a lone surrogate at the index 2, which RFC 8785 does not allow.");
+  });
+
+  it("removes the middle of a long place", () => {
+    let v: unknown = Number.NaN;
+    for (let i = 0; i < 400; i++) v = { [`key${i}`]: v };
+    const place = /The place is "(.*)"\.$/.exec(message(v))![1]!;
+    expect(place).toHaveLength(203);
+    expect(place.startsWith("/key399/key398/")).toBe(true);
+    expect(place.endsWith("/key1/key0")).toBe(true);
+    expect(place).toContain("...");
+  });
+});
+
+describe("canonicalJson of a deep value", () => {
+  /** This function gives `depth` levels of objects and arrays around a leaf. The keys of each object are out of order. */
+  function nested(depth: number, leaf: unknown): unknown {
+    let v = leaf;
+    for (let i = 0; i < depth; i++) v = i % 2 === 0 ? [i, v, null] : { b: i, a: v };
+    return v;
+  }
+
+  it("writes 100,000 levels, which a recursion cannot", () => {
+    const text = canonicalJson(nested(100_000, "leaf"));
+    expect(text.slice(0, 30)).toBe('{"a":[99998,{"a":[99996,{"a":[');
+    expect(text.endsWith('null],"b":99997},null],"b":99999}')).toBe(true);
+    expect(text).toContain('[2,{"a":[0,"leaf",null],"b":1},null]');
+  });
+
+  it("gives the text of version 0.2.3 near the depth where the loop takes the place of the recursion", () => {
+    for (const depth of [254, 255, 256, 257, 258, 600]) {
+      for (const leaf of [{ y: [1, { d: new Date(5) }], x: undefined, w: [] }, [undefined, {}], "a"]) {
+        const v = nested(depth, leaf);
+        for (const options of optionSets) expect(canonicalJson(v, options), `${depth}`).toBe(canonicalJsonV023(v, options));
+      }
+    }
+  });
+
+  it("writes and orders a Map and a Set in the deep part, and finds an error and a cycle there", () => {
+    const inner = new Map<unknown, unknown>([["b", new Set([3, 1, [2]])], ["a", { q: 1, p: new Map([[1, 2]]) }]]);
+    const v = nested(300, inner);
+    expect(canonicalJson(v, { tags: "typed" })).toBe(canonicalJsonV023(v, { tags: "typed" }));
+    expect(canonicalJson(v, { tags: "typed" })).toContain('Map(["a",{"p":Map([1,2]),"q":1}],["b",Set(1,3,[2])])');
+    inner.set("c", inner);
+    expect(outcome(() => canonicalJson(v, { tags: "typed" }))).toMatch(/^TypeError: canonicalJson: the value has a cycle\. The place is ".*\/2"\.$/);
+    expect(outcome(() => canonicalJson(nested(1000, { n: Number.NaN })))).toMatch(/^RangeError: canonicalJson: NaN is not a JSON number\. The place is ".*\/a\/1\/n"\.$/);
+  });
+});
+
+describe("the documented limits of canonicalJson", () => {
+  it("keeps the key of a toJSON that gives undefined, with the value null", () => {
+    expect(canonicalJson({ a: { toJSON: () => undefined }, b: 1 })).toBe('{"a":null,"b":1}');
+  });
+
+  it("leaves out a named key of an array and each symbol key", () => {
+    expect(canonicalJson(Object.assign([1], { name: "x" }))).toBe("[1]");
+    expect(canonicalJson({ a: 1, [Symbol("s")]: 2 })).toBe('{"a":1}');
+  });
+
+  it("writes undefined as null in a Map and a Set", () => {
+    expect(canonicalJson(new Set([undefined]), { tags: "typed" })).toBe("Set(null)");
+    expect(canonicalJson(new Map([[undefined, undefined]]), { tags: "typed" })).toBe("Map([null,null])");
   });
 });
 

@@ -1,6 +1,7 @@
 // The cumulative distribution and the quantile of each family of `distributions.ts`. A design draws a uniform number u
 // in each stratum and gives the quantile of u. So the Latin hypercube and the stratified designs work with each family.
-import type { DistributionSpec, Param } from "./distributions.ts";
+import type { DistributionSpec } from "./distributions.ts";
+import { type FamilyPoint, pointOf, zipfTotals } from "./families.ts";
 import { millsRatio, normalCdf, normalQuantile } from "./normal.ts";
 import type { Random } from "./random.ts";
 
@@ -35,6 +36,7 @@ const LANCZOS = [
 /**
  * This function gives the logarithm of the gamma function for `x` above 0 (Lanczos, g 7, 9 terms).
  * The relative error is below 1e-14, away from the zeros at 1 and 2. Below 0.5, the reflection formula gives the value.
+ * The domain is `x` above 0. At 0, the value is `Infinity`. Below 0, the value is `NaN` where the gamma function is negative.
  */
 export function logGamma(x: number): number {
   if (x < 0.5) return Math.log(Math.PI / Math.sin(Math.PI * x)) - logGamma(1 - x);
@@ -272,11 +274,14 @@ export interface BetaShares {
  * - When `a` and `b` are above 100 and `|lambda|` is `0.03 min(a, b)` or less, the asymptotic expansion (`basym`) gives the share.
  * - Elsewhere, the continued fraction (`bfrac`) gives the share. Its terms use `lambda`, so a point near 1 with a large parameter keeps its digits.
  * - When `a` and `b` are 10 or more, the front factor (`brcomp`) uses `x / x0 - 1` with `x0 = a / (a + b)`. Elsewhere, it uses the logs of `x` and `y` and `logBeta`.
- * - The tests hold the relative error below 1e-12 against exact references, with parameters up to 1e13.
+ * - The tests hold the relative error below 1e-12 against exact references, with parameters from 0.01 to 1e13.
+ * - Below 0.01, the smaller share can lose more digits. Its relative error grows as `1e-15 / a`, and its absolute error stays below 1e-14.
  *
  * @throws RangeError when `x` or `y` is not from 0 to 1, or when `x + y` is not 1
+ * @throws RangeError when `a` or `b` is not a finite number above 0, or when it is so small that the shares have no digits (near 1e-150)
  */
 export function betaShares(x: number, y: number, a: number, b: number): BetaShares {
+  checkBeta("betaShares", a, b);
   if (!(x >= 0 && x <= 1 && y >= 0 && y <= 1 && Math.abs(x + y - 1) <= 1e-12)) {
     throw new RangeError(`betaShares: x and y are from 0 to 1 and their sum is 1, not ${x} and ${y}.`);
   }
@@ -296,16 +301,23 @@ export function betaShares(x: number, y: number, a: number, b: number): BetaShar
     return { below: 1 - above, above };
   }
   const front = least >= 10 ? largeFront(a, b, x, y, lambda) : Math.exp(a * logX + b * logY - logBeta(a, b));
-  if (x < (a + 1) / (a + b + 2)) {
-    const below = front * betaFraction(a, b, x, y, lambda);
-    return { below, above: 1 - below };
-  }
-  const above = front * betaFraction(b, a, y, x, -lambda);
-  return { below: 1 - above, above };
+  const lower = x < (a + 1) / (a + b + 2);
+  const share = front * (lower ? betaFraction(a, b, x, y, lambda) : betaFraction(b, a, y, x, -lambda));
+  if (Number.isNaN(share)) throw new RangeError(`betaShares: the parameters ${a} and ${b} are too far from 1 for a result with digits.`);
+  return lower ? { below: share, above: 1 - share } : { below: 1 - share, above: share };
 }
 
-/** This function gives the regularized incomplete beta function: the beta cumulative distribution at `x` (`betaShares` with `1 - x`). */
+/** This function throws a `RangeError` for a parameter of a beta law that is not a finite number above 0. */
+function checkBeta(caller: string, a: number, b: number): void {
+  if (!(a > 0 && b > 0 && a < Number.POSITIVE_INFINITY && b < Number.POSITIVE_INFINITY)) throw new RangeError(`${caller}: a and b are finite numbers above 0, not ${a} and ${b}.`);
+}
+
+/**
+ * This function gives the regularized incomplete beta function: the beta cumulative distribution at `x` (`betaShares` with `1 - x`).
+ * An `x` of `NaN` gives `NaN`. The parameters have the rules of `betaShares`.
+ */
 export function betaCdf(x: number, a: number, b: number): number {
+  checkBeta("betaCdf", a, b);
   if (Number.isNaN(x)) return Number.NaN;
   if (x <= 0) return 0;
   if (x >= 1) return 1;
@@ -324,6 +336,17 @@ function bisect(cdf: (x: number) => number, u: number, lo: number, hi: number): 
     else lo = mid;
   }
   return cdf(lo) >= u ? lo : hi;
+}
+
+/**
+ * This function gives the smallest `x` whose `cdf` is `u` or more, when the search has no finite upper end. It looks up to the largest double.
+ * The caller gives `lo` with a `cdf` of `u` or less. When no double reaches `u`, the result is `Infinity`.
+ */
+function bisectUp(cdf: (x: number) => number, u: number, lo: number): number {
+  if (!(cdf(Number.MAX_VALUE) >= u)) return Number.POSITIVE_INFINITY;
+  // The two ends have one sign, so their difference is finite.
+  if (lo < 0) return cdf(0) >= u ? bisect(cdf, u, lo, 0) : bisect(cdf, u, 0, Number.MAX_VALUE);
+  return bisect(cdf, u, lo, Number.MAX_VALUE);
 }
 
 /** This function gives the first index from 0 to `n - 1` that passes `test`, by bisection. After the first index, each index passes. With no such index, it gives `n`. */
@@ -352,20 +375,6 @@ export function nextUp(x: number): number {
   return -nextDown(-x);
 }
 
-/** This function examines a parameter, as `sampler` does. Both ends of a range must pass `valid`. */
-function checked(family: string, name: string, param: Param, valid: (value: number) => boolean, rule: string): void {
-  const ends = typeof param === "number" ? [param] : param;
-  for (const value of ends) {
-    if (!Number.isFinite(value) || !valid(value)) throw new RangeError(`${family}: ${name} is ${value}, and it must be ${rule}.`);
-  }
-  if (typeof param !== "number" && param[0] > param[1]) throw new RangeError(`${family}: the range of ${name} starts above its end.`);
-}
-
-/** This function gives the value of a parameter: the number, or one draw from the range. */
-function valueOf(param: Param, r: Random): number {
-  return typeof param === "number" ? param : r.range(param[0], param[1]);
-}
-
 /** This function examines the probability of a quantile. */
 function unit(u: number): void {
   if (!(u >= 0 && u <= 1)) throw new RangeError(`quantile: u is ${u}, and it must be from 0 to 1.`);
@@ -375,14 +384,18 @@ function unit(u: number): void {
  * This function gives one point of a family, with its `cdf` and its `quantile`. It draws the parameters from `r` in
  * the order of `sampler`. Thus the same seed gives the same point of the family as `sampler`.
  * The values use `Math.exp`, `Math.log` or `Math.pow` when `dependsOnLibm` of the family is true.
+ * - It throws a `RangeError` for the specs that `sampler` refuses.
+ * - `cdf(NaN)` and `survival(NaN)` are `NaN` for each family.
  */
 export function distributionOf(spec: DistributionSpec, r: Random): TailDistribution {
+  return lawOf(pointOf(spec, r));
+}
+
+/** This function gives the law of one point of a family. */
+function lawOf(spec: FamilyPoint): TailDistribution {
   switch (spec.family) {
     case "lognormal": {
-      checked("lognormal", "sigma", spec.sigma, (v) => v >= 0, "0 or more");
-      checked("lognormal", "mu", spec.mu, () => true, "finite");
-      const mu = valueOf(spec.mu, r);
-      const sigma = valueOf(spec.sigma, r);
+      const { mu, sigma } = spec;
       const median = Math.exp(mu);
       return {
         family: "lognormal",
@@ -401,10 +414,7 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
       };
     }
     case "pareto": {
-      checked("pareto", "scale", spec.scale, (v) => v > 0, "above 0");
-      checked("pareto", "shape", spec.shape, (v) => v > 0, "above 0");
-      const scale = valueOf(spec.scale, r);
-      const shape = valueOf(spec.shape, r);
+      const { scale, shape } = spec;
       return {
         family: "pareto",
         discrete: false,
@@ -421,39 +431,38 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
       };
     }
     case "zipf": {
-      if (!Number.isSafeInteger(spec.n) || spec.n < 1) throw new RangeError(`zipf: n is ${spec.n}, and it must be a whole number of 1 or more.`);
-      checked("zipf", "exponent", spec.exponent, (v) => v >= 0, "0 or more");
-      const exponent = valueOf(spec.exponent, r);
-      const totals: number[] = [];
-      let total = 0;
-      for (let rank = 1; rank <= spec.n; rank++) {
-        total += Math.pow(rank, -exponent);
-        totals.push(total);
-      }
+      const { n, exponent } = spec;
+      const totals = zipfTotals(n, exponent);
+      const total = totals[n - 1]!;
       // The weights above each rank. The sum starts at the smallest weight, so a far rank keeps its digits.
-      const aboves: number[] = new Array<number>(spec.n).fill(0);
-      for (let rank = spec.n - 1; rank >= 1; rank--) aboves[rank - 1] = aboves[rank]! + Math.pow(rank + 1, -exponent);
+      // Only the survival functions read this table, so the first call of one of them makes it.
+      let table: Float64Array | undefined;
+      const aboves = (): Float64Array => {
+        if (table === undefined) {
+          table = new Float64Array(n);
+          for (let rank = n - 1; rank >= 1; rank--) table[rank - 1] = table[rank]! + Math.pow(rank + 1, -exponent);
+        }
+        return table;
+      };
       return {
         family: "zipf",
         discrete: true,
-        cdf: (x) => (x < 1 ? 0 : x >= spec.n ? 1 : totals[Math.floor(x) - 1]! / total),
+        cdf: (x) => (x < 1 ? 0 : x >= n ? 1 : totals[Math.floor(x) - 1]! / total),
         quantile: (u) => {
           unit(u);
           // The same division as in cdf, so a probability that cdf gives finds its own rank.
-          return firstIndex(spec.n - 1, (i) => totals[i]! / total >= u) + 1;
+          return firstIndex(n - 1, (i) => totals[i]! / total >= u) + 1;
         },
-        survival: (x) => (x < 1 ? 1 : x >= spec.n ? 0 : aboves[Math.floor(x) - 1]! / total),
+        survival: (x) => (x < 1 ? 1 : x >= n ? 0 : aboves()[Math.floor(x) - 1]! / total),
         survivalQuantile: (s) => {
           unit(s);
-          return firstIndex(spec.n - 1, (i) => aboves[i]! / total <= s) + 1;
+          const above = aboves();
+          return firstIndex(n - 1, (i) => above[i]! / total <= s) + 1;
         },
       };
     }
     case "beta": {
-      checked("beta", "a", spec.a, (v) => v > 0, "above 0");
-      checked("beta", "b", spec.b, (v) => v > 0, "above 0");
-      const a = valueOf(spec.a, r);
-      const b = valueOf(spec.b, r);
+      const { a, b } = spec;
       const cdf = (x: number): number => betaCdf(x, a, b);
       const survival = (x: number): number => (Number.isNaN(x) ? Number.NaN : x <= 0 ? 1 : x >= 1 ? 0 : betaShares(x, 1 - x, a, b).above);
       return {
@@ -472,11 +481,9 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
       };
     }
     case "mixture": {
-      if (spec.parts.length === 0) throw new RangeError("mixture: the list of the parts is empty.");
-      for (const { weight } of spec.parts) checked("mixture", "weight", weight, (v) => v > 0, "above 0");
-      const parts = spec.parts.map(({ part }) => distributionOf(part, r));
-      const sum = spec.parts.reduce((s, { weight }) => s + weight, 0);
-      const weights = spec.parts.map(({ weight }) => weight / sum);
+      const parts = spec.parts.map(lawOf);
+      const sum = spec.weights.reduce((s, weight) => s + weight, 0);
+      const weights = spec.weights.map((weight) => weight / sum);
       const cdf = (x: number): number => Math.min(1, parts.reduce((s, part, i) => s + weights[i]! * part.cdf(x), 0));
       const survival = (x: number): number => Math.min(1, parts.reduce((s, part, i) => s + weights[i]! * part.survival(x), 0));
       return {
@@ -488,7 +495,10 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
           const ends = parts.map((part) => part.quantile(u));
           const lo = Math.min(...ends);
           const hi = Math.max(...ends);
-          return lo === hi || !Number.isFinite(hi) ? hi : bisect(cdf, u, lo, hi);
+          if (lo === hi) return hi;
+          if (Number.isFinite(hi)) return bisect(cdf, u, lo, hi);
+          // The quantile of one part can be above the largest double when the quantile of the mixture is not.
+          return u === 1 ? hi : bisectUp(cdf, u, lo);
         },
         survival,
         survivalQuantile: (s) => {
@@ -496,20 +506,21 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
           const ends = parts.map((part) => part.survivalQuantile(s));
           const lo = Math.min(...ends);
           const hi = Math.max(...ends);
-          return lo === hi || !Number.isFinite(hi) ? hi : bisect((x) => -survival(x), -s, lo, hi);
+          const below = (x: number): number => -survival(x);
+          if (lo === hi) return hi;
+          if (Number.isFinite(hi)) return bisect(below, -s, lo, hi);
+          return s === 0 ? hi : bisectUp(below, -s, lo);
         },
       };
     }
     case "recorded": {
-      if (spec.values.length === 0) throw new RangeError("recorded: the list of the values is empty.");
-      for (const value of spec.values) checked("recorded", "value", value, () => true, "finite");
       const sorted = [...spec.values].sort((x, y) => x - y);
       const n = sorted.length;
       const atOrBelow = (x: number): number => firstIndex(n, (i) => !(sorted[i]! <= x));
       return {
         family: "recorded",
         discrete: true,
-        cdf: (x) => atOrBelow(x) / n,
+        cdf: (x) => (Number.isNaN(x) ? Number.NaN : atOrBelow(x) / n),
         quantile: (u) => {
           unit(u);
           // The product `u * n` can round across a whole number. The same division as in cdf then moves the index to the right value.
@@ -518,7 +529,7 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
           while (i < n - 1 && (i + 1) / n < u) i++;
           return sorted[i]!;
         },
-        survival: (x) => (n - atOrBelow(x)) / n,
+        survival: (x) => (Number.isNaN(x) ? Number.NaN : (n - atOrBelow(x)) / n),
         survivalQuantile: (s) => {
           unit(s);
           // The same division as in survival, so a probability that survival gives finds its own value.

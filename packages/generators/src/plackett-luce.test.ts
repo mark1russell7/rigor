@@ -1,7 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { uniformDouble } from "@mark1russell7/rigor-testkit/arbitrary";
-import { plackettLuceOrder, random } from "./random.ts";
+import { plackettLuceOrder, random, seedOf } from "./random.ts";
 
 interface Entry {
   readonly key: string;
@@ -47,7 +47,7 @@ describe("plackettLuceOrder: the laws of an order", () => {
         expect(new Set(order)).toEqual(new Set(list));
         expect(list).toEqual(copy);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("plackett-luce permutation"), numRuns: 200 },
     );
   });
 
@@ -60,7 +60,7 @@ describe("plackettLuceOrder: the laws of an order", () => {
         expect(plackettLuceOrder(seed, finite, logWeightOf, keyOf)).toEqual(order);
         expect(plackettLuceOrder(seed, [...finite].reverse(), logWeightOf, keyOf)).toEqual(order);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("plackett-luce one order"), numRuns: 200 },
     );
   });
 
@@ -72,7 +72,7 @@ describe("plackettLuceOrder: the laws of an order", () => {
         const order = plackettLuceOrder(seed, list, logWeightOf, keyOf).filter((entry) => entry !== lost);
         expect(plackettLuceOrder(seed, list.filter((entry) => entry !== lost), logWeightOf, keyOf)).toEqual(order);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("plackett-luce lost item"), numRuns: 200 },
     );
   });
 
@@ -85,7 +85,7 @@ describe("plackettLuceOrder: the laws of an order", () => {
         const order = plackettLuceOrder(seed, [...list, huge], logWeightOf, keyOf);
         expect(order[0]).toBe(huge);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("plackett-luce large weight"), numRuns: 200 },
     );
   });
 
@@ -96,7 +96,7 @@ describe("plackettLuceOrder: the laws of an order", () => {
         const zero = list.filter((entry) => entry.logWeight === Number.NEGATIVE_INFINITY);
         expect(order.slice(order.length - zero.length)).toEqual(zero);
       }),
-      { numRuns: 200 },
+      { seed: seedOf("plackett-luce weight of zero"), numRuns: 200 },
     );
   });
 });

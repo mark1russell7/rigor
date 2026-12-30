@@ -1,10 +1,10 @@
-# Moves to rigor-generators (R3)
+# Moves to rigor-generators
 
 This file lists each hand-written copy of mulberry32 in the public repositories, and the steps of a move. The list comes from the duplication atlas of 2026-10-29 (classes with the topic "generators") and from a search for the constant `0x6D2B79F5`. The search also finds the copies that are too small for the atlas.
 
 ## The steps of one move
 
-1. Add `@mark1russell7/rigor-generators` (`^0.2.10`) to the package of the copy. A site or a bench adds it to its own `package.json`, and a published package does not get a new dependency for one function.
+1. Add `@mark1russell7/rigor-generators` (its last version on npm, with a caret range) to the package of the copy. A site or a bench adds it to its own `package.json`, and a published package does not get a new dependency for one function.
 2. Replace the copy with the import. Use the table of the package README for the helpers (`int`, `below`, `chance`, `pick`, `normal`, `fork`).
 3. Before the change, write the records of one run (a bench, a fixture or a snapshot). After the change, write them again and compare the bytes. They must be equal.
 4. Remove the copy, and its tests that test only the generator.
@@ -35,6 +35,14 @@ The states come from a search of the main branch of each repository on 2026-12-2
 
 The repository Jqy is now ireko. Each row is done, so the next run of the atlas shows no class of mulberry32 across the repositories.
 
+## The coverage copies
+
+| Copy | Move |
+| --- | --- |
+| `pairwise(dimensions, seed)` of `packages/joint` in `layout-contract` | `coveringRows(dimensions, random(seed).fork("pairwise"))` gives the same rows. A test holds a record of the copy. One dimension gives a row for each value, not no rows. |
+| `coverage(cells, dimensions)` of `packages/joint` in `layout-contract` | `tupleCoverage(cells, dimensions)`. The field `pairs` becomes `tuples`. A missing pair has the same key. |
+| `allPairs` and `pairsOf` of `bench/law-cover.ts` in `packing` | `tupleCoverage`. The key of a pair changes from `area:x+aspect:y` to `area=x&aspect=y`. |
+
 ## The statistics copies (rigor-statistics)
 
 The package README has the function for each copy, and the tests prove the numbers are equal to the bit. The steps of a move are the same as above.
@@ -49,7 +57,7 @@ The package README has the function for each copy, and the tests prove the numbe
 | lag-hud | `packages/hud/src/meter.ts` (`quantile`) | done |
 | layout-contract | `packages/joint/src/joint-measures.ts` (`spearman`), `packages/layout-contract/src/verdict.ts` (the bootstraps, the permutation test, the sign test) | done |
 | packing | `bench/coverage.ts`, `portfolio.ts`, `sample-space.ts`, `snapshot.ts` (`medianOf`) | done (metrograph-labs/packing#620) |
-| rigor | `scripts/bench-canonical.ts`, `scripts/bench-sha256.ts` (`median`), `scripts/recorded-tables.ts` (`medianOf`), `packages/bench/src/run-cost.ts` (`mean`) | done. The two bench scripts gave the higher of the two middle times for an even count of rounds, and now they give the midpoint |
+| rigor | `scripts/bench-arms.ts` (`median`), `scripts/recorded-tables.ts` (`medianOf`), `packages/bench/src/run-cost.ts` (`mean`) | done. The benches gave the higher of the two middle times for an even count of rounds, and now they give the midpoint |
 | vex | `packages/core/bench/measure.ts` (`median`, `quantile`) | done (vex#414) |
 
 Some copies stay, each for the reason in this table:

@@ -45,17 +45,13 @@
   },
   "conventions": {
     "rules": {
-      "unreleased-change": {
-        "versionEachChange": true,
-        "reason": "each pull request of rigor sets its own version, so a change of the shipped files without a new version never gets to npm (rigor #18 and #20, 2026-11-02)"
-      },
       "gate-trigger": {
         "allow": [
           "bench-sha256.yml",
           "bench-canonical.yml",
           "bench-history.yml"
         ],
-        "reason": "bench-sha256.yml, bench-canonical.yml and bench-history.yml are benches, not gates: they report the speed of sha256Hex, canonicalJson and the check of a history on the pull requests that change them, and they hold no limit"
+        "reason": "bench-sha256.yml, bench-canonical.yml and bench-history.yml are benches, not gates: they report the speed of sha256Hex, canonicalJson and the check of a history on the pull requests that change them, and they hold no limit. Only bench-canonical.yml has a red exit: when canonicalJson is slower than its frozen copy of version 0.2.3"
       },
       "test-files-run": {
         "ignore": [

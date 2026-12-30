@@ -1,6 +1,7 @@
-// The shrinking of a failed point of an input family (R9). Each dimension moves toward its target while the point still
+// The shrinking of a failed point of an input family. Each dimension moves toward its target while the point still
 // fails. The core is a generator: it gives each point to check, and the caller gives back `true` for a point that fails.
 // Thus one core serves a check in this process and a check that waits, for example a child process.
+import { checkWhole } from "./checks.ts";
 import { type Dimension, type InputFamily, type LevelsDimension, type PointOf, type SpaceDimension, type ValueOf, checkDimension, dimensionMap, familyNames, hasLevels } from "./designs.ts";
 import type { DistributionSpec } from "./distributions.ts";
 import { distributionOf, nextDown } from "./quantiles.ts";
@@ -139,17 +140,29 @@ function checkValue(family: string, dim: SpaceDimension, value: unknown): void {
   if (dim.integer === true && !Number.isSafeInteger(value)) throw new RangeError(`${where}: the value ${value} is not an integer.`);
 }
 
+/** This function gives `log(a / b)` for `a` and `b` above 0, also when the quotient is above the largest double or below the smallest. */
+function logOfRatio(a: number, b: number): number {
+  const ratio = a / b;
+  return ratio > 0 && ratio < Number.POSITIVE_INFINITY ? Math.log(ratio) : Math.log(a) - Math.log(b);
+}
+
+/** This function gives the geometric mean of `a` and `b` above 0. Their product can be above the largest double or below the smallest normal double. */
+function geometricMean(a: number, b: number): number {
+  const product = a * b;
+  return product >= 2 ** -1022 && product < Number.POSITIVE_INFINITY ? Math.sqrt(product) : Math.sqrt(a) * Math.sqrt(b);
+}
+
 /** This function tells if a bisection on a dimension can stop: the values `good` and `bad` are near enough. */
 function near(dim: Dimension, good: number, bad: number, tolerance: number): boolean {
   if (dim.integer === true) return Math.abs(good - bad) <= 1;
-  if (dim.scale === "log") return Math.abs(Math.log(good / bad)) <= tolerance * Math.log(dim.max / dim.min);
+  if (dim.scale === "log") return Math.abs(logOfRatio(good, bad)) <= tolerance * logOfRatio(dim.max, dim.min);
   return Math.abs(good - bad) <= tolerance * (dim.max - dim.min);
 }
 
 /** This function gives the value between `bad` and `good` for the next check: the middle on the scale of the dimension. */
 function middle(dim: Dimension, good: number, bad: number): number {
   if (dim.scale === "log") {
-    const mid = Math.sqrt(good * bad);
+    const mid = geometricMean(good, bad);
     return dim.integer === true ? Math.round(mid) : mid;
   }
   return dim.integer === true ? bad + Math.trunc((good - bad) / 2) : bad + (good - bad) / 2;
@@ -229,7 +242,7 @@ function* shrinkCore<D extends SpaceDimension>(family: InputFamily<D>, first: Po
   type V = ValueOf<D>;
   const maxChecks = options.maxChecks ?? SHRINK_CHECKS;
   const tolerance = options.tolerance ?? SHRINK_TOLERANCE;
-  if (!Number.isSafeInteger(maxChecks) || maxChecks < 1) throw new RangeError(`shrinkPoint: maxChecks is a whole number of 1 or more, not ${maxChecks}.`);
+  checkWhole("shrinkPoint", "maxChecks", maxChecks, 1);
   if (!(tolerance > 0 && tolerance < 1)) throw new RangeError(`shrinkPoint: the tolerance is above 0 and below 1, not ${tolerance}.`);
   familyNames(family);
   for (const dim of family.dimensions) checkValue(family.name, dim, first[dim.name]);

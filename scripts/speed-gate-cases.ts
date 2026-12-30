@@ -92,6 +92,11 @@ export const SPEED_CASES: Readonly<Record<string, SpeedCase>> = {
     return sum;
   }),
   "coveringArray of 8 dimensions": caseOf<Generators, "coveringArray">(GENERATORS, "coveringArray", (coveringArray) => () => coveringArray([4, 4, 3, 3, 3, 2, 2, 2], random("speed-gate/covering"))),
+  "coveringArray of 8 dimensions with 3 rules": caseOf<Generators, "coveringArray">(GENERATORS, "coveringArray", (coveringArray) => {
+    // Each rule names 2 dimensions by level, so the search of the rules runs for each candidate row.
+    const forbid = [[[0], [1]], [undefined, [0, 2], [1]], [undefined, undefined, undefined, [2], undefined, [0]]];
+    return () => coveringArray([4, 4, 3, 3, 3, 2, 2, 2], random("speed-gate/covering-rules"), { forbid });
+  }),
   "quantileSummary of 1000 values": caseOf<Statistics, "quantileSummary">(STATISTICS, "quantileSummary", (quantileSummary) => {
     const values = numbers("speed-gate/values", 1000);
     return () => quantileSummary(values);

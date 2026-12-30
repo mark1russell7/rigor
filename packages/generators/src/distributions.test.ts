@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { dependsOnLibm, sampler, type DistributionSpec } from "./distributions.ts";
+import { distributionOf } from "./quantiles.ts";
 import { random } from "./random.ts";
 
 const N = 40_000;
@@ -63,6 +64,62 @@ describe("the families", () => {
   });
 });
 
+/**
+ * This function gives the largest distance between the shares of the samples and the `cdf` of the law. The two sides of each step count.
+ * For a discrete law, the share at or below each value counts.
+ */
+function distanceOf(spec: DistributionSpec, seed: string, n: number): number {
+  const law = distributionOf(spec, random(seed));
+  const xs = draws(spec, seed, n).sort((a, b) => a - b);
+  let distance = 0;
+  for (let i = 0; i < n; ) {
+    let end = i;
+    while (end < n && xs[end] === xs[i]) end += 1;
+    const below = law.discrete || end - i > 1 ? 1 - law.survival(xs[i]! * (1 - 1e-12)) : law.cdf(xs[i]!);
+    distance = Math.max(distance, Math.abs(law.cdf(xs[i]!) - end / n), Math.abs(below - i / n));
+    i = end;
+  }
+  return distance;
+}
+
+describe("the law of each sampler", () => {
+  // By the inequality of Dvoretzky, Kiefer and Wolfowitz, the distance is above sqrt(log(2 / p) / (2 n)) with the probability p at most, for each law.
+  const limit = Math.sqrt(Math.log(2 / 1e-6) / (2 * N));
+
+  it.each<DistributionSpec>([
+    { family: "lognormal", mu: 1, sigma: 0.5 },
+    { family: "lognormal", mu: [0, 1], sigma: [1, 2] },
+    { family: "pareto", scale: 2, shape: 3 },
+    { family: "zipf", n: 50, exponent: 1 },
+    { family: "zipf", n: 3, exponent: 0 },
+    { family: "beta", a: 1, b: 1 },
+    { family: "beta", a: 1.2, b: 1 },
+    { family: "beta", a: 2, b: 5 },
+    { family: "beta", a: 0.5, b: 0.5 },
+    { family: "beta", a: 0.7, b: 30 },
+    { family: "beta", a: 0.05, b: 0.1 },
+    { family: "recorded", values: [10, 10, 10, 20, 35] },
+    // A mixture of families, with a slow part of 5 percent.
+    { family: "mixture", parts: [{ weight: 95, part: { family: "lognormal", mu: 0, sigma: 0.4 } }, { weight: 5, part: { family: "pareto", scale: 50, shape: 1.5 } }] },
+    { family: "mixture", parts: [{ weight: 1, part: { family: "beta", a: 2, b: 2 } }, { weight: 2, part: { family: "recorded", values: [0.25, 3] } }] },
+  ])("is the law of distributionOf: %j", (spec) => {
+    expect(distanceOf(spec, "law", N)).toBeLessThan(limit);
+  });
+
+  it("gives the one value of a lognormal law with sigma 0", () => {
+    expect(new Set(draws({ family: "lognormal", mu: 2, sigma: 0 }, "point", 100))).toEqual(new Set([Math.exp(2)]));
+  });
+
+  it("gives a number from 0 to 1 for a beta law with small shapes, near its two ends in the known shares", () => {
+    for (const [a, b] of [[0.001, 0.001], [1e-3, 3e-3], [1e-6, 1e-6], [1e-300, 1e-300]] as const) {
+      const xs = draws({ family: "beta", a, b }, "small", 10_000);
+      expect(xs.every((x) => x >= 0 && x <= 1), `${a}, ${b}`).toBe(true);
+      // Almost each sample is at an end, and the mean is a / (a + b). The bound is about 5 standard errors.
+      expect(Math.abs(mean(xs) - a / (a + b)), `${a}, ${b}`).toBeLessThan(0.025);
+    }
+  });
+});
+
 describe("the parameters", () => {
   it("draws a range once, so one sampler is one point of the family", () => {
     const seen = new Set<number>();
@@ -97,8 +154,23 @@ describe("the parameters", () => {
     ["weight", { family: "mixture", parts: [{ weight: 0, part: { family: "recorded", values: [1] } }] }],
     ["values", { family: "recorded", values: [] }],
     ["value", { family: "recorded", values: [Number.NaN] }],
-  ])("refuses a bad %s", (_name, spec) => {
+    ["pair", { family: "beta", a: [1] as never, b: 1 }],
+    ["type", { family: "lognormal", mu: "1" as never, sigma: 1 }],
+    ["sum of the weights", { family: "mixture", parts: [1, 2].map((v) => ({ weight: 1e308, part: { family: "recorded", values: [v] } })) }],
+    ["n above the limit", { family: "zipf", n: 100_000_001, exponent: 1 }],
+    ["part", { family: "mixture", parts: [{ weight: 1, part: { family: "zipf", n: 0, exponent: 1 } }] }],
+  ])("refuses a bad %s, in sampler and in distributionOf", (_name, spec) => {
     expect(() => sampler(spec, random(1))).toThrow(RangeError);
+    expect(() => distributionOf(spec, random(1))).toThrow(RangeError);
+  });
+
+  it("names the families for an unknown family, also in a part of a mixture", () => {
+    const unknown = { family: "weibull", shape: 1 } as unknown as DistributionSpec;
+    const text = "the family is weibull, not one of lognormal, pareto, zipf, beta, mixture, recorded";
+    for (const spec of [unknown, { family: "mixture", parts: [{ weight: 1, part: unknown }] } satisfies DistributionSpec]) {
+      expect(() => sampler(spec, random(1))).toThrow(text);
+      expect(() => distributionOf(spec, random(1))).toThrow(text);
+    }
   });
 });
 

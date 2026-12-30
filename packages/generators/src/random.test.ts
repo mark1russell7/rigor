@@ -171,8 +171,24 @@ describe("seeds", () => {
     expect(() => seedsFrom("x", [])).toThrow(RangeError);
     expect(() => seedsFrom("1,,2", [])).toThrow(/empty part/);
     expect(() => seedsFrom("1,", [])).toThrow(/empty part/);
-    expect(() => seedsFrom("0-1000000", [])).toThrow(/at most/);
+    expect(() => seedsFrom("0-1000000", [])).toThrow("the text gives more than 1000000 seeds");
+    // The limit is for the text, not for one range.
+    expect(() => seedsFrom("0-599999,600000-1200000", [])).toThrow("the text gives more than 1000000 seeds");
     expect(seedsFrom("0-999999", [])).toHaveLength(1_000_000);
+  });
+});
+
+describe("the limits of seeds", () => {
+  it("gives one seed for the numbers that have the same low 32 bits, as the doc of seedOf tells", () => {
+    expect([0, 0.5, 2 ** 32].map(seedOf)).toEqual([0, 0, 0]);
+    expect(seedOf(-1)).toBe(seedOf(4294967295));
+  });
+
+  it("refuses two different seeds of a text that give the same stream", () => {
+    expect(() => seedsFrom("5,4294967301", [])).toThrow("the seeds 5 and 4294967301 give the same stream");
+    expect(() => seedsFrom("-1,4294967295", [])).toThrow("the seeds -1 and 4294967295 give the same stream");
+    // The same seed two times is what the text asks for.
+    expect(seedsFrom("5,5,4-6", [])).toEqual([5, 5, 4, 5, 6]);
   });
 });
 
@@ -255,7 +271,81 @@ describe("random", () => {
     expect(() => r.pick([])).toThrow(RangeError);
     expect(() => r.weighted([0, 0])).toThrow(RangeError);
     expect(() => r.weighted([1, -1])).toThrow(RangeError);
+    // The sum of two finite weights can be infinite. Then each draw gave the last index.
+    expect(() => r.weighted([1e308, 1e308, 1])).toThrow("the sum of the weights is finite and more than 0, not Infinity");
     expect(() => r.sample([1, 2], 3)).toThrow(RangeError);
+  });
+
+  it("refuses the arguments that gave NaN or an infinite number", () => {
+    const { NaN: nan, POSITIVE_INFINITY: inf } = Number;
+    const r = random(1);
+    for (const [min, max] of [[nan, 1], [0, nan], [0, inf], [-inf, 0], [-1e308, 1e308]] as const) expect(() => r.range(min, max), `${min} to ${max}`).toThrow(/^range: .* is not finite/);
+    expect(() => r.chance(nan)).toThrow("chance: the probability is NaN");
+    for (const [mean, sd] of [[nan, 1], [0, nan], [inf, 1], [0, inf]] as const) expect(() => r.normal(mean, sd), `${mean}, ${sd}`).toThrow(/^normal: .* is not finite/);
+    for (const location of [nan, inf, -inf]) expect(() => r.gumbel(location)).toThrow(/^gumbel: the location .* is not finite/);
+    // A refused call takes no draw.
+    expect(r.next()).toBe(random(1).next());
+    expect([r.chance(-inf), r.chance(inf), r.chance(-1), r.chance(2)]).toEqual([false, true, false, true]);
+  });
+
+  it("gives the known values of each draw, for the seed 1", () => {
+    // Version 0.3.0 gave these values. A change of one of them is a change of the seeded streams.
+    const r = random(1);
+    expect([r.range(-2, 6), r.weighted([1, 2, 3, 4]), r.chance(0.6), r.int(-5, 5), r.below(100)]).toEqual([3.016591524705291, 0, true, 5, 96]);
+    expect(r.normal()).toBeCloseTo(-1.209220255820591, 12);
+    expect(r.gumbel(1, 2)).toBeCloseTo(3.2327026454532137, 12);
+    expect([r.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4), r.shuffle([1, 2, 3, 4, 5])]).toEqual([[4, 9, 5, 6], [4, 3, 5, 2, 1]]);
+    expect(r.fork("a").next()).toBe(0.023753849789500237);
+  });
+
+  it("samples a uniform item at each place, with the draws of a partial Fisher-Yates, and reads only the items that it needs", () => {
+    /** This function is the sample of version 0.3.0. It copies the list. */
+    const copied = (next: () => number, items: readonly number[], k: number): number[] => {
+      const out = [...items];
+      for (let i = 0; i < k; i++) {
+        const j = i + Math.floor(next() * (out.length - i));
+        [out[i], out[j]] = [out[j]!, out[i]!];
+      }
+      return out.slice(0, k);
+    };
+    for (let seed = 0; seed < 300; seed++) {
+      const items = Array.from({ length: 1 + ((seed * 13) % 400) }, (_, i) => i * 2);
+      const k = Math.min(items.length, seed % 30);
+      expect(random(seed).sample(items, k), `${seed}`).toEqual(copied(mulberry32(seed), items, k));
+    }
+    let reads = 0;
+    const big = new Proxy(Array.from({ length: 10_000 }, (_, i) => i), {
+      get(t, key, self) {
+        if (typeof key === "string" && /^\d+$/.test(key)) reads += 1;
+        return Reflect.get(t, key, self) as unknown;
+      },
+    });
+    expect(random(3).sample(big, 5)).toHaveLength(5);
+    expect(reads).toBeLessThanOrEqual(10);
+    // Each of 3 places gives each of 5 items with the probability 1/5. The bound is about 5 standard errors.
+    const counts = Array.from({ length: 3 }, () => [0, 0, 0, 0, 0]);
+    const r = random("sample law");
+    for (let i = 0; i < 20_000; i++) for (const [place, item] of r.sample([0, 1, 2, 3, 4], 3).entries()) counts[place]![item]! += 1;
+    for (const count of counts.flat()) expect(Math.abs(count / 20_000 - 0.2)).toBeLessThan(0.0142);
+  });
+
+  it("gives an undefined item of a sparse sample, also after a swap", () => {
+    const items: (number | undefined)[] = Array.from({ length: 200 }, (_, i) => (i % 2 === 0 ? undefined : i));
+    // The source gives the last place each time, so each draw reads the item that the draw before put there.
+    expect(randomOf(() => 1 - 2 ** -32, 0).sample(items, 4)).toEqual([199, undefined, 1, undefined]);
+  });
+
+  it("gives uniform numbers from range, and normal numbers with the known shares", () => {
+    const n = 40_000;
+    const r = random("range law");
+    const xs = draws(() => r.range(-3, 5), n);
+    expect(xs.every((x) => x >= -3 && x <= 5)).toBe(true);
+    // Each bound is about 5 standard errors.
+    for (let b = 0; b < 8; b++) expect(Math.abs(xs.filter((x) => Math.floor(x + 3) === b).length / n - 1 / 8)).toBeLessThan(0.0083);
+    const zs = draws(() => r.normal(10, 2), n);
+    for (const [z, share] of [[-2, 0.02275], [-1, 0.158655], [0, 0.5], [1, 0.841345], [2, 0.97725]] as const) {
+      expect(Math.abs(zs.filter((x) => x <= 10 + 2 * z).length / n - share), `${z}`).toBeLessThan(5 * Math.sqrt((share * (1 - share)) / n));
+    }
   });
 
   it("picks by weight, and never a weight of 0", () => {
@@ -330,6 +420,11 @@ describe("random", () => {
     expect(r.below(10)).toBe(1);
     expect(randomOf(() => 0.99, 4).int(0, 9)).toBe(9);
     expect(r.fork("x").seed).toBe(deriveSeed(0, "x"));
+    // The numbers of a fork, and of a fork of a fork, come from the given source, not from mulberry32.
+    const child = deriveSeed(0, "x");
+    expect(draws(r.fork("x").next, 12)).toEqual(draws(counter(child), 12));
+    expect(draws(r.fork("x").fork("y").next, 12)).toEqual(draws(counter(deriveSeed(child, "y")), 12));
+    expect(draws(randomOf(() => 0.5, 0, counter).fork("x").next, 12)).toEqual(draws(counter(child), 12));
   });
 });
 
@@ -417,6 +512,10 @@ describe("stablePick", () => {
     for (let seed = 0; seed < SEEDS; seed++) if (stablePick(seed, list) === stablePick(seed + 1, list)) same += 1;
     expect(same / SEEDS).toBeGreaterThan(0.225);
     expect(same / SEEDS).toBeLessThan(0.275);
+  });
+
+  it("reads a string as a seed, by its hash", () => {
+    for (const seed of ["night", "", "7"]) expect(stablePick(seed, names(20))).toBe(stablePick(seedOf(seed), names(20)));
   });
 
   it("refuses an empty list and a key that occurs twice", () => {

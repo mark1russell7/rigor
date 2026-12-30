@@ -45,12 +45,14 @@ type Source: .#Source
 type SpaceDimension: .#SpaceDimension
 type SubsetOptions: .#SubsetOptions
 type TailDistribution: .#TailDistribution
+type TupleOptions: .#TupleOptions
 type ValueOf: .#ValueOf
 betaCdf: .#betaCdf
 betaShares: .#betaShares
 breaksRule: .#breaksRule
 canonicalHash: .#canonicalHash
 canonicalJson: .#canonicalJson
+combinations: .#combinations
 coveringArray: .#coveringArray
 coveringRows: .#coveringRows
 coveringSubset: .#coveringSubset
@@ -92,6 +94,14 @@ stablePick: .#stablePick
 stratifiedDesign: .#stratifiedDesign
 tupleCoverage: .#tupleCoverage
 wideRandom: .#wideRandom
+
+## ./recorded (build/recorded.d.ts): names
+
+DIAGRAM_BOX_AREA: .#DIAGRAM_BOX_AREA
+GIT_BLOB_BYTES: .#GIT_BLOB_BYTES
+RECORDED_TABLES: .#RECORDED_TABLES
+RecordedTable: .#RecordedTable
+recordedSpec: .#recordedSpec
 
 ## Declarations
 
@@ -323,7 +333,7 @@ export type Source = () => number;
 export type SpaceDimension = Dimension | LevelsDimension;
 
 ### .#SubsetOptions
-export interface SubsetOptions extends ForbidOptions {
+export interface SubsetOptions extends TupleOptions {
   readonly cost?: readonly number[];
 }
 
@@ -331,6 +341,11 @@ export interface SubsetOptions extends ForbidOptions {
 export interface TailDistribution extends Distribution {
   survival(x: number): number;
   survivalQuantile(s: number): number;
+}
+
+### .#TupleOptions
+export interface TupleOptions extends ForbidOptions {
+  readonly strength?: number;
 }
 
 ### .#ValueOf
@@ -351,6 +366,9 @@ export declare function canonicalHash(value: unknown, options?: CanonicalOptions
 ### .#canonicalJson
 export declare function canonicalJson(value: unknown, options?: CanonicalOptions): string;
 
+### .#combinations
+export declare function combinations(k: number, t: number): number[][];
+
 ### .#coveringArray
 export declare function coveringArray(levels: readonly number[], r: Random, options?: ArrayOptions): number[][];
 
@@ -358,7 +376,8 @@ export declare function coveringArray(levels: readonly number[], r: Random, opti
 export declare function coveringRows<D extends Readonly<Record<string, readonly unknown[]>>>(dimensions: D, r: Random, options?: RowsOptions): { [K in keyof D]: D[K][number]; }[];
 
 ### .#coveringSubset
-export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: SubsetOptions): number[];
+export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, options?: SubsetOptions): number[];
+export declare function coveringSubset(candidates: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength: number | undefined, options?: Omit<SubsetOptions, "strength">): number[];
 
 ### .#createSha256
 export declare function createSha256(): Sha256;
@@ -465,13 +484,14 @@ export declare function shrinkPointAsync<D extends SpaceDimension = Dimension>(f
 export declare function shrinkTarget<D extends SpaceDimension = Dimension>(dimension: D, r?: Random): ValueOf<D>;
 
 ### .#stablePick
-export declare function stablePick<T>(seed: number, items: readonly T[], keyOf?: (item: T) => string): T;
+export declare function stablePick<T>(seed: number | string, items: readonly T[], keyOf?: (item: T) => string): T;
 
 ### .#stratifiedDesign
 export declare function stratifiedDesign(strata: number, d: number, r: Random, limit?: number): number[][];
 
 ### .#tupleCoverage
-export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: ForbidOptions): Coverage;
+export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, options?: TupleOptions): Coverage;
+export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength: number | undefined, options?: ForbidOptions): Coverage;
 
 ### .#wideRandom
 export declare function wideRandom(seed: number | string): Random;
