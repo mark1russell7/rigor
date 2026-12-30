@@ -16,21 +16,28 @@ test("an interval fully outside the noise is a decision, in each direction", () 
   assert.equal(armDecision({ low: 0.96, high: 0.99 }, { low: 0.9, high: 0.95 }), "none");
 });
 
-test("a slower new arm is a red exit only when the bench asks for it, and different outputs are an error", async () => {
+test("a ratio above the highest one is a red exit, and different outputs are an error", async () => {
   const folder = mkdtempSync(join(tmpdir(), "rigor-bench-arms-"));
   try {
     // The child gives fixed times, so the decision has no noise.
     const child = join(folder, "child.mjs");
-    const script = (digest: string): string => `const arm = process.argv.at(-1); console.log(JSON.stringify({ ms: arm === "new" ? 20 : 10, digest: ${digest} }));`;
+    const script = (digest: string, ms = 20): string => `const arm = process.argv.at(-1); console.log(JSON.stringify({ ms: arm === "new" ? ${ms} : 10, digest: ${digest} }));`;
     writeFileSync(child, script('"same"'));
     const out = join(folder, "out.json");
-    const bench = { child, base: "old", next: "new", work: "no work", out, redWhenSlower: true };
+    const report = { child, base: "old", next: "new", work: "no work", out };
+    const bench = { ...report, highest: 0.96 };
     const args = ["--rounds", "2"];
     assert.equal(await runArmBench(bench, args), 1);
     const record = JSON.parse(readFileSync(out, "utf8")) as { decision: string; ms: Record<string, number[]> };
     assert.equal(record.decision, "slower");
     assert.deepEqual(Object.keys(record.ms), ["old", "old-aa", "new"]);
-    assert.equal(await runArmBench({ ...bench, redWhenSlower: false }, args), 0);
+    assert.equal(await runArmBench(report, args), 0);
+    // An arm that is still faster is red when most of its gain is gone.
+    writeFileSync(child, script('"same"', 9.7));
+    assert.equal(await runArmBench(bench, args), 1);
+    assert.equal((JSON.parse(readFileSync(out, "utf8")) as { decision: string }).decision, "faster");
+    writeFileSync(child, script('"same"', 9.6));
+    assert.equal(await runArmBench(bench, args), 0);
     writeFileSync(child, script("arm"));
     await assert.rejects(runArmBench(bench, args), /different outputs/);
     writeFileSync(child, script("undefined"));

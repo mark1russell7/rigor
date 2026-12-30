@@ -6,6 +6,6 @@
 import { runArmBench } from "./bench-arms.ts";
 
 process.exitCode = await runArmBench(
-  { child: "scripts/bench-sha256-child.ts", base: "native", next: "portable", work: "5 passes over 2000 documents", out: "bench-sha256.json", redWhenSlower: false },
+  { child: "scripts/bench-sha256-child.ts", base: "native", next: "portable", work: "5 passes over 2000 documents", out: "bench-sha256.json" },
   process.argv.slice(2),
 );
