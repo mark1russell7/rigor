@@ -646,6 +646,63 @@ describe("rigor-mutation", () => {
       expect(out).toContain("FAIL: the report does not read 3 test files that the run starts");
       expect(out).toContain("  the Vitest config of site is not read: the config matches no test file\n");
     });
+
+    describe("in load-check --collect", () => {
+      const holds = 'import { it } from "vitest";\nimport "./m.ts";\nit("holds a test", () => {});\n';
+      const inPlace = { stryker: { inPlace: true } };
+
+      it("expects the same test files as scores: the files that the config leaves out are not a fault", async () => {
+        site(inPlace);
+        for (const file of five) put(file, holds);
+        put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+        reads(...five.slice(0, 2));
+        const note = "  not expected of the package: 3 test files that the Vitest config of site leaves out\n";
+        expect(await run("scores", "site", "--test-files")).toBe(0);
+        expect(out).toContain(note);
+        out = "";
+        expect(await run("load-check", "site", "--collect")).toBe(0);
+        expect(err).toBe("");
+        expect(out).toContain(note);
+        expect(out).toMatch(/Vitest \S+ loads 2 test files in \., and the selections start each one$/m);
+      });
+
+      it("fails a test file of the config that no selection starts, in both commands", async () => {
+        site(inPlace);
+        for (const file of five) put(file, holds);
+        put(five[1] ?? "", holds.replace('import "./m.ts";\n', ""));
+        put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+        reads(...five.slice(0, 1));
+        expect(await run("scores", "site", "--test-files")).toBe(1);
+        expect(out).toContain("  read by no selection: ./packages/site/src/b.test.ts\n");
+        expect(await run("load-check", "site", "--collect")).toBe(1);
+        expect(err).toContain('packages/site/src/b.test.ts: no selection starts the file, and "notRead" does not give its reason');
+        expect(err).not.toContain("c.test.ts");
+      });
+
+      it("reads the config that the stryker field names", async () => {
+        site({ vitestConfig: undefined, stryker: { inPlace: true, vitest: { configFile: config } } });
+        for (const file of five) put(file, holds);
+        put(five[4] ?? "", 'throw new Error("the lane does not read this file");\n');
+        put(config, `export default { root: import.meta.dirname, test: { ${two} } };\n`);
+        expect(await run("load-check", "site", "--collect")).toBe(0);
+        expect(err).toBe("");
+        expect(out).toContain("loads 2 test files");
+      });
+
+      it("names the memory when the system stops the process of a check with the exit code 137", async () => {
+        site(inPlace);
+        reads(...five.slice(0, 2));
+        for (const stop of ['process.kill(process.pid, "SIGKILL"); for (;;) {}', "process.exit(137);"]) {
+          put(config, `${stop}\nexport default {};\n`);
+          out = "";
+          err = "";
+          expect(await run("scores", "site", "--test-files", "--alone")).toBe(1);
+          expect(out).toMatch(/the Vitest config of site is not read: the process stopped with the exit code 137 .* memory/);
+          expect(await run("load-check", "site", "--collect")).toBe(1);
+          expect(err).toMatch(/the collect of Vitest: the process stopped with the exit code 137 .* memory/);
+        }
+      });
+    });
   });
 
   it("gives the help, and refuses an unknown command", async () => {

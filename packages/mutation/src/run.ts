@@ -18,7 +18,7 @@ import { changedFiles, globsSelect, MAX_TEST_FALL, packageRuns, parseLane, partE
 import { clockMinutes, parsePlan, PLAN_FILE, readPlan, speedFactors, STOP_MINUTES, TARGET_MINUTES, type LinePlan, type RunnerPlan } from "./plan.ts";
 import { PARTIAL_FILE } from "./reporter.ts";
 import { copyOfFolder, ignoreRules, minimatchOf, removeCopy, sandboxFiles, tempDirOf } from "./sandbox.ts";
-import { runScript } from "./script-run.ts";
+import { endText, runScript } from "./script-run.ts";
 import { leftOverSetups, sourcesOf, TEST } from "./sources.ts";
 import { failScore, formatScore, packageScore, parseReport, readFaults, readPartial, partialScore, scoreReport, summaryMarkdown, testFall, testFileFaults, unreadTestFiles, type MutationReport, type Score } from "./score.ts";
 
@@ -85,7 +85,8 @@ export const HELP: string = `rigor-mutation: the mutation tests of a repository,
                                                test file in a copy of the folder, as Stryker does. A file
                                                that does not load, has no test or that no selection
                                                starts fails, and so does a computed dynamic import that
-                                               "computedImports" does not name. Under Vitest 5, a setup
+                                               "computedImports" does not name. A file that the Vitest
+                                               config leaves out does not fail, as in scores. Under Vitest 5, a setup
                                                file that loads a mutated file fails too, unless
                                                "mutatedSetups" names it. With --runner, the
                                                version and the path of each Vitest go in the file.
@@ -107,6 +108,18 @@ of a part, fail when it is not.
 The score of a selection reads <dir>/${REPORT_DIR}/mutation.json, or the file of --report.
 `;
 
+/**
+ * This function gives the options of Vitest that find the test files of a selection. They are the options that Stryker
+ * gives its Vitest runner. `scores --test-files` and `load-check --collect` both use them.
+ */
+function vitestOptions(s: Selection): MatchedRequest {
+  const options = strykerConfig(s).vitest as { readonly configFile?: unknown; readonly dir?: unknown } | undefined;
+  return {
+    ...(typeof options?.configFile === "string" ? { configFile: options.configFile } : {}),
+    ...(typeof options?.dir === "string" ? { dir: options.dir } : {}),
+  };
+}
+
 /** The longest line of `partial.jsonl` that `scores` reads, in UTF-16 code units. The reason of a mutant can hold a long message of a test. */
 const PARTIAL_LINE_LENGTH = 1 << 26;
 
@@ -117,10 +130,11 @@ const COLLECT_SCRIPT = fileURLToPath(new URL(import.meta.url.endsWith(".ts") ? "
  * This function starts the collect of Vitest in a copy of the folder `dir`, in a new process. The copy takes the files
  * that Stryker copies to its sandbox. The function gives the collect, or the reason when the process gives no collect.
  *
+ * @param options - the options of Vitest that find the test files
  * @param selections - the mutated files of each selection, from `dir`
  * @param config - the Stryker config of the package, for its ignore rules
  */
-async function collectIn(dir: string, vitestConfig: string | undefined, selections: Readonly<Record<string, readonly string[]>>, config: Readonly<Record<string, unknown>>): Promise<Collected | string> {
+async function collectIn(dir: string, options: MatchedRequest, selections: Readonly<Record<string, readonly string[]>>, config: Readonly<Record<string, unknown>>): Promise<Collected | string> {
   const inPlace = config["inPlace"] === true;
   const Minimatch = inPlace ? undefined : minimatchOf(dir);
   if (typeof Minimatch === "string") return Minimatch;
@@ -130,13 +144,13 @@ async function collectIn(dir: string, vitestConfig: string | undefined, selectio
     const copy = Minimatch === undefined ? dir : copyOfFolder(dir, sandboxFiles(dir, ignoreRules(config), Minimatch), tempDirOf(config));
     try {
       const out = join(tmp, "collected.json");
-      const request: CollectRequest = { dir: copy, ...(vitestConfig === undefined ? {} : { config: vitestConfig }), selections };
+      const request: CollectRequest = { dir: copy, options, selections };
       writeFileSync(join(tmp, "request.json"), JSON.stringify(request));
       const r = await runScript([COLLECT_SCRIPT, join(tmp, "request.json"), out], { cwd: copy });
       // Vitest sets the exit code 1 for a file that does not load, so the file of the collect decides, not the code.
       if (!existsSync(out)) {
-        const why = (r.error ?? r.output).trim().split("\n").slice(-5).join(" ");
-        return `the collect of Vitest exited with ${String(r.status)}: ${why}`;
+        const last = r.output.trim().split("\n").slice(-5).join(" ");
+        return `the collect of Vitest: ${endText(r)}${last === "" ? "" : `. The end of its output: ${last}`}`;
       }
       return JSON.parse(readFileSync(out, "utf8")) as Collected;
     } finally {
@@ -162,17 +176,12 @@ type Matched = ReadonlySet<string> | string;
  * a failed read, because the run then starts no test.
  */
 async function matchedIn(dir: string, s: Selection): Promise<Matched> {
-  const options = strykerConfig(s).vitest as { readonly configFile?: unknown; readonly dir?: unknown } | undefined;
-  const request: MatchedRequest = {
-    ...(typeof options?.configFile === "string" ? { configFile: options.configFile } : {}),
-    ...(typeof options?.dir === "string" ? { dir: options.dir } : {}),
-  };
   const tmp = mkdtempSync(join(tmpdir(), "rigor-mutation-matched-"));
   try {
     const out = join(tmp, "matched.json");
-    writeFileSync(join(tmp, "request.json"), JSON.stringify(request));
+    writeFileSync(join(tmp, "request.json"), JSON.stringify(vitestOptions(s)));
     const r = await runScript([MATCHED_SCRIPT, join(tmp, "request.json"), out], { cwd: dir, timeoutMs: MATCHED_TIMEOUT_MS });
-    if (!existsSync(out)) return r.error ?? `the read of the config exited with ${String(r.status)}`;
+    if (!existsSync(out)) return endText(r);
     const result = JSON.parse(readFileSync(out, "utf8")) as MatchedResult;
     if ("error" in result) return result.error.split("\n")[0] ?? "";
     return result.files.length === 0 ? "the config matches no test file" : new Set(result.files);
@@ -232,16 +241,19 @@ interface LoadCheckOptions {
 /**
  * This function gives the faults of the collect of a package (`load-check --collect`). A test file that does not load
  * is a fault. A test file that no selection starts is a fault (LANE.FILES). A computed dynamic import that the lane
- * does not name is a fault.
+ * does not name is a fault. The run starts no test file that the Vitest config leaves out, so such a file is not a fault,
+ * as in `scores --test-files`.
+ *
+ * @param note - this function gets a line for the files that the config leaves out, or for the failed read of the config
  */
-async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: readonly PackageFile[]): Promise<{ readonly faults: string[]; readonly collected: Collected | undefined }> {
+async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: readonly PackageFile[], matchedFor: MatchedOf, note: (line: string) => void): Promise<{ readonly faults: string[]; readonly collected: Collected | undefined }> {
   const p = lane.packages[pkg];
   if (p === undefined) return { faults: [], collected: undefined };
   const own = packageRuns(lane, pkg).map((n) => selectIn(lane, laneDir, n));
   const sources = files.map((f) => f.file).filter((f) => !TEST.test(f));
   const mutated = Object.fromEntries(own.map((s) => [s.name, sources.filter((f) => globsSelect(s.mutate, f))]));
   const config = own[0] === undefined ? {} : strykerConfig(own[0]);
-  const collected = await collectIn(resolve(laneDir, p.dir), p.vitestConfig, mutated, config);
+  const collected = await collectIn(resolve(laneDir, p.dir), vitestOptions(select(lane, pkg)), mutated, config);
   const computed = computedImports(files, p.vitestConfig);
   const allowed = p.computedImports ?? {};
   const faults = [
@@ -251,11 +263,12 @@ async function collectCheck(lane: Lane, laneDir: string, pkg: string, files: rea
   if (typeof collected === "string") return { faults: [collected, ...faults], collected: undefined };
   const onDisk = files.map((f) => f.file).filter((f) => TEST.test(f));
   const started = new Set(own.flatMap((s) => (runsAllTests(s) ? onDisk : (collected.selections[s.name] ?? []))));
-  const { unread, stale } = readFaults(started, onDisk, p.notRead);
+  const { unread: notStarted, stale } = readFaults(started, onDisk, p.notRead);
+  const { unread, reason } = await expectedOf(select(lane, pkg), notStarted, matchedFor, "the package", note);
   faults.push(
     ...collectFaults(collected),
     ...((config as Readonly<Record<string, unknown>>)["coverageAnalysis"] === "perTest" ? sharedWorkerFaults(collected) : []),
-    ...unread.map((f) => `${f}: no selection starts the file, and "notRead" does not give its reason`),
+    ...unread.map((f) => `${f}: no selection starts the file, and "notRead" does not give its reason${reason}`),
     ...stale.map((f) => `"notRead" is not true: ${f} is not on the disk, or a selection starts it`),
   );
   const byRelated = own.filter((s) => !runsAllTests(s)).flatMap((s) => mutated[s.name] ?? []);
@@ -274,6 +287,7 @@ async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], 
   let failed = 0;
   let unread = 0;
   const runners: Record<string, { version: string; path: string }> = {};
+  const matchedFor = matchedOf(laneDir);
   for (const pkg of pkgs) {
     const s = select(lane, pkg);
     const dir = resolve(laneDir, s.dir);
@@ -292,7 +306,7 @@ async function loadCheck(lane: Lane, laneDir: string, names: readonly string[], 
 `);
     else failed += 1;
     if (!options.collect) continue;
-    const { faults, collected } = await collectCheck(lane, laneDir, pkg, files);
+    const { faults, collected } = await collectCheck(lane, laneDir, pkg, files, matchedFor, (line) => io.stdout(`${line}\n`));
     for (const fault of faults) io.stderr(`${s.dir}: ${fault}\n`);
     if (collected !== undefined) {
       runners[pkg] = { version: collected.version, path: collected.path };

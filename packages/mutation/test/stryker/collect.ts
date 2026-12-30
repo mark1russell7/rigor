@@ -104,6 +104,13 @@ const passes: { name: string; files: Record<string, string>; lane: string; expec
     expect: "loads 3 test files in parts, and the selections start each one",
   },
   {
+    // No part starts flip.test.ts, and the run of Stryker does not start it either, because the config leaves it out.
+    name: "a test file that the Vitest config leaves out",
+    files: { "flip.test.ts": TEST, "../vitest.config.ts": 'export default { test: { exclude: ["src/flip.test.ts"] } };\n' },
+    lane,
+    expect: "not expected of the package: 1 test files that the Vitest config of two leaves out",
+  },
+  {
     name: "shared workers with the coverage of all tests",
     files: { "../vitest.config.ts": "export default { test: { isolate: false } };\n" },
     lane: join(here, "parts-all.json"),

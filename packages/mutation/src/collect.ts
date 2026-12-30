@@ -17,14 +17,20 @@ import type { Collected, CollectRequest } from "./load.ts";
 const [requestFile, out] = process.argv.slice(2);
 if (requestFile === undefined || out === undefined) throw new Error("collect.ts takes <request> <out>");
 const request = JSON.parse(readFileSync(requestFile, "utf8")) as CollectRequest;
-const root = resolve(request.dir);
+process.chdir(resolve(request.dir));
+// The real path of the folder, as Vitest gives it for each file.
+const root = process.cwd();
 const fromRoot = (file: string): string => relative(root, file).replaceAll("\\", "/");
 // Each package reads the Vitest of its own folder, as the runner of Stryker does.
 const entry = createRequire(join(root, "package.json")).resolve("vitest/node");
 const vitestNode = (await import(pathToFileURL(entry).href)) as typeof import("vitest/node");
-process.chdir(root);
-const config = request.config === undefined ? {} : { config: resolve(root, request.config) };
-const vitest = await vitestNode.createVitest("test", { root, watch: false, ...config });
+const { configFile, dir } = request.options;
+// No `root` here, as in matched.ts and in the runner of Stryker: an explicit root replaces the `root` of the config.
+const vitest = await vitestNode.createVitest("test", {
+  watch: false,
+  ...(configFile === undefined ? {} : { config: configFile }),
+  ...(dir === undefined ? {} : { dir }),
+});
 try {
   const { testModules, unhandledErrors } = await vitest.collect(undefined, { staticParse: false });
   const message = (e: unknown): string => (e instanceof Error ? e.message : String(e));
