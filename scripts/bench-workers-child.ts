@@ -10,24 +10,10 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
-import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { statusMemory } from "../packages/bench/src/fresh.ts";
-import { type WorkerArm, runnerArgv, vitestDefault } from "./worker-suite.ts";
+import { type WorkerArm, childOptions, runnerArgv, vitestDefault } from "./worker-suite.ts";
 
-const read = benchOptions(process.argv.slice(2), {
-  command: "node scripts/bench-workers-child.ts",
-  options: {
-    suite: { type: "text", required: true, placeholder: "folder", text: "The folder of the suite." },
-    vitest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Vitest." },
-    jest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Jest." },
-    runner: { type: "text", choices: ["vitest", "jest"], required: true, text: "The test runner." },
-    pool: { type: "text", required: true, text: "The pool of Vitest." },
-    isolate: { type: "text", choices: ["true", "false"], required: true, text: "The isolation of each test file." },
-    case: { type: "text", required: true, text: "The count of the workers, or base for the default of Vitest." },
-  },
-});
-if (read.tag === "err") throw read.error;
-const { values } = read.value;
+const values = childOptions(process.argv.slice(2));
 const suite = resolve(values.suite);
 const temp = mkdtempSync(join(tmpdir(), "bench-workers-"));
 const out = join(temp, "report.json");
@@ -65,7 +51,7 @@ function treeMemory(root: number): number | null {
 const start = performance.now();
 const child = spawn(
   process.execPath,
-  runnerArgv(arm, module, out, process.argv.includes("--generated")),
+  runnerArgv(arm, module, out, values.generated),
   { cwd: suite, stdio: ["ignore", "ignore", "inherit"] },
 );
 let peak: number | null = null;

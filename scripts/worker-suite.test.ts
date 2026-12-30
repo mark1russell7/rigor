@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { test } from "node:test";
 import { createContext, runInContext } from "node:vm";
-import { fileSteps, hasDefaultPool, runnerArgv, vitestDefault, writeSuite } from "./worker-suite.ts";
+import { childOptions, childWords, fileSteps, hasDefaultPool, runnerArgv, vitestDefault, writeSuite } from "./worker-suite.ts";
 
 test("the default of Vitest is processes, isolated files and one worker less than the CPUs", () => {
   assert.deepEqual(vitestDefault(4), { runner: "vitest", pool: "forks", isolate: "true", workers: 3 });
@@ -20,6 +20,14 @@ test("no file of the generated suite is as large as the share of one of 8 worker
   assert.deepEqual(steps, fileSteps(24));
   assert.ok(new Set(steps).size > 12);
   assert.ok(Math.max(...steps) < steps.reduce((a, b) => a + b, 0) / 8);
+});
+
+test("a child reads each word that the bench gives it", () => {
+  const child = { suite: "suite", vitest: "vitest.mjs", jest: "jest.js", runner: "jest", pool: "forks", isolate: "true", generated: true } as const;
+  const read = (given: Parameters<typeof childWords>[0]): object => childOptions([...childWords(given), "--case", "2"]);
+  assert.deepEqual(read(child), { ...child, case: "2" });
+  // A run of Vitest has no program of Jest.
+  assert.deepEqual(read({ ...child, runner: "vitest", jest: "", generated: false }), { ...child, runner: "vitest", jest: undefined, generated: false, case: "2" });
 });
 
 test("the two runners get the same count of workers and the same report file", () => {

@@ -34,7 +34,7 @@ describe("reportReads", () => {
     expect(gateRecord({ gate: "bench", at: "2026-12-30T00:00:00Z", cases: reads })).toMatchObject({ outcome: "no read" });
   });
 
-  it("takes the value and the two ends from the interval of a time verdict, and no value without an interval", () => {
+  it("takes the value and the two ends from the interval of a time verdict, and only cannot decide can have neither", () => {
     const r = random("report-reads");
     const rounds = (b: number): PairedTime[] => Array.from({ length: 80 }, (_, i) => ({ case: `c${i % 8}`, round: Math.floor(i / 8), first: (i + Math.floor(i / 8)) % 2 === 0 ? "a" : "b", a: 100 * (1 + 0.01 * r.next()), b: b * (1 + 0.01 * r.next()) }));
     const verdict = timeVerdict(rounds(300), rounds(100));
@@ -42,12 +42,15 @@ describe("reportReads", () => {
     const { estimate, low, high } = verdict.interval as { estimate: number; low: number; high: number };
     expect(reportReads([{ name: "random", outcome: verdict.outcome, interval: verdict.interval }])).toEqual([{ case: "random", outcome: "within", value: estimate, low, high, unit: "ratio" }]);
     expect(reportReads([{ name: "random", outcome: "same", medianRatio: 2, interval: verdict.interval }])[0]).toMatchObject({ value: 2, low, high });
-    expect(reportReads([{ name: "time verdict", outcome: "faster", interval: undefined }])).toEqual([{ case: "time verdict", outcome: "within" }]);
+    expect(reportReads([{ name: "random", outcome: "cannot decide", interval: undefined }])).toEqual([{ case: "random", outcome: "cannot decide" }]);
+    // A renamed field in a JSON file leaves a decided row with no ratio. It is a fault, not a read with no value.
+    const missing = "medianRatio is not there, and there is no interval. Only the outcome cannot decide can have no ratio";
+    expect(faultsOf([{ name: "a", outcome: "same", ratio: 1, families: [{ family: "sum", outcome: "faster" }] }])).toEqual([`rows[0].${missing}`, `rows[0].families[0].${missing}`]);
   });
 
   it("gives each fault with its path, all in one error", () => {
     const rows = [
-      { name: "a", outcome: "same", medianRatio: null, families: [{ family: "f", outcome: "fast", medianRatio: 1 }, { family: "", outcome: "same" }, 3] },
+      { name: "a", outcome: "same", medianRatio: null, families: [{ family: "f", outcome: "fast", medianRatio: 1 }, { family: "", outcome: "same", medianRatio: 1 }, 3] },
       { name: "b", outcome: "same", interval: { estimate: 1, low: 2, high: 1 }, families: null },
       "c",
       { outcome: "same", medianRatio: 0, interval: [1, 2] },
@@ -74,7 +77,7 @@ describe("reportReads", () => {
 
   it("refuses a report with no rows and a read that is there two times", () => {
     expect(faultsOf([], "groups")).toEqual(["groups has no row, so the report decides nothing"]);
-    expect(faultsOf([{ name: "a", outcome: "same", families: [{ family: "b", outcome: "same" }] }, { name: "a b", outcome: "same" }])).toEqual(['rows[1].name gives the read "a b" a second time, after rows[0].families[0].family']);
+    expect(faultsOf([{ name: "a", outcome: "same", medianRatio: 1, families: [{ family: "b", outcome: "same", medianRatio: 1 }] }, { name: "a b", outcome: "same", medianRatio: 1 }])).toEqual(['rows[1].name gives the read "a b" a second time, after rows[0].families[0].family']);
   });
 
   it("gives the reads of the old copies for each correct report (fast-check)", async () => {

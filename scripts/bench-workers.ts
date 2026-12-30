@@ -17,7 +17,7 @@ import { benchEnv, freshArms } from "../packages/bench/src/fresh.ts";
 import { bootstrapMedianRatio } from "../packages/statistics/src/bootstrap.ts";
 import { median } from "../packages/statistics/src/describe.ts";
 import { type WorkerRun, fitWorkers } from "./worker-law.ts";
-import { hasDefaultPool, vitestDefault, writeSuite } from "./worker-suite.ts";
+import { childWords, hasDefaultPool, vitestDefault, writeSuite } from "./worker-suite.ts";
 
 const read = benchOptions(process.argv.slice(2), {
   command: "node scripts/bench-workers.ts",
@@ -47,7 +47,7 @@ const counts = [...new Set([1, 2, 3, 4, 8, cpus])].sort((a, b) => a - b);
 const run = await freshArms({
   arms: [...counts.map((n) => ({ id: `w${n}`, case: String(n) })), { id: "w2-aa", case: "2" }, ...(base === null ? [] : [{ id: "base", case: "base" }])],
   aa: ["w2", "w2-aa"],
-  command: [process.execPath, "scripts/bench-workers-child.ts", "--suite", folder, "--vitest", vitest, "--jest", jest, "--runner", runner, "--pool", pool, "--isolate", isolate, ...(files === undefined ? [] : ["--generated"])],
+  command: [process.execPath, "scripts/bench-workers-child.ts", ...childWords({ suite: folder, vitest, jest, runner, pool, isolate, generated: files !== undefined })],
   rounds,
   warmUp: 1,
   timeoutMs: 15 * 60_000,

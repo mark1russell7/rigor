@@ -66,6 +66,7 @@ const show = (value: unknown): string => (typeof value === "object" && value !==
  * go to `gateLine` and to `gateRecord`.
  * - The report has no speed claim, so only `cannot decide` is a no-read. Each other time outcome gives `within`, not a block.
  * - The value of a read is the median ratio, or the estimate of the interval. The interval gives the two ends.
+ * - A verdict with no ratio and no interval is a fault. Only `cannot decide` can have neither of them.
  * - A report with no rows is a fault, because it decides nothing.
  *
  * @param rows - The rows of the report. They can come from a JSON file, so the function examines each field.
@@ -99,6 +100,7 @@ export function reportReads(rows: readonly ReportRow[], options: ReportReadsOpti
     } else if (interval !== undefined) {
       fault(`${path}.interval`, `is not an interval: ${show(interval)}`);
     }
+    if (medianRatio === undefined && interval === undefined && outcome !== "cannot decide") fault(`${path}.medianRatio`, "is not there, and there is no interval. Only the outcome cannot decide can have no ratio");
     if (name === undefined) return;
     const first = places.get(name);
     if (first === undefined) places.set(name, namePath);

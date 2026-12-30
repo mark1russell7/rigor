@@ -770,7 +770,7 @@ const { out, rounds, cases } = read.value.values; // string, number, ("small" | 
 - An error has all the faults of the command, not only the first one.
 - An empty value is a fault. With `emptyIsDefault`, it is the same as no option. Use it for an input of a workflow that can stay empty.
 - The field `words` permits words with no name, for example the files of a comparison. Without it, such a word is a fault.
-- Do not use this reader for a command-line tool that is not a bench. It has no subcommands and no short names.
+- Do not use this reader for a command-line tool that measures nothing. It has no subcommands and no short names.
 
 `reportReads` checks the rows of a report and gives the reads of its gate line. A row has a `name`, the fields of its time verdict and its `families`.
 
@@ -781,6 +781,7 @@ gateLine(reads, { title: "evaluator bench", enforced: false }); // cannot decide
 
 - The report has no speed claim. Thus `slower` is not a block. For a claim, use `limitVerdict` or `checkBaselines`.
 - A row with no ratio in its place gives a fault, for example `pairs[2].families[0].medianRatio is not a finite number above 0: null`.
+- A decided row with no `medianRatio` and no `interval` is a fault. Only `cannot decide` can have neither of them.
 - A report with no rows and two reads with one name are faults too.
 
 ## A claim with a budget

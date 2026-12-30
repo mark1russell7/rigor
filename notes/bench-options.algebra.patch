@@ -2,7 +2,7 @@ The bench packages of mark1russell7/algebra use benchOptions and reportReads of 
 
 Apply it after the release of the two functions. If the release is not 0.5.11, correct the version in the seven package.json files.
 Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.algebra.patch && pnpm install
-Base: commit a4936d1 of the branch main.
+Base: commit a4936d1 of the branch main. The type checks and the tests of the seven packages passed with a local build.
 
 diff --git a/packages/bigfloat-bench/package.json b/packages/bigfloat-bench/package.json
 index 44a9f9f..781d39e 100644
@@ -718,7 +718,7 @@ index 6bb2a97..f29f49c 100644
      for (const line of result.stdout.trim().split("\n")) {
        const value = JSON.parse(line) as PairedTime | { meta: unknown };
 diff --git a/packages/rational-bench/src/report.ts b/packages/rational-bench/src/report.ts
-index 27f7886..710fe33 100644
+index 27f7886..9adfd94 100644
 --- a/packages/rational-bench/src/report.ts
 +++ b/packages/rational-bench/src/report.ts
 @@ -4,7 +4,7 @@
@@ -736,7 +736,7 @@ index 27f7886..710fe33 100644
  export function checkReads(r: Report): GateRecordCase[] {
 -  const time = r.verdict.outcome === "cannot decide" ? r.verdict.outcome : "within";
 -  return [...limitRecordCases(r), { case: "time verdict", outcome: time }];
-+  return [...limitRecordCases(r), ...reportReads([{ name: "time verdict", outcome: r.verdict.outcome }])];
++  return [...limitRecordCases(r), ...reportReads([{ name: "time verdict", outcome: r.verdict.outcome, interval: r.verdict.interval }])];
  }
  
  /** This function gives the report as a Markdown table, for the summary of a run. */

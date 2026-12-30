@@ -2,7 +2,7 @@ Three programs of metrograph-labs/layout-contract use benchOptions of @mark1russ
 
 Apply it after the release of the function. If the release is not 0.5.11, correct the version in the two package.json files.
 Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.layout-contract.patch && pnpm install
-Base: commit 148d1c7 of the branch main.
+Base: commit 148d1c7 of the branch main. The type checks and one command test passed with a local build.
 
 diff --git a/packages/joint/package.json b/packages/joint/package.json
 index 3aa9a5d..8285696 100644
