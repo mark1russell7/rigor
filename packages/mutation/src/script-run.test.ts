@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { runScript, SCRIPT_TAIL } from "./script-run.ts";
+import { endText, runScript, SCRIPT_TAIL } from "./script-run.ts";
 
 const node = (code: string): string[] => ["--input-type=module", "-e", code];
 
@@ -19,6 +19,21 @@ describe("runScript", () => {
   it("stops a script that takes too long, and tells the limit", async () => {
     const end = await runScript(node(`process.stdout.write("start"); setInterval(() => {}, 1000);`), { cwd: process.cwd(), timeoutMs: 700 });
     expect(end).toMatchObject({ status: null, error: "the script did not end in 700 ms" });
+  });
+
+  it("gives the signal of a stop that is not its own, and the text of the end names the memory", async () => {
+    const killed = await runScript(node(`process.kill(process.pid, "SIGKILL"); setInterval(() => {}, 1000);`), { cwd: process.cwd(), timeoutMs: 20_000 });
+    // Windows has no signals: such a stop gives an exit code.
+    if (process.platform !== "win32") {
+      expect(killed).toEqual({ status: null, signal: "SIGKILL", output: "" });
+      expect(endText(killed)).toMatch(/exit code 137 .* memory/);
+    }
+    expect(endText({ status: 137, output: "" })).toMatch(/exit code 137 .* memory/);
+    expect(endText({ status: null, signal: "SIGTERM", output: "" })).toBe("the process stopped with the signal SIGTERM");
+    expect(endText({ status: 2, output: "" })).toBe("the process stopped with the exit code 2");
+    // A stop at the limit of the check itself is not a stop for memory.
+    const late = await runScript(node("setInterval(() => {}, 1000);"), { cwd: process.cwd(), timeoutMs: 300 });
+    expect(endText(late)).toBe("the script did not end in 300 ms");
   });
 
   it("gives the reason when the process does not start", async () => {

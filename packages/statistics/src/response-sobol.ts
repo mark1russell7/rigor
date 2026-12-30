@@ -4,12 +4,12 @@
  * includes each interaction of the dimension with the other dimensions.
  *
  * The method is Monte Carlo with two independent matrices A and B of N rows, and one matrix `AB_i` for each dimension `i`.
- * `AB_i` is A with the column `i` of B (Saltelli and others, 2010). The first-order index uses the estimator of Saltelli
+ * `AB_i` is A with the column `i` of B (Saltelli and others, 2010), from `mixColumn` of `@mark1russell7/rigor-generators`. The first-order index uses the estimator of Saltelli
  * (2010), and the total index uses the estimator of Jansen (1999). The model gets N * (d + 2) evaluations for d dimensions.
  *
  * This file uses no Node import, no clock and no `Math.random`, the same as `response.ts`.
  */
-import { random, type Random } from "@mark1russell7/rigor-generators";
+import { mixColumn, random, type Random } from "@mark1russell7/rigor-generators";
 import { type BootstrapOptions, type Interval, percentiles } from "./bootstrap.ts";
 import { type ResponseDimension, type ResponseInputValue, type ResponseRecord, predictScaled, predictResponse, whenHolds } from "./response.ts";
 import { type Outputs, estimate } from "./saltelli.ts";
@@ -138,7 +138,7 @@ export function sobolIndices(record: Pick<ResponseRecord, "dimensions" | "models
   };
   const fa = Float64Array.from(a, f);
   const fb = Float64Array.from(b, f);
-  const ab = dimensions.map((_, i) => Float64Array.from(a, (row, j) => f(row.map((v, k) => (k === i ? ((b[j] as (number | string)[])[i] as number | string) : v)))));
+  const ab = dimensions.map((_, i) => Float64Array.from(mixColumn(a, b, i), f));
   const outputs: Outputs = { a: fa, b: fb, ab };
   const first = fa[0] as number;
   const constant = fa.every((v) => v === first) && fb.every((v) => v === first);

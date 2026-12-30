@@ -22,10 +22,12 @@ type ForbidOptions: .#ForbidOptions
 GIT_BLOB_BYTES: .#GIT_BLOB_BYTES
 type InputFamily: .#InputFamily
 type LevelRule: .#LevelRule
+type LevelsDimension: .#LevelsDimension
 MATRIX_FULL_LIMIT: .#MATRIX_FULL_LIMIT
 type MatrixOptions: .#MatrixOptions
 type Param: .#Param
 type Point: .#Point
+type PointOf: .#PointOf
 RECORDED_TABLES: .#RECORDED_TABLES
 type Random: .#Random
 type RecordedTable: .#RecordedTable
@@ -33,14 +35,17 @@ type RowsOptions: .#RowsOptions
 SHRINK_CHECKS: .#SHRINK_CHECKS
 SHRINK_TOLERANCE: .#SHRINK_TOLERANCE
 type SaltelliDesign: .#SaltelliDesign
+type SaltelliOutputs: .#SaltelliOutputs
 type Sha256: .#Sha256
 type Sha256Options: .#Sha256Options
 type ShrinkOptions: .#ShrinkOptions
 type ShrinkStep: .#ShrinkStep
 type Shrunk: .#Shrunk
 type Source: .#Source
+type SpaceDimension: .#SpaceDimension
 type SubsetOptions: .#SubsetOptions
 type TailDistribution: .#TailDistribution
+type ValueOf: .#ValueOf
 betaCdf: .#betaCdf
 betaShares: .#betaShares
 breaksRule: .#breaksRule
@@ -53,6 +58,7 @@ createSha256: .#createSha256
 dependsOnLibm: .#dependsOnLibm
 deriveSeed: .#deriveSeed
 distributionOf: .#distributionOf
+familyLevels: .#familyLevels
 familyMap: .#familyMap
 familyPoints: .#familyPoints
 fnv1a32: .#fnv1a32
@@ -61,6 +67,7 @@ logBeta: .#logBeta
 logGamma: .#logGamma
 matrixRows: .#matrixRows
 millsRatio: .#millsRatio
+mixColumn: .#mixColumn
 mulberry32: .#mulberry32
 normalCdf: .#normalCdf
 normalQuantile: .#normalQuantile
@@ -73,6 +80,7 @@ randomOf: .#randomOf
 recordedSpec: .#recordedSpec
 remainderQuantile: .#remainderQuantile
 saltelliDesign: .#saltelliDesign
+saltelliOutputs: .#saltelliOutputs
 sampler: .#sampler
 seedOf: .#seedOf
 seedsFrom: .#seedsFrom
@@ -83,6 +91,7 @@ shrinkTarget: .#shrinkTarget
 stablePick: .#stablePick
 stratifiedDesign: .#stratifiedDesign
 tupleCoverage: .#tupleCoverage
+wideRandom: .#wideRandom
 
 ## Declarations
 
@@ -187,13 +196,19 @@ export interface ForbidOptions {
 export declare const GIT_BLOB_BYTES: RecordedTable;
 
 ### .#InputFamily
-export interface InputFamily {
+export interface InputFamily<D extends SpaceDimension = Dimension> {
   readonly name: string;
-  readonly dimensions: readonly Dimension[];
+  readonly dimensions: readonly D[];
 }
 
 ### .#LevelRule
 export type LevelRule = readonly (readonly number[] | undefined)[];
+
+### .#LevelsDimension
+export interface LevelsDimension<L = unknown> {
+  readonly name: string;
+  readonly levels: readonly L[];
+}
 
 ### .#MATRIX_FULL_LIMIT
 export declare const MATRIX_FULL_LIMIT = 256;
@@ -207,7 +222,10 @@ export interface MatrixOptions extends RowsOptions {
 export type Param = number | readonly [min: number, max: number];
 
 ### .#Point
-export type Point = Readonly<Record<string, number>>;
+export type Point = PointOf<Dimension>;
+
+### .#PointOf
+export type PointOf<D extends SpaceDimension> = Readonly<Record<string, ValueOf<D>>>;
 
 ### .#RECORDED_TABLES
 export declare const RECORDED_TABLES: Readonly<Record<string, RecordedTable>>;
@@ -252,10 +270,17 @@ export declare const SHRINK_CHECKS = 1e3;
 export declare const SHRINK_TOLERANCE = 1e-6;
 
 ### .#SaltelliDesign
-export interface SaltelliDesign {
-  readonly a: number[][];
-  readonly b: number[][];
-  readonly ab: number[][][];
+export interface SaltelliDesign<T = number> {
+  readonly a: T[][];
+  readonly b: T[][];
+  readonly ab: T[][][];
+}
+
+### .#SaltelliOutputs
+export interface SaltelliOutputs {
+  readonly a: number;
+  readonly b: number;
+  readonly ab: number[];
 }
 
 ### .#Sha256
@@ -273,25 +298,29 @@ export interface Sha256Options {
 export interface ShrinkOptions {
   readonly maxChecks?: number;
   readonly tolerance?: number;
+  readonly random?: Random;
 }
 
 ### .#ShrinkStep
-export interface ShrinkStep {
+export interface ShrinkStep<V = number> {
   readonly dimension: string;
-  readonly from: number;
-  readonly to: number;
+  readonly from: V;
+  readonly to: V;
 }
 
 ### .#Shrunk
-export interface Shrunk {
-  readonly point: Point;
-  readonly steps: readonly ShrinkStep[];
+export interface Shrunk<V = number> {
+  readonly point: Readonly<Record<string, V>>;
+  readonly steps: readonly ShrinkStep<V>[];
   readonly checks: number;
   readonly exhausted: boolean;
 }
 
 ### .#Source
 export type Source = () => number;
+
+### .#SpaceDimension
+export type SpaceDimension = Dimension | LevelsDimension;
 
 ### .#SubsetOptions
 export interface SubsetOptions extends ForbidOptions {
@@ -304,6 +333,9 @@ export interface TailDistribution extends Distribution {
   survivalQuantile(s: number): number;
 }
 
+### .#ValueOf
+export type ValueOf<D extends SpaceDimension> = D extends LevelsDimension<infer L> ? L : number;
+
 ### .#betaCdf
 export declare function betaCdf(x: number, a: number, b: number): number;
 
@@ -311,7 +343,7 @@ export declare function betaCdf(x: number, a: number, b: number): number;
 export declare function betaShares(x: number, y: number, a: number, b: number): BetaShares;
 
 ### .#breaksRule
-export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[]): boolean;
+export declare function breaksRule(row: Readonly<Record<string, unknown>>, forbid: readonly Forbid[], dimensions?: Readonly<Record<string, readonly unknown[]>>): boolean;
 
 ### .#canonicalHash
 export declare function canonicalHash(value: unknown, options?: CanonicalOptions): string;
@@ -340,11 +372,14 @@ export declare function deriveSeed(seed: number, label: string): number;
 ### .#distributionOf
 export declare function distributionOf(spec: DistributionSpec, r: Random): TailDistribution;
 
+### .#familyLevels
+export declare function familyLevels<D extends SpaceDimension = Dimension>(family: InputFamily<D>, strata: number, r: Random): Record<string, ValueOf<D>[]>;
+
 ### .#familyMap
-export declare function familyMap(family: InputFamily, r: Random): (unit: readonly number[]) => Point;
+export declare function familyMap<D extends SpaceDimension = Dimension>(family: InputFamily<D>, r: Random): (unit: readonly number[]) => PointOf<D>;
 
 ### .#familyPoints
-export declare function familyPoints(family: InputFamily, unit: readonly (readonly number[])[], r: Random): Point[];
+export declare function familyPoints<D extends SpaceDimension = Dimension>(family: InputFamily<D>, unit: readonly (readonly number[])[], r: Random): PointOf<D>[];
 
 ### .#fnv1a32
 export declare function fnv1a32(text: string, options?: {
@@ -366,6 +401,9 @@ export declare function matrixRows<D extends Readonly<Record<string, readonly un
 ### .#millsRatio
 export declare function millsRatio(z: number): number;
 
+### .#mixColumn
+export declare function mixColumn<T>(a: readonly (readonly T[])[], b: readonly (readonly T[])[], i: number): T[][];
+
 ### .#mulberry32
 export declare function mulberry32(seed: number): Source;
 
@@ -376,7 +414,7 @@ export declare function normalCdf(x: number): number;
 export declare function normalQuantile(p: number): number;
 
 ### .#oneAtATimePoints
-export declare function oneAtATimePoints(family: InputFamily, n: number, base: Point, r: Random): Point[];
+export declare function oneAtATimePoints<D extends SpaceDimension = Dimension>(family: InputFamily<D>, n: number, base: PointOf<D>, r: Random): PointOf<D>[];
 
 ### .#plackettLuceOrder
 export declare function plackettLuceOrder<T>(seed: number | string, items: readonly T[], logWeightOf: (item: T) => number, keyOf?: (item: T) => string): T[];
@@ -402,6 +440,9 @@ export declare function remainderQuantile(d: Distribution, done: number, p: numb
 ### .#saltelliDesign
 export declare function saltelliDesign(n: number, d: number, r: Random, base?: "random" | "latin"): SaltelliDesign;
 
+### .#saltelliOutputs
+export declare function saltelliOutputs<T>(design: SaltelliDesign<T>, model: (row: readonly T[]) => number): SaltelliOutputs[];
+
 ### .#sampler
 export declare function sampler(spec: DistributionSpec, r: Random): () => number;
 
@@ -415,13 +456,13 @@ export declare function seedsFrom(given: string | undefined, defaults: readonly 
 export declare function sha256Hex(value: string | Uint8Array, options?: Sha256Options): string;
 
 ### .#shrinkPoint
-export declare function shrinkPoint(family: InputFamily, point: Point, fails: (point: Point) => boolean, options?: ShrinkOptions): Shrunk;
+export declare function shrinkPoint<D extends SpaceDimension = Dimension>(family: InputFamily<D>, point: PointOf<D>, fails: (point: PointOf<D>) => boolean, options?: ShrinkOptions): Shrunk<ValueOf<D>>;
 
 ### .#shrinkPointAsync
-export declare function shrinkPointAsync(family: InputFamily, point: Point, fails: (point: Point) => boolean | Promise<boolean>, options?: ShrinkOptions): Promise<Shrunk>;
+export declare function shrinkPointAsync<D extends SpaceDimension = Dimension>(family: InputFamily<D>, point: PointOf<D>, fails: (point: PointOf<D>) => boolean | Promise<boolean>, options?: ShrinkOptions): Promise<Shrunk<ValueOf<D>>>;
 
 ### .#shrinkTarget
-export declare function shrinkTarget(dimension: Dimension): number;
+export declare function shrinkTarget<D extends SpaceDimension = Dimension>(dimension: D, r?: Random): ValueOf<D>;
 
 ### .#stablePick
 export declare function stablePick<T>(seed: number, items: readonly T[], keyOf?: (item: T) => string): T;
@@ -431,3 +472,6 @@ export declare function stratifiedDesign(strata: number, d: number, r: Random, l
 
 ### .#tupleCoverage
 export declare function tupleCoverage(rows: readonly Readonly<Record<string, unknown>>[], dimensions: Readonly<Record<string, readonly unknown[]>>, strength?: number, options?: ForbidOptions): Coverage;
+
+### .#wideRandom
+export declare function wideRandom(seed: number | string): Random;

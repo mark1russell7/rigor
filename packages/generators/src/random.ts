@@ -1,7 +1,7 @@
 /**
  * A pseudo-random number generator with a seed, and the draws that tests and benchmarks make from it.
  *
- * The generator is mulberry32. It is fast, it has 32 bits of state and it gives the same sequence for
+ * The default generator is mulberry32. It is fast, it has 32 bits of state and it gives the same sequence for
  * the same seed on each platform. It is not for cryptography. Each repository that copied mulberry32
  * gets the same numbers from `random(seed).next`, so a move to this package keeps the records equal.
  */
@@ -126,14 +126,25 @@ export function plackettLuceOrder<T>(seed: number | string, items: readonly T[],
   return order.map((index) => items[index] as T);
 }
 
+/**
+ * A generator with the draws that tests and benchmarks make.
+ *
+ * With the default source, each draw reads numbers of 32 bits, so `next` gives one of 2^32 numbers. The README has the limits of
+ * this source: its cycle, its resolution and the tail of its normal samples. `wideRandom` gives the same draws with 128 bits of state.
+ */
 export interface Random {
   /** The 32-bit seed that the generator started with. Write it in each failure message, so a run can replay. */
   readonly seed: number;
   /** A uniform number from 0 (included) to 1 (not included). */
   next(): number;
-  /** A uniform integer from `min` to `max`, both included. */
+  /** A uniform integer from `min` to `max`, both included. The count of the integers has the rules of `below`. */
   int(min: number, max: number): number;
-  /** A uniform integer from 0 (included) to `n` (not included). */
+  /**
+   * A uniform integer from 0 (included) to `n` (not included), for each safe integer `n` of 1 or more.
+   *
+   * Up to 2^20, it takes one draw, and two integers differ in probability by a share of 1/4096 at most. Up to 2^32, it rejects the
+   * uneven rest and draws again. Above 2^32, it takes two draws for each try. Thus the integers have the same probability there.
+   */
   below(n: number): number;
   /** A uniform number from `min` (included) to `max` (not included). */
   range(min: number, max: number): number;
@@ -143,11 +154,14 @@ export interface Random {
   pick<T>(items: readonly T[]): T;
   /** The index of a weight, with a probability in proportion to the weight. One draw. */
   weighted(weights: readonly number[]): number;
-  /** A new list with the items in a uniform random order (Fisher–Yates, from the end). */
+  /**
+   * A new list with the items in a random order (Fisher–Yates, from the end). A stream of the default source starts at one of
+   * 2^32 seeds. Thus the first shuffle of a stream cannot reach each order of 13 items or more, because 13! is above 2^32.
+   */
   shuffle<T>(items: readonly T[]): T[];
   /** `k` different items of a list, in the order of the draw (a partial Fisher–Yates). */
   sample<T>(items: readonly T[], k: number): T[];
-  /** A normal sample (Box–Muller, two draws). */
+  /** A normal sample (Box–Muller, two draws). With the default source, almost each sample is within 6.7 standard deviations of the mean. */
   normal(mean?: number, sd?: number): number;
   /**
    * A Gumbel sample with the mode `location` and the scale `scale` (the inverse of the CDF, one draw).
@@ -156,12 +170,48 @@ export interface Random {
    * The order then has the Plackett-Luce law of the weights (the Gumbel-max method).
    */
   gumbel(location?: number, scale?: number): number;
-  /** An independent generator for the part of the work with the name `label`. The same labels give the same streams. */
+  /**
+   * A generator for the part of the work with the name `label`. The same labels give the same streams, and the draws of one stream
+   * do not change another stream.
+   *
+   * With the default source, each stream is a window of one cycle of 2^32 numbers, and the label gives the start of the window.
+   * Thus two long streams can share numbers, and two labels can give the same stream. Of 1,000 streams with 1,000,000 draws each,
+   * approximately 233 pairs share numbers. Use `wideRandom` when the work needs many streams or long streams that share nothing.
+   */
   fork(label: string): Random;
 }
 
 function wholeOrThrow(name: string, value: number): void {
   if (!Number.isSafeInteger(value)) throw new RangeError(`${name}: ${value} is not a safe integer.`);
+}
+
+/** Up to this count of integers, `below` and `int` take one draw. The records of the callers depend on these draws. */
+const ONE_DRAW = 2 ** 20;
+
+/** The largest count of rejected draws. Each try fails with a probability below 1/2, so a good source does not come near this count. */
+const MAX_REJECTS = 64;
+
+/** This function gives a uniform integer below `n`, for a whole `n` from 1 to 2^32. */
+function belowOf(next: Source, n: number): number {
+  if (n <= ONE_DRAW) return Math.floor(next() * n);
+  // The method of Lemire: `k * n` has the integer in its high 32 bits. A low part below 2^32 mod `n` is the uneven rest.
+  const rest = 4294967296 % n;
+  for (let i = 0; ; i++) {
+    const k = Math.floor(next() * 4294967296);
+    const low = Math.imul(k, n) >>> 0;
+    // The product has up to 64 bits, and a double rounds it by 2^10 at most. Thus the round gives the exact high part.
+    if (low >= rest || i === MAX_REJECTS) return Math.round((k * n - low) / 4294967296);
+  }
+}
+
+/** This function gives a uniform integer below `n`, for a whole `n` above 2^32. Each try takes two draws, the high bits first. */
+function belowWide(next: Source, n: bigint): bigint {
+  const rest = 0x1_0000_0000_0000_0000n % n;
+  for (let i = 0; ; i++) {
+    const high = BigInt(Math.floor(next() * 4294967296));
+    const product = ((high << 32n) | BigInt(Math.floor(next() * 4294967296))) * n;
+    if ((product & 0xffff_ffff_ffff_ffffn) >= rest || i === MAX_REJECTS) return product >> 64n;
+  }
 }
 
 /** A generator with draws, from a seed. The default source is mulberry32. */
@@ -172,10 +222,18 @@ export function random(seed: number | string, source: (seed: number) => Source =
 
 /** A generator with draws, from a source that you give. `fork` uses `source` for the new streams. */
 export function randomOf(next: Source, seed: number, source: (seed: number) => Source = mulberry32): Random {
+  return drawsOf(next, seed, (label) => {
+    const child = deriveSeed(seed, label);
+    return randomOf(source(child), child, source);
+  });
+}
+
+/** This function gives the draws over a source. `fork` makes the generator of a label. */
+export function drawsOf(next: Source, seed: number, fork: (label: string) => Random): Random {
   const below = (n: number): number => {
     wholeOrThrow("below", n);
     if (n < 1) throw new RangeError(`below: n is 1 or more, not ${n}.`);
-    return Math.floor(next() * n);
+    return n <= 4294967296 ? belowOf(next, n) : Number(belowWide(next, BigInt(n)));
   };
   return {
     seed,
@@ -184,7 +242,10 @@ export function randomOf(next: Source, seed: number, source: (seed: number) => S
       wholeOrThrow("int", min);
       wholeOrThrow("int", max);
       if (min > max) throw new RangeError(`int: min ${min} is more than max ${max}.`);
-      return min + Math.floor(next() * (max - min + 1));
+      const count = max - min + 1;
+      if (count <= 4294967296) return min + belowOf(next, count);
+      // The count of the integers can be above 2^53, thus the sum is a bigint.
+      return Number(BigInt(min) + belowWide(next, BigInt(max) - BigInt(min) + 1n));
     },
     below,
     range: (min, max) => min + next() * (max - min),
@@ -237,10 +298,7 @@ export function randomOf(next: Source, seed: number, source: (seed: number) => S
       const u = Math.max(next(), 1e-12);
       return location - scale * Math.log(-Math.log(u));
     },
-    fork(label) {
-      const child = deriveSeed(seed, label);
-      return randomOf(source(child), child, source);
-    },
+    fork,
   };
 }
 

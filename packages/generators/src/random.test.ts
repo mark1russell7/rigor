@@ -199,6 +199,54 @@ describe("random", () => {
     expect([...seen].sort()).toEqual([1, 2, 3, 4, 5, 6]);
   });
 
+  it("gives odd and even integers over the full range of the safe integers", () => {
+    // One draw of 32 bits times 2^53 is a multiple of 2^21, so it never gave an odd integer.
+    const r = random(1);
+    const xs = draws(() => r.int(0, Number.MAX_SAFE_INTEGER), 20_000);
+    const odd = xs.filter((x) => x % 2 === 1).length / xs.length;
+    // Each bound is about 5 standard errors.
+    expect(Math.abs(odd - 0.5)).toBeLessThan(0.018);
+    for (let bucket = 0; bucket < 8; bucket++) expect(Math.abs(xs.filter((x) => Math.floor(x / 2 ** 50) === bucket).length / xs.length - 1 / 8)).toBeLessThan(0.012);
+    const eighths = new Set(draws(() => r.below(2 ** 35) % 8, 1000));
+    expect(eighths.size).toBe(8);
+    const wide = draws(() => r.int(-Number.MAX_SAFE_INTEGER, Number.MAX_SAFE_INTEGER), 1000);
+    expect(wide.every(Number.isSafeInteger)).toBe(true);
+    expect([wide.some((x) => x < 0), wide.some((x) => x > 0), wide.some((x) => Math.abs(x) % 2 === 1)]).toEqual([true, true, true]);
+  });
+
+  it("gives each residue of a large range the same share", () => {
+    const r = random(2);
+    for (const [n, m] of [[3 * 2 ** 30, 3], [5 * 2 ** 29, 5], [3 * 2 ** 40, 3]] as const) {
+      const counts = Array<number>(m).fill(0);
+      for (let i = 0; i < 20_000; i++) counts[r.below(n) % m]! += 1;
+      for (const count of counts) expect(Math.abs(count / 20_000 - 1 / m)).toBeLessThan(0.018);
+    }
+  });
+
+  it("keeps one draw and the old number for a range of 2^20 or less, and the old number of each accepted draw up to 2^32", () => {
+    for (const n of [1, 2, 7, 1000, 1_000_000, 2 ** 20]) {
+      const r = random(n);
+      const old = mulberry32(n);
+      for (let i = 0; i < 200; i++) expect(r.below(n)).toBe(Math.floor(old() * n));
+    }
+    for (const n of [2 ** 20 + 1, 2 ** 31 - 1, 3 * 2 ** 30, 2 ** 32 - 1, 2 ** 32]) {
+      const r = random(n);
+      const old = mulberry32(n);
+      for (let i = 0; i < 2000; i++) {
+        const k = BigInt(old() * 2 ** 32);
+        // The exact product decides: a low part below 2^32 mod n is the uneven rest.
+        if ((k * BigInt(n)) % 2n ** 32n < 2n ** 32n % BigInt(n)) continue;
+        expect(r.below(n)).toBe(Number((k * BigInt(n)) >> 32n));
+      }
+    }
+  });
+
+  it("ends with a source that always gives the same number", () => {
+    expect(randomOf(() => 0, 0).below(3 * 2 ** 30)).toBe(0);
+    expect(randomOf(() => 0, 0).int(5, 2 ** 40)).toBe(5);
+    expect(randomOf(() => 1 - 2 ** -53, 0).below(2 ** 50)).toBeLessThan(2 ** 50);
+  });
+
   it("refuses bad bounds and empty lists", () => {
     const r = random(1);
     expect(() => r.int(2, 1)).toThrow(RangeError);

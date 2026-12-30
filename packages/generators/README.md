@@ -25,7 +25,7 @@ r.shuffle([1, 2, 3, 4]); // a new list in a random order
 r.sample([1, 2, 3, 4], 2); // 2 different items
 r.normal(10, 2); // a normal value with the mean 10 and the standard deviation 2
 r.gumbel(0, 1); // a Gumbel value: add it to the log of each weight, and sort, for a weighted random order
-r.fork("lanes"); // an independent generator for one part of the work
+r.fork("lanes"); // a generator for one part of the work, with its own stream
 r.seed; // the 32-bit seed: write it in each failure message
 
 // The seeds of a run: the seeds of the environment variable SEED (for example "7" or "1,3,9-11"), else the defaults.
@@ -35,6 +35,32 @@ for (const seed of seedsFrom(process.env.SEED, [1, 2, 3, 4, 5])) {
 ```
 
 The package also exports the parts: `mulberry32(seed)` (the raw source), `fnv1a32(text, options)` (the FNV-1a hash), `seedOf(seed)`, `deriveSeed(seed, label)` and `randomOf(source, seed)` (the draws over a source that you give).
+
+### The limits of the default source, and `wideRandom`
+
+The default source is mulberry32. It has 32 bits of state, and its records are in many repositories, so it stays the default. It has these limits:
+
+- All seeds and all forks are places in one cycle of 2^32 numbers. A fork starts at another place of the same cycle, thus two long streams can share numbers. Of 1,000 forks with 1,000,000 draws each, approximately 233 pairs share numbers.
+- The seed of a fork has 32 bits. Of 100,000 labels, approximately one pair has the same stream.
+- A number has 32 bits. Thus `next` gives a multiple of 2^-32, and `range` over a large range has steps.
+- Almost each normal sample is within 6.7 standard deviations of the mean, because the smallest number above 0 is 2^-32.
+- A shuffle starts at one of 2^32 seeds. Thus the first shuffle of a stream cannot reach each order of 13 items or more.
+
+`below` and `int` are uniform for each range of safe integers. Up to 2^20 integers, they take one draw, and the probabilities of two integers differ by a share of 1/4096 at most. Above 2^20, they reject the uneven rest and draw again. Above 2^32, they take two draws for each try.
+
+`wideRandom(seed)` gives the same draws from sfc32, a source with 128 bits of state:
+
+```ts
+import { wideRandom } from "@mark1russell7/rigor-generators";
+
+const r = wideRandom(42);
+r.next(); // a number with 53 bits
+r.fork("replica-1").fork("arrivals"); // the state comes from SHA-256 of the seed and of the full path of the labels
+```
+
+- The numbers are not those of `random` for the same seed. Use it for new work, and keep `random` where a record exists.
+- A normal sample is within 7.5 standard deviations of the mean, because the draws of `normal` have a floor of 1e-12.
+- To replay a fork, start at the seed of the root, and fork with the same labels. The field `seed` of a fork is only a name.
 
 ## A choice that a longer list does not move
 
@@ -118,7 +144,7 @@ The Student t law with `df` degrees of freedom has its shares between `-t` and `
 
 ## Input families and designs
 
-An input family has named dimensions. Each dimension has a range from `min` to `max`. It can also have one of these:
+An input family has named dimensions. A dimension has a list of `levels`, or a range from `min` to `max`. Each level of a list has the same probability. A range can also have one of these:
 
 - a `distribution`, cut to the range,
 - the `scale` `log`, so the logarithm of the value is uniform,
@@ -157,6 +183,41 @@ The parameters of a dimension come from `r.fork("dimension:" + name)`. The same 
 
 For the mean of a sum of 3 inputs from 50 points, the Latin hypercube gives 0.00042 of the variance of the random design. A test holds the ratio below 1/1000.
 
+### One space for a design, a covering array and a shrink
+
+A dimension of levels can hold values of each type, for example the names of some strategies. The type of a point follows from its dimensions: `PointOf<typeof family.dimensions[number]>`.
+
+`familyLevels(family, strata, r)` gives the levels of each dimension for `coveringRows`. A dimension with a range gets one value from the middle of each of `strata` equal parts of its probability.
+
+```ts
+import { coveringRows, familyLevels, familyPoints, latinHypercube, random } from "@mark1russell7/rigor-generators";
+
+const family = {
+  name: "layouts",
+  dimensions: [
+    { name: "strategy", levels: ["shelf", "skyline", "guillotine"] },
+    { name: "count", min: 1, max: 1000, integer: true, scale: "log" },
+  ],
+} as const;
+const points = familyPoints(family, latinHypercube(200, 2, random("design")), random("family"));
+const rows = coveringRows(familyLevels(family, 4, random("family")), random("rows"));
+```
+
+### The outputs of a Saltelli design
+
+`saltelliOutputs(design, model)` gives the output of a model for each row of a Saltelli design. `saltelliIndices` of `@mark1russell7/rigor-statistics` takes them and gives the Sobol indices of each dimension:
+
+```ts
+import { familyMap, random, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators";
+import { saltelliIndices } from "@mark1russell7/rigor-statistics";
+
+const point = familyMap(family, random("family"));
+const rows = saltelliOutputs(saltelliDesign(4096, 2, random("design")), (unit) => cost(point(unit)));
+const [strategy, count] = saltelliIndices(rows);
+```
+
+`mixColumn(a, b, i)` gives one matrix `ab[i]`. Use it when the matrices together use too much memory, or for rows with values of each type.
+
 ### Shrink a point that fails
 
 `shrinkPoint` finds a smaller point of a family that still fails. Give it the family, the point and a function that gives `true` for a failure:
@@ -168,7 +229,11 @@ const shrunk = shrinkPoint(family, points[17]!, (point) => !check(point));
 // shrunk.point, shrunk.steps, shrunk.checks, shrunk.exhausted
 ```
 
-- The target of each dimension is the value of its range nearest to 0 (`shrinkTarget`).
+- The target of each dimension is the value of its range nearest to 0, or the first level of its list (`shrinkTarget`).
+- With a `distribution`, the target and each value of the bisection are values that the distribution gives. The bisection is on the probability.
+- When a parameter of the distribution is a range, the random source gives the parameter. Then the option `random` takes the source of `familyMap`. An example is `{ random: random("family") }`.
+- A dimension of levels tries each level before the present one, in the order of the list. Put the simplest level first.
+- A value of the first point that the distribution does not give stays until its dimension moves.
 - In each round, each dimension first tries its target. Then a bisection on the scale of the dimension finds the edge of the failure.
 - A bisection of a double stops within `tolerance` of the range (default `SHRINK_TOLERANCE`, 1e-6). A log dimension uses the range of its logarithm.
 - The rounds continue until no dimension moves, or until `maxChecks` checks (default `SHRINK_CHECKS`, 1000). Then `exhausted` is `true`.
@@ -176,7 +241,7 @@ const shrunk = shrinkPoint(family, points[17]!, (point) => !check(point));
 - The shrink has no random draws. The same point and the same function give the same result.
 - `shrinkPointAsync` takes a function that gives a promise, for example a check in a child process.
 
-A first point that does not fail is a `RangeError`. A value out of its range, or a value that is not an integer in an integer dimension, is also a `RangeError`.
+A first point that does not fail is a `RangeError`. A value out of its range and a value that is not a level are also a `RangeError`. In an integer dimension, a value that is not an integer is a `RangeError`.
 
 ## Covering arrays
 
@@ -197,8 +262,11 @@ tupleCoverage(rows, dimensions).share; // 1
 - The algorithm is a greedy AETG. It makes `candidates` rows (the default is 50) for each row that it keeps.
 - The arrays are small, but not always the smallest. The row count is at least the product of the `t` largest counts of levels.
 - The draws come from `r`. The same dimensions, options and seed give the same rows.
-- `tupleCoverage(rows, dimensions, t)` gives the share of the combinations that some rows hold, and the list of the missing combinations. It compares the values as text.
-- More than `COVERING_LIMIT` (10 million) combinations is a `RangeError`, not a long run.
+- `tupleCoverage(rows, dimensions, t)` gives the share of the combinations that some rows hold, and the list of the missing combinations.
+- A value of a row names the level that is the same value. Thus `1` and `"1"`, or two objects, are two levels. When no level is the same value, the value names the one level with the same text.
+- A text of two levels is a `RangeError`. An object names a level only by identity. A row with no field for a dimension covers no combination with this dimension.
+- The key of a missing combination is `area=x&aspect=y`. When two levels have the same text, each gets `#` and its index. A name with `=` or `&`, and a value with `&`, are in quotes.
+- More than `COVERING_LIMIT` (10 million) combinations is a `RangeError`, not a long run. The count comes first, so the error needs no time and no memory.
 - `productRows(dimensions)` gives each combination: the full product. The last dimension changes first.
 - `matrixRows(dimensions, r, options)` gives the full product up to `limit` combinations (the default is 256). Above the limit, it gives the covering array of `coveringRows`.
 
@@ -220,9 +288,9 @@ tupleCoverage(rows, space, 2, { forbid }); // share 1, infeasible 1
 - With rules, `tupleCoverage` counts only the combinations that an permitted row can hold. It gives `infeasible`, the count of the others.
 - A combination can be infeasible also when no rule names it. For example, `{ a: [0], c: [0] }` and `{ b: [0], c: [1] }` together forbid `a=0` with `b=0`.
 - With rules, a row that breaks a rule covers nothing. `tupleCoverage` gives `forbidden`, the count of these rows.
-- `breaksRule(row, forbid)` tells if a row breaks a rule.
+- `breaksRule(row, forbid)` tells if a row breaks a rule. Give the dimensions as the third argument when two levels have the same text. For example, `1` and `"1"` are then two levels.
 - A rule with an unknown dimension or value, a rule with no dimension, and rules that permit no row are a `RangeError`.
-- The check of each combination searches the permitted rows. Many tight rules over many dimensions take more time.
+- The check of each combination searches only the dimensions that the rules name. Many tight rules over many dimensions take more time.
 
 ### A subset of given rows
 
@@ -284,7 +352,7 @@ The default form of `canonicalJson` is RFC 8785 (JCS). Three options change it:
 A program that signs documents can have a small canonical JSON of its own. It sorts the keys, writes no white space and refuses a value with no JSON text. For each JSON document, `canonicalJson` gives the same text, so the signatures stay valid. A property test holds the two equal. There are two differences:
 
 - A string with a lone surrogate causes a `RangeError` in the default form. The form `"json"` writes the escape of `JSON.stringify`.
-- `undefined` as the whole document gives `null`.
+- `undefined` as the whole document gives `null`. A hole of an array gives `null` too, as in `JSON.stringify`.
 
 By default, `canonicalJson` refuses each object that keeps its content out of its own keys. `JSON.stringify` writes such an object as `{}`, so two of them with other contents get the same hash:
 

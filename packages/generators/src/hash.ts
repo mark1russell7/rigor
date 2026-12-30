@@ -390,7 +390,7 @@ function sortKeys(keys: string[]): void {
  *
  * - The keys of each object are in the order of their UTF-16 code units, with no whitespace.
  * - The numbers and the strings have the form of `JSON.stringify`, which is the form of RFC 8785.
- * - A key with the value `undefined` is not in the form. An `undefined` in an array, or as the value, becomes `null`.
+ * - A key with the value `undefined` is not in the form. An `undefined` in an array, a hole of an array, and `undefined` as the value become `null`.
  * - An object with a method `toJSON`, for example a `Date`, gives the form of the result of that method.
  * - A boxed `Number`, `String`, `Boolean` or `BigInt` gives the form of its primitive value, as in `JSON.stringify`.
  * - A plain object, an array, an `arguments` object and a typed array give the form of their own enumerable keys.
@@ -512,8 +512,14 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
     enter(o);
     if (!checked) isArray = Array.isArray(o);
     let out: string;
-    if (isArray) out = `[${(o as unknown[]).map((item: unknown, i) => write(item, String(i))).join(",")}]`;
-    else {
+    if (isArray) {
+      // The loop reads each index. The method `map` skips a hole, and it calls the constructor of a subclass.
+      const list = o as unknown[];
+      const { length } = list;
+      out = "[";
+      for (let i = 0; i < length; i++) out += `${i === 0 ? "" : ","}${write(list[i], String(i))}`;
+      out += "]";
+    } else {
       // The keys get the same reads as in version 0.2.3: one read for the filter, and one read for the text, in the sorted order.
       const r = o as Record<string, unknown>;
       const keys = Object.keys(r);

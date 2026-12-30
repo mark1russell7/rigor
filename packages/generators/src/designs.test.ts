@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { familyMap, familyPoints, latinHypercube, oneAtATimePoints, randomDesign, saltelliDesign, stratifiedDesign, type InputFamily } from "./designs.ts";
+import { coveringRows, tupleCoverage } from "./covering.ts";
+import { familyLevels, familyMap, familyPoints, latinHypercube, mixColumn, oneAtATimePoints, randomDesign, saltelliDesign, saltelliOutputs, stratifiedDesign, type InputFamily, type LevelsDimension, type PointOf } from "./designs.ts";
 import { canonicalHash } from "./hash.ts";
 import { distributionOf } from "./quantiles.ts";
 import { random } from "./random.ts";
@@ -211,5 +212,70 @@ describe("the design of one dimension at a time", () => {
     expect(() => oneAtATimePoints(family, 4, { ...base, bytes: 1.5 }, r)).toThrow(RangeError);
     expect(() => oneAtATimePoints(family, 4, { ...base, size: 1 }, r)).toThrow(/no dimension with this name/);
     expect(() => oneAtATimePoints(family, 0, base, r)).toThrow(RangeError);
+  });
+});
+
+describe("a dimension of levels", () => {
+  const colour = { name: "colour", levels: ["red", "green", 3] } as const;
+  const size = { name: "size", min: 1, max: 8, integer: true } as const;
+  const family = { name: "mixed", dimensions: [colour, size] } as const;
+
+  it("divides the unit range into equal parts, one for each level in the order of the list", () => {
+    const map = familyMap({ name: "one", dimensions: [colour] }, random(1));
+    expect([0, 0.3333, 0.3334, 0.6666, 0.6667, 1 - 2 ** -53].map((u) => map([u])["colour"])).toEqual(["red", "red", "green", "green", 3, 3]);
+    const long: LevelsDimension<number> = { name: "n", levels: Array.from({ length: 2 ** 20 + 1 }, (_, i) => i) };
+    expect(familyMap({ name: "long", dimensions: [long] }, random(1))([1 - 2 ** -53])).toEqual({ n: 2 ** 20 });
+  });
+
+  it("gives points of the type of its levels, and keeps the values of the numbers", () => {
+    const unit = latinHypercube(30, 2, random("unit"));
+    const points: PointOf<typeof colour | typeof size>[] = familyPoints(family, unit, random("family"));
+    for (const level of colour.levels) expect(points.filter((p) => p["colour"] === level)).toHaveLength(10);
+    const alone = familyPoints({ name: "mixed", dimensions: [size] }, unit.map((row) => [row[1]!]), random("family"));
+    expect(points.map((p) => p["size"])).toEqual(alone.map((p) => p["size"]));
+  });
+
+  it("moves one at a time from a base level, and refuses a base value that is not a level", () => {
+    const points = oneAtATimePoints(family, 3, { colour: "green", size: 4 }, random("one"));
+    expect(points.slice(0, 3).map((p) => p["colour"])).toEqual(expect.arrayContaining(["red", "green", 3]));
+    expect(points.slice(0, 3).every((p) => p["size"] === 4)).toBe(true);
+    expect(points.slice(3).every((p) => p["colour"] === "green")).toBe(true);
+    expect(() => oneAtATimePoints(family, 3, { colour: "blue" as "red", size: 4 }, random("one"))).toThrow(/colour.*blue/u);
+  });
+
+  it("refuses a list with no level", () => {
+    expect(() => familyMap({ name: "none", dimensions: [{ name: "x", levels: [] }] }, random(1))).toThrow(/none\.x: the list of the levels is empty/u);
+  });
+
+  it("gives one space to a design and to a covering array", () => {
+    const levels = familyLevels(family, 4, random("family"));
+    expect(levels).toEqual({ colour: ["red", "green", 3], size: [2, 4, 6, 8] });
+    const rows = coveringRows(levels, random("rows"));
+    expect(tupleCoverage(rows, levels, 2)).toMatchObject({ tuples: 12, covered: 12 });
+    // An integer dimension with fewer values than strata has each value one time.
+    expect(familyLevels({ name: "few", dimensions: [{ name: "n", min: 1, max: 2, integer: true }] }, 10, random(1))).toEqual({ n: [1, 2] });
+    expect(() => familyLevels(family, 0, random(1))).toThrow(RangeError);
+  });
+});
+
+describe("the parts of a Saltelli design", () => {
+  it("mixes one column of a matrix with values of each type, and keeps the two matrices", () => {
+    const a = [["p", 1], ["q", 2]];
+    const b = [["r", 3], ["s", 4]];
+    expect(mixColumn(a, b, 0)).toEqual([["r", 1], ["s", 2]]);
+    expect(mixColumn(a, b, 1)).toEqual([["p", 3], ["q", 4]]);
+    expect(a).toEqual([["p", 1], ["q", 2]]);
+    expect(() => mixColumn(a, b, 2)).toThrow(/no column 2/u);
+    expect(() => mixColumn(a, b.slice(1), 0)).toThrow(/2 rows, and b has 1/u);
+  });
+
+  it("gives one row of outputs for each row of the design", () => {
+    const design = saltelliDesign(5, 3, random("outputs"));
+    const model = (x: readonly number[]): number => x[0]! + 10 * x[1]! + 100 * x[2]!;
+    const rows = saltelliOutputs(design, model);
+    expect(rows).toHaveLength(5);
+    rows.forEach((row, k) => {
+      expect(row).toEqual({ a: model(design.a[k]!), b: model(design.b[k]!), ab: [0, 1, 2].map((i) => model(design.ab[i]![k]!)) });
+    });
   });
 });

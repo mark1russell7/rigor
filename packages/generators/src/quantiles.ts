@@ -439,8 +439,8 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
         cdf: (x) => (x < 1 ? 0 : x >= spec.n ? 1 : totals[Math.floor(x) - 1]! / total),
         quantile: (u) => {
           unit(u);
-          const at = u * total;
-          return firstIndex(spec.n - 1, (i) => totals[i]! >= at) + 1;
+          // The same division as in cdf, so a probability that cdf gives finds its own rank.
+          return firstIndex(spec.n - 1, (i) => totals[i]! / total >= u) + 1;
         },
         survival: (x) => (x < 1 ? 1 : x >= spec.n ? 0 : aboves[Math.floor(x) - 1]! / total),
         survivalQuantile: (s) => {
@@ -512,7 +512,11 @@ export function distributionOf(spec: DistributionSpec, r: Random): TailDistribut
         cdf: (x) => atOrBelow(x) / n,
         quantile: (u) => {
           unit(u);
-          return sorted[Math.max(0, Math.ceil(u * n) - 1)]!;
+          // The product `u * n` can round across a whole number. The same division as in cdf then moves the index to the right value.
+          let i = Math.max(0, Math.ceil(u * n) - 1);
+          while (i > 0 && i / n >= u) i--;
+          while (i < n - 1 && (i + 1) / n < u) i++;
+          return sorted[i]!;
         },
         survival: (x) => (n - atOrBelow(x)) / n,
         survivalQuantile: (s) => {

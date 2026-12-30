@@ -1,0 +1,47 @@
+diff --git a/.github/workflows/reusable-mutation.yml b/.github/workflows/reusable-mutation.yml
+index b14cba0..3eb3a49 100644
+--- a/.github/workflows/reusable-mutation.yml
++++ b/.github/workflows/reusable-mutation.yml
+@@ -280,13 +280,23 @@ jobs:
+           cd "$dir"
+           # timeout stops Stryker before the time limit of the job, so the next steps still start. It sends TERM to the
+           # group of processes, and KILL one minute later.
++          began=$SECONDS
+           set +e
+           PATH="$root_bin:$PATH" timeout --kill-after=1m "${stop}m" pnpm exec stryker run "$RUNNER_TEMP/stryker.config.json"
+           code=$?
+           set -e
+-          if [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
+-            echo "::error::$SELECTION: Stryker stopped after $stop minutes, no score."
+-            echo "- $SELECTION: Stryker stopped after $stop minutes, no score." >> "$GITHUB_STEP_SUMMARY"
++          ran=$((SECONDS - began))
++          # timeout gives 124, or 137 when it had to send KILL after the limit. A 137 before the limit comes from the
++          # system, and its usual cause is the memory.
++          reason=""
++          if [ "$code" -eq 137 ] && [ "$ran" -lt $((stop * 60)) ]; then
++            reason="the system stopped Stryker with the exit code 137 after $ran seconds, before the limit of $stop minutes. The usual cause is that the memory ended. Lower the concurrency"
++          elif [ "$code" -eq 124 ] || [ "$code" -eq 137 ]; then
++            reason="Stryker stopped after $stop minutes"
++          fi
++          if [ -n "$reason" ]; then
++            echo "::error::$SELECTION: $reason, no score."
++            echo "- $SELECTION: $reason, no score." >> "$GITHUB_STEP_SUMMARY"
+           fi
+           exit "$code"
+       - name: Score
+@@ -389,8 +399,15 @@ jobs:
+           # One command reads all the selections, so the gate of a package with "gateOver": "package" reads the sum of
+           # its parts. A selection with no report is a no read: "scores" names the missing file.
+           status=0
++          began=$SECONDS
+           timeout --kill-after=30s "$GATE_STOP" pnpm exec rigor-mutation scores "${names[@]}" --lane "$LANE" --reports "$REPORTS" --summary "$GITHUB_STEP_SUMMARY" "${options[@]}" || status=$?
+           # A stopped gate gives no verdict, so it also fails a run that only reports.
++          ran=$((SECONDS - began))
++          if [ "$status" -eq 137 ] && [ "$ran" -lt $((${GATE_STOP%m} * 60)) ]; then
++            echo "::error title=Mutation gate: no verdict::The system stopped the gate with the exit code 137 after $ran seconds, before its limit of $GATE_STOP. The usual cause is that the memory ended. The gate did not read ${#names[@]} selections."
++            echo "The system stopped the gate with the exit code 137 after $ran seconds. The usual cause is that the memory ended. It gives no verdict." >> "$GITHUB_STEP_SUMMARY"
++            exit 1
++          fi
+           if [ "$status" -eq 124 ] || [ "$status" -eq 137 ]; then
+             echo "::error title=Mutation gate: no verdict::The gate stopped after $GATE_STOP, before it read ${#names[@]} selections."
+             echo "The gate stopped after $GATE_STOP. It gives no verdict." >> "$GITHUB_STEP_SUMMARY"

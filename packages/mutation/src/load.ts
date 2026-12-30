@@ -291,12 +291,12 @@ export interface Collected {
   readonly sharedWorkers?: readonly string[];
 }
 
-/** The request of the collect script: the folder, the config, and the mutated files of each selection. */
+/** The request of the collect script: the folder, the options of Vitest, and the mutated files of each selection. */
 export interface CollectRequest {
   /** The folder where Vitest collects: the copy of the folder of the package, or the folder itself for a run in place. */
   readonly dir: string;
-  /** The config of Vitest, from `dir`. */
-  readonly config?: string;
+  /** The options that find the test files, as in the request of `matched.ts`. */
+  readonly options: MatchedRequest;
   /** The mutated files of each selection, from `dir`, by the name of the selection. */
   readonly selections: Readonly<Record<string, readonly string[]>>;
 }

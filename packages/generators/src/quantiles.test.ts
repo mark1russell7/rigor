@@ -4,6 +4,7 @@ import { sampler, type DistributionSpec } from "./distributions.ts";
 import { normalCdf, normalQuantile } from "./normal.ts";
 import { betaCdf, betaShares, type BetaShares, type Distribution, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
 import { random, seedOf } from "./random.ts";
+import { GIT_BLOB_BYTES, recordedSpec } from "./recorded.ts";
 
 const relative = (got: number, want: number): number => Math.abs(got - want) / Math.abs(want);
 const grid = Array.from({ length: 999 }, (_, i) => (i + 1) / 1000);
@@ -543,5 +544,39 @@ describe("the quantile of the remainder after a done part", () => {
     expect(() => remainderQuantile(d, Number.POSITIVE_INFINITY, 0.5)).toThrow(RangeError);
     expect(() => remainderQuantile(d, 1, 1.5)).toThrow(RangeError);
     expect(() => remainderQuantile(d, 1, Number.NaN)).toThrow(RangeError);
+  });
+});
+
+describe("the quantile of a probability that cdf gives", () => {
+  const r = random(1);
+
+  it("is the value itself, for each value of a recorded table and each rank of a zipf law", () => {
+    const wrong: string[] = [];
+    for (const n of [1, 2, 3, 10, 49, 100, 365, 1000]) {
+      const table = distributionOf({ family: "recorded", values: Array.from({ length: n }, (_, i) => i + 1) }, r);
+      const zipf = distributionOf({ family: "zipf", n, exponent: 1 }, r);
+      for (let x = 1; x <= n; x++) for (const d of [table, zipf]) if (d.quantile(d.cdf(x)) !== x) wrong.push(`${d.family} ${n}: ${x} gives ${d.quantile(d.cdf(x))}`);
+    }
+    expect(wrong).toEqual([]);
+    const bytes = distributionOf(recordedSpec(GIT_BLOB_BYTES), r);
+    expect([bytes.cdf(413), bytes.quantile(0.07)]).toEqual([0.07, 413]);
+  });
+
+  it("is the smallest value whose cdf is the probability or more, for each probability", async () => {
+    const values = fc.array(fc.integer({ min: -50, max: 50 }), { minLength: 1, maxLength: 120 });
+    const laws = fc.oneof(
+      values.map((list): DistributionSpec => ({ family: "recorded", values: list })),
+      fc.record({ family: fc.constant("zipf" as const), n: fc.integer({ min: 1, max: 120 }), exponent: fc.double({ min: 0, max: 3, noNaN: true }) }),
+    );
+    // A whole part of the count, and the doubles next to it, are the probabilities where a product rounds.
+    const probabilities = fc.oneof(fc.double({ min: 0, max: 1, noNaN: true }), fc.tuple(fc.integer({ min: 1, max: 120 }), fc.integer({ min: 0, max: 120 })).map(([n, k]) => Math.min(k, n) / n));
+    await fc.assert(
+      fc.property(laws, probabilities, (spec, u) => {
+        const d = distributionOf(spec, random(1));
+        const support = spec.family === "recorded" ? [...new Set(spec.values)].sort((a, b) => a - b) : Array.from({ length: (spec as { n: number }).n }, (_, i) => i + 1);
+        expect(d.quantile(u)).toBe(support.find((x) => d.cdf(x) >= u));
+      }),
+      { seed: seedOf("quantile of a cdf"), numRuns: 500 },
+    );
   });
 });

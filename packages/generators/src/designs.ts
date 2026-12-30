@@ -4,7 +4,7 @@ import type { DistributionSpec } from "./distributions.ts";
 import { distributionOf, nextDown, nextUp } from "./quantiles.ts";
 import type { Random } from "./random.ts";
 
-/** One dimension of an input family. */
+/** One dimension of an input family with a range of numbers. */
 export interface Dimension {
   /** The name of the dimension. It is a key of each point. */
   readonly name: string;
@@ -20,23 +20,55 @@ export interface Dimension {
   readonly integer?: boolean;
 }
 
-/** An input family: its name and its dimensions. */
-export interface InputFamily {
+/** One dimension of an input family with a list of levels, for example the names of some strategies. Each level has the same probability. */
+export interface LevelsDimension<L = unknown> {
+  /** The name of the dimension. It is a key of each point. */
   readonly name: string;
-  readonly dimensions: readonly Dimension[];
+  /** The levels, one or more. A shrink goes toward the first level, so put the simplest level first. */
+  readonly levels: readonly L[];
 }
 
+/** A dimension of each kind: a range of numbers, a distribution of numbers, or a list of levels. */
+export type SpaceDimension = Dimension | LevelsDimension;
+
+/** An input family: its name and its dimensions. By default, each dimension has numbers. */
+export interface InputFamily<D extends SpaceDimension = Dimension> {
+  readonly name: string;
+  readonly dimensions: readonly D[];
+}
+
+/** The type of the values of a dimension: the type of its levels, or a number. */
+export type ValueOf<D extends SpaceDimension> = D extends LevelsDimension<infer L> ? L : number;
+
 /** One point of a family: one value for each dimension, by name. */
-export type Point = Readonly<Record<string, number>>;
+export type PointOf<D extends SpaceDimension> = Readonly<Record<string, ValueOf<D>>>;
+
+/** One point of a family of numbers: one value for each dimension, by name. */
+export type Point = PointOf<Dimension>;
 
 /** The Saltelli design: the matrices `a` and `b`, and for each dimension `i` the matrix `ab[i]`. */
-export interface SaltelliDesign {
+export interface SaltelliDesign<T = number> {
   /** The first matrix: one row for each point, and one column for each dimension. */
-  readonly a: number[][];
+  readonly a: T[][];
   /** The second matrix, with its own draws and the same shape as `a`. */
-  readonly b: number[][];
+  readonly b: T[][];
   /** `ab[i]` is `a` with the column `i` of `b`. */
-  readonly ab: number[][][];
+  readonly ab: T[][][];
+}
+
+/** The outputs of a model for one row of each matrix of a Saltelli design. It is a `SaltelliRow` of `@mark1russell7/rigor-statistics`. */
+export interface SaltelliOutputs {
+  /** The output of the row of `a`. */
+  readonly a: number;
+  /** The output of the row of `b`. */
+  readonly b: number;
+  /** The output of the row of `ab[i]` for each dimension `i`. */
+  readonly ab: number[];
+}
+
+/** This function tells if a dimension has a list of levels. */
+export function hasLevels(dim: SpaceDimension): dim is LevelsDimension {
+  return "levels" in dim;
 }
 
 const BELOW_ONE = 1 - Number.EPSILON / 2;
@@ -52,10 +84,14 @@ function count(fn: string, name: string, value: number): void {
 
 /**
  * This function examines a dimension of a family. A range that is not finite, an integer dimension without integer ends and
- * a bad scale are each a `RangeError`.
+ * a bad scale are each a `RangeError`. A list with no level is also a `RangeError`.
  */
-export function checkDimension(family: string, dim: Dimension): void {
+export function checkDimension(family: string, dim: SpaceDimension): void {
   const where = `${family}.${dim.name}`;
+  if (hasLevels(dim)) {
+    if (dim.levels.length === 0) throw new RangeError(`${where}: the list of the levels is empty.`);
+    return;
+  }
   if (!Number.isFinite(dim.min) || !Number.isFinite(dim.max) || dim.min > dim.max) {
     throw new RangeError(`${where}: the range ${dim.min} to ${dim.max} is not a finite range.`);
   }
@@ -67,7 +103,16 @@ export function checkDimension(family: string, dim: Dimension): void {
 }
 
 /** This function examines a dimension and gives the map from a uniform number in [0, 1) to a value of the dimension. */
-function dimensionMap(family: string, dim: Dimension, r: Random): (u: number) => number {
+function valueMap(family: string, dim: SpaceDimension, r: Random): (u: number) => unknown {
+  if (!hasLevels(dim)) return dimensionMap(family, dim, r);
+  checkDimension(family, dim);
+  const { levels } = dim;
+  // For a long list, the product of a number near 1 can round up to the length.
+  return (u) => levels[Math.min(levels.length - 1, Math.floor(u * levels.length))];
+}
+
+/** This function is `valueMap` for a dimension of numbers. A larger number in [0, 1) gives the same value or a larger one. */
+export function dimensionMap(family: string, dim: Dimension, r: Random): (u: number) => number {
   const where = `${family}.${dim.name}`;
   checkDimension(family, dim);
   // An integer dimension takes the floor of a value from [min, max + 1).
@@ -99,7 +144,7 @@ function dimensionMap(family: string, dim: Dimension, r: Random): (u: number) =>
  * This function gives the names of the dimensions of a family. A family with no dimension is a `RangeError`. A name that
  * is empty or not unique is also a `RangeError`.
  */
-export function familyNames(family: InputFamily): string[] {
+export function familyNames(family: InputFamily<SpaceDimension>): string[] {
   if (family.dimensions.length === 0) throw new RangeError(`${family.name}: a family needs one dimension or more.`);
   const names = family.dimensions.map((d) => d.name);
   const twice = names.find((n, i) => n === "" || names.indexOf(n) !== i);
@@ -110,27 +155,46 @@ export function familyNames(family: InputFamily): string[] {
 /**
  * This function gives the map from a point of the unit cube to a point of the family. Coordinate `i` gives the value of
  * dimension `i`. The parameters of each distribution come from `r.fork("dimension:" + name)` one time. Thus the
- * same seed gives the same map, and a new dimension does not change the others.
+ * same seed gives the same map, and a new dimension does not change the others. A dimension of levels divides [0, 1) into equal
+ * parts, one for each level in the order of the list.
  */
-export function familyMap(family: InputFamily, r: Random): (unit: readonly number[]) => Point {
+export function familyMap<D extends SpaceDimension = Dimension>(family: InputFamily<D>, r: Random): (unit: readonly number[]) => PointOf<D> {
   const names = familyNames(family);
-  const maps = family.dimensions.map((d) => dimensionMap(family.name, d, r.fork(`dimension:${d.name}`)));
+  const maps = family.dimensions.map((d) => valueMap(family.name, d, r.fork(`dimension:${d.name}`)));
   return (unit) => {
     if (unit.length !== maps.length) throw new RangeError(`${family.name}: a point needs ${maps.length} coordinates, not ${unit.length}.`);
-    const point: Record<string, number> = {};
+    const point: Record<string, unknown> = {};
     maps.forEach((map, i) => {
       const u = unit[i]!;
       if (!(u >= 0 && u < 1)) throw new RangeError(`${family.name}: coordinate ${i} is ${u}, and it must be from 0 to below 1.`);
       point[names[i]!] = map(u);
     });
-    return point;
+    return point as PointOf<D>;
   };
 }
 
 /** This function gives the points of the family at the points of a unit design. */
-export function familyPoints(family: InputFamily, unit: readonly (readonly number[])[], r: Random): Point[] {
+export function familyPoints<D extends SpaceDimension = Dimension>(family: InputFamily<D>, unit: readonly (readonly number[])[], r: Random): PointOf<D>[] {
   const map = familyMap(family, r);
-  return unit.map(map);
+  return unit.map((point) => map(point));
+}
+
+/**
+ * This function gives the levels of each dimension of a family, for `coveringRows`, `matrixRows` and `tupleCoverage`. A dimension
+ * of levels keeps its list. A dimension of numbers gets one value from the middle of each of `strata` equal parts of its probability,
+ * and equal values are one level. Thus one family gives the space of a covering array and the space of a design.
+ * The parameters of a distribution come from `r`, as in `familyMap`.
+ */
+export function familyLevels<D extends SpaceDimension = Dimension>(family: InputFamily<D>, strata: number, r: Random): Record<string, ValueOf<D>[]> {
+  count("familyLevels", "strata", strata);
+  const names = familyNames(family);
+  return Object.fromEntries(
+    family.dimensions.map((dim, i) => {
+      const map = valueMap(family.name, dim, r.fork(`dimension:${dim.name}`));
+      const values = hasLevels(dim) ? dim.levels : Array.from({ length: strata }, (_, k) => map((k + 0.5) / strata));
+      return [names[i]!, [...new Set(values)] as ValueOf<D>[]];
+    }),
+  );
 }
 
 /** This function gives `n` independent uniform points of the unit cube in `d` dimensions. The draws go row by row. */
@@ -176,6 +240,34 @@ export function stratifiedDesign(strata: number, d: number, r: Random, limit = 1
 }
 
 /**
+ * This function gives the matrix `AB_i` of a Saltelli design: the matrix `a` with the column `i` of `b`. The rows can hold values of
+ * each type, thus it also serves a design over the points of a family. `saltelliDesign` and `sobolIndices` of
+ * `@mark1russell7/rigor-statistics` use it. A caller with many columns can make one matrix at a time.
+ */
+export function mixColumn<T>(a: readonly (readonly T[])[], b: readonly (readonly T[])[], i: number): T[][] {
+  if (a.length !== b.length) throw new RangeError(`mixColumn: a has ${a.length} rows, and b has ${b.length}.`);
+  return a.map((row, k) => {
+    const other = b[k]!;
+    if (!(i in row) || !(i in other)) throw new RangeError(`mixColumn: row ${k} has no column ${i}.`);
+    const mixed = [...row];
+    mixed[i] = other[i]!;
+    return mixed;
+  });
+}
+
+/**
+ * This function gives the output of a model for each row of a Saltelli design. Its result is the input of `saltelliIndices` of
+ * `@mark1russell7/rigor-statistics`, which gives the Sobol indices of each dimension. The model gets each row of `a`, then each row
+ * of `b`, then the rows of each matrix `ab[i]`.
+ */
+export function saltelliOutputs<T>(design: SaltelliDesign<T>, model: (row: readonly T[]) => number): SaltelliOutputs[] {
+  const a = design.a.map((row) => model(row));
+  const b = design.b.map((row) => model(row));
+  const ab = design.ab.map((matrix) => matrix.map((row) => model(row)));
+  return a.map((output, k) => ({ a: output, b: b[k]!, ab: ab.map((outputs) => outputs[k]!) }));
+}
+
+/**
  * This function gives the Saltelli design for the Sobol indices of a model with `d` inputs: `a`, `b` and the `d`
  * matrices `ab`. The design has `n * (d + 2)` points for the model. `a` comes from `r.fork("A")`, and `b` comes
  * from `r.fork("B")`. With `base` `"latin"`, each is a Latin hypercube.
@@ -184,7 +276,7 @@ export function saltelliDesign(n: number, d: number, r: Random, base: "random" |
   const make = base === "latin" ? latinHypercube : randomDesign;
   const a = make(n, d, r.fork("A"));
   const b = make(n, d, r.fork("B"));
-  const ab = Array.from({ length: d }, (_, i) => a.map((row, k) => row.map((x, j) => (j === i ? b[k]![j]! : x))));
+  const ab = Array.from({ length: d }, (_, i) => mixColumn(a, b, i));
   return { a, b, ab };
 }
 
@@ -194,18 +286,18 @@ export function saltelliDesign(n: number, d: number, r: Random, base: "random" |
  * dimension keeps its value in `base`. The column of a dimension comes from `r.fork("column:" + name)`, and the map comes
  * from `familyMap(family, r)`. Thus a new dimension does not change the blocks of the others. A base value can be out of
  * the range of its dimension, for example 0 for a log dimension. A base with no finite value for a dimension is a `RangeError`.
- * A fraction for an integer dimension and a base value with no dimension are also a `RangeError`.
+ * A fraction for an integer dimension, a base value that is not a level, and a base value with no dimension are also a `RangeError`.
  */
-export function oneAtATimePoints(family: InputFamily, n: number, base: Point, r: Random): Point[] {
+export function oneAtATimePoints<D extends SpaceDimension = Dimension>(family: InputFamily<D>, n: number, base: PointOf<D>, r: Random): PointOf<D>[] {
   count("oneAtATimePoints", "n", n);
   const map = familyMap(family, r);
   const names = familyNames(family);
   const extra = Object.keys(base).find((name) => !names.includes(name));
   if (extra !== undefined) throw new RangeError(`${family.name}: the base gives "${extra}", and the family has no dimension with this name.`);
   for (const dim of family.dimensions) {
-    const value = base[dim.name];
-    if (value === undefined || !Number.isFinite(value) || (dim.integer === true && !Number.isInteger(value))) {
-      throw new RangeError(`${family.name}.${dim.name}: the base value ${value} is not a value of the dimension.`);
+    const value: unknown = base[dim.name];
+    if (hasLevels(dim) ? !dim.levels.includes(value) : !Number.isFinite(value) || ((dim as Dimension).integer === true && !Number.isInteger(value))) {
+      throw new RangeError(`${family.name}.${dim.name}: the base value ${String(value)} is not a value of the dimension.`);
     }
   }
   return names.flatMap((name, i) =>
@@ -213,7 +305,7 @@ export function oneAtATimePoints(family: InputFamily, n: number, base: Point, r:
       const unit = names.map(() => 0);
       unit[i] = u!;
       const moved = map(unit)[name]!;
-      return Object.fromEntries(names.map((each) => [each, each === name ? moved : base[each]!]));
+      return Object.fromEntries(names.map((each) => [each, each === name ? moved : base[each]!])) as PointOf<D>;
     }),
   );
 }

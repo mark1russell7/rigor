@@ -276,11 +276,13 @@ With `--collect`, the Vitest of each package also loads each test file, as Stryk
 - a test file that holds no test,
 - an error outside a test file,
 - a package with no test file,
-- a test file that no selection starts, and that `notRead` does not name,
+- a test file of the Vitest config that no selection starts, and that `notRead` does not name,
 - an entry of `notRead` for a file that is not on the disk, or that a selection starts,
 - a dynamic import with a computed path in a file that the run loads, unless `computedImports` of the package names the file with a reason,
 - under Vitest 5, a setup file that loads a mutated file, unless `mutatedSetups` of the package names the file with a reason,
 - a Vitest config or project with `isolate: false`, unless `coverageAnalysis` in the field `stryker` is `all` or `off`.
+
+`scores --test-files` and `load-check --collect` read one list of test files. These files match the Vitest config of the package, with the options of the Vitest runner of Stryker. The run starts no test file that the config leaves out, thus such a file is not a fault. The output gives the count of these files.
 
 With `isolate: false`, the test files share a worker, and a module loads one time for all of them. The coverage of each test then misses most mutants. In one measured package, 57 of 67 mutants read `NoCoverage` with shared workers, and 13 of 66 with isolated files.
 
@@ -293,6 +295,8 @@ The related mode does not follow a computed import. A test file that reaches the
 The related mode of Vitest 5 also follows the imports of the setup files. When a setup file loads a mutated file, each test file starts for that file. Each mutant then costs a run of all the tests, and the check of the test files cannot fail. To correct this, load a copy of the file that no selection mutates. The check follows relative paths only.
 
 The check reads the output of Vitest as a stream and keeps its last 65,536 characters for the reason. The size of the output does not stop the check. The list of the test files comes in one JSON file, which the check reads as one text. A text in Node.js has a limit of 536,870,888 characters.
+
+When the system stops the process of the check with the exit code 137, the reason names the memory. A stop at a time limit of the check has a text of its own.
 
 On a fault, the check fails with a line that starts with `No read`. A score of that package is not a reading.
 

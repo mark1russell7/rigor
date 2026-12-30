@@ -1,5 +1,6 @@
+import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { type InputFamily, type Point, SHRINK_TOLERANCE, shrinkPoint, shrinkPointAsync, shrinkTarget } from "./index.ts";
+import { type Dimension, type DistributionSpec, type InputFamily, type Point, SHRINK_TOLERANCE, distributionOf, familyMap, random, seedOf, shrinkPoint, shrinkPointAsync, shrinkTarget } from "./index.ts";
 
 const ints: InputFamily = {
   name: "ints",
@@ -100,5 +101,88 @@ describe("shrinkPointAsync", () => {
     const fails = (p: Point) => p["a"]! * p["b"]! >= 300;
     const sync = shrinkPoint(ints, { a: 70, b: 90 }, fails);
     expect(await shrinkPointAsync(ints, { a: 70, b: 90 }, async (p) => fails(p))).toEqual(sync);
+  });
+});
+
+describe("the shrink of a dimension with a distribution", () => {
+  const one = (dimension: Omit<Dimension, "name">): InputFamily => ({ name: "law", dimensions: [{ name: "x", ...dimension }] });
+  const table: DistributionSpec = { family: "recorded", values: [8, 1000, 5000, 233638] };
+
+  it("gives a rank of a zipf law and a value of a recorded table, not a number between them", () => {
+    const zipf = one({ min: 1, max: 1000, distribution: { family: "zipf", n: 1000, exponent: 1 } });
+    expect(shrinkPoint(zipf, { x: 900 }, (p) => p["x"]! > 36.5).point).toEqual({ x: 37 });
+    const recorded = one({ min: 8, max: 233638, distribution: table });
+    expect(shrinkPoint(recorded, { x: 233638 }, (p) => p["x"]! > 3000).point).toEqual({ x: 5000 });
+    // The range starts between two values, so the target is the first value in it.
+    expect(shrinkPoint(one({ min: 500, max: 300000, distribution: table }), { x: 5000 }, () => true).point).toEqual({ x: 1000 });
+  });
+
+  it("gives only values that the family gives, and the smallest value that fails when the failure has one edge", async () => {
+    const laws = fc.oneof(
+      fc.array(fc.integer({ min: -30, max: 30 }), { minLength: 1, maxLength: 20 }).map((values): DistributionSpec => ({ family: "recorded", values })),
+      fc.record({ family: fc.constant("zipf" as const), n: fc.integer({ min: 1, max: 30 }), exponent: fc.double({ min: 0, max: 2, noNaN: true }) }),
+    );
+    await fc.assert(
+      fc.property(laws, fc.integer({ min: -31, max: 31 }), fc.double({ min: 0, max: 1, maxExcluded: true, noNaN: true }), (distribution, edge, u) => {
+        const family = one({ min: -30, max: 30, distribution });
+        const first = familyMap(family, random(1))([u]);
+        const support = distribution.family === "recorded" ? [...new Set(distribution.values)] : Array.from({ length: (distribution as { n: number }).n }, (_, i) => i + 1);
+        const fails = (p: Point): boolean => p["x"]! >= edge;
+        fc.pre(fails(first));
+        const { point } = shrinkPoint(family, first, (p) => {
+          expect(support).toContain(p["x"]);
+          return fails(p);
+        });
+        // The search goes from the value nearest to 0 to the first value. A target below the edge gives the least value of the edge.
+        const target = shrinkTarget(family.dimensions[0]!);
+        expect(support).toContain(target);
+        expect(Math.abs(target)).toBe(Math.min(...support.map(Math.abs)));
+        const between = support.filter((x) => fails({ x }) && (x - target) * (x - first["x"]!) <= 0);
+        expect(Math.abs(point["x"]! - target)).toBe(Math.min(...between.map((x) => Math.abs(x - target))));
+      }),
+      { seed: seedOf("shrink of a law"), numRuns: 300 },
+    );
+  });
+
+  it("finds the edge of a continuous law on the scale of its probability, and starts at the support of the law", () => {
+    const pareto = one({ min: 1, max: 1e9, distribution: { family: "pareto", scale: 5, shape: 1 } });
+    // No value of the law is below its scale.
+    expect(shrinkPoint(pareto, { x: 700 }, () => true).point["x"]).toBe(5);
+    const { point, exhausted } = shrinkPoint(pareto, { x: 9e5 }, (p) => p["x"]! > 37);
+    expect(point["x"]).toBeGreaterThan(37);
+    expect(point["x"]).toBeLessThan(37.001);
+    expect(exhausted).toBe(false);
+    const whole = one({ min: 1, max: 1000, integer: true, distribution: { family: "lognormal", mu: 3, sigma: 1 } });
+    expect(shrinkPoint(whole, { x: 400 }, (p) => p["x"]! > 36.5).point).toEqual({ x: 37 });
+    // The end of the range is the target, without the rounding of the quantile.
+    expect(shrinkTarget({ name: "x", min: 3, max: 90, distribution: { family: "lognormal", mu: 1, sigma: 1 } })).toBe(3);
+  });
+
+  it("needs the random source of the family when a parameter is a range, and then uses the same law", () => {
+    const family = one({ min: 1, max: 100, distribution: { family: "mixture", parts: [{ weight: 1, part: { family: "zipf", n: 100, exponent: [0.5, 2] } }] } });
+    expect(() => shrinkPoint(family, { x: 90 }, () => true)).toThrow(/the option random/);
+    expect(() => shrinkTarget(family.dimensions[0]!)).toThrow(/the option random/);
+    expect(shrinkPoint(family, { x: 90 }, (p) => p["x"]! > 36.5, { random: random(4) }).point).toEqual({ x: 37 });
+    const low = one({ min: 0, max: 1e6, distribution: { family: "pareto", scale: [10, 20], shape: 1 } });
+    const target = shrinkPoint(low, { x: 5000 }, () => true, { random: random(4) }).point["x"]!;
+    expect(target).toBe(distributionOf({ family: "pareto", scale: [10, 20], shape: 1 }, random(4).fork("dimension:x")).quantile(0));
+  });
+});
+
+describe("the shrink of a dimension of levels", () => {
+  const family = { name: "mixed", dimensions: [{ name: "shape", levels: ["rect", "circle", "path"] }, { name: "n", min: 0, max: 100, integer: true }] };
+
+  it("gives the first level that still fails", () => {
+    const result = shrinkPoint(family, { shape: "path", n: 60 }, (p) => p["shape"] !== "rect" && Number(p["n"]) > 7);
+    expect(result.point).toEqual({ shape: "circle", n: 8 });
+    expect(result.steps).toEqual([
+      { dimension: "shape", from: "path", to: "circle" },
+      { dimension: "n", from: 60, to: 8 },
+    ]);
+    expect(shrinkTarget({ name: "shape", levels: ["rect", "circle"] })).toBe("rect");
+  });
+
+  it("refuses a value that is not a level", () => {
+    expect(() => shrinkPoint(family, { shape: "star", n: 1 }, () => true)).toThrow(/not a level/);
   });
 });
