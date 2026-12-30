@@ -202,6 +202,8 @@ function spawnChild(options: ChildCommand, stdin: "ignore" | "pipe", ipc: boolea
   });
   // An error after the start (a failed kill) is not an error of the test
   child.on("error", () => undefined);
+  // A write to a child that closed its input is not an error of the test process. The callback of the write gets the error
+  child.stdin?.on("error", () => undefined);
   const { stdout, stderr } = child;
   if (stdout === null || stderr === null) throw new Error("The child has no output pipes.");
 
@@ -478,8 +480,8 @@ function matchLine(pattern: RegExp, line: string): RegExpExecArray | null {
 }
 
 /**
- * This function gives each complete line of a stream to `onLine`, without its newline and its carriage return. The
- * function that it gives stops the reads.
+ * This function gives each line of a stream to `onLine`, without its newline and its carriage return. The last line can
+ * have no line break. The function that it gives stops the reads.
  */
 function onLines(stream: Readable, onLine: (line: string) => void): () => void {
   let partial = "";
@@ -488,8 +490,13 @@ function onLines(stream: Readable, onLine: (line: string) => void): () => void {
     partial = (lines.pop() ?? "").slice(-OUTPUT_LIMIT);
     for (const line of lines) onLine(line.replace(/\r$/, ""));
   };
-  stream.on("data", onData);
-  return () => stream.off("data", onData);
+  // The last line can end with no line break
+  const onEnd = (): void => {
+    if (partial !== "") onLine(partial.replace(/\r$/, ""));
+    partial = "";
+  };
+  stream.on("data", onData).once("end", onEnd);
+  return () => stream.off("data", onData).off("end", onEnd);
 }
 
 function fileReader(path: string, parse: (text: string) => number | undefined): () => Promise<number | undefined> {

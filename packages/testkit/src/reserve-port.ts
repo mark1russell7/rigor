@@ -12,11 +12,14 @@ import { type Server, createServer } from "node:net";
 
 /** The options of a reserved port. */
 export interface ReservePortOptions {
-  /** The address of the listeners. The default is `127.0.0.1`. */
+  /**
+   * The address of the listeners. The default is `127.0.0.1`. The guard is on this address, so two calls see each other only with the
+   * same address.
+   */
   readonly host?: string;
   /** The first port of the range. The default is 10 240. */
   readonly from?: number;
-  /** The last port of the range. The default is the port before the ports that the system gives by itself, and 32 767 at most. */
+  /** The last port of the range. The default is the port before the ports that the system gives by itself, and 32 767 at most. When the system gives all these ports, it is 32 767. */
   readonly to?: number;
 }
 
@@ -41,7 +44,7 @@ const SYSTEM_PORTS = "/proc/sys/net/ipv4/ip_local_port_range";
 export async function reservePort(options: ReservePortOptions = {}): Promise<ReservedPort> {
   const host = options.host ?? "127.0.0.1";
   const from = options.from ?? FIRST_PORT;
-  const to = options.to ?? Math.min(LAST_PORT, (await firstSystemPort()) - 1);
+  const to = options.to ?? lastPort(await systemPorts(), from);
   // The guard of a pair is an even port. Thus the pairs of two ranges do not cross.
   const first = Math.ceil(from / 2);
   const pairs = Math.floor((to - 1) / 2) - first + 1;
@@ -67,12 +70,21 @@ export async function reservePort(options: ReservePortOptions = {}): Promise<Res
   throw new Error(`reservePort: each pair of ports from ${from} to ${to} has a user.`);
 }
 
-/** This function gives the first port that the system gives by itself. */
-async function firstSystemPort(): Promise<number> {
+/**
+ * This function gives the default end of the range from the text of the system file. It is `LAST_PORT` for no file, for a
+ * text with no number, and when no pair of ports is below the ports of the system.
+ */
+export function lastPort(text: string, from: number): number {
+  const first = Number(/^\s*(\d+)\s/.exec(text)?.[1] ?? Number.NaN);
+  return first - 1 >= from + 2 ? Math.min(LAST_PORT, first - 1) : LAST_PORT;
+}
+
+/** This function gives the text of the system file, or an empty text when the system has no such file. */
+async function systemPorts(): Promise<string> {
   try {
-    return Number((await readFile(SYSTEM_PORTS, "utf8")).trim().split(/\s+/)[0]);
+    return await readFile(SYSTEM_PORTS, "utf8");
   } catch {
-    return LAST_PORT + 1;
+    return "";
   }
 }
 

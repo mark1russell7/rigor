@@ -17,7 +17,7 @@ export interface FakeResponse {
   /** The status. The default is 200. */
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
-  /** The body. A string or bytes go as they are. Each other value goes as JSON, with the content type `application/json`. */
+  /** The body. A body of `Response` (a string, bytes, a blob, a form or a stream) goes as it is. Each other value goes as JSON, with the content type `application/json`. */
   readonly body?: unknown;
 }
 
@@ -108,9 +108,15 @@ function responseOf(answer: FakeAnswer): Response {
   const headers = new Headers(answer.headers);
   const { body } = answer;
   if (body === undefined || NO_BODY.has(status)) return new Response(null, { status, headers });
-  if (typeof body === "string" || body instanceof Uint8Array) return new Response(body as ConstructorParameters<typeof Response>[0], { status, headers });
+  if (isBody(body)) return new Response(body, { status, headers });
   if (!headers.has("content-type")) headers.set("content-type", "application/json");
   return new Response(JSON.stringify(body), { status, headers });
+}
+
+/** This function tells if `Response` takes a value as its body with no change. */
+function isBody(value: unknown): value is ConstructorParameters<typeof Response>[0] {
+  if (typeof value === "string" || value instanceof ArrayBuffer || ArrayBuffer.isView(value)) return true;
+  return value instanceof Blob || value instanceof FormData || value instanceof URLSearchParams || value instanceof ReadableStream;
 }
 
 /** This function gives the value of a promise, and rejects with the reason of the signal when it aborts first. */

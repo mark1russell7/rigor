@@ -94,3 +94,16 @@ describe("fakeFetch", () => {
     expectTypeOf<FakeFetch["fetch"]>().toExtend<(url: string, init: { headers: Record<string, string>; signal: AbortSignal }) => Promise<{ ok: boolean; json(): Promise<unknown> }>>();
   });
 });
+
+describe("the body of an answer", () => {
+  it.each([
+    ["a buffer", () => new TextEncoder().encode("text").buffer],
+    ["a view", () => new DataView(new TextEncoder().encode("text").buffer)],
+    ["a blob", () => new Blob(["text"])],
+    ["a stream", () => new Blob(["text"]).stream()],
+  ])("goes as it is for %s", async (_name, body) => {
+    const response = await fakeFetch({ body: body() }).fetch("https://api.test/");
+    expect(await response.text()).toBe("text");
+    expect(response.headers.get("content-type")).not.toBe("application/json");
+  });
+});

@@ -281,6 +281,18 @@ describe("startChild", () => {
     await child.line(/^message hello$/);
   });
 
+  it("gives a last line with no line break", async () => {
+    const child = await run('process.stdout.write("done")');
+    expect((await child.line(/^done$/))[0]).toBe("done");
+  });
+
+  it("gives the error of a write to a closed input to the write, not to the process", async () => {
+    const child = await run('require("node:fs").closeSync(0); console.log("closed"); setInterval(() => {}, 1000)', { stdin: "pipe" });
+    await child.line(/^closed$/);
+    const error = await new Promise<Error | null | undefined>((resolve) => child.child.stdin?.write("x", resolve));
+    expect(error).toBeInstanceOf(Error);
+  });
+
   it("rejects for a program that does not exist", async () => {
     await expect(startChild({ command: join(await folder(), "missing") })).rejects.toThrow(/did not start: .*ENOENT/);
   });

@@ -829,7 +829,8 @@ await release();
 - The port is below the ports that the system gives by itself. Thus no server with the port 0 and no outgoing connection gets it.
 - The function holds a guard until `release()`: a listener on the port before it. Each other call on the computer sees the guard and takes another pair.
 - A port with a user gives the next pair. When each pair has a user, the promise rejects.
-- `from` and `to` set the range of the ports. The default is 10 240 to 32 767, or less when the system starts its own ports below 32 768.
+- `from` and `to` set the range of the ports. The default is 10 240 to 32 767, or less when the system starts its own ports below 32 768. When the system gives all ports by itself, the range is 10 240 to 32 767.
+- Two calls see each other only with the same `host`. Use one address for all the programs of a computer.
 - Call `release()` after the end of the program. The end of the process also closes the guard.
 - A program with a fixed port in the range can still take the port before your program does. So use the port 0 where you can.
 
@@ -1556,7 +1557,7 @@ assert.deepEqual(fake.unanswered, []);
 ### The rules of the fake
 
 - One answer serves each call. A list gives one answer to each call. A function gives the answer from the call and its index.
-- An answer has `status`, `headers` and `body`. A body that is not text or bytes goes as JSON. A `Response` is also an answer, and an `Error` rejects the call.
+- An answer has `status`, `headers` and `body`. A body that `Response` takes goes as it is, and each other value goes as JSON. A `Response` is also an answer, and an `Error` rejects the call.
 - A call after the end of the list rejects, and `unanswered` keeps it. Check that list, because a client with retries can hide the error.
 - `left()` gives the count of the answers that no call got. With `repeatLast: true`, the last answer serves each later call.
 - A call rejects when its signal aborts, also while the answer is not ready.

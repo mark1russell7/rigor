@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { type AddressInfo, type Server, createServer } from "node:net";
 import { afterEach, describe, expect, it } from "vitest";
 import { type ReservedPort, childServerGroup, reservePort } from "./child.ts";
+import { lastPort } from "./reserve-port.ts";
 
 const children = childServerGroup();
 const reserved: ReservedPort[] = [];
@@ -89,5 +90,19 @@ describe("reservePort", () => {
     { from: 20_000.5, to: 20_010 },
   ])("throws for a range with no pair: $from to $to", async (range) => {
     await expect(reservePort(range)).rejects.toThrow(RangeError);
+  });
+});
+
+describe("lastPort", () => {
+  it.each([
+    ["32768\t60999\n", 32_767],
+    ["20000\t60999\n", 19_999],
+    // The system gives all the ports of the default range by itself
+    ["1024\t65535\n", 32_767],
+    ["10241 65535\n", 32_767],
+    ["no numbers", 32_767],
+    ["", 32_767],
+  ])("gives the end of the range for %j", (text, last) => {
+    expect(lastPort(text, 10_240)).toBe(last);
   });
 });

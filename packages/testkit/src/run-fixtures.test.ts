@@ -33,11 +33,13 @@ async function runFailed(body: string): Promise<{ folder: string; pid: number; o
   writeFileSync(
     program,
     `import { afterEach, test } from "node:test";
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { childGroup } from ${source("./child.ts")};
+import { waitUntil } from ${source("./wait-until.ts")};
 import { tempFolders } from ${source("./temp-folders.ts")};
 const temp = tempFolders({ after: afterEach });
 const children = childGroup({ after: afterEach });
+const record = ${JSON.stringify(record)};
 const forever = { command: process.execPath, args: ["-e", ${JSON.stringify(FOREVER)}, ${JSON.stringify(join(record, "pid"))}] };
 const folder = () => {
   const path = temp.folder();
@@ -67,12 +69,14 @@ describe("the end of a failed test", () => {
     expect(alive(pid)).toBe(false);
   });
 
-  it("leaves no child after a time-out in the start of a server that reports no port", async () => {
-    const { folder, pid, output } = await runFailed(`test("hangs", { timeout: 1500 }, async () => {
+  it("leaves no child after a failure in the start of a server that reports no port", async () => {
+    const { folder, pid, output } = await runFailed(`test("fails in a start", async () => {
   folder();
-  await children.startServer({ ...forever, timeoutMs: 600000 });
+  void children.startServer({ ...forever, timeoutMs: 600000 }).catch(() => {});
+  await waitUntil(() => existsSync(record + "/pid") && readFileSync(record + "/pid", "utf8") !== "", { what: "the child", timeoutMs: 30000 });
+  throw new Error("the check failed in the start");
 });`);
-    expect(output).toContain("timed out after 1500ms");
+    expect(output).toContain("the check failed in the start");
     expect(existsSync(folder)).toBe(false);
     expect(alive(pid)).toBe(false);
   });
