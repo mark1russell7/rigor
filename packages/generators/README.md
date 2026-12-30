@@ -197,8 +197,11 @@ tupleCoverage(rows, dimensions).share; // 1
 - The algorithm is a greedy AETG. It makes `candidates` rows (the default is 50) for each row that it keeps.
 - The arrays are small, but not always the smallest. The row count is at least the product of the `t` largest counts of levels.
 - The draws come from `r`. The same dimensions, options and seed give the same rows.
-- `tupleCoverage(rows, dimensions, t)` gives the share of the combinations that some rows hold, and the list of the missing combinations. It compares the values as text.
-- More than `COVERING_LIMIT` (10 million) combinations is a `RangeError`, not a long run.
+- `tupleCoverage(rows, dimensions, t)` gives the share of the combinations that some rows hold, and the list of the missing combinations.
+- A value of a row names the level that is the same value. Thus `1` and `"1"`, or two objects, are two levels. When no level is the same value, the value names the one level with the same text.
+- A text of two levels is a `RangeError`. An object names a level only by identity. A row with no field for a dimension covers no combination with this dimension.
+- The key of a missing combination is `area=x&aspect=y`. When two levels have the same text, each gets `#` and its index. A name with `=` or `&`, and a value with `&`, are in quotes.
+- More than `COVERING_LIMIT` (10 million) combinations is a `RangeError`, not a long run. The count comes first, so the error needs no time and no memory.
 - `productRows(dimensions)` gives each combination: the full product. The last dimension changes first.
 - `matrixRows(dimensions, r, options)` gives the full product up to `limit` combinations (the default is 256). Above the limit, it gives the covering array of `coveringRows`.
 
@@ -220,9 +223,9 @@ tupleCoverage(rows, space, 2, { forbid }); // share 1, infeasible 1
 - With rules, `tupleCoverage` counts only the combinations that an permitted row can hold. It gives `infeasible`, the count of the others.
 - A combination can be infeasible also when no rule names it. For example, `{ a: [0], c: [0] }` and `{ b: [0], c: [1] }` together forbid `a=0` with `b=0`.
 - With rules, a row that breaks a rule covers nothing. `tupleCoverage` gives `forbidden`, the count of these rows.
-- `breaksRule(row, forbid)` tells if a row breaks a rule.
+- `breaksRule(row, forbid)` tells if a row breaks a rule. Give the dimensions as the third argument when two levels have the same text. For example, `1` and `"1"` are then two levels.
 - A rule with an unknown dimension or value, a rule with no dimension, and rules that permit no row are a `RangeError`.
-- The check of each combination searches the permitted rows. Many tight rules over many dimensions take more time.
+- The check of each combination searches only the dimensions that the rules name. Many tight rules over many dimensions take more time.
 
 ### A subset of given rows
 

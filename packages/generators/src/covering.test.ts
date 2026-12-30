@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { COVERING_LIMIT, MATRIX_FULL_LIMIT, breaksRule, coveringArray, coveringRows, coveringSubset, matrixRows, productRows, tupleCoverage } from "./covering.ts";
+import { canonicalHash } from "./hash.ts";
 import { random } from "./random.ts";
 
 /** The rows of named dimensions from the level indices of `coveringArray`. */
@@ -322,5 +323,158 @@ describe("coveringSubset", () => {
     expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 2, { cost: [] })).toThrow(/1 candidates/);
     expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 2, { forbid: [{ c: ["x"] }] })).toThrow(/dimension "c"/);
     expect(() => coveringSubset([{ a: "x", b: "x" }], dims, 0)).toThrow(RangeError);
+  });
+});
+
+describe("levels with the same text", () => {
+  const cfg = [{ retries: 0 }, { retries: 3 }, { retries: 9 }] as const;
+  const dims = { cfg, mode: ["a", "b", "c"] };
+  const forbid = [{ cfg: [cfg[1]], mode: ["a"] }];
+  /** The indices of a row: the place of its level in each dimension. */
+  const at = (row: { cfg: unknown; mode: unknown }): string => `${cfg.indexOf(row.cfg as (typeof cfg)[number])}${String(row.mode)}`;
+
+  it("forbids only the level that the rule names, not each level with its text", () => {
+    const permitted = ["0a", "0b", "0c", "1b", "1c", "2a", "2b", "2c"];
+    expect(coveringRows(dims, random(1), { forbid }).map(at).sort()).toEqual(permitted);
+    expect(matrixRows(dims, random(1), { forbid }).map(at).sort()).toEqual(permitted);
+    expect(breaksRule({ cfg: cfg[0], mode: "a" }, forbid)).toBe(false);
+    expect(breaksRule({ cfg: cfg[1], mode: "a" }, forbid)).toBe(true);
+    const all = productRows(dims);
+    expect(coveringSubset(all, dims, 2, { forbid }).map((i) => at(all[i]!)).sort()).toEqual(permitted);
+  });
+
+  it("covers a combination only with a row that has its level, and names each missing combination apart", () => {
+    const rows = ["a", "b", "c"].map((mode) => ({ cfg: cfg[0], mode }));
+    const coverage = tupleCoverage(rows, dims);
+    expect([coverage.tuples, coverage.covered]).toEqual([9, 3]);
+    expect(coverage.missing).toContain("cfg=[object Object]#1&mode=a");
+    expect(new Set(coverage.missing).size).toBe(6);
+    // The picked rows hold each level of the candidates.
+    expect(coveringSubset(productRows(dims), dims, 1)).toHaveLength(3);
+  });
+
+  it("keeps 1 and '1', null and 'null', and two functions apart", () => {
+    for (const levels of [[1, "1"], [null, "null"], [(x: number) => x, (x: number) => x], [Object.create(null) as object, Object.create(null) as object]]) {
+      expect(tupleCoverage([{ x: levels[0] }], { x: levels }, 1)).toMatchObject({ tuples: 2, covered: 1 });
+      expect(coveringRows({ x: levels, y: [0] }, random(3), { forbid: [{ x: [levels[1]] }] }).map((row) => row["x"] === levels[0])).toEqual([true]);
+      expect(breaksRule({ x: levels[0] }, [{ x: [levels[1]] }], { x: levels })).toBe(false);
+      expect(breaksRule({ x: levels[1] }, [{ x: [levels[1]] }], { x: levels })).toBe(true);
+    }
+  });
+
+  it("still finds a level by its text when one level has this text, and refuses a text of two levels", () => {
+    expect(tupleCoverage([{ n: "2" }], { n: [1, 2] }, 1).missing).toEqual(["n=1"]);
+    expect(coveringRows({ n: [1, 2] }, random(1), { forbid: [{ n: ["2"] }] })).toEqual([{ n: 1 }]);
+    expect(breaksRule({ n: 2 }, [{ n: ["2"] }])).toBe(true);
+    const twice = { n: [1n, "1", 2] };
+    expect(() => tupleCoverage([{ n: 1 }], twice, 1)).toThrow(/the text of 2 levels/);
+    expect(() => coveringRows(twice, random(1), { forbid: [{ n: [1] }] })).toThrow(/the text of 2 levels/);
+    expect(() => coveringSubset([{ n: 1 }], twice, 1)).toThrow(/the text of 2 levels/);
+    // A copy of an object is not the level: the function compares objects by identity.
+    expect(tupleCoverage([{ cfg: { retries: 0 } }], { cfg }, 1).covered).toBe(0);
+  });
+
+  it("reads one level that a dimension lists two times as one level", () => {
+    const double = { x: ["p", "p", "q"] };
+    expect(tupleCoverage([{ x: "p" }], double, 1).missing).toEqual(["x=q"]);
+    expect(coveringRows(double, random(1), { strength: 1, forbid: [{ x: ["p"] }] })).toEqual([{ x: "q" }]);
+  });
+
+  it("gives each combination its own key, also when a value holds the marks of the key", () => {
+    const marks = { a: ["x&b=1", "x"], b: ["2", "1&b=2"] };
+    const coverage = tupleCoverage([{ a: "x&b=1", b: "2" }], marks);
+    expect([coverage.tuples, coverage.covered]).toEqual([4, 1]);
+    expect(coverage.missing).toEqual(['a="x&b=1"&b="1&b=2"', "a=x&b=2", 'a=x&b="1&b=2"']);
+    expect(tupleCoverage([], { "a=b": ["c"], a: ["b=c"] }, 1).missing).toEqual(['"a=b"=c', "a=b=c"]);
+    // A level with the text that the second level of the text x gets, has a mark too.
+    expect(new Set(tupleCoverage([], { a: [["x"], "x", "x#1", "x#0"] }, 1).missing).size).toBe(4);
+  });
+
+  it("covers no combination of a dimension that a row does not name", () => {
+    const coverage = tupleCoverage([{ b: 1 }], { a: [undefined, "x"], b: [1, 2] }, 1);
+    expect(coverage.missing).toEqual(["a=undefined", "a=x", "b=2"]);
+    expect(tupleCoverage([{ a: undefined, b: 1 }], { a: [undefined, "x"], b: [1, 2] }).covered).toBe(1);
+  });
+});
+
+describe("the work of a search", () => {
+  it("keeps the rows, the coverage and the picks from before the search by level", () => {
+    // The hash comes from the functions of version 0.2.14, for 200 spaces of text levels with 0 to 3 rules.
+    const g = random(77);
+    const out: unknown[] = [];
+    for (let i = 0; i < 200; i++) {
+      const dims = Object.fromEntries(Array.from({ length: g.int(1, 5) }, (_, d) => [`d${d}`, Array.from({ length: g.int(1, 4) }, (_, v) => `v${v}`)]));
+      const rule = (): Record<string, string[]> => Object.fromEntries([0, 1].map(() => g.pick(Object.entries(dims))).map(([name, levels]) => [name, [g.pick(levels)]]));
+      const forbid = Array.from({ length: g.int(0, 3) }, rule);
+      const strength = g.int(1, 3);
+      if (productRows(dims).every((row) => breaksRule(row, forbid))) continue;
+      const some = productRows(dims).filter(() => g.next() < 0.5);
+      out.push(coveringRows(dims, random(i), { strength, forbid, candidates: 5 }), tupleCoverage(some, dims, strength, { forbid }), coveringSubset(some, dims, strength, { forbid }));
+    }
+    expect(canonicalHash(out)).toBe("7a4d57996441528561b32d06b638e14402f6f082cea81ad673bff7bc41febff7");
+  });
+
+  it("does not search the dimensions that no rule names", () => {
+    // Before, each free dimension between b and c made the search 4 times longer: 48 seconds with 12 of them.
+    let reads = 0;
+    const free = 40;
+    const levels = [2, 2, ...Array<number>(free).fill(4), 2];
+    const rule = (d: number, v: number): (number[] | undefined)[] => {
+      const out: (number[] | undefined)[] = levels.map(() => undefined);
+      out[d] = [0];
+      out[free + 2] = [v];
+      return out;
+    };
+    const counted = new Proxy(levels, { get: (target, key, self) => (reads++, Reflect.get(target, key, self) as unknown) });
+    const rows = coveringArray(counted, random(1), { forbid: [rule(0, 0), rule(1, 1)], candidates: 1 });
+    expect(rows.some((row) => row[0] === 0 && row[1] === 0)).toBe(false);
+    expect(reads).toBeLessThan(3_000_000);
+  });
+
+  it("agrees with a full search for spaces with many tight rules", async () => {
+    const space = fc.array(fc.integer({ min: 2, max: 3 }), { minLength: 4, maxLength: 5 }).chain((levels) =>
+      fc.record({
+        levels: fc.constant(levels),
+        rules: fc.array(fc.tuple(...levels.map((n) => fc.option(fc.subarray([...Array(n).keys()], { minLength: 1 }), { nil: undefined, freq: 2 }))).filter((rule) => rule.some((list) => list !== undefined)), { minLength: 3, maxLength: 10 }),
+      }),
+    );
+    await fc.assert(
+      fc.property(space, ({ levels, rules }) => {
+        const { dims } = named(levels, []);
+        const forbid = rules.map((rule) => Object.fromEntries(rule.flatMap((list, d) => (list === undefined ? [] : [[`d${d}`, list]]))));
+        const all = productRows(dims).filter((row) => !breaksRule(row, forbid));
+        const coverage = tupleCoverage(all, dims, 2, { forbid });
+        expect(coverage.missing).toEqual([]);
+        if (all.length === 0) expect(() => coveringArray(levels, random(1), { forbid: rules, candidates: 2 })).toThrow(/permit no row/);
+        else expect(tupleCoverage(coveringRows(dims, random(1), { forbid, candidates: 2 }), dims, 2, { forbid }).missing).toEqual([]);
+      }),
+      { numRuns: 200 },
+    );
+  });
+
+  it("refuses a space above the limit before it lists the sets of dimensions", () => {
+    // 60 dimensions with the strength 30 have 1.2e17 sets, so a list of them ends the process.
+    const levels = Array<number>(60).fill(2);
+    const { dims } = named(levels, []);
+    expect(() => coveringArray(levels, random(1), { strength: 30 })).toThrow(/more than 10000000/);
+    expect(() => tupleCoverage([], dims, 30)).toThrow(/more than 10000000/);
+    expect(() => coveringSubset([Object.fromEntries(levels.map((_, d) => [`d${d}`, 0]))], dims, 30)).toThrow(/more than 10000000/);
+    expect(coveringSubset([], dims, 30)).toEqual([]);
+    // The message keeps the exact count: 3 pairs of dimensions with 4000 levels each.
+    expect(() => coveringArray([4000, 4000, 4000], random(1))).toThrow("coveringArray: 48000000 combinations of values, more than 10000000.");
+  });
+
+  it("gives no rows at once for a product with an empty dimension, in each place", () => {
+    const wide = Object.fromEntries(Array.from({ length: 400 }, (_, d) => [`d${d}`, [...Array(100).keys()]]));
+    expect(productRows({ ...wide, none: [] })).toEqual([]);
+    expect(matrixRows({ ...wide, none: [] }, random(1))).toEqual([]);
+    expect(tupleCoverage([], { ...wide, none: [] }, 401)).toEqual({ tuples: 0, covered: 0, share: 1, missing: [] });
+  });
+
+  it("picks from a row with millions of combinations in a small memory", () => {
+    const dims = Object.fromEntries(Array.from({ length: 24 }, (_, d) => [`d${d}`, [0, 1]]));
+    const row = (v: number): Record<string, number> => Object.fromEntries(Object.keys(dims).map((name) => [name, v]));
+    // C(24, 5) is 42,504 sets for each row.
+    expect(coveringSubset([row(0), row(0), row(1)], dims, 5)).toEqual([0, 2]);
   });
 });
