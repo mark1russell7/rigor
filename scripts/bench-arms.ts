@@ -85,8 +85,9 @@ export async function runArmBench(bench: ArmBench, argv: readonly string[]): Pro
     `A/A ${base} / ${base}: ${interval(noise)}`,
     `decision: ${texts[decision]}`,
   ];
-  console.log(lines.join("\n"));
   const ms = { [base]: baseMs, [`${base}-aa`]: aaMs, [next]: nextMs };
+  // The log also keeps the raw times, because a red step can lose the file.
+  console.log([...lines, `raw ms: ${JSON.stringify(ms)}`].join("\n"));
   writeFileSync(arg("--out", bench.out), `${JSON.stringify({ env: benchEnv(), rounds: run.rounds, ms, speed, noise, decision, processes: run.processes }, null, 2)}\n`);
   return bench.redWhenSlower && decision === "slower" ? 1 : 0;
 }

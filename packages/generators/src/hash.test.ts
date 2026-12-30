@@ -606,7 +606,8 @@ function sameOutcome(f: () => string): string {
   return text
     .replace(/ The place is "(?:[^"\\]|\\.)*"\.$/u, "")
     .replace(/canonicalJson: the string .* has a lone surrogate, /su, "canonicalJson: a string has a lone surrogate, ")
-    .replace(/ has a lone surrogate at the index \d+ \(U\+D[89A-F][0-9A-F]{2}\), /u, " has a lone surrogate, ");
+    .replace("canonicalJson: a key has", "canonicalJson: a string has")
+    .replace(/ has a lone surrogate at the index \d+, /u, " has a lone surrogate, ");
 }
 
 /** The options that each comparison with version 0.2.3 uses. */
@@ -969,8 +970,14 @@ describe("the errors of canonicalJson", () => {
   });
 
   it("gives the index of a lone surrogate, and not the string", () => {
-    expect(message({ token: "secret\ud800x" })).toBe('RangeError: canonicalJson: a string has a lone surrogate at the index 6 (U+D800), which RFC 8785 does not allow. The place is "/token".');
-    expect(message("😀\udc00")).toBe("RangeError: canonicalJson: a string has a lone surrogate at the index 2 (U+DC00), which RFC 8785 does not allow.");
+    expect(message({ token: "secret\ud800x" })).toBe('RangeError: canonicalJson: a string has a lone surrogate at the index 6, which RFC 8785 does not allow. The place is "/token".');
+    // The key is the string, so the place is the object that has the key. Deep objects take the path with no recursion.
+    expect(message({ in: [0, { ["secret\ud800x"]: 1 }] })).toBe('RangeError: canonicalJson: a key has a lone surrogate at the index 6, which RFC 8785 does not allow. The place is "/in/1".');
+    expect(message({ ["secret\ud800x"]: 1 })).toBe("RangeError: canonicalJson: a key has a lone surrogate at the index 6, which RFC 8785 does not allow.");
+    let deep: unknown = { ["secret\ud800x"]: 1 };
+    for (let i = 0; i < 300; i++) deep = [deep];
+    expect(message(deep)).toMatch(/a key has a lone surrogate at the index 6, .* The place is "(\/0)+\.\.\.(\/?0)?(\/0)+"\.$/);
+    expect(message("😀\udc00")).toBe("RangeError: canonicalJson: a string has a lone surrogate at the index 2, which RFC 8785 does not allow.");
   });
 
   it("removes the middle of a long place", () => {

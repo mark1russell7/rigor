@@ -8,8 +8,8 @@ import { build as bundle } from "esbuild";
 import { build } from "tsdown";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-/** The text that only the tables have. */
-const TABLE_TEXT = "Ptolemy";
+/** The texts that only the tables have: one of each table and its license. */
+const TABLE_TEXTS = ["Ptolemy", "Microsoft Corporation"];
 
 const packageDir = fileURLToPath(new URL("..", import.meta.url));
 let outDir = "";
@@ -41,7 +41,8 @@ describe("the bundle of a user of this package", () => {
   });
 
   it.each(["fnv1a32, random, mulberry32", "fnv1a32, mulberry32", "sampler", "seedOf, deriveSeed", "sha256Hex, canonicalJson, canonicalHash"])("%s holds no table", async (names) => {
-    expect(await bundleOf(names)).not.toContain(TABLE_TEXT);
+    const text = await bundleOf(names);
+    for (const own of TABLE_TEXTS) expect(text).not.toContain(own);
   });
 
   // Each limit is above the bytes of this build, which the README gives. A build with one file, which holds the tables, is above each limit.
@@ -55,6 +56,7 @@ describe("the bundle of a user of this package", () => {
   });
 
   it("holds a table when the user imports it", async () => {
-    expect(await bundleOf("DIAGRAM_BOX_AREA")).toContain(TABLE_TEXT);
+    const text = await bundleOf("DIAGRAM_BOX_AREA, GIT_BLOB_BYTES");
+    for (const own of TABLE_TEXTS) expect(text).toContain(own);
   });
 });

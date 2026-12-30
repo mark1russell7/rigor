@@ -347,7 +347,7 @@ function sortKeys(keys: string[]): void {
  * An object with its own `Symbol.toStringTag` needs a method `toJSON`. The form does not see private fields.
  *
  * The text of each error ends with the place of the value as a JSON Pointer. An item of a `Map` or a `Set` has the index of its entry.
- * A string with a lone surrogate is not in the error, only its place. The depth of a value has no limit, except the memory.
+ * A string with a lone surrogate is not in the error, only its place. For a key, this is the place of its object. The depth of a value has no limit, except the memory.
  *
  * `canonicalJson(JSON.parse(canonicalJson(v)))` is equal to `canonicalJson(v)`, with no tags.
  */
@@ -384,9 +384,12 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
     if (deep.size > 0) deep.delete(o);
     else path.pop();
   };
-  const text = (s: string): string => {
-    // The error does not hold the string, because the string can be a secret.
-    if (jcs && !(s as string & { isWellFormed(): boolean }).isWellFormed()) fail(RangeError, `a string has a lone surrogate at ${surrogateOf(s)}, which RFC 8785 does not allow.`);
+  const text = (s: string, isKey?: boolean): string => {
+    if (jcs && !(s as string & { isWellFormed(): boolean }).isWellFormed()) {
+      // The error does not hold the string, because the string can be a secret. The place of a bad key is the place of its object.
+      if (isKey) depth--;
+      fail(RangeError, `a ${isKey ? "key" : "string"} has a lone surrogate at the index ${s.search(/\p{Surrogate}/u)}, which RFC 8785 does not allow.`);
+    }
     return JSON.stringify(s);
   };
   // The kind of the object that `settle` gave last.
@@ -498,7 +501,7 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i]!;
         trail[at] = k;
-        out += `${i === 0 ? "" : ","}${text(k)}:${write(r[k], k)}`;
+        out += `${i === 0 ? "" : ","}${text(k, true)}:${write(r[k], k)}`;
       }
       out += "}";
     }
@@ -517,7 +520,7 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
         const k = f.keys?.[i];
         trail[base + frames.length - 2] = k ?? placeIn(f);
         if (i > 0) f.out += ",";
-        if (k !== undefined) f.out += `${text(k)}:`;
+        if (k !== undefined) f.out += `${text(k, true)}:`;
         const v = (f.items as Record<string | number, unknown>)[k ?? i];
         const o = v === null || typeof v !== "object" ? scalar(v) : settle(v, k ?? (f.kind === ARRAY ? i : ""));
         if (typeof o !== "string") {
@@ -615,12 +618,6 @@ function placeOf(trail: readonly (string | number)[], depth: number): string {
   const pointer = trail.slice(0, depth).map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
   const half = PLACE_LENGTH / 2;
   return ` The place is ${JSON.stringify(pointer.length > PLACE_LENGTH ? `${pointer.slice(0, half)}...${pointer.slice(-half)}` : pointer)}.`;
-}
-
-/** This function gives the index and the code unit of the first lone surrogate of a string. */
-function surrogateOf(s: string): string {
-  const index = s.search(/\p{Surrogate}/u);
-  return `the index ${index} (U+${s.charCodeAt(index).toString(16).toUpperCase()})`;
 }
 
 /** This function gives the content hash of a value: `sha256Hex(canonicalJson(value, options))`. */
