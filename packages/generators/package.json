@@ -35,6 +35,11 @@
   "type": "module",
   "sideEffects": false,
   "main": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./recorded": "./src/recorded.ts",
+    "./package.json": "./package.json"
+  },
   "files": [
     "build"
   ],
@@ -47,6 +52,11 @@
         "types": "./build/index.d.ts",
         "import": "./build/index.js",
         "default": "./build/index.js"
+      },
+      "./recorded": {
+        "types": "./build/recorded.d.ts",
+        "import": "./build/recorded.js",
+        "default": "./build/recorded.js"
       },
       "./package.json": "./package.json"
     }

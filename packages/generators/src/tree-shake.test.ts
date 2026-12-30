@@ -44,7 +44,7 @@ describe("the bundle of a user of this package", () => {
     expect(await bundleOf(names)).not.toContain(TABLE_TEXT);
   });
 
-  // The limits are between the bytes of this build and the bytes of a build with one file. The README has the two.
+  // Each limit is above the bytes of this build, which the README gives. A build with one file, which holds the tables, is above each limit.
   it.each([
     ["fnv1a32", 2300],
     ["random", 4200],

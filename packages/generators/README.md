@@ -2,7 +2,7 @@
 
 A seeded random number generator (mulberry32) with the draws that tests and benchmarks make. It operates in Node and in a browser, and it has no dependencies.
 
-The same seed gives the same numbers on each platform. The generator is not for cryptography.
+The same seed gives the same numbers on each platform, with three exceptions: `normal`, `gumbel` and `plackettLuceOrder`. They use `Math.log` or `Math.cos`, whose last digit can change between JavaScript engines. The generator is not for cryptography.
 
 ```sh
 npm install @mark1russell7/rigor-generators
@@ -36,13 +36,15 @@ for (const seed of seedsFrom(process.env.SEED, [1, 2, 3, 4, 5])) {
 
 The package also exports the parts: `mulberry32(seed)` (the raw source), `fnv1a32(text, options)` (the FNV-1a hash), `seedOf(seed)`, `deriveSeed(seed, label)` and `randomOf(source, seed)` (the draws over a source that you give).
 
+A seed is a string, or a whole number from 0 to 4294967295. `seedOf` reads only the low 32 bits of a number and no fraction. Thus 0, 0.5 and 2^32 give the same stream. For `randomOf`, give the result of `seedOf`, because the forks read the seed as it is.
+
 ### The limits of the default source, and `wideRandom`
 
 The default source is mulberry32. It has 32 bits of state, and its records are in many repositories, so it stays the default. It has these limits:
 
 - All seeds and all forks are places in one cycle of 2^32 numbers. A fork starts at another place of the same cycle, thus two long streams can share numbers. Of 1,000 forks with 1,000,000 draws each, approximately 233 pairs share numbers.
 - The seed of a fork has 32 bits. Of 100,000 labels, approximately one pair has the same stream.
-- A number has 32 bits. Thus `next` gives a multiple of 2^-32, and `range` over a large range has steps.
+- A number has 32 bits. Thus `next` gives a multiple of 2^-32, and `range` over a large range has steps. In a range with few doubles, `range` can round up to its maximum.
 - Almost each normal sample is within 6.7 standard deviations of the mean, because the smallest number above 0 is 2^-32.
 - A shuffle starts at one of 2^32 seeds. Thus the first shuffle of a stream cannot reach each order of 13 items or more.
 
@@ -96,9 +98,9 @@ A closed list of size names cannot grow without a change to each corpus. A `Dist
 | --- | --- | --- |
 | `lognormal` | `mu`, `sigma` | above 0, with a long tail |
 | `pareto` | `scale`, `shape` | `scale` or more, with a heavy tail |
-| `zipf` | `n`, `exponent` | the ranks from 1 to `n` |
+| `zipf` | `n` (a number, 100,000,000 at most), `exponent` | the ranks from 1 to `n` |
 | `beta` | `a`, `b` | from 0 to 1 |
-| `mixture` | `parts`, each with a `weight` | one value of one part |
+| `mixture` | `parts`, each a spec with a `weight` (a number) | one value of one part |
 | `recorded` | `values` | one of the recorded values |
 
 ```ts
@@ -108,29 +110,39 @@ const next = sampler({ family: "lognormal", mu: [1, 2], sigma: 0.5 }, random("wi
 const widths = Array.from({ length: 100 }, () => next());
 ```
 
-A parameter is a number or a range `[min, max]`. `sampler` draws from a range once, so one sampler is one point of the family.
+A parameter is a number or a range `[min, max]`. The count `n` of `zipf`, the weights of a `mixture` and the values of `recorded` take no range. `sampler` draws from a range once, so one sampler is one point of the family.
 
 `Math.exp`, `Math.log` and `Math.pow` can give other results on another JavaScript engine. `dependsOnLibm` tells if a spec uses them. Only `recorded` does not, so write the numbers of the other families into a corpus when a corpus must match on each platform.
 
 ### Recorded tables
 
-A corpus can draw real sizes. Each table has 100 midpoint quantiles of the recorded values, with its source, its license and its date. `recordedSpec` gives the spec of the family `recorded` for a table.
+A corpus can draw real sizes. The entry `@mark1russell7/rigor-generators/recorded` has two tables. Each table has 100 midpoint quantiles of the recorded values, with its source, its license and its date. `recordedSpec` gives the spec of the family `recorded` for a table.
+
+```ts
+import { random, sampler } from "@mark1russell7/rigor-generators";
+import { GIT_BLOB_BYTES, recordedSpec } from "@mark1russell7/rigor-generators/recorded";
+
+const size = sampler(recordedSpec(GIT_BLOB_BYTES), random("files"));
+size(); // the size of one file, in bytes
+```
+
+The root entry also exports these names. That form is deprecated: use the entry `/recorded`.
 
 | Table | Values | Source | License |
 | --- | --- | --- | --- |
 | `DIAGRAM_BOX_AREA` | the areas of 9859 boxes of 293 real diagrams | the Ptolemy II models of the ELK model set | the Ptolemy II license. The field `notice` keeps its text |
-| `GIT_BLOB_BYTES` | the sizes of 20751 files of one git tree | `microsoft/vscode` | MIT |
+| `GIT_BLOB_BYTES` | the sizes of 20751 files of one git tree | `microsoft/vscode` | MIT. The field `notice` keeps its text |
 
 The tables keep the values of one measure, so a table gives no link between the width and the height of a box.
 
-`scripts/recorded-tables.ts` rebuilds the numbers from the two sources.
+[`scripts/recorded-tables.ts`](https://github.com/mark1russell7/rigor/blob/main/scripts/recorded-tables.ts) rebuilds the numbers from the two sources. The script is in the repository, not in the npm package.
 
 Each table is a sample, and it does not show a general law:
 
 - `DIAGRAM_BOX_AREA` reads each model of `realworld/ptolemy/flattened`. One tool drew these diagrams, so a small set of icon sizes has a large share. It leaves out the 254 models of `realworld/ptolemy/hierarchical`, and 46 of these have no flattened model. It also leaves out the hand-made graphs of `tests`, `tickets` and `examples`.
 - `GIT_BLOB_BYTES` reads each file of one tree, also the binary files. It leaves out 34 empty files. One repository is one project, so a table of another repository has other values.
 
-The npm package holds the notice of the Ptolemy II license, because the field `notice` is part of the build.
+The npm package holds the notice of each license, because the field `notice` is part of the build.
 
 ### The beta and gamma functions
 
@@ -138,7 +150,7 @@ The npm package holds the notice of the Ptolemy II license, because the field `n
 
 - `logBeta` keeps the digits of its value when a parameter is near 1e13. There, the sum of `logGamma` loses all of them.
 - `betaShares` takes the point `x` and its distance `y = 1 - x` from 1. Thus a point near 1 keeps its digits. The function gives the shares of the law below and above the point.
-- `betaShares` uses the methods of TOMS 708 (as `pbeta` does in R). With two large parameters near the mean, it uses the asymptotic expansion. Elsewhere, it uses the continued fraction. The relative error of each share is below 1e-12 for parameters up to 1e13.
+- `betaShares` uses the methods of TOMS 708 (as `pbeta` does in R). With two large parameters near the mean, it uses the asymptotic expansion. Elsewhere, it uses the continued fraction. The relative error of each share is below 1e-12 for parameters from 0.01 to 1e13. For a parameter `a` below 0.01, the relative error of the smaller share grows as `1e-15 / a`.
 
 The Student t law with `df` degrees of freedom has its shares between `-t` and `t` and above `|t|` in `betaShares(t^2 / (df + t^2), df / (df + t^2), 0.5, df / 2)`.
 
@@ -177,9 +189,11 @@ A distribution of a dimension uses its `cdf` and its `quantile`, from `distribut
 
 `remainderQuantile(d, done, p)` gives a quantile of the rest of a law after a done part: the quantile of `X - done`, given `X > done`. An example is the rest of the size of a job that did a part of its work. When no value of the law is above `done`, the rest is 0. Far in the tail, the function works on `survival` of the law, the probability above a value. So the rest keeps its digits there, for example for a job that ran 100 times its median size.
 
+The map of a dimension uses `cdf`, so that its values stay the same between versions. In a far upper tail, `cdf` has few different values near 1, and so has the dimension. Where `cdf` is 1 at both ends of the range, the map uses `survival`.
+
 `oneAtATimePoints(family, n, base, r)` gives points of the family, not of the unit cube. It gives one block of `n` points for each dimension. In a block, one dimension takes one value in each of `n` strata, and each other dimension keeps its value in `base`. A base value can be out of the range, for example 0 for a log dimension. Thus each block gives the law of one dimension, with the others held. The column of a dimension comes from `r.fork("column:" + name)`, thus a new dimension does not change the blocks of the others.
 
-The parameters of a dimension come from `r.fork("dimension:" + name)`. The same seed gives the same points, and a new dimension does not change the values of the others.
+The parameters of a dimension come from `r.fork("dimension:" + name)`. The same seed gives the same points. For the same points of the unit cube, a new dimension does not change the values of the others. But a design of `d + 1` columns is not a design of `d` columns with one more column. Thus a new dimension changes the points of `randomDesign`, `latinHypercube`, `stratifiedDesign` and `saltelliDesign`. `oneAtATimePoints` keeps the values of the other dimensions.
 
 For the mean of a sum of 3 inputs from 50 points, the Latin hypercube gives 0.00042 of the variance of the random design. A test holds the ratio below 1/1000.
 
@@ -262,11 +276,12 @@ tupleCoverage(rows, dimensions).share; // 1
 - The algorithm is a greedy AETG. It makes `candidates` rows (the default is 50) for each row that it keeps.
 - The arrays are small, but not always the smallest. The row count is at least the product of the `t` largest counts of levels.
 - The draws come from `r`. The same dimensions, options and seed give the same rows.
-- `tupleCoverage(rows, dimensions, t)` gives the share of the combinations that some rows hold, and the list of the missing combinations.
+- `tupleCoverage(rows, dimensions, { strength: t })` gives the share of the combinations that some rows hold, and the list of the missing combinations.
 - A value of a row names the level that is the same value. Thus `1` and `"1"`, or two objects, are two levels. When no level is the same value, the value names the one level with the same text.
 - A text of two levels is a `RangeError`. An object names a level only by identity. A row with no field for a dimension covers no combination with this dimension.
 - The key of a missing combination is `area=x&aspect=y`. When two levels have the same text, each gets `#` and its index. A name with `=` or `&`, and a value with `&`, are in quotes.
 - More than `COVERING_LIMIT` (10 million) combinations is a `RangeError`, not a long run. The count comes first, so the error needs no time and no memory.
+- `combinations(k, t)` gives each set of `t` of the numbers from 0 to `k - 1`, in the lexical order.
 - `productRows(dimensions)` gives each combination: the full product. The last dimension changes first.
 - `matrixRows(dimensions, r, options)` gives the full product up to `limit` combinations (the default is 256). Above the limit, it gives the covering array of `coveringRows`.
 
@@ -280,12 +295,12 @@ const space = { env: ["process", "container", "vm"], fault: ["delay", "loss", "c
 const forbid = [{ env: ["process"], fault: ["loss"] }];
 const rows = coveringRows(space, random(1), { forbid });
 // No row has the environment process with the fault loss.
-tupleCoverage(rows, space, 2, { forbid }); // share 1, infeasible 1
+tupleCoverage(rows, space, { forbid }); // share 1, infeasible 1
 ```
 
 - A rule names one or more dimensions, with a list of values for each. A row breaks the rule when each named dimension has one of its values.
 - `coveringRows`, `coveringArray` (with rules by index, `LevelRule`) and `matrixRows` give no row that breaks a rule.
-- With rules, `tupleCoverage` counts only the combinations that an permitted row can hold. It gives `infeasible`, the count of the others.
+- With rules, `tupleCoverage` counts only the combinations that a permitted row can hold. It gives `infeasible`, the count of the others.
 - A combination can be infeasible also when no rule names it. For example, `{ a: [0], c: [0] }` and `{ b: [0], c: [1] }` together forbid `a=0` with `b=0`.
 - With rules, a row that breaks a rule covers nothing. `tupleCoverage` gives `forbidden`, the count of these rows.
 - `breaksRule(row, forbid)` tells if a row breaks a rule. Give the dimensions as the third argument when two levels have the same text. For example, `1` and `"1"` are then two levels.
@@ -308,14 +323,6 @@ const picked = coveringSubset(runnable, space); // the indices of the picked row
 - The option `cost` gives the cost of each row, for example its minutes in CI. The default cost of each row is 1.
 - With `forbid`, the pick does not take a row that breaks a rule.
 - A greedy pick costs at most `H(n)` times the best pick. `n` is the count of the combinations of one row.
-
-### Moves from the copies
-
-| Copy | Move |
-| --- | --- |
-| `pairwise(dimensions, seed)` of `packages/joint` in `layout-contract` | `coveringRows(dimensions, random(seed).fork("pairwise"))` gives the same rows. A test holds a record of the copy. One dimension gives a row for each value, not no rows. |
-| `coverage(cells, dimensions)` of `packages/joint` in `layout-contract` | `tupleCoverage(cells, dimensions)`. The field `pairs` becomes `tuples`. A missing pair has the same key. |
-| `allPairs` and `pairsOf` of `bench/law-cover.ts` in `packing` | `tupleCoverage`. The key of a pair changes from `area:x+aspect:y` to `area=x&aspect=y`. |
 
 ## The input of `fnv1a32`
 
@@ -354,11 +361,19 @@ A program that signs documents can have a small canonical JSON of its own. It so
 - A string with a lone surrogate causes a `RangeError` in the default form. The form `"json"` writes the escape of `JSON.stringify`.
 - `undefined` as the whole document gives `null`. A hole of an array gives `null` too, as in `JSON.stringify`.
 
+Two more rules are the same in each form and each version, because a change of them changes a hash:
+
+- A key whose `toJSON` gives `undefined` stays with the value `null`. `JSON.stringify` leaves such a key out.
+- `undefined` in a `Map` or a `Set` gives `null`, also with `tags: "typed"`. Thus a set of `undefined` and a set of `null` have the same key.
+
+The text of an error ends with the place of the value as a JSON Pointer, for example `/parts/3/name`. A deep value does not fill the stack.
+
 By default, `canonicalJson` refuses each object that keeps its content out of its own keys. `JSON.stringify` writes such an object as `{}`, so two of them with other contents get the same hash:
 
 - A `Map`, a `Set`, a `RegExp`, a `WeakMap`, a `WeakSet`, an `Error`, a `Promise`, an `ArrayBuffer` and a `DataView` cause a `TypeError`. Its text names the fix.
 - A `Date` gives its ISO text through its `toJSON`. A boxed `Number`, `String` or `Boolean` gives its primitive value, as in `JSON.stringify`.
 - A plain object, an array, an `arguments` object, a typed array and an instance of a class give their own enumerable keys.
+- An array gives only its items. An array key with a name, and each symbol key, are not in the form, as in `JSON.stringify`.
 - The type of an object comes from its internal slots. Thus a value from another realm, for example from `node:vm`, gets the same form.
 - An object with its own `Symbol.toStringTag` needs a method `toJSON`. The form does not see private fields.
 
@@ -400,14 +415,14 @@ hash.digest(); // the digest of all the bytes, as 64 lowercase hex characters
 
 The build has one file for each source file, and a bundler drops each file that a user does not import. The table gives the bytes of a bundle with one import, after esbuild with `minify`.
 
-| Import | Build with one file | This build |
-| --- | --- | --- |
-| `fnv1a32` | 3856 | 751 |
-| `random` | 5784 | 2679 |
-| `sha256Hex` | 7021 | 4087 |
-| `canonicalJson` | 6717 | 3783 |
+| Import | Bytes |
+| --- | --- |
+| `fnv1a32` | 903 |
+| `random` | 4058 |
+| `sha256Hex` | 3779 |
+| `canonicalJson` | 5186 |
 
-The difference is approximately 3 kB: the recorded tables with their license text. The test `tree-shake.test.ts` holds a limit for each row.
+The test `tree-shake.test.ts` holds a limit for each row. It also holds that the recorded tables, with their license texts, are only in a bundle that imports them.
 
 ## Move from a copy of mulberry32
 
