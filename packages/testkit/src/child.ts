@@ -6,7 +6,10 @@ import type { ChildExit } from "./child-exit.ts";
 import { OUTPUT_LIMIT, describeExit, outputTail, within } from "./process.ts";
 
 /**
- * A server of a test in a child process. The child listens on the port 0 and reports the port that it got. The report is
+ * The child processes of a test. `startChild` starts a program, and the test waits for a line of its output or for its
+ * end. `childGroup` stops each child at the end of the test.
+ *
+ * `startChildServer` starts a server. The child listens on the port 0 and reports the port that it got. The report is
  * a line of its standard output or standard error, a ready file, or a place that a read function finds. The fixture gives
  * that port to the test. Thus no other process can take the port between a pick and a listen.
  */
@@ -35,14 +38,28 @@ export type PortReport =
 /** A line that holds only a port, with spaces around it or no spaces. */
 export const PORT_LINE: RegExp = /^\s*(\d+)\s*$/;
 
-/** The options of a child server. */
-export interface ChildServerOptions {
+/** The options of each child. */
+export interface ChildCommand {
   /** The program, for example `process.execPath`. The fixture starts it with no shell. */
   readonly command: string;
   readonly args?: readonly string[];
   readonly cwd?: string;
   /** The environment of the child. The default is the environment of this process. */
   readonly env?: Readonly<Record<string, string | undefined>>;
+  /** The time in ms between `SIGTERM` and `SIGKILL` at a stop. The default is 2 000. */
+  readonly stopGraceMs?: number;
+}
+
+/** The options of a child that is not a server. */
+export interface ChildOptions extends ChildCommand {
+  /** With `pipe`, the test writes to `child.stdin`. The default is `ignore`. */
+  readonly stdin?: "ignore" | "pipe";
+  /** With `true`, the test and a Node.js child send messages with `child.send` and `process.send`. The default is false. */
+  readonly ipc?: boolean;
+}
+
+/** The options of a child server. */
+export interface ChildServerOptions extends ChildCommand {
   /** How the child reports its port. The default is a line with only the port on the standard output. */
   readonly report?: PortReport;
   /**
@@ -55,22 +72,56 @@ export interface ChildServerOptions {
   readonly timeoutMs?: number;
   /** The time in ms between two reads of a file or of a read function. The default is 20. */
   readonly pollMs?: number;
-  /** The time in ms between `SIGTERM` and `SIGKILL` at a stop. The default is 2 000. */
-  readonly stopGraceMs?: number;
   /** A signal that stops the start. The fixture then stops the child and rejects. */
   readonly signal?: AbortSignal;
 }
 
 export type { ChildExit } from "./child-exit.ts";
+export { type ReservePortOptions, type ReservedPort, reservePort } from "./reserve-port.ts";
 
-/** A child server with the port that it reported. */
-export interface ChildServer {
-  readonly port: number;
+/** A child that runs or that ended. */
+export interface RunningChild {
   readonly child: ChildProcess;
   /** This function gives the last 256 KiB of the standard output and the standard error of the child. */
   output(): string;
   /** This function stops the child with `SIGTERM`, and with `SIGKILL` after `stopGraceMs`. Each call gives the same promise. */
   stop(): Promise<ChildExit>;
+}
+
+/** A child that is not a server. */
+export interface TestChild extends RunningChild {
+  /** The end of the child. The promise does not reject. */
+  readonly ended: Promise<ChildExit>;
+  /**
+   * This function gives the match of the first line that matches the pattern, on the standard output or on the standard
+   * error. It also finds a line that the child wrote before the call. It rejects with a `ChildError` when the child ends
+   * with no such line, and when `timeoutMs` (10 000 by default) ends.
+   */
+  line(pattern: RegExp, options?: { readonly timeoutMs?: number }): Promise<RegExpExecArray>;
+}
+
+/** A child server with the port that it reported. */
+export interface ChildServer extends RunningChild {
+  readonly port: number;
+}
+
+/** A set of children that stop together, for the end of each test. */
+export interface ChildGroup {
+  /** This function starts a child and adds it to the group. */
+  start(options: ChildOptions): Promise<TestChild>;
+  /** This function starts a child server and adds it to the group. */
+  startServer(options: ChildServerOptions): Promise<ChildServer>;
+  /** This function stops each child of the group, also a child that is not ready, and empties the group. */
+  stopAll(): Promise<void>;
+}
+
+/** The options of a group of children. */
+export interface ChildGroupOptions {
+  /**
+   * The hook that starts `stopAll`, for example `afterEach` of Vitest or of `node:test`. The hook runs after a failed test
+   * too. With no hook, the caller starts `stopAll`.
+   */
+  readonly after?: (stopAll: () => Promise<void>) => unknown;
 }
 
 /** A set of child servers that stop together, for the end of each test. */
@@ -81,22 +132,30 @@ export interface ChildServerGroup {
   stopAll(): Promise<void>;
 }
 
-/** The error of a child that did not report a port. The fixture stopped the child before the error. */
-export class ChildServerError extends Error {
+/** The error of a child, with the last lines of its output. */
+export class ChildError extends Error {
   /** The process id of the child, or `undefined` when it did not start. */
   readonly pid: number | undefined;
   /** The last 256 KiB of the output of the child. */
   readonly output: string;
-  /** The end of the child, or `undefined` when it did not start. */
+  /** The end of the child, or `undefined` when it did not start or when it runs. */
   readonly exit: ChildExit | undefined;
 
   constructor(message: string, details: { pid: number | undefined; output: string; exit: ChildExit | undefined }, options?: ErrorOptions) {
     const tail = details.output.slice(-MESSAGE_OUTPUT_LIMIT);
     super(tail === "" ? message : `${message}\nThe last output of the child:\n${tail}`, options);
-    this.name = "ChildServerError";
+    this.name = "ChildError";
     this.pid = details.pid;
     this.output = details.output;
     this.exit = details.exit;
+  }
+}
+
+/** The error of a child that did not report a port. The fixture stopped the child before the error. */
+export class ChildServerError extends ChildError {
+  constructor(...args: ConstructorParameters<typeof ChildError>) {
+    super(...args);
+    this.name = "ChildServerError";
   }
 }
 
@@ -121,41 +180,39 @@ export function portOfText(text: string): number | undefined {
   return undefined;
 }
 
-/**
- * This function starts a child process and waits until the child reports its port. Give the child the port 0. Then the
- * child listens on a free port, and no other process can take that port before the listen.
- *
- * The promise rejects with a `ChildServerError` when the child ends or does not start, or when `signal` aborts. It also
- * rejects when the child reports no port or writes no `ready` line in `timeoutMs`, or reports a number that is not a
- * port. The fixture stops the child before it rejects.
- */
-export async function startChildServer(options: ChildServerOptions): Promise<ChildServer> {
-  checkOptions(options);
-  const timeoutMs = options.timeoutMs ?? 10_000;
-  const pollMs = options.pollMs ?? 20;
-  const stopGraceMs = options.stopGraceMs ?? 2_000;
-  const report: PortReport = options.report ?? { from: "stdout" };
-  if (options.signal?.aborted) {
-    throw new ChildServerError("The signal stopped the start before the child started.", { pid: undefined, output: "", exit: undefined }, { cause: options.signal.reason });
-  }
+/** A child process with its output and its stop, for the two kinds of a start. */
+interface Spawned extends RunningChild {
+  /** The standard output and the standard error. */
+  readonly streams: { readonly stdout: Readable; readonly stderr: Readable };
+  /** The end of the child, or `undefined` while it runs. */
+  exit(): ChildExit | undefined;
+  readonly exited: Promise<ChildExit>;
+  /** This promise resolves after the end of the child and of its output. */
+  readonly closed: Promise<void>;
+}
 
+/** This function starts a program with no shell, and keeps the end of its output. */
+function spawnChild(options: ChildCommand, stdin: "ignore" | "pipe", ipc: boolean): Spawned {
+  const stopGraceMs = options.stopGraceMs ?? 2_000;
   const child = spawn(options.command, options.args ?? [], {
     cwd: options.cwd,
     env: options.env ?? process.env,
-    stdio: ["ignore", "pipe", "pipe"],
+    stdio: ipc ? [stdin, "pipe", "pipe", "ipc"] : [stdin, "pipe", "pipe"],
     windowsHide: true,
   });
   // An error after the start (a failed kill) is not an error of the test
   child.on("error", () => undefined);
+  const { stdout, stderr } = child;
+  if (stdout === null || stderr === null) throw new Error("The child has no output pipes.");
 
   let output = "";
   const keep = (text: string): void => {
     output = outputTail(output + text);
   };
-  child.stdout.setEncoding("utf8");
-  child.stderr.setEncoding("utf8");
-  child.stdout.on("data", keep);
-  child.stderr.on("data", keep);
+  stdout.setEncoding("utf8");
+  stderr.setEncoding("utf8");
+  stdout.on("data", keep);
+  stderr.on("data", keep);
 
   let exit: ChildExit | undefined;
   const exited = new Promise<ChildExit>((resolve) => {
@@ -179,6 +236,82 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
     })();
     return stopping;
   };
+  return { child, streams: { stdout, stderr }, output: () => output, exit: () => exit, exited, closed, stop };
+}
+
+/**
+ * This function starts a program and gives the child when the program runs. It rejects with a `ChildError` when the
+ * program does not start. Use a `childGroup`, which stops the child at the end of the test.
+ */
+export async function startChild(options: ChildOptions): Promise<TestChild> {
+  checkTimes("startChild", { stopGraceMs: options.stopGraceMs });
+  const { child, streams, output, exit, exited, closed, stop } = spawnChild(options, options.stdin ?? "ignore", options.ipc ?? false);
+
+  const lines: string[] = [];
+  let size = 0;
+  const listeners = new Set<(line: string) => void>();
+  const onLine = (line: string): void => {
+    lines.push(line);
+    size += line.length + 1;
+    while (size > OUTPUT_LIMIT && lines.length > 1) size -= (lines.shift() ?? "").length + 1;
+    for (const listener of listeners) listener(line);
+  };
+  onLines(streams.stdout, onLine);
+  onLines(streams.stderr, onLine);
+
+  await new Promise<void>((resolve, reject) => {
+    child.once("spawn", resolve);
+    child.once("error", (error) => reject(new ChildError(`The child did not start: ${error.message}`, { pid: undefined, output: "", exit: undefined }, { cause: error })));
+  });
+
+  const line: TestChild["line"] = async (pattern, { timeoutMs = 10_000 } = {}) => {
+    checkTimes("line", { timeoutMs });
+    const stateless = withoutStateFlags(pattern);
+    for (const text of lines) {
+      const match = matchLine(stateless, text);
+      if (match) return match;
+    }
+    const failed = (message: string): ChildError => new ChildError(message, { pid: child.pid, output: output(), exit: exit() });
+    let listener: ((text: string) => void) | undefined;
+    const found = new Promise<RegExpExecArray>((resolve) => {
+      listener = (text) => {
+        const match = matchLine(stateless, text);
+        if (match) resolve(match);
+      };
+      listeners.add(listener);
+    });
+    // The wait goes on to the end of the output. A process that the child started can hold the output open.
+    const over = exited.then(() => within(closed, CLOSE_WAIT_MS)).then(() => "ended" as const);
+    try {
+      const first = await within(Promise.race([found, over]), timeoutMs);
+      if (first === undefined) throw failed(`The child wrote no line that matches ${String(pattern)} in ${timeoutMs} ms.`);
+      if (first === "ended") throw failed(`The child ended before a line that matches ${String(pattern)} (${describeExit(exit())}).`);
+      return first;
+    } finally {
+      if (listener) listeners.delete(listener);
+    }
+  };
+  return { child, output, stop, ended: exited, line };
+}
+
+/**
+ * This function starts a child process and waits until the child reports its port. Give the child the port 0. Then the
+ * child listens on a free port, and no other process can take that port before the listen.
+ *
+ * The promise rejects with a `ChildServerError` when the child ends or does not start, or when `signal` aborts. It also
+ * rejects when the child reports no port or writes no `ready` line in `timeoutMs`, or reports a number that is not a
+ * port. The fixture stops the child before it rejects.
+ */
+export async function startChildServer(options: ChildServerOptions): Promise<ChildServer> {
+  checkOptions(options);
+  const timeoutMs = options.timeoutMs ?? 10_000;
+  const pollMs = options.pollMs ?? 20;
+  const report: PortReport = options.report ?? { from: "stdout" };
+  if (options.signal?.aborted) {
+    throw new ChildServerError("The signal stopped the start before the child started.", { pid: undefined, output: "", exit: undefined }, { cause: options.signal.reason });
+  }
+
+  const { child, streams, output, exit, closed, stop } = spawnChild(options, "ignore", false);
 
   const port = await new Promise<number>((resolve, reject) => {
     let settled = false;
@@ -191,7 +324,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
     };
     const fail = (message: string, cause?: unknown): void => {
       settle(() => {
-        void stop().then(() => reject(new ChildServerError(message, { pid: child.pid, output, exit }, cause === undefined ? undefined : { cause })));
+        void stop().then(() => reject(new ChildServerError(message, { pid: child.pid, output: output(), exit: exit() }, cause === undefined ? undefined : { cause })));
       });
     };
     // The start ends when the child reported its port and, with `ready`, wrote the ready line
@@ -223,7 +356,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
       // The fixture waits for the end of the output, so the error holds the last lines of the child
       void within(closed, CLOSE_WAIT_MS).then(() => {
         const before = reported === undefined ? "it reported a port" : `a line that matches ${String(options.ready)}`;
-        fail(`The child ended before ${before} (${describeExit(exit)}).`);
+        fail(`The child ended before ${before} (${describeExit(exit())}).`);
       });
     });
 
@@ -234,7 +367,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
         ready = true;
         finish();
       };
-      cleanups.push(onLines(child.stdout, onLine), onLines(child.stderr, onLine));
+      cleanups.push(onLines(streams.stdout, onLine), onLines(streams.stderr, onLine));
     }
 
     switch (report.from) {
@@ -245,7 +378,7 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
           const text = matchLine(pattern, line)?.[1];
           if (text !== undefined) found(Number(text));
         };
-        cleanups.push(onLines(report.from === "stdout" ? child.stdout : child.stderr, onLine));
+        cleanups.push(onLines(report.from === "stdout" ? streams.stdout : streams.stderr, onLine));
         break;
       }
       case "file":
@@ -274,31 +407,54 @@ export async function startChildServer(options: ChildServerOptions): Promise<Chi
       }
     }
   });
-  return { port, child, output: () => output, stop };
+  return { port, child, output, stop };
 }
 
-/** This function makes a group of child servers. Give `stopAll` to the `afterEach` of the test framework. */
-export function childServerGroup(): ChildServerGroup {
-  const servers: ChildServer[] = [];
+/**
+ * This function makes a group of children. With `after`, the hook of the test framework stops them. Without it, give
+ * `stopAll` to the end of each test.
+ */
+export function childGroup(options: ChildGroupOptions = {}): ChildGroup {
+  let starts: Array<Promise<RunningChild | undefined>> = [];
+  let round = new AbortController();
+  // The group keeps the start, not the child: a test that fails during a start gives no child to stop
+  const keep = <T extends RunningChild>(starting: Promise<T>): Promise<T> => {
+    starts.push(starting.catch(() => undefined));
+    return starting;
+  };
+  const stopAll = async (): Promise<void> => {
+    const [stopping, last] = [starts, round];
+    starts = [];
+    round = new AbortController();
+    last.abort(new Error("The group of the child stopped."));
+    await Promise.all(stopping.map(async (starting) => (await starting)?.stop()));
+  };
+  options.after?.(stopAll);
   return {
-    start: async (options) => {
-      const server = await startChildServer(options);
-      servers.push(server);
-      return server;
-    },
-    stopAll: async () => {
-      await Promise.all(servers.splice(0).map((server) => server.stop()));
-    },
+    start: (child) => keep(startChild(child)),
+    startServer: (server) => keep(startChildServer({ ...server, signal: server.signal ? AbortSignal.any([server.signal, round.signal]) : round.signal })),
+    stopAll,
   };
 }
 
-function checkOptions(options: ChildServerOptions): void {
-  const times = { timeoutMs: options.timeoutMs, pollMs: options.pollMs, stopGraceMs: options.stopGraceMs };
-  for (const [name, value] of Object.entries(times)) {
-    if (value !== undefined && !(Number.isFinite(value) && value > 0)) {
-      throw new RangeError(`startChildServer: ${name} must be a positive number of ms, not ${String(value)}.`);
-    }
+/**
+ * This function makes a group of child servers. Give `stopAll` to the `afterEach` of the test framework. `childGroup` also
+ * starts children that are not servers.
+ */
+export function childServerGroup(): ChildServerGroup {
+  const { startServer, stopAll } = childGroup();
+  return { start: startServer, stopAll };
+}
+
+/** This function throws a `RangeError` for a time that is not a positive number. */
+function checkTimes(name: string, times: Readonly<Record<string, number | undefined>>): void {
+  for (const [time, value] of Object.entries(times)) {
+    if (value !== undefined && !(Number.isFinite(value) && value > 0)) throw new RangeError(`${name}: ${time} must be a positive number of ms, not ${String(value)}.`);
   }
+}
+
+function checkOptions(options: ChildServerOptions): void {
+  checkTimes("startChildServer", { timeoutMs: options.timeoutMs, pollMs: options.pollMs, stopGraceMs: options.stopGraceMs });
   const report = options.report;
   if ((report?.from === "stdout" || report?.from === "stderr") && report.pattern !== undefined && groupCount(report.pattern) < 1) {
     throw new RangeError(`startChildServer: the pattern ${String(report.pattern)} has no group for the port.`);

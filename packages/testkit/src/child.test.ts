@@ -1,8 +1,9 @@
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { ChildServerError, type ChildServerOptions, PORT_LINE, childServerGroup, portOfText, startChildServer } from "./child.ts";
+import { ChildError, type ChildOptions, ChildServerError, type ChildServerOptions, PORT_LINE, type TestChild, childGroup, childServerGroup, portOfText, startChild, startChildServer } from "./child.ts";
+import { waitUntil } from "./wait-until.ts";
 
 const children = childServerGroup();
 const folders: string[] = [];
@@ -236,5 +237,83 @@ describe("portOfText and PORT_LINE", () => {
     expect(portOfText('{"port": "4100"}')).toBeUndefined();
     expect(PORT_LINE.exec(" 3000 ")?.[1]).toBe("3000");
     expect(PORT_LINE.exec("port 3000")).toBeNull();
+  });
+});
+
+describe("startChild", () => {
+  const group = childGroup({ after: afterEach });
+  const run = (script: string, options: Omit<ChildOptions, "command" | "args"> = {}): Promise<TestChild> => group.start({ command: process.execPath, args: ["-e", script], ...options });
+
+  it("gives the match of a line on each output, also of a line before the call", async () => {
+    const child = await run('console.log("row 1"); console.error("row 2"); setTimeout(() => console.log("row 3"), 50); setInterval(() => {}, 1000);');
+    expect((await child.line(/^row (3)$/))[1]).toBe("3");
+    expect((await child.line(/^row (1)$/g))[1]).toBe("1");
+    expect((await child.line(/^row (2)$/))[1]).toBe("2");
+    expect(child.output()).toContain("row 2");
+  });
+
+  it("gives the end of a child that ends by itself", async () => {
+    const child = await run("process.exit(3)");
+    expect(await child.ended).toEqual({ code: 3, signal: null });
+    expect(await child.stop()).toEqual({ code: 3, signal: null });
+  });
+
+  it("rejects a wait for a line of a child that ends, with its exit and its output", async () => {
+    const child = await run('console.error("no database"); process.exit(4);');
+    const error: unknown = await child.line(/^ready$/).catch((reason: unknown) => reason);
+    expect(error).toBeInstanceOf(ChildError);
+    expect(error).toMatchObject({ name: "ChildError", pid: child.child.pid, exit: { code: 4, signal: null } });
+    expect((error as Error).message).toMatch(/ended before a line that matches \/\^ready\$\/ \(the code 4\)[^]*no database/);
+  });
+
+  it("rejects a wait for a line at its limit, and the child runs on", async () => {
+    const child = await run("setInterval(() => {}, 1000)");
+    await expect(child.line(/^ready$/, { timeoutMs: 50 })).rejects.toThrow("The child wrote no line that matches /^ready$/ in 50 ms.");
+    expect(alive(child.child.pid)).toBe(true);
+    await expect(child.line(/^ready$/, { timeoutMs: 0 })).rejects.toThrow(RangeError);
+  });
+
+  it("writes to the input of a child and sends it messages", async () => {
+    const child = await run('process.stdin.on("data", (text) => console.log("in " + text)); process.on("message", (value) => console.log("message " + value));', { stdin: "pipe", ipc: true });
+    child.child.stdin?.write("text\n");
+    child.child.send("hello");
+    await child.line(/^in text$/);
+    await child.line(/^message hello$/);
+  });
+
+  it("rejects for a program that does not exist", async () => {
+    await expect(startChild({ command: join(await folder(), "missing") })).rejects.toThrow(/did not start: .*ENOENT/);
+  });
+
+  it("stops a child that ignores SIGTERM", async () => {
+    const child = await run('process.on("SIGTERM", () => {}); console.log("up"); setInterval(() => {}, 1000);', { stopGraceMs: 100 });
+    await child.line(/^up$/);
+    await group.stopAll();
+    expect(alive(child.child.pid)).toBe(false);
+  });
+});
+
+describe("childGroup", () => {
+  it("stops a server that is not ready, and starts children again after it", async () => {
+    const hooks: (() => Promise<void>)[] = [];
+    const group = childGroup({ after: (stopAll) => hooks.push(stopAll) });
+    const file = join(await folder(), "pid");
+    const starting = group.startServer(node(`require("node:fs").writeFileSync(${JSON.stringify(file)}, String(process.pid)); setInterval(() => {}, 1000);`)).catch((reason: unknown) => reason);
+    const pid = await waitUntil(async () => Number(await readFile(file, "utf8").catch(() => "")) || undefined);
+    await hooks[0]?.();
+    expect(alive(pid)).toBe(false);
+    expect(await starting).toBeInstanceOf(ChildServerError);
+    const next = await group.start({ command: process.execPath, args: ["-e", 'console.log("up"); setInterval(() => {}, 1000);'] });
+    await next.line(/^up$/);
+    await group.stopAll();
+    expect(alive(next.child.pid)).toBe(false);
+  });
+
+  it("keeps the signal of the caller", async () => {
+    const group = childGroup({ after: afterEach });
+    const stop = new AbortController();
+    const starting = group.startServer(node("setInterval(() => {}, 1000)", { signal: stop.signal }));
+    stop.abort();
+    await expect(starting).rejects.toThrow("The signal stopped the start of the child.");
   });
 });

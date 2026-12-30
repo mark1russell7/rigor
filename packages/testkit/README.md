@@ -12,6 +12,10 @@ Test helpers:
 - `startOtlpCollector` receives the OTLP exports of a program in another process, from the entry `@mark1russell7/rigor-testkit/otlp`.
 - `createFakeEventTarget` records the listeners of browser code in a Node test, from the entry `@mark1russell7/rigor-testkit/fakes`.
 - `startChildServer` starts a server of a test in a child process on the port 0, and reads the port that the child got. It is in the entry `@mark1russell7/rigor-testkit/child`.
+- `childGroup` stops each child of a test at its end, and `reservePort` gives a port to a program that does not accept the port 0. They are in the same entry.
+- `tempFolders` gives temporary folders that go away at the end of each test, from the entry `@mark1russell7/rigor-testkit/temp-folders`.
+- `waitUntil` waits until a condition holds. Its error has the last value. It is in the entry `@mark1russell7/rigor-testkit/wait-until`.
+- `fakeFetch` is a fake of `fetch` with scripted answers and a record of each call, from the entry `@mark1russell7/rigor-testkit/fake-fetch`.
 - `runToStop` stops a program of a test at a step or a time of a stop plan, from the entry `@mark1russell7/rigor-testkit/stop`. The entry `/stop-point` has the child side, with no packages.
 - `startXmppServer` gives an XMPP server for a client test, with STARTTLS, a login and steps as data. It is in the entry `@mark1russell7/rigor-testkit/xmpp`.
 - `testCertificates` makes the certificates of a TLS server of a test at the time of the test, from the entry `@mark1russell7/rigor-testkit/tls`.
@@ -771,7 +775,7 @@ expect(db.rows("shelf", "parts")).toEqual([]);
 
 ## A server in a child process
 
-The entry `@mark1russell7/rigor-testkit/child` starts a server of a test in a child process. The child listens on the port 0 and reports the port that it got. The test reads that port. It uses only `node:child_process` and `node:fs`.
+The entry `@mark1russell7/rigor-testkit/child` starts a server of a test in a child process. The child listens on the port 0 and reports the port that it got. The test reads that port. It uses only modules of Node.js.
 
 Do not pick a free port, close it and give it to a child. Another process can take the port before the child listens. With the port 0, the system gives the port at the listen.
 
@@ -809,6 +813,51 @@ const response = await fetch(`http://localhost:${server.port}/health`);
 - `stop()` sends `SIGTERM`, then `SIGKILL` after `stopGraceMs` (2 000 by default). Each call gives the same promise.
 - `childServerGroup()` keeps each child that it starts. `stopAll()` stops them, for the end of each test.
 - `output()` gives the last 256 KiB of the standard output and the standard error of the child.
+
+### A program that needs its port before its start
+
+Some programs do not accept the port 0, or they do not tell the port that they got. `reservePort` gives a port for such a program:
+
+```ts no-run
+import { reservePort } from "@mark1russell7/rigor-testkit/child";
+
+const { port, release } = await reservePort();
+// Start the program with the port, and stop it at the end of the test
+await release();
+```
+
+- The port is below the ports that the system gives by itself. Thus no server with the port 0 and no outgoing connection gets it.
+- The function holds a guard until `release()`: a listener on the port before it. Each other call on the computer sees the guard and takes another pair.
+- A port with a user gives the next pair. When each pair has a user, the promise rejects.
+- `from` and `to` set the range of the ports. The default is 10 240 to 32 767, or less when the system starts its own ports below 32 768.
+- Call `release()` after the end of the program. The end of the process also closes the guard.
+- A program with a fixed port in the range can still take the port before your program does. So use the port 0 where you can.
+
+### A child that ends with its test
+
+`childGroup` starts children and stops them all at the end of each test. Give it the hook of your test framework:
+
+```ts no-run
+import { afterEach, expect, it } from "vitest";
+import { childGroup } from "@mark1russell7/rigor-testkit/child";
+
+const children = childGroup({ after: afterEach });
+
+it("reports the count of the rows", async () => {
+  const worker = await children.start({ command: process.execPath, args: ["worker.js"] });
+  const [, rows] = await worker.line(/^rows (\d+)$/);
+  expect(rows).toBe("3");
+  expect(await worker.ended).toEqual({ code: 0, signal: null });
+});
+```
+
+- The hook runs after a failed test too, so no child of the group stays. A child that is not ready also stops.
+- The group stops only the processes that it started. A program that starts more processes ends them itself.
+- `line(pattern)` gives the match of the first line on the standard output or the standard error, also of a line before the call.
+- `line` rejects when the child ends with no such line, and at `timeoutMs`. The error has the last output of the child.
+- `ended` gives the exit code and the signal. It does not reject.
+- `startServer` of the group takes the options of `startChildServer`.
+- With `stdin: "pipe"`, the test writes to `child.stdin`. With `ipc: true`, the test and a Node.js child send messages.
 
 ## A stop of a process
 
@@ -1426,6 +1475,94 @@ it("writes a file", () => {
 - The undo reads the base files from the source. When a source file changed after the copy, the undo throws a `FolderFixtureError` with the fault `source-changed`.
 - The tests of one file share the copy. Thus they must not operate in parallel.
 - The entry sends the spans `rigor.folder_fixture.copy`, `rigor.folder_fixture.undo` and `rigor.folder_fixture.close`, with metrics and log records. It uses the global OpenTelemetry API when the program has the package `@opentelemetry/api`.
+
+## Temporary folders
+
+The entry `@mark1russell7/rigor-testkit/temp-folders` gives new empty folders. The hook removes them at the end of each test, also of a failed test:
+
+```ts no-run
+import { writeFileSync } from "node:fs";
+import { afterEach, expect, it } from "vitest";
+import { tempFolders } from "@mark1russell7/rigor-testkit/temp-folders";
+
+const temp = tempFolders({ prefix: "my-package-", after: afterEach });
+
+it("reads its settings", () => {
+  const file = temp.file("settings.json");
+  writeFileSync(file, '{ "rows": 3 }');
+  expect(readSettings(file).rows).toBe(3);
+});
+```
+
+- `folder()` gives the path of a new empty folder. `file(name)` gives the path of a file in a new folder, and it does not make the file.
+- The path is the real path. On macOS and Windows, the path of `tmpdir()` can be a link or a short name.
+- With no hook, call `removeAll()` yourself. The fixture also works with `node:test`.
+- When a folder does not go away, `removeAll()` removes the others first. Then it throws an error that names the folder.
+- Make the folders before the children: `const temp = tempFolders(…)`, then `const children = childGroup(…)`. Vitest runs the last hook first, so the children end before their folders go. `node:test` runs the first hook first, so there use the other sequence.
+
+## A wait until a condition holds
+
+The entry `@mark1russell7/rigor-testkit/wait-until` reads a value until it holds. The error at the limit has the last value:
+
+```ts
+import assert from "node:assert/strict";
+import { WaitTimeoutError, waitUntil } from "@mark1russell7/rigor-testkit/wait-until";
+
+const rows: string[] = [];
+setTimeout(() => rows.push("first"), 20);
+
+// The first row, when it is there
+assert.equal(await waitUntil(() => rows[0], { what: "the first row" }), "first");
+
+// A condition on the value
+const late = waitUntil(() => rows.length, { what: "two rows", accept: (count) => count >= 2, timeoutMs: 50 });
+await assert.rejects(late, (error) => error instanceof WaitTimeoutError && error.last === 1);
+```
+
+### The rules of the wait
+
+- A read holds when its value is not `false`, `null` or `undefined`. The values `0` and `""` hold. With `accept`, your function decides.
+- The limit `timeoutMs` is 5 000 by default, and `pollMs` is 10. The wait reads one more time at the limit.
+- An error of a read ends the wait. With `retryErrors: true`, the wait reads again, and the error at the limit has the last error as its cause.
+- The wait uses the real time, also when the test installs fake timers after the import. With `clock`, a test clock gives the time.
+- For a wait on checks of Vitest, `vi.waitFor` is also good. `waitUntil` adds the last value, and it works in each test framework.
+
+## A clock that a test moves
+
+This package has no clock. `fakeClock` and `fakeWallClock` of [`@mark1russell7/algebra/clock`](https://www.npmjs.com/package/@mark1russell7/algebra) are the clocks of a test. A test moves them with `advance`. The entry `/clock-shift` of this package moves the day of a complete process.
+
+## A fake of fetch
+
+The entry `@mark1russell7/rigor-testkit/fake-fetch` is for a client that gets its `fetch` as a parameter. It gives scripted answers and keeps a record of each call:
+
+```ts
+import assert from "node:assert/strict";
+import { fakeFetch } from "@mark1russell7/rigor-testkit/fake-fetch";
+
+// The client of the test: it tries one more time after a 503.
+const client = async (fetch: (url: string, init?: RequestInit) => Promise<Response>) => {
+  const send = () => fetch("https://api.test/rows", { method: "POST", body: "[1]" });
+  const first = await send();
+  return (first.status === 503 ? await send() : first).json();
+};
+
+const fake = fakeFetch([{ status: 503 }, { body: { rows: 1 } }]);
+assert.deepEqual(await client(fake.fetch), { rows: 1 });
+assert.deepEqual(fake.calls.map((call) => `${call.method} ${call.url} ${call.body}`), ["POST https://api.test/rows [1]", "POST https://api.test/rows [1]"]);
+assert.equal(fake.left(), 0);
+assert.deepEqual(fake.unanswered, []);
+```
+
+### The rules of the fake
+
+- One answer serves each call. A list gives one answer to each call. A function gives the answer from the call and its index.
+- An answer has `status`, `headers` and `body`. A body that is not text or bytes goes as JSON. A `Response` is also an answer, and an `Error` rejects the call.
+- A call after the end of the list rejects, and `unanswered` keeps it. Check that list, because a client with retries can hide the error.
+- `left()` gives the count of the answers that no call got. With `repeatLast: true`, the last answer serves each later call.
+- A call rejects when its signal aborts, also while the answer is not ready.
+- The scripted server of the entry `/http` tests the bytes on the wire. Use it when the client opens its own connection.
+
+These helpers write no span and no metric. A span of a helper goes into the capture of the test that uses it.
 
 ## The outcome of each known fail
 
