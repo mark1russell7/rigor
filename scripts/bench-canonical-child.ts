@@ -1,19 +1,19 @@
 // One child of the bench of canonicalJson. It times canonicalJson on a seeded set of nested plain records, and prints one JSON
-// line for rigor-bench: the time in milliseconds, the hash of the arm and the digest of all the outputs.
+// line for rigor-bench: the time in milliseconds and the hash of all the outputs. The runner compares the field `digest` of the arms.
 //
-//   node scripts/bench-canonical-child.ts --case main   (the frozen copy of version 0.2.3, from commit 90722e8)
+//   node scripts/bench-canonical-child.ts --case 0.2.3  (the frozen copy of version 0.2.3, from commit 90722e8)
 //   node scripts/bench-canonical-child.ts --case new    (canonicalJson of this checkout)
 //
 // The runner scripts/bench-canonical.ts starts it in a fresh process for each arm and round.
 
 const flag = process.argv.indexOf("--case");
 const arm = flag >= 0 ? process.argv[flag + 1] : undefined;
-if (arm !== "main" && arm !== "new") throw new Error(`Give --case main or --case new, not ${String(arm)}.`);
+if (arm !== "0.2.3" && arm !== "new") throw new Error(`Give --case 0.2.3 or --case new, not ${String(arm)}.`);
 
 const { canonicalJson, sha256Hex } = await import("../packages/generators/src/hash.ts");
 const { canonicalJsonV023 } = await import("../packages/generators/src/canonical-0.2.3.fixture.ts");
 const { random } = await import("../packages/generators/src/random.ts");
-const write: (value: unknown) => string = arm === "main" ? (v) => canonicalJsonV023(v) : (v) => canonicalJson(v);
+const write: (value: unknown) => string = arm === "0.2.3" ? (v) => canonicalJsonV023(v) : (v) => canonicalJson(v);
 
 const r = random("bench-canonical");
 const kinds = ["reading", "event", "status", "notice"];
@@ -44,5 +44,5 @@ const start = performance.now();
 let outputs: string[] = [];
 for (let i = 0; i < 10; i++) outputs = pass();
 const ms = performance.now() - start;
-const digest = sha256Hex(outputs.join("\n"));
-console.log(JSON.stringify({ ms, hash: digest, digest }));
+const hash = sha256Hex(outputs.join("\n"));
+console.log(JSON.stringify({ ms, hash, digest: hash }));

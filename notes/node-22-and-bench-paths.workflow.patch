@@ -1,0 +1,37 @@
+diff --git a/.github/workflows/bench-canonical.yml b/.github/workflows/bench-canonical.yml
+index 7719628..674566e 100644
+--- a/.github/workflows/bench-canonical.yml
++++ b/.github/workflows/bench-canonical.yml
+@@ -9,6 +9,7 @@ on:
+     paths:
+       - packages/generators/src/hash.ts
+       - packages/generators/src/canonical-0.2.3.fixture.ts
++      - scripts/bench-arms.ts
+       - scripts/bench-canonical.ts
+       - scripts/bench-canonical-child.ts
+       - .github/workflows/bench-canonical.yml
+diff --git a/.github/workflows/bench-sha256.yml b/.github/workflows/bench-sha256.yml
+index 28c1bec..480579c 100644
+--- a/.github/workflows/bench-sha256.yml
++++ b/.github/workflows/bench-sha256.yml
+@@ -8,6 +8,7 @@ on:
+   pull_request:
+     paths:
+       - packages/generators/src/hash.ts
++      - scripts/bench-arms.ts
+       - scripts/bench-sha256.ts
+       - scripts/bench-sha256-child.ts
+       - .github/workflows/bench-sha256.yml
+diff --git a/.github/workflows/ci.yml b/.github/workflows/ci.yml
+index 5f084d3..b114e9f 100644
+--- a/.github/workflows/ci.yml
++++ b/.github/workflows/ci.yml
+@@ -26,6 +26,8 @@ defaults:
+ jobs:
+   ci:
+     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@844115e42200b2806af31dcc433e0aa119b4d3bc # main
++    with:
++      node-versions: '["22", "26"]'
+     secrets:
+       CONVENTIONS_PRIVATE_NAMES: ${{ secrets.CONVENTIONS_PRIVATE_NAMES }}
+ 
