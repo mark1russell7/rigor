@@ -1,5 +1,13 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.19
+
+### Patch Changes
+
+- 8c3f856: The entry `/rigs` uses `combinations` and `coveringSubset` of `@mark1russell7/rigor-generators` in place of a local copy. Its results do not change. PATCH: no change of the public API.
+- Updated dependencies [8c3f856]
+  - @mark1russell7/rigor-generators@0.3.1
+
 ## 0.3.18
 
 ### Patch Changes
