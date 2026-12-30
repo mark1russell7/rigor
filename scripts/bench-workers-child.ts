@@ -10,23 +10,34 @@ import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { statusMemory } from "../packages/bench/src/fresh.ts";
-import { type TestRunner, type WorkerArm, runnerArgv, vitestDefault } from "./worker-suite.ts";
+import { type WorkerArm, runnerArgv, vitestDefault } from "./worker-suite.ts";
 
-const arg = (name: string): string => {
-  const i = process.argv.indexOf(name);
-  const value = i >= 0 ? process.argv[i + 1] : undefined;
-  if (value === undefined) throw new Error(`Give ${name}.`);
-  return value;
-};
-const suite = resolve(arg("--suite"));
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-workers-child.ts",
+  options: {
+    suite: { type: "text", required: true, placeholder: "folder", text: "The folder of the suite." },
+    vitest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Vitest." },
+    jest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Jest." },
+    runner: { type: "text", choices: ["vitest", "jest"], required: true, text: "The test runner." },
+    pool: { type: "text", required: true, text: "The pool of Vitest." },
+    isolate: { type: "text", choices: ["true", "false"], required: true, text: "The isolation of each test file." },
+    case: { type: "text", required: true, text: "The count of the workers, or base for the default of Vitest." },
+  },
+});
+if (read.tag === "err") throw read.error;
+const { values } = read.value;
+const suite = resolve(values.suite);
 const temp = mkdtempSync(join(tmpdir(), "bench-workers-"));
 const out = join(temp, "report.json");
-const base = arg("--case") === "base";
+const base = values.case === "base";
 const arm: WorkerArm = base
   ? vitestDefault(availableParallelism())
-  : { runner: arg("--runner") as TestRunner, pool: arg("--pool"), isolate: arg("--isolate"), workers: Number(arg("--case")) };
-const module = resolve(arg(base || arm.runner === "vitest" ? "--vitest" : "--jest"));
+  : { runner: values.runner, pool: values.pool, isolate: values.isolate, workers: Number(values.case) };
+const program = base || arm.runner === "vitest" ? values.vitest : values.jest;
+if (program === undefined) throw new Error(`Give the program of the runner ${arm.runner}.`);
+const module = resolve(program);
 
 /** The private memory of the process `root` and of each process under it, in bytes. It is null on a system with no `/proc`. */
 function treeMemory(root: number): number | null {

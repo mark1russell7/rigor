@@ -26,7 +26,22 @@ type Band: .#Band
 type BandKind: .#BandKind
 type BandOptions: .#BandOptions
 type BatchSpan: .#BatchSpan
+type BenchChoice: .#BenchChoice
+type BenchFlagOption: .#BenchFlagOption
+type BenchGivenValue: .#BenchGivenValue
+type BenchIntegersOption: .#BenchIntegersOption
 type BenchMachine: .#BenchMachine
+type BenchNumberOption: .#BenchNumberOption
+type BenchOption: .#BenchOption
+type BenchOptionFault: .#BenchOptionFault
+type BenchOptionValue: .#BenchOptionValue
+BenchOptionsError: .#BenchOptionsError
+type BenchOptionsRead: .#BenchOptionsRead
+type BenchProgram: .#BenchProgram
+type BenchTextOption: .#BenchTextOption
+type BenchTextsOption: .#BenchTextsOption
+type BenchValueOption: .#BenchValueOption
+type BenchWords: .#BenchWords
 type Better: .#Better
 type BudgetLook: .#BudgetLook
 type BudgetLooksOptions: .#BudgetLooksOptions
@@ -276,6 +291,12 @@ type RatioSpan: .#RatioSpan
 type ReadTwiceOptions: .#ReadTwiceOptions
 type RecentRunsOptions: .#RecentRunsOptions
 type ReleaseNotes: .#ReleaseNotes
+type ReportFamily: .#ReportFamily
+type ReportFault: .#ReportFault
+ReportFaultsError: .#ReportFaultsError
+type ReportReadsOptions: .#ReportReadsOptions
+type ReportRow: .#ReportRow
+type ReportVerdict: .#ReportVerdict
 type ResultRead: .#ResultRead
 type ResultRow: .#ResultRow
 type ResultRows: .#ResultRows
@@ -366,6 +387,7 @@ armOrder: .#armOrder
 armVerdicts: .#armVerdicts
 balanceOrders: .#balanceOrders
 balancedRounds: .#balancedRounds
+benchOptions: .#benchOptions
 budgetLookSpend: .#budgetLookSpend
 budgetLooksVerdict: .#budgetLooksVerdict
 budgetRecordCases: .#budgetRecordCases
@@ -474,6 +496,7 @@ readOutputHashes: .#readOutputHashes
 readSpeedEvidence: .#readSpeedEvidence
 readTwice: .#readTwice
 recentRuns: .#recentRuns
+reportReads: .#reportReads
 resultRows: .#resultRows
 resultVerdict: .#resultVerdict
 roundSlope: .#roundSlope
@@ -971,6 +994,36 @@ interface BatchSpan {
   readonly end: number;
 }
 
+### .#BenchChoice
+type BenchChoice<Option> = Option extends {
+  readonly choices: readonly (infer Choice)[];
+} ? Choice : string;
+
+### .#BenchFlagOption
+interface BenchFlagOption {
+  readonly type: "flag";
+  readonly text: string;
+}
+
+### .#BenchGivenValue
+type BenchGivenValue<Option extends BenchOption> = Option extends {
+  readonly type: "flag";
+} ? boolean : Option extends {
+  readonly type: "text";
+} ? BenchChoice<Option> : Option extends {
+  readonly type: "texts";
+} ? readonly BenchChoice<Option>[] : Option extends {
+  readonly type: "integers";
+} ? readonly number[] : number;
+
+### .#BenchIntegersOption
+interface BenchIntegersOption extends BenchValueOption {
+  readonly type: "integers";
+  readonly default?: readonly number[];
+  readonly min?: number;
+  readonly max?: number;
+}
+
 ### .#BenchMachine
 export interface BenchMachine {
   readonly family?: string;
@@ -982,6 +1035,82 @@ export interface BenchMachine {
   readonly part?: string;
   readonly variant?: string;
   readonly revision?: string;
+}
+
+### .#BenchNumberOption
+interface BenchNumberOption extends BenchValueOption {
+  readonly type: "integer" | "number";
+  readonly default?: number;
+  readonly min?: number;
+  readonly max?: number;
+}
+
+### .#BenchOption
+type BenchOption = BenchTextOption | BenchTextsOption | BenchNumberOption | BenchIntegersOption | BenchFlagOption;
+
+### .#BenchOptionFault
+interface BenchOptionFault {
+  readonly at: string;
+  readonly text: string;
+}
+
+### .#BenchOptionValue
+type BenchOptionValue<Option extends BenchOption> = Option extends {
+  readonly type: "flag";
+} | {
+  readonly required: true;
+} | {
+  readonly default: string | number | readonly unknown[];
+} ? BenchGivenValue<Option> : BenchGivenValue<Option> | undefined;
+
+### .#BenchOptionsError
+export declare class BenchOptionsError extends RangeError {
+  readonly faults: readonly BenchOptionFault[];
+  readonly usage: string;
+  constructor(faults: readonly BenchOptionFault[], usage: string);
+}
+
+### .#BenchOptionsRead
+interface BenchOptionsRead<Options extends Readonly<Record<string, BenchOption>>> {
+  readonly values: { readonly [Name in keyof Options]: BenchOptionValue<Options[Name]>; };
+  readonly words: readonly string[];
+}
+
+### .#BenchProgram
+interface BenchProgram<Options extends Readonly<Record<string, BenchOption>> = Readonly<Record<string, BenchOption>>> {
+  readonly command: string;
+  readonly options: Options;
+  readonly words?: BenchWords;
+}
+
+### .#BenchTextOption
+interface BenchTextOption extends BenchValueOption {
+  readonly type: "text";
+  readonly default?: string;
+  readonly choices?: readonly string[];
+}
+
+### .#BenchTextsOption
+interface BenchTextsOption extends BenchValueOption {
+  readonly type: "texts";
+  readonly default?: readonly string[];
+  readonly choices?: readonly string[];
+}
+
+### .#BenchValueOption
+interface BenchValueOption {
+  readonly text: string;
+  readonly placeholder?: string;
+  readonly required?: boolean;
+  readonly emptyIsDefault?: boolean;
+}
+
+### .#BenchWords
+interface BenchWords {
+  readonly name: string;
+  readonly text: string;
+  readonly min?: number;
+  readonly max?: number;
 }
 
 ### .#Better
@@ -2882,6 +3011,45 @@ interface ReleaseNotes {
   readonly notes: string;
 }
 
+### .#ReportFamily
+interface ReportFamily extends ReportVerdict {
+  readonly family: string;
+}
+
+### .#ReportFault
+interface ReportFault {
+  readonly path: string;
+  readonly text: string;
+}
+
+### .#ReportFaultsError
+export declare class ReportFaultsError extends RangeError {
+  readonly faults: readonly ReportFault[];
+  constructor(faults: readonly ReportFault[]);
+}
+
+### .#ReportReadsOptions
+interface ReportReadsOptions {
+  readonly path?: string;
+}
+
+### .#ReportRow
+interface ReportRow extends ReportVerdict {
+  readonly name: string;
+  readonly families?: readonly ReportFamily[] | undefined;
+}
+
+### .#ReportVerdict
+interface ReportVerdict {
+  readonly outcome: TimeOutcome;
+  readonly medianRatio?: number | undefined;
+  readonly interval?: {
+    readonly estimate: number;
+    readonly low: number;
+    readonly high: number;
+  } | undefined;
+}
+
 ### .#ResultRead
 interface ResultRead extends CaseResults {
   readonly outcome: "accepted" | "refused";
@@ -3532,6 +3700,9 @@ export declare function balanceOrders<T extends PairedTime>(records: readonly T[
 ### .#balancedRounds
 export declare function balancedRounds(arms: number): number;
 
+### .#benchOptions
+export declare function benchOptions<const Options extends Readonly<Record<string, BenchOption>>>(argv: readonly string[], program: BenchProgram<Options>): Result<BenchOptionsRead<Options>, BenchOptionsError>;
+
 ### .#budgetLookSpend
 export declare function budgetLookSpend(looks: readonly BudgetLook[]): number;
 
@@ -3875,6 +4046,9 @@ export declare function recentRuns<T>(items: readonly T[], read: (item: T) => {
   readonly model: string;
   readonly run: string;
 }, options: RecentRunsOptions): T[];
+
+### .#reportReads
+export declare function reportReads(rows: readonly ReportRow[], options?: ReportReadsOptions): GateRecordCase[];
 
 ### .#resultRows
 export declare function resultRows(content: unknown): ResultRow[];

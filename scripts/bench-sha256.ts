@@ -5,17 +5,20 @@
 //   node scripts/bench-sha256.ts --rounds 12 --out bench-sha256.json
 
 import { writeFileSync } from "node:fs";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { benchEnv, freshArms } from "../packages/bench/src/fresh.ts";
 import { bootstrapMedianRatio } from "../packages/statistics/src/bootstrap.ts";
 import { median } from "../packages/statistics/src/describe.ts";
 
-const arg = (name: string, fallback: string): string => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1]! : fallback;
-};
-const rounds = Number(arg("--rounds", "12"));
-const out = arg("--out", "bench-sha256.json");
-if (!Number.isInteger(rounds) || rounds < 2) throw new Error(`--rounds is an integer of 2 or more, not ${rounds}.`);
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-sha256.ts",
+  options: {
+    rounds: { type: "integer", default: 12, min: 2, text: "The rounds of each arm." },
+    out: { type: "text", default: "bench-sha256.json", placeholder: "file", text: "The file of the raw times." },
+  },
+});
+if (read.tag === "err") throw read.error;
+const { rounds, out } = read.value.values;
 
 const run = await freshArms({
   arms: [

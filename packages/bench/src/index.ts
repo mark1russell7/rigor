@@ -23,6 +23,24 @@ export {
   budgetLooksVerdict,
   budgetVerdict,
 } from "./budget.ts";
+export {
+  type BenchChoice,
+  type BenchFlagOption,
+  type BenchGivenValue,
+  type BenchIntegersOption,
+  type BenchNumberOption,
+  type BenchOption,
+  type BenchOptionFault,
+  type BenchOptionValue,
+  BenchOptionsError,
+  type BenchOptionsRead,
+  type BenchProgram,
+  type BenchTextOption,
+  type BenchTextsOption,
+  type BenchValueOption,
+  type BenchWords,
+  benchOptions,
+} from "./bench-options.ts";
 export { type AaBias, type AaBiasOptions, type AaBiasOutcome, BIAS_POOL_CASES, type CaseBias, type CaseBiasOptions, aaBias, caseBias } from "./bias.ts";
 export { type CaseTimeVerdict, type CaseVerdictOptions, type JobCaseVerdict, type JobCaseVerdicts, jobCaseVerdicts, pairedCaseVerdicts } from "./case-verdicts.ts";
 export { type GrowthOptions, type GrowthOutcome, type GrowthRound, type GrowthStep, type GrowthVerdict, growthVerdict } from "./growth.ts";
@@ -105,6 +123,7 @@ export {
   readGateRecord,
   writeGateRecord,
 } from "./gate-record.ts";
+export { type ReportFamily, type ReportFault, ReportFaultsError, type ReportReadsOptions, type ReportRow, type ReportVerdict, reportReads } from "./report-reads.ts";
 export { type ControlFactors, type ControlOptions, type ControlRow, type GroupCounts, type GroupFactor, type MeasuredFactor, type NoFactor, controlFactor } from "./control.ts";
 export {
   type BudgetResult,

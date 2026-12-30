@@ -6,9 +6,14 @@
 //
 // The runner scripts/bench-sha256.ts starts it in a fresh process for each arm and round.
 
-const flag = process.argv.indexOf("--case");
-const arm = flag >= 0 ? process.argv[flag + 1] : undefined;
-if (arm !== "native" && arm !== "portable") throw new Error(`Give --case native or --case portable, not ${String(arm)}.`);
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
+
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-sha256-child.ts",
+  options: { case: { type: "text", choices: ["native", "portable"], required: true, text: "The arm of this process." } },
+});
+if (read.tag === "err") throw read.error;
+const arm = read.value.values.case;
 // The portable arm hides node:crypto before the module loads, so sha256Hex takes the code that a browser runs.
 if (arm === "portable") Object.defineProperty(process, "getBuiltinModule", { value: () => undefined, configurable: true });
 
