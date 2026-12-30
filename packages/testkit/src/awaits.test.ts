@@ -132,6 +132,26 @@ describe("a function that an object holds", () => {
     expect(places({ "laws.ts": laws, "a.test.ts": `import { laws } from "./laws.js";\nit("a", laws.holds);` })).toEqual([]);
   });
 
+  it.each([
+    ["a function with a block", "function make() { const p = q; return { calls: 1, run: async () => fc.assert(p) }; }"],
+    ["a short function", "const make = () => ({ run: async () => fc.assert(p) });"],
+    ["a name in its result", "const make = function () { const made = { run: () => fc.assert(p) }; return made; };"],
+  ])("follows an object that %s gives", (_, head) => {
+    const test = (line: string): readonly string[] => read(`${head}\nit("a", async () => {\nconst made = make();\n${line}\n});`);
+    expect(test("made.run();")).toEqual(["8: made.run();"]);
+    expect(test("make().run();")).toEqual(["8: make().run();"]);
+    expect(test("await made.run();")).toEqual([]);
+    expect(test("await make().run();")).toEqual([]);
+    expect(test("await expect(made.run).rejects.toThrow();")).toEqual([]);
+    expect(test("await made.run(); make().run();")).toHaveLength(1);
+  });
+
+  it("reports the object of an early return, and the object of a promise", () => {
+    const early = `function make(a) {\nif (a) return { run: () => fc.assert(p) };\nreturn { run: () => fc.assert(p) };\n}`;
+    expect(read(`${early}\nit("a", async () => { await make().run(); });`)).toEqual(["6: if (a) return { run: () => fc.assert(p) };"]);
+    expect(read(`const make = async () => ({ run: () => fc.assert(p) });\nit("a", async () => { await (await make()).run(); });`)).toHaveLength(1);
+  });
+
   it("takes the last field of a name, and reports a member that no code reads", () => {
     expect(read(`const laws = { holds: () => fc.assert(p), ...{ holds: () => 1 } };\nit("a", async () => { await laws.holds(); });`)).toEqual([
       "5: const laws = { holds: () => fc.assert(p), ...{ holds: () => 1 } };",
@@ -149,6 +169,7 @@ describe("a promise with the two functions of then", () => {
     ["a function that gives the failure", "", "(error) => error"],
     ["a helper", "const failed = (error) => { throw error; };\n", "failed"],
     ["a function by its declaration", "function failed(error) { seen.push(error); }\n", "failed"],
+    ["a short function that keeps the failure", "", "(error) => void seen.push(error)"],
     ["no function", "", "undefined"],
   ];
   it.each(FAILS)("follows then with %s as its second function", (_, head, failed) => {
@@ -160,6 +181,10 @@ describe("a promise with the two functions of then", () => {
 
   it.each(["() => {}", "() => undefined", "() => void 0", "() => null", "() => { return; }", "function () {}", "unknown", "nothing"])("reports a failure that %s drops", (failed) => {
     expect(read(`const nothing = () => {};\nit("a", async () => {\nawait fc.assert(p).then(f, ${failed});\n});`)).toEqual([`7: await fc.assert(p).then(f, ${failed});`]);
+  });
+
+  it("reports a second function that is a parameter, because the caller can give an empty one", () => {
+    expect(read(`async function holds(failed) {\nawait fc.assert(p).then(f, failed);\n}\nit("a", async () => { await holds(() => {}); });`)).toEqual(["6: await fc.assert(p).then(f, failed);"]);
   });
 });
 
@@ -282,8 +307,6 @@ describe("the properties of this repository", () => {
       "testkit/src/fast-check-versions.test.ts": 5,
       // A list of tasks, which `inOrder` waits for
       "testkit/src/metamorphic.ts": 1,
-      // A member of the result of a fixture. Each test waits for it
-      "testkit/src/property-limit.test.ts": 1,
       // Types only: no test runs this file
       "testkit/test/fast-check-4/types.ts": 1,
     });

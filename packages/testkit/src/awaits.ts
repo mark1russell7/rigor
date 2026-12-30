@@ -387,11 +387,32 @@ class Sources {
     // `it.each(rows)` and `test.extend(fixtures)` give a function of the test runner
     if (node.type === "CallExpression" || node.type === "TaggedTemplateExpression") {
       const value = this.valueOf(nodeOf(node["callee"] ?? node["tag"]));
-      return value?.kind === "runner" ? value : undefined;
+      return value?.kind === "runner" ? value : this.#resultOf(value);
     }
     const loaded = node.type === "AwaitExpression" ? nodeOf(node["argument"]) : undefined;
     const from = loaded?.type === "ImportExpression" ? nameOf(loaded["source"]) : undefined;
     return from === undefined ? undefined : this.#module(this.file(node), from);
+  }
+
+  /** This function gives the function of a declared value, when a read file has it. */
+  functionOf(value: Value | undefined): AstNode | undefined {
+    if (value?.kind !== "declared") return undefined;
+    const { declaration } = value;
+    if (FUNCTIONS.has(declaration.type)) return declaration;
+    // The parent of a parameter is a function too, but the parameter has no code to read
+    const parent = this.parent(declaration);
+    return parent !== undefined && FUNCTIONS.has(parent.type) && parent["id"] === declaration ? parent : undefined;
+  }
+
+  /** This function gives the object that a call gives: the result of a short function, or of the last statement of its block. */
+  #resultOf(value: Value | undefined): Value | undefined {
+    const called = this.functionOf(value);
+    if (called === undefined || called["async"] === true || called["generator"] === true) return undefined;
+    const body = nodeOf(called["body"]);
+    const last = body?.type === "BlockStatement" ? nodesOf(body["body"]).at(-1) : undefined;
+    const result = this.valueOf(body?.type === "BlockStatement" ? (last?.type === "ReturnStatement" ? nodeOf(last["argument"]) : undefined) : body);
+    const object = result?.kind === "object" || result?.kind === "declared" ? result.object : undefined;
+    return object === undefined ? undefined : { kind: "object", object };
   }
 
   #declarationOf(id: AstNode): AstNode | undefined {
@@ -417,7 +438,7 @@ class Sources {
 /** This function tells if an expression is no value: nothing, `undefined`, `null` or `void 0`. */
 function isNothing(node: AstNode | undefined): boolean {
   if (node === undefined || (node.type === "Identifier" && nameOf(node) === "undefined")) return true;
-  return (node.type === "Literal" && node["value"] === null && node["raw"] === "null") || (node.type === "UnaryExpression" && node["operator"] === "void");
+  return (node.type === "Literal" && node["value"] === null && node["raw"] === "null") || (node.type === "UnaryExpression" && node["operator"] === "void" && nodeOf(node["argument"])?.type === "Literal");
 }
 
 /** The text of a called function, for example `t.test`. */
@@ -497,11 +518,7 @@ class Follower {
   /** This function tells if the second argument of `then` drops the failure. It does when its function does nothing, or when no read file has it. */
   #drops(argument: AstNode): boolean {
     if (isNothing(argument)) return false;
-    const value = this.#sources.valueOf(argument);
-    if (value?.kind !== "declared") return true;
-    const { declaration } = value;
-    const taker = FUNCTIONS.has(declaration.type) ? declaration : this.#sources.parent(declaration);
-    const body = taker !== undefined && FUNCTIONS.has(taker.type) ? nodeOf(taker["body"]) : undefined;
+    const body = nodeOf(this.#sources.functionOf(this.#sources.valueOf(argument))?.["body"]);
     if (body === undefined) return true;
     if (body.type !== "BlockStatement") return isNothing(body);
     return nodesOf(body["body"]).every((statement) => statement.type === "ReturnStatement" && isNothing(nodeOf(statement["argument"])));
