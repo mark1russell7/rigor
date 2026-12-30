@@ -284,7 +284,7 @@ The default form of `canonicalJson` is RFC 8785 (JCS). Three options change it:
 A program that signs documents can have a small canonical JSON of its own. It sorts the keys, writes no white space and refuses a value with no JSON text. For each JSON document, `canonicalJson` gives the same text, so the signatures stay valid. A property test holds the two equal. There are two differences:
 
 - A string with a lone surrogate causes a `RangeError` in the default form. The form `"json"` writes the escape of `JSON.stringify`.
-- `undefined` as the whole document gives `null`.
+- `undefined` as the whole document gives `null`. A hole of an array gives `null` too, as in `JSON.stringify`.
 
 By default, `canonicalJson` refuses each object that keeps its content out of its own keys. `JSON.stringify` writes such an object as `{}`, so two of them with other contents get the same hash:
 

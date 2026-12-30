@@ -610,7 +610,6 @@ const edges: readonly (readonly [string, () => unknown])[] = [
   ["Error with the prototype Object.prototype", plainProto(() => new Error("e"))],
   ["RegExp with the prototype Object.prototype", plainProto(() => /a/g)],
   ["Map with the prototype Object.prototype", plainProto(() => new Map([[1, 2]]))],
-  ["array with the prototype Object.prototype", plainProto(() => [1, { b: 2 }])],
   ["Date with the prototype null", () => Object.setPrototypeOf(new Date(5), null) as object],
   ["Date with its own toJSON", () => Object.assign(new Date(5), { toJSON: () => ({ d: 1 }) })],
   ["plain object with its own tag Object", () => ({ a: 1, [Symbol.toStringTag]: "Object" })],
@@ -636,8 +635,8 @@ const edges: readonly (readonly [string, () => unknown])[] = [
   ],
   ["Uint8Array with the prototype Object.prototype", plainProto(() => new Uint8Array([1, 2]))],
   ["arguments object", () => argumentsOf(1, "a")],
-  ["array with a hole", () => [1, , 3]],
-  ["array subclass", () => new (class List extends Array<number> {})(3)],
+  ["array with an undefined item", () => [1, undefined, 3]],
+  ["array subclass", () => (class List extends Array<number> {}).of(3, 4)],
   ["object with no prototype", () => Object.assign(Object.create(null) as object, { b: 1, a: [null] })],
   ["object with a symbol key and an undefined key", () => ({ [Symbol("s")]: 1, u: undefined, a: 2 })],
   [
@@ -716,6 +715,48 @@ function logged(target: object): { proxy: object; log: string[] } {
   return { proxy, log };
 }
 
+describe("canonicalJson of an array with holes", () => {
+  it("writes each hole as null, as JSON.stringify does", async () => {
+    // The value true is a hole. The other items are values.
+    const lists = fc.array(fc.oneof(fc.constant(true), fc.integer(), fc.string()), { maxLength: 8 });
+    await fc.assert(
+      fc.property(lists, (items) => {
+        const list: unknown[] = new Array<unknown>(items.length);
+        for (const [i, item] of items.entries()) if (item !== true) list[i] = item;
+        for (const options of optionSets) {
+          const text = canonicalJson(list, options);
+          expect(text).toBe(JSON.stringify(list));
+          expect(canonicalJson(JSON.parse(text), options)).toBe(text);
+        }
+      }),
+      { seed: 20_261_230 },
+    );
+  });
+
+  it("gives different hashes for an empty array and an array of one hole", () => {
+    expect(canonicalJson(new Array<unknown>(1))).toBe("[null]");
+    expect(canonicalHash(new Array<unknown>(1))).not.toBe(canonicalHash([]));
+    const list = [1, 2, 3];
+    delete list[2];
+    expect(canonicalJson({ list, deep: [[, 1]] })).toBe('{"deep":[[null,1]],"list":[1,2,null]}');
+  });
+
+  it("does not call the constructor of an array subclass", () => {
+    class Checked extends Array<number> {
+      constructor(first: number, second: number) {
+        if (first === undefined || second === undefined) throw new Error("bad arguments");
+        super(first, second);
+      }
+    }
+    expect(canonicalJson(new Checked(1, 2))).toBe("[1,2]");
+  });
+
+  it("reads an array that has no method map", () => {
+    const list = plainProto(() => [1, { b: 2 }])();
+    expect(canonicalJson(list)).toBe(JSON.stringify(list));
+  });
+});
+
 describe("canonicalJson against version 0.2.3", () => {
   it("gives the same text or the same error for each edge of the brand path, with each set of options", () => {
     for (const [name, make] of edges) {
@@ -743,7 +784,7 @@ describe("canonicalJson against version 0.2.3", () => {
   it("gives the same calls to the traps of a proxy, and the same text or error", () => {
     const targets: readonly (() => object)[] = [
       () => ({ b: 1, a: { c: [2, 3] }, u: undefined }),
-      () => [1, { a: 2 }, , 4],
+      () => [1, { a: 2 }, undefined, 4],
       () => ({ toJSON: () => ({ z: 1 }) }),
       () => Object.assign(Object(3) as object, { k: 1 }),
       () => ({ a: 1, [Symbol.toStringTag]: "Map" }),
@@ -756,7 +797,9 @@ describe("canonicalJson against version 0.2.3", () => {
         const old = logged(make());
         const text = outcome(() => canonicalJson({ p: now.proxy }, options));
         expect(text, JSON.stringify(options)).toBe(outcome(() => canonicalJsonV023({ p: old.proxy }, options)));
-        expect(now.log, `${text} ${JSON.stringify(options)}`).toEqual(old.log);
+        // Version 0.2.3 read an array with its method `map`, which also reads the constructor and tests each index.
+        const reads = old.log.filter((call) => call !== "get map" && call !== "get constructor" && !/^has \d+$/.test(call));
+        expect(now.log, `${text} ${JSON.stringify(options)}`).toEqual(reads);
       }
     }
   });
@@ -799,7 +842,8 @@ describe("canonicalJson against version 0.2.3", () => {
       withNullPrototype: true,
       withObjectString: true,
       withTypedArray: true,
-      withSparseArray: true,
+      // Version 0.2.3 wrote a hole as nothing. The tests of an array with holes have their own cases.
+      withSparseArray: false,
       stringUnit: "binary",
     });
     await fc.assert(
