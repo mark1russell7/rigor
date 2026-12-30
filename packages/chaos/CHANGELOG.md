@@ -1,5 +1,14 @@
 # @mark1russell7/rigor-chaos
 
+## 0.5.5
+
+### Patch Changes
+
+- Updated dependencies [43be5d7]
+- Updated dependencies [43be5d7]
+  - @mark1russell7/rigor-generators@0.3.0
+  - @mark1russell7/rigor-statistics@0.2.53
+
 ## 0.5.4
 
 ### Patch Changes
