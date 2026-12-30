@@ -3,9 +3,10 @@
  *
  * The hash is the same on each platform. On Node, `sha256Hex` of UTF-8 input or of bytes uses `node:crypto` for speed.
  * `createSha256()` hashes bytes that come in parts, for example the chunks of a file upload. Its digest is the digest of all the bytes.
- * It reads the same bytes as the portable code. The portable code runs in browsers and for the input `"wtf8"`.
+ * The portable code reads the same bytes. It runs where the platform has no `node:crypto`, for example in browsers.
  * `canonicalHash(value)` is `sha256Hex(canonicalJson(value))`: equal values give equal hashes, also when their keys have another order.
  */
+import { bytesOf } from "./utf8.ts";
 
 /** The round constants of SHA-256. */
 const K: readonly number[] = [
@@ -38,50 +39,6 @@ export interface Sha256 {
   update(bytes: Uint8Array): Sha256;
   /** This method gives the digest of all the bytes, as 64 lowercase hex characters. A second call causes an `Error`. */
   digest(): string;
-}
-
-/**
- * This function writes the bytes of a string into `out` and gives the count of the bytes. With no `out`, it only counts.
- * It reads the UTF-16 code units, so it makes no string for each character.
- */
-function writeBytes(text: string, wtf8: boolean, out?: Uint8Array): number {
-  let n = 0;
-  for (let i = 0; i < text.length; i++) {
-    let c = text.charCodeAt(i);
-    if (c >= 0xd800 && c < 0xe000) {
-      const low = i + 1 < text.length ? text.charCodeAt(i + 1) : 0;
-      if (c < 0xdc00 && low >= 0xdc00 && low < 0xe000) {
-        c = 0x10000 + ((c - 0xd800) << 10) + (low - 0xdc00);
-        i++;
-      } else if (!wtf8) c = 0xfffd;
-    }
-    if (c < 0x80) {
-      if (out !== undefined) out[n] = c;
-      n += 1;
-    } else if (c < 0x800) {
-      if (out !== undefined) {
-        out[n] = 0xc0 | (c >> 6);
-        out[n + 1] = 0x80 | (c & 63);
-      }
-      n += 2;
-    } else if (c < 0x10000) {
-      if (out !== undefined) {
-        out[n] = 0xe0 | (c >> 12);
-        out[n + 1] = 0x80 | ((c >> 6) & 63);
-        out[n + 2] = 0x80 | (c & 63);
-      }
-      n += 3;
-    } else {
-      if (out !== undefined) {
-        out[n] = 0xf0 | (c >> 18);
-        out[n + 1] = 0x80 | ((c >> 12) & 63);
-        out[n + 2] = 0x80 | ((c >> 6) & 63);
-        out[n + 3] = 0x80 | (c & 63);
-      }
-      n += 4;
-    }
-  }
-  return n;
 }
 
 /** The part of a hash of `node:crypto` that this module uses. */
@@ -120,38 +77,21 @@ function builtinCrypto(): NodeCrypto | null {
  * This function gives the SHA-256 digest of the bytes of a string, or of a `Uint8Array`, as 64 lowercase hex characters.
  * For a string, the option `input` selects the bytes of a lone surrogate. It is not for passwords: it has no salt and no cost.
  *
- * On Node, the input `"utf8"` and bytes go through `node:crypto`. Node writes a lone surrogate as the bytes of U+FFFD, as `TextEncoder`
- * does, so the hash is the hash of the portable code.
+ * On Node, each input goes through `node:crypto`. Node writes a lone surrogate as the bytes of U+FFFD, as `TextEncoder`
+ * does, so the hash is the hash of the portable code. For the input `"wtf8"`, this function writes the bytes of a lone surrogate.
  */
 export function sha256Hex(value: string | Uint8Array, options?: Sha256Options): string {
   const input = options?.input ?? "utf8";
   if (input !== "utf8" && input !== "wtf8") throw new RangeError(`sha256Hex: input is "utf8" or "wtf8", not ${String(input)}.`);
-  if (typeof value !== "string") return createSha256().update(value).digest();
-  const text = value;
-  const wtf8 = input === "wtf8";
-  if (!wtf8) {
-    const crypto = builtinCrypto();
-    if (crypto !== null) return crypto.createHash("sha256").update(text, "utf8").digest("hex");
+  if (typeof value !== "string") {
+    checkBytes(value, "sha256Hex");
+    return createSha256().update(value).digest();
   }
-  return portableSha256(text, wtf8);
-}
-
-/** This function gives the SHA-256 digest of the bytes of a string with no API of the platform. */
-function portableSha256(text: string, wtf8: boolean): string {
-  // The bytes go straight into the padded buffer, so the digest makes one array, not a list of the bytes and a copy.
-  const length = writeBytes(text, wtf8);
-  const bits = length * 8;
-  const total = Math.ceil((length + 9) / 64) * 64;
-  const data = new Uint8Array(total);
-  writeBytes(text, wtf8, data);
-  data[length] = 0x80;
-  const view = new DataView(data.buffer);
-  view.setUint32(total - 8, Math.floor(bits / 0x100000000));
-  view.setUint32(total - 4, bits >>> 0);
-  const h = Uint32Array.from(IV);
-  const w = new Uint32Array(64);
-  for (let off = 0; off < total; off += 64) compressBlock(h, w, view, off);
-  return hexOf(h);
+  const wtf8 = input === "wtf8";
+  const crypto = builtinCrypto();
+  // Without a lone surrogate, the two inputs have the same bytes. Then Node reads the string with no copy.
+  if (crypto !== null && (!wtf8 || (value as string & { isWellFormed(): boolean }).isWellFormed())) return crypto.createHash("sha256").update(value, "utf8").digest("hex");
+  return createSha256().update(bytesOf(value, wtf8)).digest();
 }
 
 /** This function rotates the 32 bits of `x` to the right by `n`. */
@@ -213,10 +153,10 @@ function checkOpen(done: boolean): void {
   if (done) throw new Error("createSha256: the hash gave its digest. Make a new hash with createSha256().");
 }
 
-/** This function causes a `TypeError` for a value that is not a `Uint8Array`. A `Buffer` and a value from another realm pass. */
-function checkBytes(bytes: unknown): asserts bytes is Uint8Array {
+/** This function causes a `TypeError` for a value that is not a `Uint8Array`, with the name of the caller. A `Buffer` and a value from another realm pass. */
+function checkBytes(bytes: unknown, caller: string): asserts bytes is Uint8Array {
   if (typedArrayName.call(bytes as object) !== "Uint8Array") {
-    throw new TypeError(`createSha256: the bytes are a Uint8Array, not ${bytes === null ? "null" : typeof bytes === "object" ? brandOf(bytes) : typeof bytes}.`);
+    throw new TypeError(`${caller}: the bytes are a Uint8Array, not ${bytes === null ? "null" : typeof bytes === "object" ? brandOf(bytes) : typeof bytes}.`);
   }
 }
 
@@ -236,7 +176,7 @@ function nodeParts(hash: NodeHash): Sha256 {
   const self: Sha256 = {
     update(bytes) {
       checkOpen(done);
-      checkBytes(bytes);
+      checkBytes(bytes, "createSha256");
       hash.update(bytes);
       return self;
     },
@@ -262,7 +202,7 @@ function portableParts(): Sha256 {
   const self: Sha256 = {
     update(bytes) {
       checkOpen(done);
-      checkBytes(bytes);
+      checkBytes(bytes, "createSha256");
       length += bytes.length;
       let i = 0;
       if (fill > 0) {
@@ -324,6 +264,8 @@ export interface CanonicalOptions {
    * - `"none"` (the default): a `Date` gives the text of its `toJSON`, as in `JSON.stringify`.
    *   A `RegExp`, a `Map` and a `Set` cause a `TypeError`, because `JSON.stringify` writes them as `{}` and loses their content.
    * - `"typed"`: each value gets a tag with its type and its value, for example `Date(0)`, `RegExp("/a/g")`, `Map([1,"a"])`, `Set(1,2)` and `12n`.
+   *
+   * An `undefined` in a `Map` or a `Set` has the text `null`. Thus `new Set([undefined])` and `new Set([null])` have the same form.
    *
    * The entries of a `Map` and the items of a `Set` are in the order of their text. Thus the order of insertion does not change the form.
    * With `"typed"`, the default of `bigint` is `"suffix"`. The text with tags is not JSON, so use it only for a key or a hash.
@@ -392,8 +334,10 @@ function sortKeys(keys: string[]): void {
  * - The numbers and the strings have the form of `JSON.stringify`, which is the form of RFC 8785.
  * - A key with the value `undefined` is not in the form. An `undefined` in an array, a hole of an array, and `undefined` as the value become `null`.
  * - An object with a method `toJSON`, for example a `Date`, gives the form of the result of that method.
+ *   When the result is `undefined`, the key stays with the value `null`. `JSON.stringify` leaves such a key out.
  * - A boxed `Number`, `String`, `Boolean` or `BigInt` gives the form of its primitive value, as in `JSON.stringify`.
- * - A plain object, an array, an `arguments` object and a typed array give the form of their own enumerable keys.
+ * - A plain object, an `arguments` object and a typed array give the form of their own enumerable keys with a text name.
+ * - An array gives only its items. A key of an array with a name, and each symbol key, are not in the form, as in `JSON.stringify`.
  * - Each other object causes a `TypeError`, because `JSON.stringify` writes it as `{}` and loses its content.
  *   Examples are a `Map`, a `Set`, a `RegExp`, an `Error`, a `WeakMap` and a `Promise`.
  * - A function, a symbol and a cycle cause a `TypeError`.
@@ -401,6 +345,9 @@ function sortKeys(keys: string[]): void {
  *
  * The type of an object comes from `Object.prototype.toString` and from its internal slots. Thus a value from another realm gets the same form.
  * An object with its own `Symbol.toStringTag` needs a method `toJSON`. The form does not see private fields.
+ *
+ * The text of each error ends with the place of the value as a JSON Pointer. An item of a `Map` or a `Set` has the index of its entry.
+ * A string with a lone surrogate is not in the error, only its place. The depth of a value has no limit, except the memory.
  *
  * `canonicalJson(JSON.parse(canonicalJson(v)))` is equal to `canonicalJson(v)`, with no tags.
  */
@@ -413,44 +360,53 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
   if (form !== "jcs" && form !== "json") throw new RangeError(`canonicalJson: form is "jcs" or "json", not ${String(form)}.`);
   if (bigint !== "error" && bigint !== "suffix") throw new RangeError(`canonicalJson: bigint is "error" or "suffix", not ${String(bigint)}.`);
   const jcs = form === "jcs";
+  // The key of each open object on the path to the current value. The array can keep old keys past `depth`.
+  const trail: (string | number)[] = [];
+  let depth = 0;
+  // This function throws an error with the place of the value. The place is a JSON Pointer, and the root has none.
+  const fail = (Type: typeof RangeError | typeof TypeError, problem: string): never => {
+    throw new Type(`canonicalJson: ${problem}${placeOf(trail, depth)}`);
+  };
   // The open objects are the objects on the path from the value to the current object. An object on the path again is a cycle.
   // The first objects of the path are in an array, so that a plain object needs no hash of its identity. The deep part is in a set.
   const path: object[] = [];
   const deep = new Set<object>();
   const enter = (o: object): void => {
-    for (let i = 0; i < path.length; i++) if (path[i] === o) throw new TypeError("canonicalJson: the value has a cycle.");
-    if (deep.size > 0 && deep.has(o)) throw new TypeError("canonicalJson: the value has a cycle.");
+    for (let i = 0; i < path.length; i++) if (path[i] === o) fail(TypeError, "the value has a cycle.");
+    if (deep.size > 0 && deep.has(o)) fail(TypeError, "the value has a cycle.");
     if (path.length < 32) path.push(o);
     else deep.add(o);
+    depth++;
   };
   // The objects leave in the reverse order of their entry. Thus the last object is in the set when the set is not empty.
   const leave = (o: object): void => {
+    depth--;
     if (deep.size > 0) deep.delete(o);
     else path.pop();
   };
   const text = (s: string): string => {
-    if (jcs && !(s as string & { isWellFormed(): boolean }).isWellFormed()) throw new RangeError(`canonicalJson: the string ${JSON.stringify(s)} has a lone surrogate, which RFC 8785 does not allow.`);
+    // The error does not hold the string, because the string can be a secret.
+    if (jcs && !(s as string & { isWellFormed(): boolean }).isWellFormed()) fail(RangeError, `a string has a lone surrogate at ${surrogateOf(s)}, which RFC 8785 does not allow.`);
     return JSON.stringify(s);
   };
-  // This function gives the tag of a Date, a RegExp, a Map or a Set, and undefined for each other object.
+  // The kind of the object that `settle` gave last.
+  let kind = OBJECT;
+  // This function gives the tag of a Date or a RegExp. It opens a Map or a Set and gives it. It gives undefined for each other object.
   // It tests the internal slot of each type. Thus a value from another realm gets its tag, and an object with only the name of a type does not.
-  const tagOf = (o: object): string | undefined => {
+  const tagOf = (o: object): string | object | undefined => {
     const brand = brandOf(o);
     if (brand === "Date" && hasSlot(Date.prototype.getTime, o)) return `Date(${Date.prototype.getTime.call(o)})`;
     if (brand === "RegExp" && hasSlot(sourceOf, o)) return `RegExp(${text(RegExp.prototype.toString.call(o))})`;
     const map = brand === "Map" && hasSlot(Map.prototype.has, o);
     if (!map && !(brand === "Set" && hasSlot(Set.prototype.has, o))) return undefined;
     enter(o);
-    const parts: string[] = [];
-    if (map) for (const [k, item] of Map.prototype.entries.call(o) as Iterable<[unknown, unknown]>) parts.push(`[${write(k, "")},${write(item, "")}]`);
-    else for (const item of Set.prototype.values.call(o) as Iterable<unknown>) parts.push(write(item, ""));
-    leave(o);
-    return `${map ? "Map" : "Set"}(${parts.sort().join(",")})`;
+    kind = map ? MAP : SET;
+    return o;
   };
   // This function gives the text of the TypeError for an object that keeps its content out of its own keys.
   const lost = (brand: string): string => {
     const fix = !typed && tagged.has(brand) ? 'Use the option tags: "typed", or give the object a method toJSON.' : "Give the object a method toJSON.";
-    return `canonicalJson: the type ${brand} has no JSON form. JSON.stringify keeps only its own keys, so two of them with other contents can get the same hash. ${fix}`;
+    return `the type ${brand} has no JSON form. JSON.stringify keeps only its own keys, so two of them with other contents can get the same hash. ${fix}`;
   };
   // This function gives the text of a value that is not an object.
   const scalar = (v: unknown): string => {
@@ -461,36 +417,32 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
       case "number":
         // For a finite number, String gives the text of JSON.stringify, with less work.
         if (Number.isFinite(v)) return String(v);
-        if (jcs) throw new RangeError(`canonicalJson: ${String(v)} is not a JSON number.`);
-        return "null";
+        return jcs ? fail(RangeError, `${String(v)} is not a JSON number.`) : "null";
       case "string":
         return text(v);
       case "bigint":
-        if (bigint === "suffix") return `${v}n`;
-        throw new TypeError(`canonicalJson: the bigint ${v}n has no JSON form. Use the option bigint: "suffix" for a key.`);
+        return bigint === "suffix" ? `${v}n` : fail(TypeError, `the bigint ${v}n has no JSON form. Use the option bigint: "suffix" for a key.`);
       default:
-        throw new TypeError(`canonicalJson: a ${typeof v} has no JSON form.`);
+        return fail(TypeError, `a ${typeof v} has no JSON form.`);
     }
   };
-  const write = (v: unknown, key: string): string => {
-    let isObj = v !== null && typeof v === "object";
-    if (isObj) {
+  // This function gives the text of a value with no items, or it opens the object whose items `write` reads and sets `kind`.
+  const settle = (value: object, key: string | number): string | object => {
+    let o = value;
+    if (typed) {
+      const tag = tagOf(o);
+      if (tag !== undefined) return tag;
+    }
+    if (typeof (o as { toJSON?: unknown }).toJSON === "function") {
+      const v = (o as { toJSON(key: string): unknown }).toJSON(String(key));
+      if (v === null || typeof v !== "object") return scalar(v);
+      o = v;
+      // A method toJSON can give a Map or a Set. With tags, it gets its tag.
       if (typed) {
-        const tag = tagOf(v as object);
+        const tag = tagOf(o);
         if (tag !== undefined) return tag;
       }
-      if (typeof (v as { toJSON?: unknown }).toJSON === "function") {
-        v = (v as { toJSON(key: string): unknown }).toJSON(key);
-        isObj = v !== null && typeof v === "object";
-        // A method toJSON can give a Map or a Set. With tags, it gets its tag.
-        if (typed && isObj) {
-          const tag = tagOf(v as object);
-          if (tag !== undefined) return tag;
-        }
-      }
     }
-    if (!isObj) return scalar(v);
-    const o = v as object;
     // The brand comes from Object.prototype.toString, as in brandOf. A plain object and an array do not need the slice or unboxed.
     // The prototype does not decide the brand: a Date with the prototype Object.prototype still has the brand Date.
     const toStringTag = Object.prototype.toString.call(o);
@@ -507,32 +459,45 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
     const checked = brand !== "Object" && brand !== "Arguments";
     if (checked) {
       isArray = Array.isArray(o);
-      if (!isArray && typedArrayName.call(o) === undefined) throw new TypeError(lost(brand));
+      if (!isArray && typedArrayName.call(o) === undefined) fail(TypeError, lost(brand));
     }
     enter(o);
     if (!checked) isArray = Array.isArray(o);
+    kind = isArray ? ARRAY : OBJECT;
+    return o;
+  };
+  const write = (v: unknown, key: string | number): string => {
+    if (v === null || typeof v !== "object") return scalar(v);
+    const o = settle(v, key);
+    if (typeof o === "string") return o;
+    const at = depth - 1;
+    const own = kind;
+    if (at >= RECURSION) return writeOpen(o, own);
     let out: string;
-    if (isArray) {
+    if (own === ARRAY) {
       // The loop reads each index. The method `map` skips a hole, and it calls the constructor of a subclass.
       const list = o as unknown[];
       const { length } = list;
       out = "[";
-      for (let i = 0; i < length; i++) out += `${i === 0 ? "" : ","}${write(list[i], String(i))}`;
+      for (let i = 0; i < length; i++) {
+        trail[at] = i;
+        out += `${i === 0 ? "" : ","}${write(list[i], i)}`;
+      }
       out += "]";
+    } else if (own !== OBJECT) {
+      const f = frameOf(o, own);
+      for (; f.i < f.count; f.i++) {
+        trail[at] = placeIn(f);
+        f.parts!.push(write((f.items as unknown[])[f.i], ""));
+      }
+      out = closed(f);
     } else {
-      // The keys get the same reads as in version 0.2.3: one read for the filter, and one read for the text, in the sorted order.
       const r = o as Record<string, unknown>;
-      const keys = Object.keys(r);
-      let n = 0;
+      const keys = keysOf(r);
+      out = "{";
       for (let i = 0; i < keys.length; i++) {
         const k = keys[i]!;
-        if (r[k] !== undefined) keys[n++] = k;
-      }
-      keys.length = n;
-      sortKeys(keys);
-      out = "{";
-      for (let i = 0; i < n; i++) {
-        const k = keys[i]!;
+        trail[at] = k;
         out += `${i === 0 ? "" : ","}${text(k)}:${write(r[k], k)}`;
       }
       out += "}";
@@ -540,7 +505,122 @@ export function canonicalJson(value: unknown, options?: CanonicalOptions): strin
     leave(o);
     return out;
   };
+  // This function writes an open object with a list of the open objects in place of recursion. Thus a deep value cannot fill the stack.
+  const writeOpen = (first: object, firstKind: number): string => {
+    const base = depth;
+    const frames: Frame[] = [frameOf(first, firstKind)];
+    for (;;) {
+      const f = frames[frames.length - 1]!;
+      let done: string;
+      if (f.i < f.count) {
+        const { i } = f;
+        const k = f.keys?.[i];
+        trail[base + frames.length - 2] = k ?? placeIn(f);
+        if (i > 0) f.out += ",";
+        if (k !== undefined) f.out += `${text(k)}:`;
+        const v = (f.items as Record<string | number, unknown>)[k ?? i];
+        const o = v === null || typeof v !== "object" ? scalar(v) : settle(v, k ?? (f.kind === ARRAY ? i : ""));
+        if (typeof o !== "string") {
+          frames.push(frameOf(o, kind));
+          continue;
+        }
+        done = o;
+      } else {
+        frames.pop();
+        leave(f.o);
+        done = closed(f);
+        if (frames.length === 0) return done;
+      }
+      const up = frames[frames.length - 1]!;
+      if (up.parts === undefined) up.out += done;
+      else up.parts.push(done);
+      up.i++;
+    }
+  };
   return write(value, "");
+}
+
+/** The kinds of the objects whose items `canonicalJson` writes. */
+const OBJECT = 0;
+const ARRAY = 1;
+const MAP = 2;
+const SET = 3;
+
+/** Up to this count of open objects, `canonicalJson` uses recursion, which is faster. The stack of each platform holds more objects. */
+const RECURSION = 256;
+
+/** The largest count of characters of a place in an error. */
+const PLACE_LENGTH = 200;
+
+/** An open object of `writeOpen`. */
+interface Frame {
+  readonly o: object;
+  readonly kind: number;
+  /** The object that gives the items. For a `Map` or a `Set`, it is the list of the keys and values, or of the items. Else it is `o`. */
+  readonly items: object;
+  /** The keys of an object, in their order. For each other kind, it is `undefined`, and an item has its index. */
+  readonly keys: readonly string[] | undefined;
+  readonly count: number;
+  /** The index of the current item. */
+  i: number;
+  /** The text of the items of an object or an array. */
+  out: string;
+  /** The texts of the items of a `Map` or a `Set`. */
+  readonly parts: string[] | undefined;
+}
+
+/** This function gives the frame of an open object, before its first item. */
+function frameOf(o: object, kind: number): Frame {
+  if (kind === MAP || kind === SET) {
+    const items: unknown[] = kind === MAP ? [...(Map.prototype.entries.call(o) as Iterable<[unknown, unknown]>)].flat() : [...(Set.prototype.values.call(o) as Iterable<unknown>)];
+    return { o, kind, items, keys: undefined, count: items.length, i: 0, out: "", parts: [] };
+  }
+  const keys = kind === OBJECT ? keysOf(o as Record<string, unknown>) : undefined;
+  return { o, kind, items: o, keys, count: keys === undefined ? (o as unknown[]).length : keys.length, i: 0, out: "", parts: undefined };
+}
+
+/** This function gives the place of the current item in an open object with no keys. A key and a value of a `Map` have the place of their entry. */
+function placeIn(f: Frame): number {
+  return f.kind === MAP ? f.i >> 1 : f.i;
+}
+
+/** This function gives the text of an object whose items all have a text. */
+function closed(f: Frame): string {
+  if (f.kind === OBJECT) return `{${f.out}}`;
+  if (f.kind === ARRAY) return `[${f.out}]`;
+  let parts = f.parts!;
+  if (f.kind === MAP) parts = Array.from({ length: parts.length / 2 }, (_, i) => `[${parts[2 * i]},${parts[2 * i + 1]}]`);
+  return `${f.kind === MAP ? "Map" : "Set"}(${parts.sort().join(",")})`;
+}
+
+/**
+ * This function gives the keys of an object whose value is not `undefined`, in the order of the form.
+ * The keys get the same reads as in version 0.2.3: one read for this filter, and one read for the text, in the sorted order.
+ */
+function keysOf(r: Record<string, unknown>): string[] {
+  const keys = Object.keys(r);
+  let n = 0;
+  for (let i = 0; i < keys.length; i++) {
+    const k = keys[i]!;
+    if (r[k] !== undefined) keys[n++] = k;
+  }
+  keys.length = n;
+  sortKeys(keys);
+  return keys;
+}
+
+/** This function gives the end of an error: the place of a value as a JSON Pointer (RFC 6901), or nothing for the root. A long place loses its middle. */
+function placeOf(trail: readonly (string | number)[], depth: number): string {
+  if (depth === 0) return "";
+  const pointer = trail.slice(0, depth).map((key) => `/${String(key).replaceAll("~", "~0").replaceAll("/", "~1")}`).join("");
+  const half = PLACE_LENGTH / 2;
+  return ` The place is ${JSON.stringify(pointer.length > PLACE_LENGTH ? `${pointer.slice(0, half)}...${pointer.slice(-half)}` : pointer)}.`;
+}
+
+/** This function gives the index and the code unit of the first lone surrogate of a string. */
+function surrogateOf(s: string): string {
+  const index = s.search(/\p{Surrogate}/u);
+  return `the index ${index} (U+${s.charCodeAt(index).toString(16).toUpperCase()})`;
 }
 
 /** This function gives the content hash of a value: `sha256Hex(canonicalJson(value, options))`. */

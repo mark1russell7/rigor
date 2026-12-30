@@ -5,6 +5,8 @@
  * the same seed on each platform. It is not for cryptography. Each repository that copied mulberry32
  * gets the same numbers from `random(seed).next`, so a move to this package keeps the records equal.
  */
+import { checkWhole } from "./checks.ts";
+import { bytesOf } from "./utf8.ts";
 
 /** A source of uniform numbers from 0 (included) to 1 (not included). */
 export type Source = () => number;
@@ -39,36 +41,33 @@ export function fnv1a32(text: string, options?: { readonly input?: "utf8" | "utf
     return h >>> 0;
   }
   if (input !== "utf8" && input !== "wtf8") throw new RangeError(`fnv1a32: input is "utf8", "utf16" or "wtf8", not ${String(input)}.`);
-  for (const ch of text) {
-    let c = ch.codePointAt(0) as number;
-    // A string iterator gives a lone surrogate as one code point. UTF-8 writes U+FFFD in its place, as TextEncoder does.
-    if (input === "utf8" && c >= 0xd800 && c <= 0xdfff) c = 0xfffd;
-    if (c < 0x80) h = Math.imul(h ^ c, 0x01000193);
-    else if (c < 0x800) {
-      h = Math.imul(h ^ (0xc0 | (c >> 6)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | (c & 63)), 0x01000193);
-    } else if (c < 0x10000) {
-      h = Math.imul(h ^ (0xe0 | (c >> 12)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | ((c >> 6) & 63)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | (c & 63)), 0x01000193);
-    } else {
-      h = Math.imul(h ^ (0xf0 | (c >> 18)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | ((c >> 12) & 63)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | ((c >> 6) & 63)), 0x01000193);
-      h = Math.imul(h ^ (0x80 | (c & 63)), 0x01000193);
-    }
+  let i = 0;
+  for (; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    if (c >= 0x80) break;
+    h = Math.imul(h ^ c, 0x01000193);
+  }
+  // The first character past ASCII starts the part that needs the encoder.
+  if (i < text.length) {
+    const bytes = bytesOf(text.slice(i), input === "wtf8");
+    for (let j = 0; j < bytes.length; j++) h = Math.imul(h ^ bytes[j]!, 0x01000193);
   }
   return h >>> 0;
 }
 
-/** The 32-bit seed of a number (its low 32 bits, unsigned) or of a string (its FNV-1a hash). */
+/**
+ * The 32-bit seed of a number (its low 32 bits, unsigned) or of a string (its FNV-1a hash).
+ *
+ * A number loses its fraction and its bits above 32. Thus 0, 0.5 and 2^32 have the seed 0, and -1 has the seed of 4294967295.
+ * Give a whole number from 0 to 4294967295, or a string. Two such numbers have two seeds.
+ */
 export function seedOf(seed: number | string): number {
   if (typeof seed === "string") return fnv1a32(seed);
   if (!Number.isFinite(seed)) throw new RangeError(`seedOf: a seed is a finite number or a string, not ${seed}.`);
   return seed >>> 0;
 }
 
-/** The seed of the stream with the name `label` under `seed`: the hash of `"<seed>:<label>"`. */
+/** The seed of the stream with the name `label` under `seed`: the hash of `"<seed>:<label>"`. `seed` is the 32-bit seed of a generator, its field `seed`. */
 export function deriveSeed(seed: number, label: string): number {
   return fnv1a32(`${seed}:${label}`);
 }
@@ -82,7 +81,7 @@ export function deriveSeed(seed: number, label: string): number {
  *
  * The function reads one hash for each item, so a choice costs O(n). The list is not empty, and each key occurs once.
  */
-export function stablePick<T>(seed: number, items: readonly T[], keyOf: (item: T) => string = String): T {
+export function stablePick<T>(seed: number | string, items: readonly T[], keyOf: (item: T) => string = String): T {
   if (items.length === 0) throw new RangeError("stablePick: the list is empty.");
   const start = seedOf(seed);
   const seen = new Set<string>();
@@ -106,7 +105,8 @@ export function stablePick<T>(seed: number, items: readonly T[], keyOf: (item: T
  * - Items with equal sums keep the order of the list. Thus the items with the log-weight `-Infinity` come last, in the order of the list.
  *
  * The function reads one draw for each item, and it does not change its inputs. Each key occurs once. A log-weight is
- * finite or `-Infinity`.
+ * finite or `-Infinity`. The draws use `Math.log`, whose last digit can change between JavaScript engines. Thus two sums that are
+ * almost equal can have another order on another engine.
  */
 export function plackettLuceOrder<T>(seed: number | string, items: readonly T[], logWeightOf: (item: T) => number, keyOf: (item: T) => string = String): T[] {
   const root = random(seed);
@@ -146,28 +146,38 @@ export interface Random {
    * uneven rest and draws again. Above 2^32, it takes two draws for each try. Thus the integers have the same probability there.
    */
   below(n: number): number;
-  /** A uniform number from `min` (included) to `max` (not included). */
+  /**
+   * A uniform number from `min` (included) to `max`. The result is `min + next() * (max - min)`. In a range with few doubles, this sum
+   * can round up to `max`. A range with `min` above `max` goes down from `min`. The two ends and their difference are finite.
+   */
   range(min: number, max: number): number;
-  /** `true` with the probability `p`. */
+  /** `true` with the probability `p`. A `p` of 0 or less gives `false`, and a `p` of 1 or more gives `true`. `NaN` is a `RangeError`. */
   chance(p: number): boolean;
   /** One item of a list that is not empty, each with the same probability. */
   pick<T>(items: readonly T[]): T;
-  /** The index of a weight, with a probability in proportion to the weight. One draw. */
+  /** The index of a weight, with a probability in proportion to the weight. One draw. The sum of the weights is finite and above 0. */
   weighted(weights: readonly number[]): number;
   /**
    * A new list with the items in a random order (Fisher–Yates, from the end). A stream of the default source starts at one of
    * 2^32 seeds. Thus the first shuffle of a stream cannot reach each order of 13 items or more, because 13! is above 2^32.
    */
   shuffle<T>(items: readonly T[]): T[];
-  /** `k` different items of a list, in the order of the draw (a partial Fisher–Yates). */
+  /** `k` different items of a list, in the order of the draw (a partial Fisher–Yates). For a small `k`, it reads only the items that it needs. */
   sample<T>(items: readonly T[], k: number): T[];
-  /** A normal sample (Box–Muller, two draws). With the default source, almost each sample is within 6.7 standard deviations of the mean. */
+  /**
+   * A normal sample (Box–Muller, two draws). With the default source, almost each sample is within 6.7 standard deviations of the mean.
+   * `mean` and `sd` are finite. A negative `sd` has the law of its absolute value.
+   *
+   * It uses `Math.log` and `Math.cos`. The last digit of these functions can change between JavaScript engines, and so can the sample.
+   */
   normal(mean?: number, sd?: number): number;
   /**
    * A Gumbel sample with the mode `location` and the scale `scale` (the inverse of the CDF, one draw).
    * The mean is `location + 0.5772 * scale`.
    * Add a Gumbel draw with the scale 1 to the log of each weight, and sort by the sums.
    * The order then has the Plackett-Luce law of the weights (the Gumbel-max method).
+   *
+   * It uses `Math.log`. The last digit of this function can change between JavaScript engines, and so can the sample.
    */
   gumbel(location?: number, scale?: number): number;
   /**
@@ -181,15 +191,14 @@ export interface Random {
   fork(label: string): Random;
 }
 
-function wholeOrThrow(name: string, value: number): void {
-  if (!Number.isSafeInteger(value)) throw new RangeError(`${name}: ${value} is not a safe integer.`);
-}
-
 /** Up to this count of integers, `below` and `int` take one draw. The records of the callers depend on these draws. */
 const ONE_DRAW = 2 ** 20;
 
 /** The largest count of rejected draws. Each try fails with a probability below 1/2, so a good source does not come near this count. */
 const MAX_REJECTS = 64;
+
+/** A sample of less than one item in this many of a list makes no copy of the list. */
+const SPARSE = 16;
 
 /** This function gives a uniform integer below `n`, for a whole `n` from 1 to 2^32. */
 function belowOf(next: Source, n: number): number {
@@ -220,7 +229,12 @@ export function random(seed: number | string, source: (seed: number) => Source =
   return randomOf(source(start), start, source);
 }
 
-/** A generator with draws, from a source that you give. `fork` uses `source` for the new streams. */
+/**
+ * A generator with draws, from a source that you give. `fork` uses `source` for the new streams.
+ *
+ * `seed` is the name of the stream, and `fork` reads it as it is. Give the result of `seedOf`, a whole number from 0 to 4294967295.
+ * With another number, the forks are not those of `random` for the same number.
+ */
 export function randomOf(next: Source, seed: number, source: (seed: number) => Source = mulberry32): Random {
   return drawsOf(next, seed, (label) => {
     const child = deriveSeed(seed, label);
@@ -231,16 +245,14 @@ export function randomOf(next: Source, seed: number, source: (seed: number) => S
 /** This function gives the draws over a source. `fork` makes the generator of a label. */
 export function drawsOf(next: Source, seed: number, fork: (label: string) => Random): Random {
   const below = (n: number): number => {
-    wholeOrThrow("below", n);
-    if (n < 1) throw new RangeError(`below: n is 1 or more, not ${n}.`);
+    checkWhole("below", "n", n, 1);
     return n <= 4294967296 ? belowOf(next, n) : Number(belowWide(next, BigInt(n)));
   };
   return {
     seed,
     next,
     int(min, max) {
-      wholeOrThrow("int", min);
-      wholeOrThrow("int", max);
+      for (const end of [min, max]) if (!Number.isSafeInteger(end)) throw new RangeError(`int: ${end} is not a safe integer.`);
       if (min > max) throw new RangeError(`int: min ${min} is more than max ${max}.`);
       const count = max - min + 1;
       if (count <= 4294967296) return min + belowOf(next, count);
@@ -248,8 +260,15 @@ export function drawsOf(next: Source, seed: number, fork: (label: string) => Ran
       return Number(BigInt(min) + belowWide(next, BigInt(max) - BigInt(min) + 1n));
     },
     below,
-    range: (min, max) => min + next() * (max - min),
-    chance: (p) => next() < p,
+    range(min, max) {
+      const width = max - min;
+      if (!Number.isFinite(width)) throw new RangeError(`range: the width from ${min} to ${max} is not finite.`);
+      return min + next() * width;
+    },
+    chance(p) {
+      if (Number.isNaN(p)) throw new RangeError("chance: the probability is NaN.");
+      return next() < p;
+    },
     pick(items) {
       if (items.length === 0) throw new RangeError("pick: the list is empty.");
       return items[below(items.length)] as (typeof items)[number];
@@ -260,7 +279,7 @@ export function drawsOf(next: Source, seed: number, fork: (label: string) => Ran
         if (!(Number.isFinite(w) && w >= 0)) throw new RangeError(`weighted: each weight is finite and 0 or more, not ${w}.`);
         total += w;
       }
-      if (!(total > 0)) throw new RangeError("weighted: the sum of the weights is 0.");
+      if (!(total > 0 && total < Number.POSITIVE_INFINITY)) throw new RangeError(`weighted: the sum of the weights is finite and more than 0, not ${total}.`);
       let left = next() * total;
       for (let i = 0; i < weights.length; i++) {
         left -= weights[i] as number;
@@ -278,21 +297,36 @@ export function drawsOf(next: Source, seed: number, fork: (label: string) => Ran
       return out;
     },
     sample(items, k) {
-      wholeOrThrow("sample", k);
-      if (k < 0 || k > items.length) throw new RangeError(`sample: k is from 0 to ${items.length}, not ${k}.`);
-      const out = [...items];
-      for (let i = 0; i < k; i++) {
-        const j = i + below(out.length - i);
-        [out[i], out[j]] = [out[j] as (typeof out)[number], out[i] as (typeof out)[number]];
+      const n = items.length;
+      if (!(Number.isSafeInteger(k) && k >= 0 && k <= n)) throw new RangeError(`sample: k is a whole number from 0 to ${n}, not ${k}.`);
+      if (k * SPARSE > n) {
+        const out = [...items];
+        for (let i = 0; i < k; i++) {
+          const j = i + below(n - i);
+          [out[i], out[j]] = [out[j] as (typeof out)[number], out[i] as (typeof out)[number]];
+        }
+        return out.slice(0, k);
       }
-      return out.slice(0, k);
+      // The same draws and swaps with no copy of the list: the map holds only the places whose item changed.
+      type T = (typeof items)[number];
+      const moved = new Map<number, T>();
+      const at = (i: number): T => (moved.has(i) ? moved.get(i) : items[i]) as T;
+      const out: T[] = [];
+      for (let i = 0; i < k; i++) {
+        const j = i + below(n - i);
+        out.push(at(j));
+        moved.set(j, at(i));
+      }
+      return out;
     },
     normal(mean = 0, sd = 1) {
+      if (!(Number.isFinite(mean) && Number.isFinite(sd))) throw new RangeError(`normal: ${mean} or ${sd} is not finite.`);
       const u1 = Math.max(next(), 1e-12);
       const u2 = next();
       return mean + sd * Math.sqrt(-2 * Math.log(u1)) * Math.cos(2 * Math.PI * u2);
     },
     gumbel(location = 0, scale = 1) {
+      if (!Number.isFinite(location)) throw new RangeError(`gumbel: the location ${location} is not finite.`);
       if (!(Number.isFinite(scale) && scale > 0)) throw new RangeError(`gumbel: the scale is finite and more than 0, not ${scale}.`);
       // The same floor as normal: a draw of 0 gives a finite value, not minus infinity.
       const u = Math.max(next(), 1e-12);
@@ -302,8 +336,8 @@ export function drawsOf(next: Source, seed: number, fork: (label: string) => Ran
   };
 }
 
-/** The largest count of seeds that one range gives. A larger range is an error, not a long run. */
-const MAX_RANGE = 1_000_000;
+/** The largest count of seeds that one text gives. A longer list is an error, not a long run. */
+const MAX_SEEDS = 1_000_000;
 
 /**
  * The seeds of a run: the seeds in `given` (the text of an environment variable, for example
@@ -312,21 +346,30 @@ const MAX_RANGE = 1_000_000;
  * The text is one seed (`17`) or a list of seeds and ranges with commas (`1,3,9-11` gives 1, 3, 9, 10
  * and 11), in the order of the list. A range has two whole numbers, the low one first. An empty part, a
  * part that is not an integer and a range with the low end last are each a `RangeError`.
+ *
+ * The text gives 1,000,000 seeds at most. Two different seeds with the same low 32 bits give the same stream (`seedOf`), so they
+ * are also a `RangeError`. A seed that the text has two times stays two times.
  */
 export function seedsFrom(given: string | undefined, defaults: readonly number[]): number[] {
   if (given === undefined || given.trim() === "") return [...defaults];
-  return given.split(",").flatMap((raw) => {
+  const seeds: number[] = [];
+  for (const raw of given.split(",")) {
     const part = raw.trim();
     const range = /^(\d+)\s*-\s*(\d+)$/u.exec(part);
+    let low = part === "" ? Number.NaN : Number(part);
+    let high = low;
     if (range !== null) {
-      const [low, high] = [Number(range[1]), Number(range[2])];
-      if (!Number.isSafeInteger(high) || high < low || high - low >= MAX_RANGE) {
-        throw new RangeError(`seedsFrom: the range ${part} is not low-high with at most ${MAX_RANGE} seeds.`);
-      }
-      return Array.from({ length: high - low + 1 }, (_, i) => low + i);
-    }
-    const seed = part === "" ? Number.NaN : Number(part);
-    if (!Number.isSafeInteger(seed)) throw new RangeError(`seedsFrom: a seed is an integer, not ${part === "" ? "an empty part" : part}.`);
-    return [seed];
-  });
+      [low, high] = [Number(range[1]), Number(range[2])];
+      if (!Number.isSafeInteger(high) || high < low) throw new RangeError(`seedsFrom: the range ${part} is not low-high with two whole numbers.`);
+    } else if (!Number.isSafeInteger(low)) throw new RangeError(`seedsFrom: a seed is an integer, not ${part === "" ? "an empty part" : part}.`);
+    if (seeds.length + high - low >= MAX_SEEDS) throw new RangeError(`seedsFrom: the text gives more than ${MAX_SEEDS} seeds.`);
+    for (let seed = low; seed <= high; seed++) seeds.push(seed);
+  }
+  const streams = new Map<number, number>();
+  for (const seed of seeds) {
+    const same = streams.get(seedOf(seed));
+    if (same !== undefined && same !== seed) throw new RangeError(`seedsFrom: the seeds ${same} and ${seed} give the same stream, because their low 32 bits are the same.`);
+    streams.set(seedOf(seed), seed);
+  }
+  return seeds;
 }
