@@ -52,11 +52,11 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - uses: mark1russell7/template/.github/actions/setup-pnpm@844115e42200b2806af31dcc433e0aa119b4d3bc # main
+      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: 26
-      - uses: mark1russell7/template/.github/actions/pnpm-install@844115e42200b2806af31dcc433e0aa119b4d3bc # main
+      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
       - name: Test the laws
         run: node --test scripts/worker-law.test.ts scripts/worker-suite.test.ts
       # No package here uses Jest, so the job installs a pinned Jest outside of the checkout, with no install script.
