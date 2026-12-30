@@ -1733,7 +1733,9 @@ expect(calls).toBeGreaterThan(0); // a check that finds no property is not a che
 - The method `.catch()` takes the failure of a property, so the check reports it. `Promise.allSettled` does the same.
 - An `await` in a `try` with an empty `catch` is also a loss. A `catch` with code in it is not, because that code can read the failure.
 - The option `waiters` names your functions that wait for their callback, for example `withDatabase`. The check reports a property in the callback of each other function.
-- The check does not follow a member of an object or of a class. It reports the member.
+- It follows a function that an object holds, when the code has the fields of the object: `await laws.holds()`. It reports a member of a class, and a field that no code reads by its name.
+- It follows an import by the name of a package, when the `package.json` of this package is in the folder. The record of `unawaitedPropertiesOf` takes each `package.json` by its path.
+- It follows `then` with two functions when the second function can read the failure. An empty function drops the failure, so the check reports it. It also reports a function that is not in the read files.
 
 ## The CPU time of each test
 

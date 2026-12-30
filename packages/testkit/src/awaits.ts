@@ -9,6 +9,7 @@
 import { readFileSync } from "node:fs";
 import { posix, relative } from "node:path";
 import { findFiles } from "@mark1russell7/files";
+import { isRecord } from "@mark1russell7/optional/read";
 import { parseAst } from "vitest/node";
 
 /** A place where the promise of a property is lost. */
@@ -66,8 +67,13 @@ type Value =
   | { readonly kind: "step" }
   | { readonly kind: "expect" }
   | { readonly kind: "module"; readonly from: string; readonly file: SourceFile | undefined }
-  /** A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. */
-  | { readonly kind: "declared"; readonly declaration: AstNode; readonly runs?: boolean };
+  /** An object with its fields in the code. */
+  | { readonly kind: "object"; readonly object: AstNode }
+  /**
+   * A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. With `object`,
+   * it is the name of an object with its fields in the code.
+   */
+  | { readonly kind: "declared"; readonly declaration: AstNode; readonly runs?: boolean; readonly object?: AstNode };
 
 interface SourceFile {
   readonly path: string;
@@ -77,6 +83,14 @@ interface SourceFile {
   readonly exports: Map<string, { readonly local: AstNode } | { readonly from: string; readonly name: string }>;
   /** The modules of `export * from`. */
   readonly stars: string[];
+}
+
+/** A package of the read files, from its `package.json`. */
+interface Package {
+  readonly folder: string;
+  readonly main: string;
+  /** The field `exports`, or undefined. */
+  readonly exports: unknown;
 }
 
 const EXTENSIONS = ["ts", "tsx", "mts", "cts", "js", "jsx", "mjs", "cjs"];
@@ -128,9 +142,60 @@ function* namesOf(pattern: AstNode | undefined, key?: string): Generator<{ reado
   }
 }
 
+/** This function gives the name of a field of an object, or undefined when the code calculates the name. */
+const fieldName = (field: AstNode): string | undefined => (field["computed"] === true && nodeOf(field["key"])?.type === "Identifier" ? undefined : nameOf(field["key"]));
+
+const isManifest = (path: string): boolean => posix.basename(path) === "package.json";
+
+/**
+ * This function gives the packages of the read files by their names. Two packages can have one name, for example when a test has a copy
+ * of a package. Then the one that is nearest to the root is the package. No code can import a package whose file has no name or is not JSON.
+ */
+function packagesOf(sources: Readonly<Record<string, string>>): ReadonlyMap<string, Package> {
+  const packages = new Map<string, Package>();
+  const depth = (path: string): number => path.split("/").length;
+  for (const path of Object.keys(sources).filter(isManifest).sort((a, b) => depth(a) - depth(b))) {
+    let manifest: unknown;
+    try {
+      manifest = JSON.parse(sources[path]!);
+    } catch {
+      continue;
+    }
+    if (!isRecord(manifest) || typeof manifest["name"] !== "string" || packages.has(manifest["name"])) continue;
+    const main = typeof manifest["main"] === "string" ? manifest["main"] : "index.js";
+    packages.set(manifest["name"], { folder: posix.dirname(posix.normalize(path)), main, exports: manifest["exports"] ?? undefined });
+  }
+  return packages;
+}
+
+/** This function gives each path of a target of `exports`, for all the conditions. */
+function targetsOf(target: unknown): readonly string[] {
+  if (typeof target === "string") return [target];
+  return typeof target === "object" && target !== null ? Object.values(target).flatMap(targetsOf) : [];
+}
+
+/** This function gives the paths of an entry of a package, relative to its folder. The entry is `.` or `./name`. */
+function entryPaths({ main, exports }: Package, entry: string): readonly string[] {
+  if (exports === undefined) return [entry === "." ? main : entry];
+  const entries = isRecord(exports) && Object.keys(exports).some((key) => key.startsWith(".")) ? exports : { ".": exports };
+  if (Object.hasOwn(entries, entry)) return targetsOf(entries[entry]);
+  // The pattern with the longest text before its `*` wins, as in Node.js
+  let best: { readonly head: string; readonly star: string; readonly target: unknown } | undefined;
+  for (const [key, target] of Object.entries(entries)) {
+    const [head, tail] = key.split("*") as [string, string | undefined];
+    if (tail === undefined || entry.length < key.length || !entry.startsWith(head) || !entry.endsWith(tail)) continue;
+    if (best === undefined || head.length > best.head.length) best = { head, star: entry.slice(head.length, entry.length - tail.length), target };
+  }
+  const { star, target } = best ?? { star: "", target: undefined };
+  return targetsOf(target).map((path) => path.replaceAll("*", () => star));
+}
+
 /** The names, the scopes and the modules of the read files. */
 class Sources {
   readonly files: readonly SourceFile[];
+  /** The fields of objects that a read member or a pattern found. */
+  readonly found = new Set<AstNode>();
+  readonly #packages: ReadonlyMap<string, Package>;
   readonly #byPath: ReadonlyMap<string, SourceFile>;
   readonly #parents = new Map<AstNode, AstNode>();
   readonly #fileOf = new Map<AstNode, SourceFile>();
@@ -141,7 +206,8 @@ class Sources {
   readonly #known = new Map<AstNode, Value | undefined>();
 
   constructor(sources: Readonly<Record<string, string>>) {
-    this.files = Object.entries(sources).map(([path, code]) => this.#read(posix.normalize(path), code));
+    this.#packages = packagesOf(sources);
+    this.files = Object.entries(sources).flatMap(([path, code]) => (isManifest(path) ? [] : [this.#read(posix.normalize(path), code)]));
     this.#byPath = new Map(this.files.map((file) => [file.path, file]));
   }
 
@@ -223,17 +289,49 @@ class Sources {
     } else if (node.type === "ExportDefaultDeclaration") file.exports.set("default", { local: nodeOf(node["declaration"])! });
   }
 
-  /** This function gives the module of an import. A relative path can name a file that the check read. */
+  /** This function gives the module of an import. A relative path and the name of a package can name a file that the check read. */
   #module(file: SourceFile, from: string): Value {
-    if (!from.startsWith(".")) return { kind: "module", from, file: undefined };
-    const path = posix.join(posix.dirname(file.path), from);
-    const stem = path.replace(/\.[cm]?jsx?$/, "");
-    const paths = [path, ...EXTENSIONS.flatMap((end) => [`${stem}.${end}`, `${path}.${end}`, `${path}/index.${end}`])];
-    return { kind: "module", from, file: paths.map((each) => this.#byPath.get(each)).find((each) => each !== undefined) };
+    const paths = from.startsWith(".") ? [posix.join(posix.dirname(file.path), from)] : this.#packagePaths(from);
+    return { kind: "module", from, file: paths.map((path) => this.#fileAt(path)).find((each) => each !== undefined) };
   }
 
-  /** This function gives the value of a member of a module, or of a member of a function of the test runner. */
+  /** This function gives the file of a path. The path can have no extension, or the extension of the compiled file. */
+  #fileAt(path: string): SourceFile | undefined {
+    const stem = path.replace(/\.[cm]?jsx?$/, "");
+    const paths = [path, ...EXTENSIONS.flatMap((end) => [`${stem}.${end}`, `${path}.${end}`, `${path}/index.${end}`])];
+    return paths.map((each) => this.#byPath.get(each)).find((each) => each !== undefined);
+  }
+
+  /** This function gives the paths of an import by the name of a package. The check reads no build, so it looks in `src` for an entry of the build. */
+  #packagePaths(from: string): readonly string[] {
+    const name = from.split("/", from.startsWith("@") ? 2 : 1).join("/");
+    const found = this.#packages.get(name);
+    if (found === undefined) return [];
+    return entryPaths(found, `.${from.slice(name.length)}`).flatMap((path) => [path, path.replace(/^(?:\.\/)?(?:build|dist)\//, "src/")].map((each) => posix.join(found.folder, each)));
+  }
+
+  /** This function gives the value of a field of an object. The last field with the name wins, as it does at run time. */
+  #field(object: AstNode, name: string): Value | undefined {
+    for (const field of nodesOf(object["properties"]).toReversed()) {
+      if (field.type === "SpreadElement") {
+        const spread = this.valueOf(nodeOf(field["argument"]));
+        const value = spread?.kind === "object" || spread?.kind === "declared" ? spread.object && this.#field(spread.object, name) : undefined;
+        if (value !== undefined) return value;
+      } else if (fieldName(field) === name) {
+        // The value of a getter is the result of its function
+        if (field["kind"] !== "init") return undefined;
+        this.found.add(field);
+        return this.valueOf(nodeOf(field["value"]));
+      }
+    }
+    return undefined;
+  }
+
+  /** This function gives the value of a member of a module, of an object, or of a function of the test runner. */
   #member(value: Value | undefined, name: string, seen: readonly SourceFile[] = []): Value | undefined {
+    const object = value?.kind === "object" || value?.kind === "declared" ? value.object : undefined;
+    const field = object === undefined ? undefined : this.#field(object, name);
+    if (field !== undefined) return field;
     if (value?.kind === "runner") return GROUPS.has(name) ? undefined : name === "step" ? { kind: "step" } : value;
     // The context of a test has its own `expect`, for example `t.expect`
     if (value?.kind === "declared" && name === "expect") return { kind: "expect" };
@@ -244,6 +342,9 @@ class Sources {
       return FAST_CHECK_RUNS.has(name) ? { kind: "run" } : PROPERTIES.has(name) ? { kind: "property" } : undefined;
     }
     const { file } = value;
+    // A package can give the functions of the test runner under their own names
+    const named: Value | undefined = name === "expect" ? { kind: "expect" } : RUNNERS.has(name) ? { kind: "runner" } : undefined;
+    if (named !== undefined && !value.from.startsWith(".")) return named;
     if (file !== undefined) {
       if (seen.includes(file)) return undefined;
       const found = file.exports.get(name);
@@ -254,9 +355,7 @@ class Sources {
       const others = found === undefined ? file.stars.map((from) => ({ from, name })) : [found];
       return others.map((each) => this.#member(this.#module(file, each.from), each.name, [...seen, file])).find((each) => each !== undefined);
     }
-    if (TESTKIT_RUNS.has(name)) return { kind: "run" };
-    if (name === "expect") return { kind: "expect" };
-    return RUNNERS.has(name) ? { kind: "runner" } : undefined;
+    return TESTKIT_RUNS.has(name) ? { kind: "run" } : named;
   }
 
   /** This function gives the value of an expression. */
@@ -273,11 +372,15 @@ class Sources {
   #compute(node: AstNode): Value | undefined {
     if (node.type === "Identifier") {
       const declaration = this.#declarations.has(node) ? node : this.#declarationOf(node);
-      if (declaration !== undefined) return this.#values.get(declaration)?.() ?? { kind: "declared", declaration };
+      if (declaration !== undefined) {
+        const value = this.#values.get(declaration)?.() ?? { kind: "declared", declaration };
+        return value.kind === "object" ? { kind: "declared", declaration, object: value.object } : value;
+      }
       const name = nameOf(node)!;
       return name === "expect" ? { kind: "expect" } : RUNNERS.has(name) ? { kind: "runner" } : undefined;
     }
     if (FUNCTIONS.has(node.type)) return { kind: "declared", declaration: nodeOf(node["id"]) ?? node };
+    if (node.type === "ObjectExpression") return { kind: "object", object: node };
     if (TRANSPARENT.has(node.type)) return this.valueOf(nodeOf(node["expression"]));
     if (node.type === "ConditionalExpression") return this.valueOf(nodeOf(node["consequent"])) ?? this.valueOf(nodeOf(node["alternate"]));
     if (node.type === "MemberExpression") return this.#member(this.valueOf(nodeOf(node["object"])), memberName(node) ?? "");
@@ -309,6 +412,12 @@ class Sources {
     if (parent["computed"] === true) return true;
     return parent["property"] !== node && parent["key"] !== node && parent["label"] !== node;
   }
+}
+
+/** This function tells if an expression is no value: nothing, `undefined`, `null` or `void 0`. */
+function isNothing(node: AstNode | undefined): boolean {
+  if (node === undefined || (node.type === "Identifier" && nameOf(node) === "undefined")) return true;
+  return (node.type === "Literal" && node["value"] === null && node["raw"] === "null") || (node.type === "UnaryExpression" && node["operator"] === "void");
 }
 
 /** The text of a called function, for example `t.test`. */
@@ -371,11 +480,31 @@ class Follower {
     return false;
   }
 
-  /** This function follows `then` with one function, and `finally`. A `catch` and the second function of `then` take the failure. */
+  /**
+   * This function follows `then` and `finally`. A `catch` takes the failure. The second function of `then` takes it too, so the check
+   * follows this form only when the code of that function can read the failure. The same rule holds for the `catch` of a `try`.
+   */
   #step(member: AstNode, node: AstNode): readonly AstNode[] {
     const call = this.#sources.parent(member);
-    if (call?.type !== "CallExpression" || call["callee"] !== member || nodesOf(call["arguments"]).length !== 1) return [node];
-    return ["then", "finally"].includes(memberName(member) ?? "") ? this.promise(call) : [node];
+    if (call?.type !== "CallExpression" || call["callee"] !== member) return [node];
+    const [first, second, ...others] = nodesOf(call["arguments"]);
+    if (first === undefined || others.length > 0) return [node];
+    const name = memberName(member);
+    const follows = second === undefined ? name === "then" || name === "finally" : name === "then" && !this.#drops(second);
+    return follows ? this.promise(call) : [node];
+  }
+
+  /** This function tells if the second argument of `then` drops the failure. It does when its function does nothing, or when no read file has it. */
+  #drops(argument: AstNode): boolean {
+    if (isNothing(argument)) return false;
+    const value = this.#sources.valueOf(argument);
+    if (value?.kind !== "declared") return true;
+    const { declaration } = value;
+    const taker = FUNCTIONS.has(declaration.type) ? declaration : this.#sources.parent(declaration);
+    const body = taker !== undefined && FUNCTIONS.has(taker.type) ? nodeOf(taker["body"]) : undefined;
+    if (body === undefined) return true;
+    if (body.type !== "BlockStatement") return isNothing(body);
+    return nodesOf(body["body"]).every((statement) => statement.type === "ReturnStatement" && isNothing(nodeOf(statement["argument"])));
   }
 
   /** This function follows a promise in a variable. One reader of the variable must wait for it. */
@@ -441,8 +570,12 @@ class Follower {
     let parent = this.#sources.parent(top);
     for (; parent !== undefined && TRANSPARENT.has(parent.type); parent = this.#sources.parent(top)) top = parent;
     if (parent?.type === "CallExpression") return this.callback(parent, top);
-    const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => this.#sources.parent(use)?.type !== "VariableDeclarator");
-    // No read code calls this function, or it is a member of an object, whose callers this check does not find
+    // A new name of the function, and an object with it, are no calls. Their own readers are in the list.
+    const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => {
+      const user = this.#sources.parent(use)!;
+      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user);
+    });
+    // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
     return uses.flatMap((use) => {
       const user = this.#sources.parent(use)!;
@@ -454,7 +587,8 @@ class Follower {
 
 /**
  * This function finds the properties that no code waits for in the sources of a record. The keys are paths with `/`, and an
- * import with a relative path finds its file in the record.
+ * import with a relative path finds its file in the record. A key that ends with
+ * `package.json` is a package of the record, and an import with the name of this package finds its file too.
  */
 export function unawaitedPropertiesOf(sources: Readonly<Record<string, string>>, options: PropertyAwaitsOptions = {}): PropertyAwaits {
   const read = new Sources(sources);
@@ -488,6 +622,7 @@ export function unawaitedPropertiesOf(sources: Readonly<Record<string, string>>,
  * the folder of its packages. It does not enter `node_modules`, `build`, `dist`, `coverage`, `reports` and the folders with a dot.
  */
 export function unawaitedProperties(folder: string, options: PropertyAwaitsFolderOptions = {}): PropertyAwaits {
-  const files = findFiles({ root: folder, include: options.include ?? SOURCES, ignore: options.ignore, skip: SKIPPED, dot: false });
+  // The files of the packages give the file of an import by the name of a package
+  const files = findFiles({ root: folder, include: [...(options.include ?? SOURCES), "**/package.json"], ignore: options.ignore, skip: SKIPPED, dot: false });
   return unawaitedPropertiesOf(Object.fromEntries(files.map((file) => [relative(folder, file).replaceAll("\\", "/"), readFileSync(file, "utf8")])), options);
 }
