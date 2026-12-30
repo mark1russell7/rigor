@@ -25,7 +25,7 @@ r.shuffle([1, 2, 3, 4]); // a new list in a random order
 r.sample([1, 2, 3, 4], 2); // 2 different items
 r.normal(10, 2); // a normal value with the mean 10 and the standard deviation 2
 r.gumbel(0, 1); // a Gumbel value: add it to the log of each weight, and sort, for a weighted random order
-r.fork("lanes"); // an independent generator for one part of the work
+r.fork("lanes"); // a generator for one part of the work, with its own stream
 r.seed; // the 32-bit seed: write it in each failure message
 
 // The seeds of a run: the seeds of the environment variable SEED (for example "7" or "1,3,9-11"), else the defaults.
@@ -35,6 +35,32 @@ for (const seed of seedsFrom(process.env.SEED, [1, 2, 3, 4, 5])) {
 ```
 
 The package also exports the parts: `mulberry32(seed)` (the raw source), `fnv1a32(text, options)` (the FNV-1a hash), `seedOf(seed)`, `deriveSeed(seed, label)` and `randomOf(source, seed)` (the draws over a source that you give).
+
+### The limits of the default source, and `wideRandom`
+
+The default source is mulberry32. It has 32 bits of state, and its records are in many repositories, so it stays the default. It has these limits:
+
+- All seeds and all forks are places in one cycle of 2^32 numbers. A fork starts at another place of the same cycle, thus two long streams can share numbers. Of 1,000 forks with 1,000,000 draws each, approximately 233 pairs share numbers.
+- The seed of a fork has 32 bits. Of 100,000 labels, approximately one pair has the same stream.
+- A number has 32 bits. Thus `next` gives a multiple of 2^-32, and `range` over a large range has steps.
+- Almost each normal sample is within 6.7 standard deviations of the mean, because the smallest number above 0 is 2^-32.
+- A shuffle starts at one of 2^32 seeds. Thus the first shuffle of a stream cannot reach each order of 13 items or more.
+
+`below` and `int` are uniform for each range of safe integers. Up to 2^20 integers, they take one draw, and the probabilities of two integers differ by a share of 1/4096 at most. Above 2^20, they reject the uneven rest and draw again. Above 2^32, they take two draws for each try.
+
+`wideRandom(seed)` gives the same draws from sfc32, a source with 128 bits of state:
+
+```ts
+import { wideRandom } from "@mark1russell7/rigor-generators";
+
+const r = wideRandom(42);
+r.next(); // a number with 53 bits
+r.fork("replica-1").fork("arrivals"); // the state comes from SHA-256 of the seed and of the full path of the labels
+```
+
+- The numbers are not those of `random` for the same seed. Use it for new work, and keep `random` where a record exists.
+- A normal sample is within 7.5 standard deviations of the mean, because the draws of `normal` have a floor of 1e-12.
+- To replay a fork, start at the seed of the root, and fork with the same labels. The field `seed` of a fork is only a name.
 
 ## A choice that a longer list does not move
 

@@ -19,3 +19,4 @@ export { canonicalHash, canonicalJson, createSha256, sha256Hex, type CanonicalOp
 export { SHRINK_CHECKS, SHRINK_TOLERANCE, shrinkPoint, shrinkPointAsync, shrinkTarget, type ShrinkOptions, type ShrinkStep, type Shrunk } from "./shrink.ts";
 export { DIAGRAM_BOX_AREA, GIT_BLOB_BYTES, RECORDED_TABLES, recordedSpec, type RecordedTable } from "./recorded.ts";
 export { deriveSeed, fnv1a32, mulberry32, plackettLuceOrder, random, randomOf, seedOf, seedsFrom, stablePick, type Random, type Source } from "./random.ts";
+export { wideRandom } from "./wide.ts";
