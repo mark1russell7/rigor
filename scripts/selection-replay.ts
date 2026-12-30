@@ -12,21 +12,24 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, mkdtempSync, readFileSync, readdirSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative, resolve } from "node:path";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { type FileRun, type ReplayRow, brokenFiles, changeKind, summarize, toolRow } from "./selection-change.ts";
 
-const arg = (name: string, fallback?: string): string => {
-  const i = process.argv.indexOf(name);
-  const value = i >= 0 ? process.argv[i + 1] : fallback;
-  if (value === undefined) throw new Error(`Give ${name}.`);
-  return value;
-};
-const repo = realpathSync(resolve(arg("--repo")));
-const pulls = Number(arg("--pulls", "10"));
-const selector = resolve(arg("--selector"));
-const workers = arg("--workers", "4");
-const from = arg("--from", "origin/main");
-const out = arg("--out", "selection-replay.json");
-if (!Number.isInteger(pulls) || pulls < 1) throw new Error(`--pulls is an integer of 1 or more, not ${pulls}.`);
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/selection-replay.ts",
+  options: {
+    repo: { type: "text", required: true, placeholder: "folder", text: "The clone of the repository. The script checks out commits in it." },
+    pulls: { type: "integer", default: 10, min: 1, text: "The count of the pull requests." },
+    selector: { type: "text", required: true, placeholder: "file", text: "The selector of the template." },
+    workers: { type: "text", default: "4", text: "The workers of Vitest, a count or a percentage." },
+    from: { type: "text", default: "origin/main", placeholder: "commit", text: "The commit of the newest pull request." },
+    out: { type: "text", default: "selection-replay.json", placeholder: "file", text: "The file of the rows." },
+  },
+});
+if (read.tag === "err") throw read.error;
+const { pulls, workers, from, out } = read.value.values;
+const repo = realpathSync(resolve(read.value.values.repo));
+const selector = resolve(read.value.values.selector);
 const temp = mkdtempSync(join(tmpdir(), "selection-replay-"));
 
 const git = (...args: string[]): string => execFileSync("git", ["-c", "user.name=replay", "-c", "user.email=replay@localhost", ...args], { cwd: repo, encoding: "utf8", maxBuffer: 1 << 28 }).trimEnd();

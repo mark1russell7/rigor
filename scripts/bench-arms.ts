@@ -3,6 +3,7 @@
 // A bench gives its arms and its texts. The benches are bench-canonical.ts and bench-sha256.ts. Timed runs go to CI, not to a shared computer.
 
 import { writeFileSync } from "node:fs";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { benchEnv, freshArms } from "../packages/bench/src/fresh.ts";
 import { bootstrapMedianRatio } from "../packages/statistics/src/bootstrap.ts";
 import { median } from "../packages/statistics/src/describe.ts";
@@ -41,12 +42,15 @@ export function armDecision(speed: RatioInterval, noise: RatioInterval): ArmDeci
 /** This function runs a bench with the options `--rounds` and `--out` of the command line, and it gives the exit code. */
 export async function runArmBench(bench: ArmBench, argv: readonly string[]): Promise<number> {
   const { base, next } = bench;
-  const arg = (name: string, fallback: string): string => {
-    const i = argv.indexOf(name);
-    return i >= 0 ? (argv[i + 1] ?? fallback) : fallback;
-  };
-  const rounds = Number(arg("--rounds", "12"));
-  if (!Number.isInteger(rounds) || rounds < 2) throw new Error(`--rounds is an integer of 2 or more, not ${rounds}.`);
+  const read = benchOptions(argv, {
+    command: `node ${bench.child.replace("-child", "")}`,
+    options: {
+      rounds: { type: "integer", default: 12, min: 2, text: "The rounds of each arm." },
+      out: { type: "text", default: bench.out, placeholder: "file", text: "The file of the raw times." },
+    },
+  });
+  if (read.tag === "err") throw read.error;
+  const { rounds, out } = read.value.values;
 
   const run = await freshArms({
     arms: [
@@ -88,6 +92,6 @@ export async function runArmBench(bench: ArmBench, argv: readonly string[]): Pro
   const ms = { [base]: baseMs, [`${base}-aa`]: aaMs, [next]: nextMs };
   // The log also keeps the raw times, because a red step can lose the file.
   console.log([...lines, `raw ms: ${JSON.stringify(ms)}`].join("\n"));
-  writeFileSync(arg("--out", bench.out), `${JSON.stringify({ env: benchEnv(), rounds: run.rounds, ms, speed, noise, decision, processes: run.processes }, null, 2)}\n`);
+  writeFileSync(out, `${JSON.stringify({ env: benchEnv(), rounds: run.rounds, ms, speed, noise, decision, processes: run.processes }, null, 2)}\n`);
   return bench.redWhenSlower && decision === "slower" ? 1 : 0;
 }

@@ -35,6 +35,9 @@ test("a slower new arm is a red exit only when the bench asks for it, and differ
     await assert.rejects(runArmBench(bench, args), /different outputs/);
     writeFileSync(child, script("undefined"));
     await assert.rejects(runArmBench(bench, args), /gave no digest/);
+    // A wrong or unknown option stops the bench before the first child.
+    await assert.rejects(runArmBench(bench, ["--rounds", "1"]), /rounds/);
+    await assert.rejects(runArmBench(bench, ["--round", "2"]), /--round/);
   } finally {
     rmSync(folder, { recursive: true, force: true });
   }

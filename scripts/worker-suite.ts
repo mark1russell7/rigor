@@ -4,6 +4,7 @@
 
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { random } from "../packages/generators/src/random.ts";
 
 /** The test runners that the bench can start. */
@@ -15,6 +16,44 @@ export interface WorkerArm {
   readonly pool: string;
   readonly isolate: string;
   readonly workers: number;
+}
+
+/** The options of one child of the bench (scripts/bench-workers-child.ts). */
+export interface WorkerChild {
+  readonly suite: string;
+  readonly vitest: string | undefined;
+  readonly jest: string | undefined;
+  readonly runner: TestRunner;
+  readonly pool: string;
+  readonly isolate: string;
+  readonly generated: boolean;
+  /** The count of the workers, or `base`. It comes from rigor-bench, so `childWords` does not give it. */
+  readonly case: string;
+}
+
+/** This function reads the words of the command of one child. A word that is not an option throws an error, so it agrees with `childWords`. */
+export function childOptions(argv: readonly string[]): WorkerChild {
+  const read = benchOptions(argv, {
+    command: "node scripts/bench-workers-child.ts",
+    options: {
+      suite: { type: "text", required: true, placeholder: "folder", text: "The folder of the suite." },
+      vitest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Vitest." },
+      jest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Jest." },
+      runner: { type: "text", choices: ["vitest", "jest"], required: true, text: "The test runner." },
+      pool: { type: "text", required: true, text: "The pool of Vitest." },
+      isolate: { type: "text", choices: ["true", "false"], required: true, text: "The isolation of each test file." },
+      generated: { type: "flag", text: "The suite is a generated one, so its files use the globals of the runner." },
+      case: { type: "text", required: true, text: "The count of the workers, or base for the default of Vitest." },
+    },
+  });
+  if (read.tag === "err") throw read.error;
+  return read.value.values;
+}
+
+/** This function gives the words of the command of each child, without its case. `childOptions` reads them. */
+export function childWords(child: Omit<WorkerChild, "case">): string[] {
+  const { suite, vitest = "", jest = "", runner, pool, isolate, generated } = child;
+  return ["--suite", suite, "--vitest", vitest, "--jest", jest, "--runner", runner, "--pool", pool, "--isolate", isolate, ...(generated ? ["--generated"] : [])];
 }
 
 /** The default of Vitest in a single run: processes, isolated files and one worker less than the CPUs. */

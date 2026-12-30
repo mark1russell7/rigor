@@ -12,25 +12,27 @@
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join } from "node:path";
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
 import { benchEnv, freshArms } from "../packages/bench/src/fresh.ts";
 import { bootstrapMedianRatio } from "../packages/statistics/src/bootstrap.ts";
 import { median } from "../packages/statistics/src/describe.ts";
 import { type WorkerRun, fitWorkers } from "./worker-law.ts";
-import { hasDefaultPool, vitestDefault, writeSuite } from "./worker-suite.ts";
+import { childWords, hasDefaultPool, vitestDefault, writeSuite } from "./worker-suite.ts";
 
-const arg = (name: string, fallback: string): string => {
-  const i = process.argv.indexOf(name);
-  return i >= 0 && process.argv[i + 1] !== undefined ? process.argv[i + 1]! : fallback;
-};
-const suite = arg("--suite", "packages/statistics");
-const runner = arg("--runner", "vitest");
-const jest = arg("--jest", "");
-const pool = arg("--pool", "forks");
-const isolate = arg("--isolate", "true");
-const rounds = Number(arg("--rounds", "5"));
-const out = arg("--out", "bench-workers.json");
-if (!Number.isInteger(rounds) || rounds < 2) throw new Error(`--rounds is an integer of 2 or more, not ${rounds}.`);
-if (runner !== "vitest" && runner !== "jest") throw new Error(`--runner is vitest or jest, not ${runner}.`);
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-workers.ts",
+  options: {
+    suite: { type: "text", default: "packages/statistics", placeholder: "folder", text: "The package of the suite, or generated:<n> for n files of the same work." },
+    runner: { type: "text", choices: ["vitest", "jest"], default: "vitest", text: "The test runner." },
+    jest: { type: "text", placeholder: "file", emptyIsDefault: true, text: "The program of Jest. The runner jest needs it." },
+    pool: { type: "text", default: "forks", text: "The pool of Vitest." },
+    isolate: { type: "text", choices: ["true", "false"], default: "true", text: "The isolation of each test file." },
+    rounds: { type: "integer", default: 5, min: 2, text: "The rounds of each arm." },
+    out: { type: "text", default: "bench-workers.json", placeholder: "file", text: "The file of the raw times." },
+  },
+});
+if (read.tag === "err") throw read.error;
+const { suite, runner, jest = "", pool, isolate, rounds, out } = read.value.values;
 if (runner === "jest" && jest === "") throw new Error("Give --jest with the program of Jest.");
 const files = /^generated:([1-9]\d*)$/.exec(suite)?.[1];
 if (runner === "jest" && files === undefined) throw new Error("Jest starts a generated suite only: give --suite generated:<n>.");
@@ -45,7 +47,7 @@ const counts = [...new Set([1, 2, 3, 4, 8, cpus])].sort((a, b) => a - b);
 const run = await freshArms({
   arms: [...counts.map((n) => ({ id: `w${n}`, case: String(n) })), { id: "w2-aa", case: "2" }, ...(base === null ? [] : [{ id: "base", case: "base" }])],
   aa: ["w2", "w2-aa"],
-  command: [process.execPath, "scripts/bench-workers-child.ts", "--suite", folder, "--vitest", vitest, "--jest", jest, "--runner", runner, "--pool", pool, "--isolate", isolate, ...(files === undefined ? [] : ["--generated"])],
+  command: [process.execPath, "scripts/bench-workers-child.ts", ...childWords({ suite: folder, vitest, jest, runner, pool, isolate, generated: files !== undefined })],
   rounds,
   warmUp: 1,
   timeoutMs: 15 * 60_000,

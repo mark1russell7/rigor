@@ -1,0 +1,742 @@
+The bench packages of mark1russell7/algebra use benchOptions and reportReads of @mark1russell7/rigor-bench.
+
+Apply it after the release of the two functions. If the release is not 0.5.11, correct the version in the seven package.json files.
+Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.algebra.patch && pnpm install
+Base: commit a4936d1 of the branch main. The type checks and the tests of the seven packages passed with a local build.
+
+diff --git a/packages/bigfloat-bench/package.json b/packages/bigfloat-bench/package.json
+index 44a9f9f..781d39e 100644
+--- a/packages/bigfloat-bench/package.json
++++ b/packages/bigfloat-bench/package.json
+@@ -26,7 +26,7 @@
+     "@algebra/expression-corpus": "workspace:*",
+     "@mark1russell7/expression": "workspace:*",
+     "@mark1russell7/rational": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-statistics": "^0.2.1",
+     "@mark1russell7/text": "^0.0.52"
+   }
+diff --git a/packages/bigfloat-bench/src/bench.ts b/packages/bigfloat-bench/src/bench.ts
+index c0661bb..2207eb3 100644
+--- a/packages/bigfloat-bench/src/bench.ts
++++ b/packages/bigfloat-bench/src/bench.ts
+@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
+ import { corpusCaseOf } from "@algebra/evaluator-bench";
+ import type { Meta } from "@algebra/evaluator-bench";
+ import { corpus } from "@algebra/expression-corpus";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import { LIMIT, pairNames, PRECISIONS } from "./arms.ts";
+ import { stageRecords } from "./errors.ts";
+@@ -28,24 +28,25 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>] [--precisions <bits,bits>] [--limit 4096]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-const limit = Number(option("--limit", String(LIMIT)));
+-const precisions = option("--precisions")?.split(",").map(Number) ?? PRECISIONS;
+-if (out === undefined || !Number.isSafeInteger(limit) || precisions.some((p) => !Number.isSafeInteger(p) || p < 1)) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++    precisions: { type: "integers", default: PRECISIONS, min: 1, placeholder: "bits", text: "The precisions of the verb bigfloat." },
++    limit: { type: "integer", default: LIMIT, text: "The limit of the precision of the stage." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds, ms, cases, precisions, limit } = options.value.values;
+ fs.mkdirSync(out, { recursive: true });
+ 
+-const names = option("--cases")?.split(",") ?? corpus().map((c) => c.name);
++const names = cases ?? corpus().map((c) => c.name);
+ const pairs = pairNames(precisions);
+ const jsonl = (rows: readonly unknown[]): string => rows.map((row) => JSON.stringify(row)).join("\n") + "\n";
+ 
+@@ -72,7 +73,7 @@ function writeReport(): void {
+ for (const pair of pairs) {
+   records[pair] = [];
+   for (const [index, name] of names.entries()) {
+-    const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms, String(limit)], { encoding: "utf8", maxBuffer: 1 << 26 });
++    const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms), String(limit)], { encoding: "utf8", maxBuffer: 1 << 26 });
+     if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+     for (const line of result.stdout.trim().split("\n")) {
+       const value = JSON.parse(line) as PairedTime | { meta: Meta };
+diff --git a/packages/bigfloat-bench/src/report.ts b/packages/bigfloat-bench/src/report.ts
+index f53a7ad..203b6d3 100644
+--- a/packages/bigfloat-bench/src/report.ts
++++ b/packages/bigfloat-bench/src/report.ts
+@@ -10,7 +10,7 @@ import type { Meta } from "@algebra/evaluator-bench";
+ import type { ShareRow } from "@algebra/evaluator-select";
+ import { FAMILIES } from "@algebra/expression-corpus";
+ import type { Family } from "@algebra/expression-corpus";
+-import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict } from "@mark1russell7/rigor-bench";
++import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ import { median } from "@mark1russell7/rigor-statistics";
+ import { AA, type ArmName, type Baseline, pairOf } from "./arms.ts";
+ import { STAGE_QUESTIONS, type StageRecord, stageShares } from "./errors.ts";
+@@ -146,8 +146,7 @@ export function report(records: Readonly<Record<string, readonly PairedTime[]>>,
+  * @returns One read for each pair and for each family of a pair.
+  */
+ export function checkReads(r: Report): GateRecordCase[] {
+-  const read = (name: string, outcome: TimeVerdict["outcome"], value: number): GateRecordCase => ({ case: name, outcome: outcome === "cannot decide" ? outcome : "within", value, unit: "ratio" });
+-  return r.pairs.flatMap((p) => [read(p.pair, p.outcome, p.medianRatio), ...p.families.map((f) => read(`${p.pair} ${f.family}`, f.outcome, f.medianRatio))]);
++  return reportReads(r.pairs.map((p) => ({ ...p, name: p.pair })), { path: "pairs" });
+ }
+ 
+ /** This function gives the report as Markdown, for the summary of a run. */
+diff --git a/packages/evaluator-bench/package.json b/packages/evaluator-bench/package.json
+index 9aec948..e9c2666 100644
+--- a/packages/evaluator-bench/package.json
++++ b/packages/evaluator-bench/package.json
+@@ -24,7 +24,7 @@
+     "@algebra/expression-corpus": "workspace:*",
+     "@mark1russell7/expression": "workspace:*",
+     "@mark1russell7/rational": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-statistics": "^0.2.1",
+     "@mark1russell7/text": "^0.0.52"
+   }
+diff --git a/packages/evaluator-bench/src/bench.ts b/packages/evaluator-bench/src/bench.ts
+index 777c235..848d17d 100644
+--- a/packages/evaluator-bench/src/bench.ts
++++ b/packages/evaluator-bench/src/bench.ts
+@@ -13,7 +13,7 @@ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { corpus } from "@algebra/expression-corpus";
+ import { STAGES } from "@algebra/evaluator-select";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import { corpusCaseOf } from "./arms.ts";
+ import { type ErrorRecord, errorRecords } from "./errors.ts";
+@@ -25,22 +25,23 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-if (out === undefined) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds, ms, cases } = options.value.values;
+ fs.mkdirSync(out, { recursive: true });
+ 
+-const names = option("--cases")?.split(",") ?? corpus().map((c) => c.name);
++const names = cases ?? corpus().map((c) => c.name);
+ const jsonl = (rows: readonly unknown[]): string => rows.map((row) => JSON.stringify(row)).join("\n") + "\n";
+ 
+ // The error records need no timing, so this process computes them before the timed processes.
+@@ -57,7 +58,7 @@ for (const pair of pairs) fs.writeFileSync(path.join(out, `records-${pair}.jsonl
+ fs.writeFileSync(path.join(out, "meta.jsonl"), "");
+ for (const [index, name] of names.entries()) {
+   for (const pair of pairs) {
+-    const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms], { encoding: "utf8", maxBuffer: 1 << 26 });
++    const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms)], { encoding: "utf8", maxBuffer: 1 << 26 });
+     if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+     for (const line of result.stdout.trim().split("\n")) {
+       const value = JSON.parse(line) as PairedTime | { meta: Meta };
+diff --git a/packages/evaluator-bench/src/report.ts b/packages/evaluator-bench/src/report.ts
+index 98f128e..d2f5c48 100644
+--- a/packages/evaluator-bench/src/report.ts
++++ b/packages/evaluator-bench/src/report.ts
+@@ -9,7 +9,7 @@ import { FAMILIES } from "@algebra/expression-corpus";
+ import type { Family } from "@algebra/expression-corpus";
+ import { select, STAGES } from "@algebra/evaluator-select";
+ import type { CostModel, Stage } from "@algebra/evaluator-select";
+-import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict } from "@mark1russell7/rigor-bench";
++import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ import { median } from "@mark1russell7/rigor-statistics";
+ import { ARMS, familyOf, QUESTIONS, questionName } from "./arms.ts";
+ import { type ErrorRecord, shares, stitchedFails } from "./errors.ts";
+@@ -118,8 +118,7 @@ export function report(records: Readonly<Record<string, readonly PairedTime[]>>,
+  * @returns One read for each fixed stage and for each family of a stage.
+  */
+ export function checkReads(r: Report): GateRecordCase[] {
+-  const read = (name: string, outcome: TimeVerdict["outcome"], value: number): GateRecordCase => ({ case: name, outcome: outcome === "cannot decide" ? outcome : "within", value, unit: "ratio" });
+-  return r.pairs.flatMap((p) => [read(p.stage, p.outcome, p.medianRatio), ...p.families.map((f) => read(`${p.stage} ${f.family}`, f.outcome, f.medianRatio))]);
++  return reportReads(r.pairs.map((p) => ({ ...p, name: p.stage })), { path: "pairs" });
+ }
+ 
+ /** This function gives the report as Markdown, for the summary of a run. */
+diff --git a/packages/expression-bench/package.json b/packages/expression-bench/package.json
+index eb6f761..e3e1be6 100644
+--- a/packages/expression-bench/package.json
++++ b/packages/expression-bench/package.json
+@@ -22,7 +22,7 @@
+   "dependencies": {
+     "@algebra/expression-corpus": "workspace:*",
+     "@mark1russell7/expression": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-generators": "^0.2.0",
+     "@mark1russell7/rigor-statistics": "^0.2.1",
+     "@mark1russell7/text": "^0.0.52",
+diff --git a/packages/expression-bench/src/bench.ts b/packages/expression-bench/src/bench.ts
+index b6f6db4..5d97473 100644
+--- a/packages/expression-bench/src/bench.ts
++++ b/packages/expression-bench/src/bench.ts
+@@ -14,7 +14,7 @@ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { corpus, type CorpusCase, FAMILIES, type Family, nodeCount, SEEDS } from "@algebra/expression-corpus";
+-import { gateLine, gateRecord, type GateRecordCase, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, type GateRecordCase, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import { seedsFrom } from "@mark1russell7/rigor-generators";
+ import { BENCH_FAMILIES, type PairName, PAIRS } from "./cases.ts";
+@@ -29,30 +29,34 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>] [--seeds <1,2,9-24>] [--families <name,name>]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-if (out === undefined) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++    seeds: { type: "text", placeholder: "1,2,9-24", emptyIsDefault: true, text: "The seeds of the corpus, with commas and ranges." },
++    families: { type: "texts", choices: BENCH_FAMILIES, placeholder: "names", text: "The families of the corpus. The family vex has a run of its own." },
++    pairs: { type: "texts", placeholder: "names", text: "The pairs of the run. The default is ft,wt, or each pair of Vex." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { values } = options.value;
++const { out, rounds, ms } = values;
+ fs.mkdirSync(out, { recursive: true });
+ 
+-const seeds = seedsFrom(option("--seeds"), SEEDS);
+-const families: readonly string[] = option("--families")?.split(",") ?? FAMILIES;
+-for (const family of families) if (!(BENCH_FAMILIES as readonly string[]).includes(family)) throw new Error(`The family ${family} does not exist.`);
+-const pairNames = (option("--pairs") ?? (families.includes("vex") ? Object.keys(VEX_PAIRS).join(",") : "ft,wt")).split(",");
++const seeds = seedsFrom(values.seeds, SEEDS);
++const families = values.families ?? FAMILIES;
++const pairNames = values.pairs ?? (families.includes("vex") ? Object.keys(VEX_PAIRS) : ["ft", "wt"]);
+ if (families.includes("vex") && families.length > 1) throw new Error("The family vex has a run of its own. Start it with only --families vex.");
+ const isVex = families.length === 1 && families[0] === "vex";
+ for (const p of pairNames) if (p !== "aa" && !Object.hasOwn(isVex ? VEX_PAIRS : PAIRS, p)) throw new Error(`The pair ${p} does not exist for ${isVex ? "--families vex" : "the corpus. The pairs of Vex operate only with --families vex"}.`);
+ if (isVex) {
+-  const reads = await vexBench({ out, rounds: Number(rounds), ms: Number(ms), seeds, pairs: pairNames.filter((p): p is VexPair => p !== "aa"), ...(option("--cases") === undefined ? {} : { cases: option("--cases")!.split(",") }), note: (line) => note.line(line), print: (text) => printer.line(text) });
++  const reads = await vexBench({ out, rounds, ms, seeds, pairs: pairNames.filter((p): p is VexPair => p !== "aa"), ...(values.cases === undefined ? {} : { cases: values.cases }), note: (line) => note.line(line), print: (text) => printer.line(text) });
+   finish(reads);
+ } else {
+   corpusBench(out);
+@@ -69,7 +73,7 @@ function finish(reads: readonly GateRecordCase[]): void {
+ /** This function does the run of the corpus, and writes its records and its report. */
+ function corpusBench(out: string): void {
+   const cases: CorpusCase[] = corpus(seeds).filter((c) => (families as readonly Family[]).includes(c.family));
+-  const names = option("--cases")?.split(",") ?? cases.map((c) => c.name);
++  const names = values.cases ?? cases.map((c) => c.name);
+   const nodes = new Map(cases.map((c) => [c.name, nodeCount(c.document)]));
+   const written = path.resolve(out, "written.mjs");
+   fs.writeFileSync(written, writtenModule(cases));
+@@ -80,7 +84,7 @@ function corpusBench(out: string): void {
+   const meta: unknown[] = [];
+   for (const [index, name] of names.entries()) {
+     for (const pair of pairs) {
+-      const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms, written], { encoding: "utf8" });
++      const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms), written], { encoding: "utf8" });
+       if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+       for (const line of result.stdout.trim().split("\n")) {
+         const value = JSON.parse(line) as PairedTime | { meta: unknown };
+diff --git a/packages/expression-bench/src/report.ts b/packages/expression-bench/src/report.ts
+index efc2e42..15e4db2 100644
+--- a/packages/expression-bench/src/report.ts
++++ b/packages/expression-bench/src/report.ts
+@@ -5,7 +5,7 @@
+  *
+  * @packageDocumentation
+  */
+-import { type Band, type CaseLimit, type GateRecordCase, type LimitOutcome, type PairedTime, limitRecordCases, limitVerdict, timeVerdict, type TimeVerdict } from "@mark1russell7/rigor-bench";
++import { type Band, type CaseLimit, type GateRecordCase, type LimitOutcome, type PairedTime, limitRecordCases, limitVerdict, timeVerdict, type TimeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ import { median } from "@mark1russell7/rigor-statistics";
+ import { BENCH_FAMILIES, type BenchFamily, familyOf } from "./cases.ts";
+ 
+@@ -198,8 +198,7 @@ export function limitReads(pair: string, r: Report): GateRecordCase[] {
+  * @returns One read for the pair, for each family and for each size group.
+  */
+ export function speedReads(pair: string, s: Speed, sizes: readonly SizeRow[] = []): GateRecordCase[] {
+-  const read = (name: string, outcome: TimeVerdict["outcome"], value: number): GateRecordCase => ({ case: name, outcome: outcome === "cannot decide" ? outcome : "within", value, unit: "ratio" });
+-  return [read(pair, s.outcome, s.medianRatio), ...s.families.map((f) => read(`${pair} ${f.family}`, f.outcome, f.medianRatio)), ...sizes.map((g) => read(`${pair} ${g.label}`, g.outcome, g.medianRatio))];
++  return reportReads([{ ...s, name: pair }, ...sizes.map((g) => ({ ...g, name: `${pair} ${g.label}` }))], { path: pair });
+ }
+ 
+ /** This function gives the report as Markdown, for the summary of a run. */
+diff --git a/packages/integer-bench/package.json b/packages/integer-bench/package.json
+index 1184a29..9587abf 100644
+--- a/packages/integer-bench/package.json
++++ b/packages/integer-bench/package.json
+@@ -16,7 +16,7 @@
+   },
+   "dependencies": {
+     "@mark1russell7/integer": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-generators": "^0.2.0",
+     "@mark1russell7/text": "^0.0.52"
+   },
+diff --git a/packages/integer-bench/src/bench.ts b/packages/integer-bench/src/bench.ts
+index af34505..f8e362b 100644
+--- a/packages/integer-bench/src/bench.ts
++++ b/packages/integer-bench/src/bench.ts
+@@ -12,6 +12,7 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { freshRun } from "@mark1russell7/rigor-bench/fresh";
+ import { allCases, caseId } from "./cases.ts";
+ import type { JobFile } from "./report.ts";
+@@ -20,20 +21,21 @@ import { createPrinter } from "@mark1russell7/text/print";
+ /** The output of the command for a person: a result line to stdout, and a usage or failure line to stderr. */
+ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--job 0] [--rounds 7] [--cases <id,id>]";
+-const args = process.argv.slice(2);
+-const option = (key: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? undefined : args[i + 1];
+-};
+-const out = option("--out");
+-const job = Number(option("--job") ?? "0");
+-const rounds = Number(option("--rounds") ?? "7");
+-const cases = option("--cases")?.split(",") ?? allCases().map(caseId);
+-if (out === undefined || !Number.isSafeInteger(job) || job < 0 || !Number.isSafeInteger(rounds) || rounds < 1) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    job: { type: "integer", default: 0, min: 0, text: "The number of this job. It moves the rounds and the first case." },
++    rounds: { type: "integer", default: 7, min: 1, text: "The rounds of each case." },
++    cases: { type: "texts", placeholder: "ids", text: "The cases of the run. The default is each case." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, job, rounds } = options.value.values;
++const cases = options.value.values.cases ?? allCases().map(caseId);
+ fs.mkdirSync(out, { recursive: true });
+ 
+ const arm = path.join(path.dirname(fileURLToPath(import.meta.url)), "arm.ts");
+diff --git a/packages/integer-bench/src/limits.ts b/packages/integer-bench/src/limits.ts
+index cbeede1..9d8c3ab 100644
+--- a/packages/integer-bench/src/limits.ts
++++ b/packages/integer-bench/src/limits.ts
+@@ -7,26 +7,28 @@
+  */
+ import fs from "node:fs";
+ import path from "node:path";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { aaLimitsFile, type BenchRun, type JobFile } from "./report.ts";
+ import { createPrinter } from "@mark1russell7/text/print";
+ 
+ /** The output of the command for a person: a result line to stdout, and a usage or failure line to stderr. */
+ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ 
+-const args = process.argv.slice(2);
+-const value = (flag: string): string | undefined => {
+-  const i = args.indexOf(flag);
+-  return i === -1 ? undefined : args[i + 1];
+-};
+-const out = value("--out");
+-const rounds = Number(value("--rounds") ?? "11");
+-const folders = args.filter((arg, i) => !arg.startsWith("--") && !args[i - 1]?.startsWith("--"));
+-if (out === undefined || folders.length === 0 || !Number.isInteger(rounds) || rounds < 1) {
+-  printer.error("Usage: node src/limits.ts --out <file> [--rounds 11] <folder>...");
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/limits.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "file", text: "The file of the limits." },
++    rounds: { type: "integer", default: 11, min: 1, text: "The rounds of a verdict." },
++  },
++  words: { name: "folder", min: 1, text: "The records of one run. The name of the folder is the id of the run." },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds } = options.value.values;
+ 
+-const runs = folders.map((folder): BenchRun => {
++const runs = options.value.words.map((folder): BenchRun => {
+   const names = fs.readdirSync(folder).filter((name) => /^records-\d+\.json$/.test(name)).sort();
+   const jobs = names.map((name) => JSON.parse(fs.readFileSync(path.join(folder, name), "utf8")) as JobFile);
+   return { run: path.basename(path.resolve(folder)), jobs };
+diff --git a/packages/integer-bench/src/verdict.ts b/packages/integer-bench/src/verdict.ts
+index 0bfd9f8..fff0e45 100644
+--- a/packages/integer-bench/src/verdict.ts
++++ b/packages/integer-bench/src/verdict.ts
+@@ -10,21 +10,24 @@ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { CONVOLVE_LIMIT } from "@mark1russell7/integer";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { type AaLimitsFile, type JobFile, markdown, report } from "./report.ts";
+ import { createPrinter } from "@mark1russell7/text/print";
+ 
+ /** The output of the command for a person: a result line to stdout, and a usage or failure line to stderr. */
+ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ 
+-const args = process.argv.slice(2);
+-const i = args.indexOf("--out");
+-const out = i === -1 ? undefined : args[i + 1];
+-const folder = args.filter((_, j) => j !== i && j !== i + 1)[0];
+-if (out === undefined || folder === undefined) {
+-  printer.error("Usage: node src/verdict.ts --out <folder> <folder of records>");
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/verdict.ts",
++  options: { out: { type: "text", required: true, placeholder: "folder", text: "The folder of the report." } },
++  words: { name: "folder of records", min: 1, max: 1, text: "The folder with the files records-<job>.json." },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out } = options.value.values;
++const folder = options.value.words[0]!;
+ fs.mkdirSync(out, { recursive: true });
+ 
+ const names = fs.readdirSync(folder).filter((name) => /^records-\d+\.json$/.test(name)).sort();
+diff --git a/packages/polynomial-bench/package.json b/packages/polynomial-bench/package.json
+index 3e76245..7836ff8 100644
+--- a/packages/polynomial-bench/package.json
++++ b/packages/polynomial-bench/package.json
+@@ -24,7 +24,7 @@
+     "@algebra/polynomial": "workspace:*",
+     "@mark1russell7/expression": "workspace:*",
+     "@mark1russell7/rational": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-generators": "^0.2.0",
+     "@mark1russell7/rigor-statistics": "^0.2.1",
+     "@mark1russell7/text": "^0.0.52"
+diff --git a/packages/polynomial-bench/src/bench.ts b/packages/polynomial-bench/src/bench.ts
+index 3f55843..8d5d688 100644
+--- a/packages/polynomial-bench/src/bench.ts
++++ b/packages/polynomial-bench/src/bench.ts
+@@ -12,7 +12,7 @@ import { spawnSync } from "node:child_process";
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import { pairsOf } from "./arms.ts";
+ import type { PairName } from "./arms.ts";
+@@ -26,22 +26,23 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-if (out === undefined) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds, ms, cases } = options.value.values;
+ fs.mkdirSync(out, { recursive: true });
+ 
+-const names = option("--cases")?.split(",") ?? caseNames();
++const names = cases ?? caseNames();
+ 
+ // The claim records name the cases that a form holds, and only these cases get a timed pair.
+ fs.writeFileSync(path.join(out, "claims.jsonl"), "");
+@@ -67,7 +68,7 @@ for (const pair of pairs) fs.writeFileSync(path.join(out, `records-${pair}.jsonl
+ fs.writeFileSync(path.join(out, "meta.jsonl"), "");
+ for (const [index, name] of names.filter(timed).entries()) {
+   for (const pair of pairsOf(familyOf(name))) {
+-    const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms], { encoding: "utf8", maxBuffer: 1 << 26 });
++    const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms)], { encoding: "utf8", maxBuffer: 1 << 26 });
+     if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+     for (const line of result.stdout.trim().split("\n")) {
+       const value = JSON.parse(line) as PairedTime | { meta: Meta };
+diff --git a/packages/polynomial-bench/src/report.ts b/packages/polynomial-bench/src/report.ts
+index 6686335..06334c3 100644
+--- a/packages/polynomial-bench/src/report.ts
++++ b/packages/polynomial-bench/src/report.ts
+@@ -4,7 +4,7 @@
+  *
+  * @packageDocumentation
+  */
+-import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict } from "@mark1russell7/rigor-bench";
++import { type GateRecordCase, type PairedTime, timeVerdict, type TimeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ import { median } from "@mark1russell7/rigor-statistics";
+ import { familyOf } from "./cases.ts";
+ import { PAIRS } from "./arms.ts";
+@@ -163,8 +163,7 @@ export function report(records: Readonly<Record<string, readonly PairedTime[]>>,
+  * @returns One read for each pair and for each family of a pair.
+  */
+ export function checkReads(r: Report): GateRecordCase[] {
+-  const read = (name: string, outcome: TimeVerdict["outcome"], value: number): GateRecordCase => ({ case: name, outcome: outcome === "cannot decide" ? outcome : "within", value, unit: "ratio" });
+-  return r.pairs.flatMap((p) => [read(p.pair, p.outcome, p.medianRatio), ...p.families.map((f) => read(`${p.pair} ${f.family}`, f.outcome, f.medianRatio))]);
++  return reportReads(r.pairs.map((p) => ({ ...p, name: p.pair })), { path: "pairs" });
+ }
+ 
+ /** This function gives the report as Markdown, for the summary of a run. */
+diff --git a/packages/predicates-bench/package.json b/packages/predicates-bench/package.json
+index 02a7bc5..e401bb2 100644
+--- a/packages/predicates-bench/package.json
++++ b/packages/predicates-bench/package.json
+@@ -21,7 +21,7 @@
+   },
+   "dependencies": {
+     "@mark1russell7/predicates": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/text": "^0.0.52",
+     "robust-predicates": "^3.0.3"
+   }
+diff --git a/packages/predicates-bench/src/bench.ts b/packages/predicates-bench/src/bench.ts
+index 2d8468e..fe0785b 100644
+--- a/packages/predicates-bench/src/bench.ts
++++ b/packages/predicates-bench/src/bench.ts
+@@ -10,7 +10,7 @@ import { spawnSync } from "node:child_process";
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import { robust } from "./arms.ts";
+ import { casesFor } from "./cases.ts";
+@@ -22,20 +22,21 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-const names = option("--cases")?.split(",") ?? casesFor(robust).map((c) => c.name);
+-if (out === undefined) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds, ms, cases } = options.value.values;
++const names = cases ?? casesFor(robust).map((c) => c.name);
+ fs.mkdirSync(out, { recursive: true });
+ 
+ const child = path.join(path.dirname(fileURLToPath(import.meta.url)), "child.ts");
+@@ -43,7 +44,7 @@ const records: Record<"ab" | "aa", PairedTime[]> = { ab: [], aa: [] };
+ const meta: unknown[] = [];
+ for (const [index, name] of names.entries()) {
+   for (const pair of ["ab", "aa"] as const) {
+-    const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms], { encoding: "utf8" });
++    const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms)], { encoding: "utf8" });
+     if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+     for (const line of result.stdout.trim().split("\n")) {
+       const value = JSON.parse(line) as PairedTime | { meta: unknown };
+diff --git a/packages/predicates-bench/src/report.ts b/packages/predicates-bench/src/report.ts
+index cb1c08b..1fd5088 100644
+--- a/packages/predicates-bench/src/report.ts
++++ b/packages/predicates-bench/src/report.ts
+@@ -4,7 +4,7 @@
+  *
+  * @packageDocumentation
+  */
+-import { type Band, type CaseRatio, type GateRecordCase, type PairedTime, type TimeVerdict, aaBand, caseRatios, timeVerdict } from "@mark1russell7/rigor-bench";
++import { type Band, type CaseRatio, type GateRecordCase, type PairedTime, type TimeVerdict, aaBand, caseRatios, timeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ import { GROUPS, type Group, groupOf } from "./cases.ts";
+ 
+ /** The report of one group. A ratio is the time of `@mark1russell7/predicates` over the time of `robust-predicates`. */
+@@ -47,9 +47,6 @@ export function report(ab: readonly PairedTime[], aa: readonly PairedTime[]): Re
+   return { groups };
+ }
+ 
+-/** This function gives the ratio of an interval with its ends, for a gate record. A group with no interval gives no value. */
+-const ratioOf = (i: TimeVerdict["interval"]): Partial<GateRecordCase> => (i === undefined ? {} : { value: i.estimate, low: i.low, high: i.high, unit: "ratio" });
+-
+ /**
+  * This function gives the reads of a report for the check line and for the gate record of `@mark1russell7/rigor-bench`. The
+  * bench states no speed claim, so only `cannot decide` is a no-read. The other time outcomes are reads, not blocks.
+@@ -58,7 +55,7 @@ const ratioOf = (i: TimeVerdict["interval"]): Partial<GateRecordCase> => (i ===
+  * @returns One read for each group.
+  */
+ export function checkReads(r: Report): GateRecordCase[] {
+-  return r.groups.map((g) => ({ case: g.group, outcome: g.verdict.outcome === "cannot decide" ? g.verdict.outcome : "within", ...ratioOf(g.verdict.interval) }));
++  return reportReads(r.groups.map((g) => ({ name: g.group, outcome: g.verdict.outcome, interval: g.verdict.interval })), { path: "groups" });
+ }
+ 
+ /** This function gives the report as Markdown, for the summary of a run. */
+diff --git a/packages/rational-bench/package.json b/packages/rational-bench/package.json
+index fab513d..03e5959 100644
+--- a/packages/rational-bench/package.json
++++ b/packages/rational-bench/package.json
+@@ -21,7 +21,7 @@
+   },
+   "dependencies": {
+     "@mark1russell7/rational": "workspace:*",
+-    "@mark1russell7/rigor-bench": "^0.5.7",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/text": "^0.0.52"
+   }
+ }
+diff --git a/packages/rational-bench/src/bench.ts b/packages/rational-bench/src/bench.ts
+index 6bb2a97..f29f49c 100644
+--- a/packages/rational-bench/src/bench.ts
++++ b/packages/rational-bench/src/bench.ts
+@@ -13,7 +13,7 @@ import { spawnSync } from "node:child_process";
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, jobModels, type PairedTime, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { benchEnv } from "@mark1russell7/rigor-bench/fresh";
+ import * as fresh from "@mark1russell7/rational";
+ import { casesFor } from "./cases.ts";
+@@ -25,20 +25,21 @@ const printer = createPrinter({ out: process.stdout, err: process.stderr });
+ /** The progress lines go to stderr, so that stdout has only the result. */
+ const note = createPrinter({ out: process.stderr });
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 31] [--ms 10] [--cases <name,name>]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const i = args.indexOf(key);
+-  return i === -1 ? fallback : args[i + 1];
+-};
+-const out = option("--out");
+-const rounds = option("--rounds", "31")!;
+-const ms = option("--ms", "10")!;
+-const names = option("--cases")?.split(",") ?? casesFor(fresh).map((c) => c.name);
+-if (out === undefined) {
+-  printer.error(USAGE);
++const options = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 31, min: 1, text: "The rounds of each case and pair." },
++    ms: { type: "number", default: 10, min: 0, text: "The smallest time of a batch, in milliseconds." },
++    cases: { type: "texts", placeholder: "names", text: "The cases of the run. The default is each case." },
++  },
++});
++if (options.tag === "err") {
++  printer.error(options.error.message);
+   process.exit(2);
+ }
++const { out, rounds, ms, cases } = options.value.values;
++const names = cases ?? casesFor(fresh).map((c) => c.name);
+ fs.mkdirSync(out, { recursive: true });
+ 
+ const child = path.join(path.dirname(fileURLToPath(import.meta.url)), "child.ts");
+@@ -46,7 +47,7 @@ const records: Record<"ab" | "aa", PairedTime[]> = { ab: [], aa: [] };
+ const meta: unknown[] = [];
+ for (const [index, name] of names.entries()) {
+   for (const pair of ["ab", "aa"] as const) {
+-    const result = spawnSync(process.execPath, [child, name, pair, rounds, String(index), ms], { encoding: "utf8" });
++    const result = spawnSync(process.execPath, [child, name, pair, String(rounds), String(index), String(ms)], { encoding: "utf8" });
+     if (result.status !== 0) throw new Error(`the process of ${name} ${pair} failed: ${result.stderr}`);
+     for (const line of result.stdout.trim().split("\n")) {
+       const value = JSON.parse(line) as PairedTime | { meta: unknown };
+diff --git a/packages/rational-bench/src/report.ts b/packages/rational-bench/src/report.ts
+index 27f7886..9adfd94 100644
+--- a/packages/rational-bench/src/report.ts
++++ b/packages/rational-bench/src/report.ts
+@@ -4,7 +4,7 @@
+  *
+  * @packageDocumentation
+  */
+-import { type Band, type CaseLimit, type GateRecordCase, type LimitOutcome, type PairedTime, type TimeVerdict, limitRecordCases, limitVerdict, timeVerdict } from "@mark1russell7/rigor-bench";
++import { type Band, type CaseLimit, type GateRecordCase, type LimitOutcome, type PairedTime, type TimeVerdict, limitRecordCases, limitVerdict, timeVerdict, reportReads } from "@mark1russell7/rigor-bench";
+ 
+ /** The report of a run of the bench. */
+ export interface Report {
+@@ -62,8 +62,7 @@ export function report(ab: readonly PairedTime[], aa: readonly PairedTime[], opt
+  * @returns One read for each case of the claim, and one read for the time verdict.
+  */
+ export function checkReads(r: Report): GateRecordCase[] {
+-  const time = r.verdict.outcome === "cannot decide" ? r.verdict.outcome : "within";
+-  return [...limitRecordCases(r), { case: "time verdict", outcome: time }];
++  return [...limitRecordCases(r), ...reportReads([{ name: "time verdict", outcome: r.verdict.outcome, interval: r.verdict.interval }])];
+ }
+ 
+ /** This function gives the report as a Markdown table, for the summary of a run. */

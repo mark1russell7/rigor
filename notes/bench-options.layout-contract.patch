@@ -1,0 +1,162 @@
+Three programs of metrograph-labs/layout-contract use benchOptions of @mark1russell7/rigor-bench.
+
+Apply it after the release of the function. If the release is not 0.5.11, correct the version in the two package.json files.
+Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.layout-contract.patch && pnpm install
+Base: commit 148d1c7 of the branch main. The type checks and one command test passed with a local build.
+
+diff --git a/packages/joint/package.json b/packages/joint/package.json
+index 3aa9a5d..8285696 100644
+--- a/packages/joint/package.json
++++ b/packages/joint/package.json
+@@ -35,7 +35,7 @@
+     "@mark1russell7/layout-contract": "workspace:*",
+     "@mark1russell7/optional": "^1.6.0",
+     "@mark1russell7/packing": "^0.22.1",
+-    "@mark1russell7/rigor-bench": "^0.5.1",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-generators": "^0.2.10",
+     "@mark1russell7/rigor-statistics": "^0.2.47",
+     "@mark1russell7/strategy-search": "^0.1.4",
+diff --git a/packages/joint/scripts/stability.ts b/packages/joint/scripts/stability.ts
+index 78f0207..701410a 100644
+--- a/packages/joint/scripts/stability.ts
++++ b/packages/joint/scripts/stability.ts
+@@ -7,20 +7,26 @@
+ // With `--configs`, the read has the configs that the map names in its report and in its front of all inputs. Without it, the read has each config of the state with values.
+ // The values are exact, so the load of the machine does not change them. The engines of the read must be the engines of the epoch, so the script stops for another epoch name.
+ import { readFileSync, writeFileSync } from "node:fs";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { jointCorpus, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
+ import { epochName } from "./epoch-name.ts";
+ 
+-const args = process.argv.slice(2);
+-const [stateFile, out] = args.filter((a) => !a.startsWith("--"));
+-const option = (name: string): string | undefined => args.find((a) => a.startsWith(`--${name}=`))?.slice(name.length + 3);
+-if (!stateFile || !out) throw new Error("Usage: node scripts/stability.ts <state.json> <out.json> [--maxBoxes=100] [--configs=<efficacy.json>] [--seed=1]");
+-const maxBoxes = Number(option("maxBoxes") ?? 100);
+-const seed = Number(option("seed") ?? 1);
+-if (!(maxBoxes >= 2) || !Number.isInteger(seed)) throw new RangeError("maxBoxes is a number of 2 or more, and seed is an integer.");
++const read = benchOptions(process.argv.slice(2), {
++  command: "node scripts/stability.ts",
++  options: {
++    maxBoxes: { type: "integer", default: 100, min: 2, text: "The largest count of the boxes of an input." },
++    configs: { type: "text", placeholder: "efficacy.json", text: "The map with the configs. Without it, the read has each config of the state." },
++    seed: { type: "integer", default: 1, text: "The seed of the read." },
++  },
++  words: { name: "state.json out.json", min: 2, max: 2, text: "The state of the epoch, and the file of the read." },
++});
++if (read.tag === "err") throw read.error;
++const { maxBoxes, configs: mapFile, seed } = read.value.values;
++const stateFile = read.value.words[0]!;
++const out = read.value.words[1]!;
+ 
+ const state = JSON.parse(readFileSync(stateFile, "utf8")) as SweepState;
+ if (state.epoch !== epochName(state.corpus)) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${epochName(state.corpus)}.`);
+-const mapFile = option("configs");
+ const map = mapFile === undefined ? undefined : (JSON.parse(readFileSync(mapFile, "utf8")) as EfficacyMap);
+ if (map !== undefined && map.epoch !== state.epoch) throw new Error(`The map ${mapFile} is of the epoch ${map.epoch}, and the state is of the epoch ${state.epoch}. The two are of one epoch.`);
+ const front = map?.fronts.find((f) => f.kind === "all")?.points.map((p) => p.config) ?? [];
+diff --git a/packages/joint/scripts/stratum-replay.ts b/packages/joint/scripts/stratum-replay.ts
+index 90eaf25..2956f0f 100644
+--- a/packages/joint/scripts/stratum-replay.ts
++++ b/packages/joint/scripts/stratum-replay.ts
+@@ -9,6 +9,7 @@ import { readFileSync, writeFileSync } from "node:fs";
+ import { resolve } from "node:path";
+ import { pathToFileURL } from "node:url";
+ import { configId, type StrategyConfig, type StrategySpace } from "@mark1russell7/layout-contract";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { jointCorpus, type JointSet } from "../src/corpus.ts";
+ import { optionCounts, stageFloors, STRATUM_SHARE } from "../src/option-floor.ts";
+ import { configRun, JOINT_SPACE } from "../src/space.ts";
+@@ -53,19 +54,21 @@ interface State {
+   readonly nights: readonly StateNight[];
+ }
+ 
+-const args = process.argv.slice(2);
+-const file = args.find((a, i) => !a.startsWith("--") && (i === 0 || !args[i - 1]!.startsWith("--")));
+-if (!file) throw new Error("Usage: node scripts/stratum-replay.ts <state.json> [--share <0 to 1>] [--max-configs <n>] [--space-from <module>] [--out <file>]");
+-const flag = (name: string): string | undefined => {
+-  const i = args.indexOf(`--${name}`);
+-  return i < 0 ? undefined : args[i + 1];
+-};
+-const share = Number(flag("share") ?? STRATUM_SHARE);
+-const maxConfigs = Number(flag("max-configs") ?? 400);
+-const out = flag("out");
++const read = benchOptions(process.argv.slice(2), {
++  command: "node scripts/stratum-replay.ts",
++  options: {
++    share: { type: "number", default: STRATUM_SHARE, min: 0, max: 1, text: "The share of the picks of the stratum." },
++    "max-configs": { type: "integer", default: 400, min: 1, text: "The configs of each sample." },
++    "space-from": { type: "text", placeholder: "module", text: "A module that exports JOINT_SPACE." },
++    out: { type: "text", placeholder: "file", text: "The file of the result." },
++  },
++  words: { name: "state.json", min: 1, max: 1, text: "The state of the epoch." },
++});
++if (read.tag === "err") throw read.error;
++const { share, "max-configs": maxConfigs, "space-from": spaceFrom, out } = read.value.values;
++const file = read.value.words[0]!;
+ // The space of the epoch. An epoch before 2026-11-03 13:48Z has the space before PR 157, which added two pack entries but kept the version bench-3.
+ // `--space-from` takes a module that exports `JOINT_SPACE`, for example the file space.ts of that commit.
+-const spaceFrom = flag("space-from");
+ const space: StrategySpace = spaceFrom === undefined ? JOINT_SPACE : ((await import(pathToFileURL(resolve(spaceFrom)).href)) as { JOINT_SPACE: StrategySpace }).JOINT_SPACE;
+ const state = JSON.parse(readFileSync(file, "utf8")) as State;
+ 
+diff --git a/packages/layout-contract/package.json b/packages/layout-contract/package.json
+index bf8aa63..444d319 100644
+--- a/packages/layout-contract/package.json
++++ b/packages/layout-contract/package.json
+@@ -88,7 +88,7 @@
+   },
+   "devDependencies": {
+     "@mark1russell7/cue": "^8.0.0",
+-    "@mark1russell7/rigor-bench": "^0.5.1",
++    "@mark1russell7/rigor-bench": "^0.5.11",
+     "@mark1russell7/rigor-testkit": "^0.3.14",
+     "@types/node": "^26.6.4",
+     "@vitest/coverage-v8": "^5.0.3",
+diff --git a/packages/layout-contract/scripts/bench-text.ts b/packages/layout-contract/scripts/bench-text.ts
+index 7be66a2..e06a0e7 100644
+--- a/packages/layout-contract/scripts/bench-text.ts
++++ b/packages/layout-contract/scripts/bench-text.ts
+@@ -29,25 +29,29 @@
+ import { registerHooks } from "node:module";
+ import { cpus } from "node:os";
+ import { pathToFileURL } from "node:url";
+-import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
++import { type CaseInterval, type LimitVerdict, type PairedTime, type ProcessArm, benchOptions, caseIntervals, limitVerdict, timeArmRounds } from "@mark1russell7/rigor-bench";
+ import { median } from "@mark1russell7/rigor-statistics";
+ import type * as TextModule from "../src/text.ts";
+ import { DIGIT_LABELS, helveticaAdvance, LETTER_LABELS as labels } from "./text-labels.ts";
+ 
+ type Text = typeof TextModule;
+ 
+-const args: Record<string, string | undefined> = {};
+-for (let i = 2; i < process.argv.length; i += 2) args[process.argv[i]!.replace(/^--/, "")] = process.argv[i + 1];
+-const basePath = args["base"];
+-const headPath = args["head"];
+-if (!basePath || !headPath) throw new Error("bench-text: give --base <file> and --head <file>.");
+-const rounds = Number(args["rounds"] ?? 16);
+-const targetMs = Number(args["target-ms"] ?? 50);
+-const limit = Number(args["limit"] ?? 1.25);
++const read = benchOptions(process.argv.slice(2), {
++  command: "node scripts/bench-text.ts",
++  options: {
++    base: { type: "text", required: true, placeholder: "file", text: "The built text.js of the base." },
++    head: { type: "text", required: true, placeholder: "file", text: "The built text.js of the head." },
++    rounds: { type: "integer", default: 16, min: 6, text: "The rounds of each case. The count is even." },
++    "target-ms": { type: "number", default: 50, min: 0, text: "The time of a batch, in milliseconds." },
++    limit: { type: "number", default: 1.25, min: 1, text: "The limit of the ratio head / base." },
++  },
++});
++if (read.tag === "err") throw read.error;
++const { base: basePath, head: headPath, rounds, "target-ms": targetMs, limit } = read.value.values;
+ // `caseIntervals` needs 6 rounds or more for its level 0.95. An even count gives each pair each order equally often.
+-if (!Number.isSafeInteger(rounds) || rounds < 6 || rounds % 2 !== 0) throw new Error(`bench-text: --rounds is an even whole number of 6 or more, not ${args["rounds"]}.`);
+-if (!(limit > 1)) throw new Error(`bench-text: --limit is a ratio above 1, not ${args["limit"]}.`);
+-if (!(targetMs > 0)) throw new Error(`bench-text: --target-ms is a number above 0, not ${args["target-ms"]}.`);
++if (rounds % 2 !== 0) throw new Error(`bench-text: --rounds is an even whole number, not ${rounds}.`);
++if (!(limit > 1)) throw new Error(`bench-text: --limit is a ratio above 1, not ${limit}.`);
++if (!(targetMs > 0)) throw new Error(`bench-text: --target-ms is a number above 0, not ${targetMs}.`);
+ 
+ // The count of the segmenters that each build makes.
+ const Original = Intl.Segmenter;

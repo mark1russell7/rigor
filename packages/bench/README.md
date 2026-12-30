@@ -107,6 +107,8 @@ v.comparison;                                     // the cases that gain and dro
 | `writeGateVerdict(outcome, file)` | The word of a gate outcome as one line of the verdict file. The default file is the variable `GATE_VERDICT_FILE`. |
 | `gateRecord(input)`, `readGateRecord(value)` | The record of one gate run (`gate-run/1`): the outcome, the value, the interval and the limit of each case. The reader refuses a bad record. |
 | `gateRows(record)` | The rows of the kind `gate`, with no catch row. Use them to compare runs. |
+| `benchOptions(argv, program)` | The options of a bench program from its command line, with their types, or each fault and the usage text. |
+| `reportReads(rows, options)` | The reads of a report with no speed claim, for `gateLine` and `gateRecord`. A report with a hole gives the path of each fault. |
 | `limitRecordCases(verdict)`, `budgetRecordCases(verdict, unit)` | The record cases of a limit verdict or of a budget verdict. |
 | `gateCaseMargin(c)`, `gateRecordMargin(record)` | The margin of a case to its limit as a share of the limit, and the smallest margin of a record. |
 | `writeGateRecord(record, dir)`, `gateRunPlace(env)` | The record as `<gate>.json` in the folder `GATE_RECORD_DIR`, and the repository, commit and run of a job. |
@@ -743,6 +745,44 @@ gateRecordMargin(record); // the smallest (limit - high) / limit of the cases
     path: ${{ env.GATE_RECORD_DIR }}
     if-no-files-found: ignore
 ```
+
+### The options and the report of a bench program
+
+A bench program tells its options as data. `benchOptions` reads the words of the command, and gives each value with its type. An option takes the form `--name value` or the form `--name=value`.
+
+```ts
+const read = benchOptions(process.argv.slice(2), {
+  command: "node dist/bench.js",
+  options: {
+    out: { type: "text", required: true, placeholder: "file", text: "The file of the report." },
+    rounds: { type: "integer", default: 31, min: 2, text: "The rounds of each pair." },
+    cases: { type: "texts", choices: ["small", "large"], text: "The cases of the run." },
+  },
+});
+if (read.tag === "err") {
+  process.stderr.write(`${read.error.message}\n`); // each fault and the usage text
+  process.exit(2);
+}
+const { out, rounds, cases } = read.value.values; // string, number, ("small" | "large")[] | undefined
+```
+
+- An unknown name, a name given two times, a missing value and a value of a wrong type are faults. No fault gives a default without a word.
+- An error has all the faults of the command, not only the first one.
+- An empty value is a fault. With `emptyIsDefault`, it is the same as no option. Use it for an input of a workflow that can stay empty.
+- The field `words` permits words with no name, for example the files of a comparison. Without it, such a word is a fault.
+- Do not use this reader for a command-line tool that measures nothing. It has no subcommands and no short names.
+
+`reportReads` checks the rows of a report and gives the reads of its gate line. A row has a `name`, the fields of its time verdict and its `families`.
+
+```ts
+const reads = reportReads(report.pairs.map((p) => ({ ...p, name: p.pair })), { path: "pairs" });
+gateLine(reads, { title: "evaluator bench", enforced: false }); // cannot decide stays a no-read, each other outcome is "within"
+```
+
+- The report has no speed claim. Thus `slower` is not a block. For a claim, use `limitVerdict` or `checkBaselines`.
+- A row with no ratio in its place gives a fault, for example `pairs[2].families[0].medianRatio is not a finite number above 0: null`.
+- A decided row with no `medianRatio` and no `interval` is a fault. Only `cannot decide` can have neither of them.
+- A report with no rows and two reads with one name are faults too.
 
 ## A claim with a budget
 

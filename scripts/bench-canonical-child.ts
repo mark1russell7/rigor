@@ -6,9 +6,14 @@
 //
 // The runner scripts/bench-canonical.ts starts it in a fresh process for each arm and round.
 
-const flag = process.argv.indexOf("--case");
-const arm = flag >= 0 ? process.argv[flag + 1] : undefined;
-if (arm !== "0.2.3" && arm !== "new") throw new Error(`Give --case 0.2.3 or --case new, not ${String(arm)}.`);
+import { benchOptions } from "../packages/bench/src/bench-options.ts";
+
+const read = benchOptions(process.argv.slice(2), {
+  command: "node scripts/bench-canonical-child.ts",
+  options: { case: { type: "text", choices: ["0.2.3", "new"], required: true, text: "The arm of this process." } },
+});
+if (read.tag === "err") throw read.error;
+const arm = read.value.values.case;
 
 const { canonicalJson, sha256Hex } = await import("../packages/generators/src/hash.ts");
 const { canonicalJsonV023 } = await import("../packages/generators/src/canonical-0.2.3.fixture.ts");

@@ -11,22 +11,19 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync } from "node:fs";
 import { availableParallelism, tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { statusMemory } from "../packages/bench/src/fresh.ts";
-import { type TestRunner, type WorkerArm, runnerArgv, vitestDefault } from "./worker-suite.ts";
+import { type WorkerArm, childOptions, runnerArgv, vitestDefault } from "./worker-suite.ts";
 
-const arg = (name: string): string => {
-  const i = process.argv.indexOf(name);
-  const value = i >= 0 ? process.argv[i + 1] : undefined;
-  if (value === undefined) throw new Error(`Give ${name}.`);
-  return value;
-};
-const suite = resolve(arg("--suite"));
+const values = childOptions(process.argv.slice(2));
+const suite = resolve(values.suite);
 const temp = mkdtempSync(join(tmpdir(), "bench-workers-"));
 const out = join(temp, "report.json");
-const base = arg("--case") === "base";
+const base = values.case === "base";
 const arm: WorkerArm = base
   ? vitestDefault(availableParallelism())
-  : { runner: arg("--runner") as TestRunner, pool: arg("--pool"), isolate: arg("--isolate"), workers: Number(arg("--case")) };
-const module = resolve(arg(base || arm.runner === "vitest" ? "--vitest" : "--jest"));
+  : { runner: values.runner, pool: values.pool, isolate: values.isolate, workers: Number(values.case) };
+const program = base || arm.runner === "vitest" ? values.vitest : values.jest;
+if (program === undefined) throw new Error(`Give the program of the runner ${arm.runner}.`);
+const module = resolve(program);
 
 /** The private memory of the process `root` and of each process under it, in bytes. It is null on a system with no `/proc`. */
 function treeMemory(root: number): number | null {
@@ -54,7 +51,7 @@ function treeMemory(root: number): number | null {
 const start = performance.now();
 const child = spawn(
   process.execPath,
-  runnerArgv(arm, module, out, process.argv.includes("--generated")),
+  runnerArgv(arm, module, out, values.generated),
   { cwd: suite, stdio: ["ignore", "ignore", "inherit"] },
 );
 let peak: number | null = null;
