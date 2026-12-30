@@ -1,7 +1,8 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { normalQuantile, random } from "@mark1russell7/rigor-generators";
-import { optionFloor, tQuantile } from "./power.ts";
+import { normalQuantile, random, seedOf } from "@mark1russell7/rigor-generators";
+import { binomialTest } from "./discrete.ts";
+import { binomialSampleSize, optionFloor, tQuantile } from "./power.ts";
 
 // Values of a published table of the Student t law, to 5 places.
 const TABLE: readonly (readonly [number, number, number])[] = [
@@ -146,5 +147,93 @@ describe("optionFloor", () => {
     expect(() => optionFloor({ sigma: 1, delta: 1, tests: 1.5 })).toThrow(RangeError);
     expect(() => optionFloor({ sigma: 1, delta: 1, tests: 1, alpha: 1 })).toThrow(RangeError);
     expect(() => optionFloor({ sigma: 1, delta: 1, tests: 1, power: 0.5 })).toThrow(RangeError);
+  });
+});
+
+describe("binomialSampleSize", () => {
+  // The published designs: the claim, the share, the two targets, and the count. Each comes from a source with its exact targets.
+  it.each<readonly [string, number, number, number, number, number]>([
+    // Ren and others (2012), British Journal of Cancer, doi:10.1038/bjc.2012.444, on the method of A'Hern (2001)
+    ["Ren 2012", 0.1, 0.2, 0.05, 0.8, 78],
+    // The statistical analysis plan of the trial NCT03654833 (MiST), from table 1 of A'Hern (2001), doi:10.1002/sim.721
+    ["A'Hern 2001 in NCT03654833", 0.25, 0.5, 0.05, 0.8, 26],
+    // The statistical analysis plan of the trial NCT00767819, arm I, computed with PASS 2002
+    ["PASS 2002 in NCT00767819", 0.2, 0.4, 0.1, 0.9, 36],
+  ])("gives the count of the published design %s", (_, claim, actual, alpha, power, count) => {
+    expect(binomialSampleSize({ claim, actual, alpha, power }).count).toBe(count);
+  });
+
+  it("gives the published chances of the design with 78 cases", () => {
+    const { reject, side, alpha, power } = binomialSampleSize({ claim: 0.1, actual: 0.2 });
+    expect({ reject, side }).toEqual({ reject: 13, side: "greater" });
+    // The exact sums of whole numbers
+    expect(alpha).toBeCloseTo(0.045285742396, 11);
+    expect(power).toBeCloseTo(0.80817916404, 11);
+    // Ren and others (2012) print 4.53% and 80.81%. The exact power is 80.818%, so the two agree to one unit of the last printed digit
+    expect(Math.abs(alpha - 0.0453)).toBeLessThan(1e-4);
+    expect(Math.abs(power - 0.8081)).toBeLessThan(1e-4);
+  });
+
+  /** This function gives the most power of an exact test with `count` cases, from the definition: it tries each limit of the successes. */
+  const bestPower = (count: number, claim: number, actual: number, alpha: number): number => {
+    let best = 0;
+    for (let k = 0; k <= count; k++) {
+      const side = actual > claim ? "greater" : "less";
+      if (binomialTest(k, count, claim, side) <= alpha * (1 + 1e-9)) best = Math.max(best, binomialTest(k, count, actual, side));
+    }
+    return best;
+  };
+  const designs = fc
+    .record({ claim: fc.integer({ min: 0, max: 1000 }), actual: fc.integer({ min: 0, max: 1000 }), alpha: fc.constantFrom(0.01, 0.025, 0.05, 0.1, 0.2), power: fc.constantFrom(0.5, 0.8, 0.9, 0.95) })
+    .filter(({ claim, actual }) => Math.abs(claim - actual) >= 150)
+    .map((each) => ({ ...each, claim: each.claim / 1000, actual: each.actual / 1000 }));
+
+  it("holds the two targets, and one case less misses the power", async () => {
+    await fc.assert(
+      fc.property(designs, (design) => {
+        const { claim, actual, alpha, power } = design;
+        const size = binomialSampleSize(design);
+        const at = (share: number): number => binomialTest(size.reject, size.count, share, size.side);
+        expect(size.alpha).toBeCloseTo(at(claim), 10);
+        expect(size.power).toBeCloseTo(at(actual), 10);
+        expect(size.alpha).toBeLessThanOrEqual(alpha * (1 + 1e-9));
+        expect(size.power).toBeGreaterThanOrEqual(power * (1 - 1e-9));
+        expect(bestPower(size.count - 1, claim, actual, alpha)).toBeLessThan(power);
+      }),
+      { numRuns: 200, seed: seedOf("rigor-statistics/binomialSampleSize") },
+    );
+  });
+
+  it("gives the smallest count of all, not the count from which each larger count holds the power", () => {
+    const size = binomialSampleSize({ claim: 0.1, actual: 0.2 });
+    const misses = Array.from({ length: 200 }, (_, i) => i + 1).filter((count) => bestPower(count, 0.1, 0.2, 0.05) < 0.8);
+    expect(misses.filter((count) => count < size.count)).toHaveLength(77);
+    // The saw tooth: 88 cases are more than 78, and they miss the power
+    expect(misses.at(-1)).toBe(88);
+  });
+
+  it("gives the same design for the failures of the opposite shares", () => {
+    const more = binomialSampleSize({ claim: 0.25, actual: 0.5 });
+    expect(binomialSampleSize({ claim: 0.75, actual: 0.5 })).toEqual({ ...more, reject: more.count - more.reject, side: "less" });
+  });
+
+  it("accepts a chance that is equal to a limit, and the shares 0 and 1", () => {
+    // 5 successes in 5 cases have the chance 1/32 at a share of 1/2
+    expect(binomialSampleSize({ claim: 0.5, actual: 1, alpha: 1 / 32 })).toEqual({ count: 5, reject: 5, side: "greater", alpha: expect.closeTo(1 / 32, 15) as number, power: 1 });
+    // One success rejects a claim of 0, so the power is 1 - (1 - 1/2)^3
+    expect(binomialSampleSize({ claim: 0, actual: 0.5, power: 0.875 })).toEqual({ count: 3, reject: 1, side: "greater", alpha: 0, power: expect.closeTo(0.875, 14) as number });
+    expect(binomialSampleSize({ claim: 1, actual: 0 })).toEqual({ count: 1, reject: 0, side: "less", alpha: 0, power: 1 });
+  });
+
+  it.each([
+    [{ claim: -0.1, actual: 0.5 }, "claim is from 0 to 1"],
+    [{ claim: 0.1, actual: Number.NaN }, "actual is from 0 to 1"],
+    [{ claim: 0.5, actual: 0.5 }, "two different shares"],
+    [{ claim: 0.1, actual: 0.2, alpha: 0 }, "alpha is above 0"],
+    [{ claim: 0.1, actual: 0.2, alpha: 0.3, power: 0.3 }, "power is above alpha"],
+    [{ claim: 0.1, actual: 0.2, power: 1 }, "power is above alpha"],
+    [{ claim: 0, actual: 1e-9 }, "no count up to 1000000"],
+  ])("refuses %j", (options, message) => {
+    expect(() => binomialSampleSize(options)).toThrow(message);
   });
 });

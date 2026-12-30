@@ -1,0 +1,131 @@
+diff --git a/packages/ontology/package.json b/packages/ontology/package.json
+index 0c4c47a..41c16ae 100644
+--- a/packages/ontology/package.json
++++ b/packages/ontology/package.json
+@@ -90,7 +90,7 @@
+     "@mark1russell7/package-id": "^0.1.3",
+     "@mark1russell7/quantity": "^0.5.3",
+     "@mark1russell7/rigor-generators": "^0.2.10",
+-    "@mark1russell7/rigor-statistics": "^0.2.42",
++    "@mark1russell7/rigor-statistics": "^0.2.52",
+     "@mark1russell7/text": "^0.0.41",
+     "@mark1russell7/vex": "^0.20.3",
+     "@mark1russell7/vex-domains": "^0.20.3",
+diff --git a/packages/ontology/src/trial-limits.test.ts b/packages/ontology/src/trial-limits.test.ts
+index 4dfc1bf..a25f4ad 100644
+--- a/packages/ontology/src/trial-limits.test.ts
++++ b/packages/ontology/src/trial-limits.test.ts
+@@ -30,19 +30,18 @@ describe("trialPlanOf", () => {
+     }
+   });
+ 
+-  it("never needs more samples for a higher share, and keeps its two errors, for each design", () => {
++  it("keeps its power at each higher share, and keeps its two errors, for each design", () => {
+     const share = fc.double({ min: 0.01, max: 1, noNaN: true });
+     const design = fc.record({ power: fc.double({ min: 0.55, max: 0.95, noNaN: true }), wrong: fc.double({ min: 0.01, max: 0.3, noNaN: true }) });
+     fc.assert(
+       fc.property(share, share, design, (one, two, wanted) => {
+         const [low, high] = [trialPlanOf(at(Math.min(one, two)), wanted), trialPlanOf(at(Math.max(one, two)), wanted)];
+         if (low === undefined || high === undefined) throw new Error("no plan");
+-        expect(high.needed).toBeLessThanOrEqual(low.needed);
+-        expect(high.limits.most).toBeLessThanOrEqual(low.limits.most);
+-        expect(high.limits.wave).toBeLessThanOrEqual(low.limits.wave);
++        // The count of a higher share can be some samples larger, because the counts are whole numbers. The plan of the lower share holds there
++        if (low.decides) expect(binomialTest(low.closes, low.limits.most, Math.max(one, two), "greater")).toBeGreaterThanOrEqual(wanted.power - 1e-9);
+         for (const plan of [low, high]) {
+-          if (plan.decides) expect(plan.power).toBeGreaterThanOrEqual(wanted.power);
+-          expect(plan.wrong).toBeLessThanOrEqual(wanted.wrong);
++          if (plan.decides) expect(plan.power).toBeGreaterThanOrEqual(wanted.power - 1e-9);
++          expect(plan.wrong).toBeLessThanOrEqual(wanted.wrong + 1e-9);
+         }
+       }),
+       { seed: deriveSeed(SEED, "share"), numRuns: 150 },
+@@ -66,8 +65,15 @@ describe("trialPlanOf", () => {
+     for (const design of [{ power: 0.5, wrong: 0.1 }, { power: 1, wrong: 0.1 }, { power: 0.8, wrong: 0 }, { power: 0.8, wrong: 0.5 }]) expect(() => trialPlanOf(at(0.5), design)).toThrow(RangeError);
+   });
+ 
+-  it("gives no plan for a design that needs more closes than the search permits", () => {
+-    expect(trialPlanOf(at(0.5), { power: 1 - 1e-15, wrong: 1e-15 })).toBeUndefined();
++  it("tells that a design with very small errors needs more samples than a trial has", () => {
++    const plan = trialPlanOf(at(0.5), { power: 1 - 1e-15, wrong: 1e-15 });
++    expect(plan).toMatchObject({ decides: false, limits: { most: RATE_MOST } });
++    expect(plan?.needed).toBeGreaterThan(RATE_MOST);
++  });
++
++  it("gives the samples of the exact test at the share of the record", () => {
++    // These counts are also the counts of the search that the package had before `binomialSampleSize`
++    expect([0.01, 0.0247, 0.045, 0.1, 0.2, 0.3, 0.5].map((share) => trialPlanOf(at(share))?.needed)).toEqual([427, 173, 94, 42, 21, 14, 8]);
+   });
+ });
+ 
+diff --git a/packages/ontology/src/trial-limits.ts b/packages/ontology/src/trial-limits.ts
+index ca046e2..e59d968 100644
+--- a/packages/ontology/src/trial-limits.ts
++++ b/packages/ontology/src/trial-limits.ts
+@@ -1,6 +1,6 @@
+ // The limits of a trial (roadmap C116). They come from the measured share of claimable targets that close, and from the
+ // two errors that a trial permits. No limit is a number that a person chose for the trial.
+-import { binomialTest, poissonInterval, wilson } from "@mark1russell7/rigor-statistics";
++import { binomialSampleSize, binomialTest, wilson } from "@mark1russell7/rigor-statistics";
+ import type { CloseSample, CloseShare } from "./close-sample.ts";
+ import { shareOfSample } from "./close-sample.ts";
+ import sample from "./close-sample.json" with { type: "json" };
+@@ -58,44 +58,12 @@ export interface TrialPlan {
+   readonly wrong: number;
+ }
+ 
+-/** The most closes of the search of a design. A design that needs more closes has no trial. */
+-const CLOSES_MOST = 100;
+-
+-/**
+- * This function gives the count of closes that separates a good kind from a poor kind. It uses the Poisson law, which is
+- * the law of the closes at a small share. So the count does not change with the share. The binomial law has a smaller
+- * spread, so the count also holds at a large share.
+- */
+-function closesOf({ power, wrong }: TrialDesign): number | undefined {
+-  for (let closes = 1; closes <= CLOSES_MOST; closes += 1) {
+-    // The fewest expected closes that give the power, and the most expected closes that keep the error
+-    const good = poissonInterval(closes - 1, 1, 2 * power - 1).high;
+-    const poor = poissonInterval(closes, 1, 1 - 2 * wrong).low;
+-    if (good * RATE_POOR <= poor) return closes;
+-  }
+-  return undefined;
+-}
+-
+-/** This function gives the smallest count of samples at which `closes` closes have the chance `power` at the share `share`. */
+-function samplesOf(closes: number, share: number, power: number): number {
+-  const enough = (count: number): boolean => binomialTest(closes, count, share, "greater") >= power;
+-  let high = closes;
+-  while (!enough(high)) high *= 2;
+-  let low = Math.max(closes - 1, Math.floor(high / 2));
+-  // The chance grows with the count, so the halves find the smallest count
+-  while (high - low > 1) {
+-    const middle = Math.floor((low + high) / 2);
+-    if (enough(middle)) high = middle;
+-    else low = middle;
+-  }
+-  return high;
+-}
+-
+ /**
+  * This function gives the limits of a trial from the measured share of the claimable targets that close.
+  *
+  * - The plan uses the low end of the interval, so the trial has its power at each share of the interval.
+- * - The count is the smallest one with the power of the design. A larger share does not need more samples.
++ * - The count is the smallest one with the power of the design and with its error for a poor kind, from the exact binomial test.
++ *   At a high share, a small rise of the share can add some samples, because the counts are whole numbers.
+  * - The floor is the low end of the Wilson interval at the count of closes that takes a kind live.
+  * - The days are the days of the measure, and the wave draws the samples in `RATE_WAVES` steps.
+  *
+@@ -103,9 +71,8 @@ function samplesOf(closes: number, share: number, power: number): number {
+  */
+ export function trialPlanOf({ days, low }: CloseShare, design: TrialDesign = TRIAL_DESIGN): TrialPlan | undefined {
+   if (!(design.power > 0.5 && design.power < 1 && design.wrong > 0 && design.wrong < 0.5)) throw new RangeError("The power of a trial is above 0.5 and below 1, and its error is above 0 and below 0.5.");
+-  const closes = closesOf(design);
+-  if (closes === undefined || !(low > 0 && low <= 1)) return undefined;
+-  const needed = samplesOf(closes, low, design.power);
++  if (!(low > 0 && low <= 1)) return undefined;
++  const { count: needed, reject: closes } = binomialSampleSize({ claim: low * RATE_POOR, actual: low, alpha: design.wrong, power: design.power });
+   const most = Math.max(closes, Math.min(needed, RATE_MOST));
+   const limits = { wave: Math.ceil(most / RATE_WAVES), most, days, floor: Math.floor(wilson(closes, most).low * 10_000) / 10_000 };
+   return { limits, closes, needed, decides: needed <= RATE_MOST, power: binomialTest(closes, most, low, "greater"), wrong: binomialTest(closes, most, low * RATE_POOR, "greater") };

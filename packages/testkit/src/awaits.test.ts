@@ -105,6 +105,137 @@ describe("a property that no code waits for", () => {
   });
 });
 
+/** The run of a property in three forms. Each has a loss, with the line of the loss, and the same code with the wait. */
+const OBJECT_FORMS: readonly (readonly [string, string, string, string])[] = [
+  ["a method", "const laws = {\nasync holds() { await fc.assert(p); },\n};", "laws.holds()", "9: laws.holds();"],
+  ["a function in a field", "const laws = {\nholds: async () => { await fc.assert(p); },\n};", "laws.holds()", "9: laws.holds();"],
+  ["the run itself in a field", "const laws = {\nholds: fc.assert,\n};", "laws.holds(p)", "9: laws.holds(p);"],
+  ["a helper by its short name", "const holds = () => fc.assert(p);\nconst laws = { holds } as const;\n", "laws.holds()", "9: laws.holds();"],
+  ["an object in an object", "const laws = { list: {\nholds: () => fc.assert(p),\n} };", "laws.list.holds()", "9: laws.list.holds();"],
+  ["an object with a spread", "const own = { holds: () => fc.assert(p) };\nconst laws = { ...own, other: 1 };\n", `laws["holds"]()`, `9: laws["holds"]();`],
+  ["a name from a pattern", "const laws = { holds: () => fc.assert(p) };\nconst { holds: check } = laws;\n", "check()", "9: check();"],
+  ["a name of a member", "const laws = { holds: () => fc.assert(p) };\nconst check = laws.holds;\n", "check()", "9: check();"],
+];
+
+describe("a function that an object holds", () => {
+  it.each(OBJECT_FORMS)("follows %s to its call", (_, head, call, lost) => {
+    expect(read(`${head}\nit("a", async () => {\n${call};\n});`)).toEqual([lost]);
+    expect(read(`${head}\nit("a", async () => {\nawait ${call};\n});`)).toEqual([]);
+  });
+
+  it("follows an object of a different file, and a member that a function takes", () => {
+    const laws = `import fc from "fast-check";\nexport const laws = { async holds() { await fc.assert(p); } };`;
+    const test = (line: string): Record<string, string> => ({ "laws.ts": laws, "a.test.ts": `import { laws } from "./laws.js";\nit("a", async () => {\n${line}\n});` });
+    expect(places(test("laws.holds();"))).toEqual(["a.test.ts:3"]);
+    expect(places(test("ps.forEach(laws.holds);"))).toEqual(["a.test.ts:3"]);
+    expect(places(test("await laws.holds();"))).toEqual([]);
+    expect(places({ "laws.ts": laws, "a.test.ts": `import { laws } from "./laws.js";\nit("a", laws.holds);` })).toEqual([]);
+  });
+
+  it.each([
+    ["a function with a block", "function make() { const p = q; return { calls: 1, run: async () => fc.assert(p) }; }"],
+    ["a short function", "const make = () => ({ run: async () => fc.assert(p) });"],
+    ["a name in its result", "const make = function () { const made = { run: () => fc.assert(p) }; return made; };"],
+  ])("follows an object that %s gives", (_, head) => {
+    const test = (line: string): readonly string[] => read(`${head}\nit("a", async () => {\nconst made = make();\n${line}\n});`);
+    expect(test("made.run();")).toEqual(["8: made.run();"]);
+    expect(test("make().run();")).toEqual(["8: make().run();"]);
+    expect(test("await made.run();")).toEqual([]);
+    expect(test("await make().run();")).toEqual([]);
+    expect(test("await expect(made.run).rejects.toThrow();")).toEqual([]);
+    expect(test("await made.run(); make().run();")).toHaveLength(1);
+  });
+
+  it("reports the object of an early return, and the object of a promise", () => {
+    const early = `function make(a) {\nif (a) return { run: () => fc.assert(p) };\nreturn { run: () => fc.assert(p) };\n}`;
+    expect(read(`${early}\nit("a", async () => { await make().run(); });`)).toEqual(["6: if (a) return { run: () => fc.assert(p) };"]);
+    expect(read(`const make = async () => ({ run: () => fc.assert(p) });\nit("a", async () => { await (await make()).run(); });`)).toHaveLength(1);
+  });
+
+  it("takes the last field of a name, and reports a member that no code reads", () => {
+    expect(read(`const laws = { holds: () => fc.assert(p), ...{ holds: () => 1 } };\nit("a", async () => { await laws.holds(); });`)).toEqual([
+      "5: const laws = { holds: () => fc.assert(p), ...{ holds: () => 1 } };",
+    ]);
+    // The code can call these members with a name that the check does not know
+    expect(read(`const laws = { ["a" + b]: () => fc.assert(p) };`)).toEqual([`5: const laws = { ["a" + b]: () => fc.assert(p) };`]);
+    expect(read(`const holds = () => fc.assert(p);\nconst laws = { holds };`)).toEqual(["6: const laws = { holds };"]);
+    expect(read(`const laws = { get holds() { return fc.assert(p); } };\nit("a", async () => { await laws.holds(); });`)).toHaveLength(1);
+  });
+});
+
+describe("a promise with the two functions of then", () => {
+  const FAILS: readonly (readonly [string, string, string])[] = [
+    ["a function with code", "", "(error) => { expect(error).toBe(1); }"],
+    ["a function that gives the failure", "", "(error) => error"],
+    ["a helper", "const failed = (error) => { throw error; };\n", "failed"],
+    ["a function by its declaration", "function failed(error) { seen.push(error); }\n", "failed"],
+    ["a short function that keeps the failure", "", "(error) => void seen.push(error)"],
+    ["no function", "", "undefined"],
+  ];
+  it.each(FAILS)("follows then with %s as its second function", (_, head, failed) => {
+    const line = head === "" ? 6 : 7;
+    const call = `fc.assert(p).then(() => f(), ${failed});`;
+    expect(read(`${head}it("a", async () => {\n${call}\n});`)).toEqual([`${String(line)}: ${call}`]);
+    expect(read(`${head}it("a", async () => {\nawait ${call}\n});`)).toEqual([]);
+  });
+
+  it.each(["() => {}", "() => undefined", "() => void 0", "() => null", "() => { return; }", "function () {}", "unknown", "nothing"])("reports a failure that %s drops", (failed) => {
+    expect(read(`const nothing = () => {};\nit("a", async () => {\nawait fc.assert(p).then(f, ${failed});\n});`)).toEqual([`7: await fc.assert(p).then(f, ${failed});`]);
+  });
+
+  it("reports a second function that is a parameter, because the caller can give an empty one", () => {
+    expect(read(`async function holds(failed) {\nawait fc.assert(p).then(f, failed);\n}\nit("a", async () => { await holds(() => {}); });`)).toEqual(["6: await fc.assert(p).then(f, failed);"]);
+  });
+});
+
+describe("a function of a package of the read files", () => {
+  const LAWS = `import fc from "fast-check";\nexport async function laws() { await fc.assert(p); }`;
+  const test = (from: string, wait: string): string => `import { laws } from "${from}";\nit("a", async () => {\n${wait}laws();\n});`;
+  const manifest = (fields: object): string => JSON.stringify({ name: "@scope/kit", ...fields });
+
+  it.each<readonly [string, string, object, string]>([
+    ["main", "@scope/kit", { main: "./src/index.ts" }, "kit/src/index.ts"],
+    ["no entry", "@scope/kit", {}, "kit/index.js"],
+    ["a text in exports", "@scope/kit", { exports: "./src/index.ts" }, "kit/src/index.ts"],
+    ["conditions", "@scope/kit", { exports: { types: "./types.d.ts", default: "./src/index.ts" } }, "kit/src/index.ts"],
+    ["an entry of the build", "@scope/kit", { exports: { ".": { import: "./dist/index.js" } } }, "kit/src/index.ts"],
+    ["a named entry", "@scope/kit/laws", { exports: { ".": "./no.ts", "./laws": { import: { default: "./src/deep/laws.ts" } } } }, "kit/src/deep/laws.ts"],
+    ["a pattern", "@scope/kit/laws", { exports: { "./*": "./no/*.ts", "./l*": "./src/l*.ts" } }, "kit/src/laws.ts"],
+    ["a path with no exports", "@scope/kit/test/laws.js", {}, "kit/test/laws.ts"],
+  ])("follows an import by %s", (_, from, fields, path) => {
+    const sources = (wait: string): Record<string, string> => ({ "kit/package.json": manifest(fields), [path]: LAWS, "app/a.test.ts": test(from, wait) });
+    expect(places(sources(""))).toEqual(["app/a.test.ts:3"]);
+    expect(places(sources("await "))).toEqual([]);
+  });
+
+  it("reports the helper when the package does not export it", () => {
+    const sources = { "kit/package.json": manifest({ exports: { ".": "./src/index.ts" } }), "kit/src/laws.ts": LAWS, "a.test.ts": test("@scope/kit/src/laws.ts", "await ") };
+    expect(places(sources)).toEqual(["kit/src/laws.ts:2"]);
+  });
+
+  it("takes the package nearest to the root, and leaves a file out that is no package", () => {
+    const sources = { "app/fixtures/kit/package.json": manifest({}), "kit/package.json": manifest({ main: "laws.ts" }), "kit/laws.ts": LAWS, "x/package.json": "{", "y/package.json": "[]", "a.test.ts": test("@scope/kit", "") };
+    expect(places(sources)).toEqual(["a.test.ts:3"]);
+    expect(unawaitedPropertiesOf(sources).files).toBe(2);
+  });
+
+  it("knows the functions of the runner from a package that gives them", () => {
+    const sources = { "kit/package.json": manifest({ main: "index.ts" }), "kit/index.ts": "export const it = make();\nexport const expect = make();" };
+    const body = `import fc from "fast-check";\nimport { it, expect } from "@scope/kit";\nit("a", async () => { await expect(fc.assert(p)).rejects.toThrow(); });`;
+    expect(places({ ...sources, "a.test.ts": body })).toEqual([]);
+  });
+
+  it("reads the packages of a folder", () => {
+    const folder = mkdtempSync(join(tmpdir(), "awaits-packages-"));
+    onTestFinished(() => rmSync(folder, { recursive: true, force: true }));
+    for (const [file, text] of Object.entries({ "kit/package.json": manifest({ exports: "./dist/index.js" }), "kit/src/index.ts": LAWS, "app/src/a.test.ts": test("@scope/kit", "") })) {
+      mkdirSync(join(folder, file, ".."), { recursive: true });
+      writeFileSync(join(folder, file), text);
+    }
+    expect(unawaitedProperties(folder, { include: ["**/*.ts"] })).toEqual({ files: 2, calls: 1, lost: [{ file: "app/src/a.test.ts", line: 3, text: "laws();" }] });
+  });
+});
+
 describe("a property that code waits for", () => {
   it.each([
     ["an await", `it("a", async () => { for (const p of ps) await fc.assert(p); });`],
@@ -176,8 +307,6 @@ describe("the properties of this repository", () => {
       "testkit/src/fast-check-versions.test.ts": 5,
       // A list of tasks, which `inOrder` waits for
       "testkit/src/metamorphic.ts": 1,
-      // A member of the result of a fixture. Each test waits for it
-      "testkit/src/property-limit.test.ts": 1,
       // Types only: no test runs this file
       "testkit/test/fast-check-4/types.ts": 1,
     });
