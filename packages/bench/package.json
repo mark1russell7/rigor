@@ -148,7 +148,7 @@
     "@mark1russell7/optional": "^1.6.0",
     "@mark1russell7/rigor-generators": "workspace:^",
     "@mark1russell7/rigor-statistics": "workspace:^",
-    "@mark1russell7/text": "^0.0.52"
+    "@mark1russell7/text": "^0.2.0"
   },
   "peerDependencies": {
     "esbuild": "^0.28.2"
@@ -159,7 +159,7 @@
     }
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^8.0.0",
+    "@mark1russell7/cue": "^9.0.0",
     "@mark1russell7/rigor-testkit": "workspace:^",
     "@types/node": "^26.6.5",
     "esbuild": "^0.28.2",
