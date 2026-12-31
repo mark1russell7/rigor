@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.20
+
+### Patch Changes
+
+- 4d6c119: The release train: the ranges of @mark1russell7/text, @mark1russell7/files change to a version outside the old range.
+
 ## 0.3.19
 
 ### Patch Changes
