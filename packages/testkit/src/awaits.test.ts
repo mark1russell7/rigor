@@ -35,7 +35,7 @@ describe("a property that no code waits for", () => {
     ["a list in Promise.allSettled", `it("a", async () => {\nawait Promise.allSettled([fc.assert(p)]);\n});`, "6: await Promise.allSettled([fc.assert(p)]);"],
     ["a run in the function of an arbitrary", `it("a", async () => {\nawait fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));\n});`, "6: await fc.assert(fc.property(x.map(async () => { await fc.assert(p); }), q));"],
     ["a callback of a different function", `it("a", async () => {\nawait withDb(async () => { await fc.assert(p); });\n});`, "6: await withDb(async () => { await fc.assert(p); });"],
-    ["a run in describe", `describe("a", async () => { await fc.assert(p); });`, `5: describe("a", async () => { await fc.assert(p); });`],
+    ["a run in describe with no await", `describe("a", () => { fc.assert(p); });`, `5: describe("a", () => { fc.assert(p); });`],
     ["a run in a describe of test", `it.describe("a", async () => { await fc.assert(p); });`, `5: it.describe("a", async () => { await fc.assert(p); });`],
     ["a step with no await", `it("a", async () => {\nit.step("b", async () => { await fc.assert(p); });\n});`, `6: it.step("b", async () => { await fc.assert(p); });`],
     ["a rejection with no await, with the expect of the test", `it("a", async ({ expect }) => {\nexpect(fc.assert(p)).rejects.toThrow();\n});`, "6: expect(fc.assert(p)).rejects.toThrow();"],
@@ -194,6 +194,24 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
+  ["a list of a map", "const rows = ps.map((p) => ({ name: p.name, run: () => fc.assert(p) }));", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
+  ["a list of a map with a block", "const rows = ps.map((p) => { const run = () => fc.assert(p); return { run }; });", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
+  ["a map that a function gives", "const rowsOf = () => ps.map((p) => ({ run: () => fc.assert(p) }));", "const [first] = rowsOf(); first?.run();", "const [first] = rowsOf(); await first?.run();"],
+  ["a pattern of a list", "const rows = [{ run: () => fc.assert(p) }];", "const [{ name }, last = f] = [...rows, ...rows]; last.run();", "const [{ name }, last = f] = [...rows, ...rows]; await last.run();"],
+  ["a row that is a list", "const rows = [[\"a\", () => fc.assert(p)]] as const;", "for (const [, run] of rows) run();", "for (const [, run] of rows) await run();"],
+];
+
+/** The functions that get a list from their caller. Each has a read of the list with a loss at line 6, the same read with the wait, and the call. */
+const PASSED_FORMS: readonly (readonly [string, string, string, string])[] = [
+  ["a loop", "async function all(rows) { for (const row of rows) row.run(); }", "async function all(rows) { for (const row of rows) await row.run(); }", "await all(rows);"],
+  ["a map", "const all = (rows: readonly Row[]) => { rows.map((row) => row.run()); };", "const all = (rows: readonly Row[]) => Promise.all(rows.map((row) => row.run()));", "await all(rows);"],
+  ["the second parameter", "async function all(name, rows) { rows[0].run(); }", "async function all(name, rows) { await rows[0].run(); }", "await all(\"a\", rows);"],
+  ["a part of the list", "async function all(rows) { for (const row of rows) row.run(); }", "async function all(rows) { for (const row of rows) await row.run(); }", "await all(rows.filter(f));"],
+  ["a field of the argument", "async function all({ rows }) { for (const row of rows) row.run(); }", "async function all({ rows }) { for (const row of rows) await row.run(); }", "await all({ rows });"],
+  ["the default of the parameter", "async function all(list = rows) { for (const row of list) row.run(); }", "async function all(list = rows) { for (const row of list) await row.run(); }", "await all();"],
+  ["a function of an object", "const kit = { all: async (rows) => { for (const row of rows) row.run(); } };", "const kit = { all: async (rows) => { for (const row of rows) await row.run(); } };", "await kit.all(rows);"],
+  ["a function that gives it to a function", "const all = (list) => one(list); async function one(rows) { for (const row of rows) row.run(); }", "const all = (list) => one(list); async function one(rows) { for (const row of rows) await row.run(); }", "await all(rows);"],
+  ["a function that calls itself", "async function all(rows) { rows[0].run(); await all(rows.slice(1)); }", "async function all(rows) { await rows[0].run(); await all(rows.slice(1)); }", "await all(rows);"],
 ];
 
 describe("a function in a list", () => {
@@ -201,6 +219,31 @@ describe("a function in a list", () => {
     const test = (line: string): readonly string[] => read(`${head}\nit("a", async () => {\n${line}\n});`);
     expect(test(lost)).toEqual([`7: ${lost}`]);
     expect(test(waits)).toEqual([]);
+  });
+
+  it.each(PASSED_FORMS)("follows an argument of a function to its read: %s", (_, lost, waits, call) => {
+    const test = (all: string): readonly string[] => read(`const rows = [{ run: () => fc.assert(p) }];\n${all}\nit("a", async () => { ${call} });`);
+    expect(test(lost)).toEqual([`6: ${lost}`]);
+    expect(test(waits)).toEqual([]);
+  });
+
+  it("follows the lists of each caller, also from a different file", () => {
+    const all = (wait: string): string => `export async function all(cases) {\nfor (const each of cases) ${wait}each.run();\n}`;
+    const user = (name: string): string => `${IMPORTS}import { all } from "./all.ts";\nconst ${name} = [{ run: () => fc.assert(p) }];\nit("a", async () => { await all(${name}); });`;
+    const test = (wait: string): readonly string[] => places({ "all.ts": all(wait), "a.test.ts": user("rows"), "b.test.ts": user("others") });
+    expect(test("await ")).toEqual([]);
+    expect(test("")).toEqual(["all.ts:2"]);
+  });
+
+  it("does not know the position of an argument after a spread, or the element of a rest parameter", () => {
+    const row = "const rows = [{ run: () => fc.assert(p) }];";
+    expect(read(`${row}\nasync function all(a, rows) { for (const row of rows) await row.run(); }\nit("a", async () => { await all(...more, rows); });`)).toEqual([`5: ${row}`]);
+    expect(read(`${row}\nasync function all(...rows) { for (const row of rows) await row.run(); }\nit("a", async () => { await all(rows); });`)).toEqual([`5: ${row}`]);
+  });
+
+  it("does not follow the list of a map with an async function, because its elements are promises", () => {
+    const rows = "const rows = ps.map(async (p) => ({ run: () => fc.assert(p) }));";
+    expect(read(`${rows}\nit("a", async () => { for (const row of rows) await row.run(); });`)).toEqual([`5: ${rows}`]);
   });
 
   it("follows each row of the list, and reports each loop that does not wait", () => {
@@ -224,8 +267,17 @@ describe("a function in a list", () => {
   it.each(["it.each", "test.for", "it.skip.each", "describe.each"])("follows the rows of %s to the test", (each) => {
     const test = (line: string): readonly string[] => read(`const rows = [{ run: () => fc.assert(p) }];\n${each}(rows)("a", async ({ run }) => {\n${line}\n});`);
     expect(test("run();")).toEqual(["7: run();"]);
-    // No runner waits for the callback of a group
-    expect(test("await run();")).toHaveLength(each === "describe.each" ? 1 : 0);
+    expect(test("await run();")).toEqual([]);
+  });
+
+  it("knows the runners that wait for the callback of a group", () => {
+    const test = (from: string, name: string): readonly string[] => places({ "a.test.ts": `import * as fc from "fast-check";\n${from}\n${name}("a", async () => { await fc.assert(p); });` });
+    expect(test(`import { describe } from "vitest";`, "describe.skip")).toEqual([]);
+    expect(test(`import { describe as group } from "node:test";`, "group")).toEqual([]);
+    expect(test(`import { suite } from "node:test";`, "suite")).toEqual([]);
+    // The check does not know these runners
+    expect(test(`import { describe } from "other";`, "describe")).toEqual(["a.test.ts:3"]);
+    expect(test("", "describe")).toEqual(["a.test.ts:3"]);
   });
 
   it("follows an index to its own row, and reports the other row", () => {

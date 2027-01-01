@@ -107,10 +107,12 @@ const FAST_CHECK_RUNS = new Set(["assert", "sample", "statistics", "asyncModelRu
 const PROPERTIES = new Set(["property", "asyncProperty"]);
 /** The functions of this package that run a property. A test compares this list with the sources. */
 const TESTKIT_RUNS = new Set(["runModel", "runModelAsync", "checkRelations", "checkRelationsAsync"]);
-/** The functions of the test runners that wait for the promise of their callback. The runners do not wait for `describe`. */
+/** The functions of the test runners that wait for the promise of their callback. */
 const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "afterEach", "before", "after"]);
-/** The members of `it` and `test` that make a group of tests, for example `test.describe`. No runner waits for their callback. */
+/** The functions that make a group of tests. As a member, for example `test.describe`, no runner waits for their callback. */
 const GROUPS = new Set(["describe", "suite"]);
+/** The runners that wait for the callback of `describe`. The run fails when its promise rejects. */
+const GROUP_RUNNERS = new Set(["vitest", "node:test"]);
 /** The methods of a list that give each element to the first parameter of their first argument. */
 const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "findLast", "findLastIndex", "flatMap", "forEach", "map", "some"]);
 /** The members of `it`, `test` and `describe` that take a list and give each row to the callback. */
@@ -141,21 +143,37 @@ function memberName(node: AstNode): string | undefined {
   return node["computed"] === true && property?.type === "Identifier" ? undefined : nameOf(property);
 }
 
+/** This function gives a pattern with no default value. */
+const patternTarget = (pattern: AstNode | undefined): AstNode | undefined => (pattern?.type === "AssignmentPattern" ? nodeOf(pattern["left"]) : pattern);
+
+/** A name of a pattern. It reads the field `key` of the value, or the element `at` of a list. With neither, the check does not know the part. */
+interface PatternName {
+  readonly id: AstNode;
+  readonly key?: string | undefined;
+  readonly at?: number | undefined;
+}
+
 /** This function gives the names that a pattern declares, each with the key that it reads from the value. */
-function* namesOf(pattern: AstNode | undefined, key?: string): Generator<{ readonly id: AstNode; readonly key: string | undefined }> {
+function* namesOf(pattern: AstNode | undefined, key?: string): Generator<PatternName> {
   if (pattern?.type === "Identifier") yield { id: pattern, key };
   else if (pattern?.type === "AssignmentPattern") yield* namesOf(nodeOf(pattern["left"]), key);
   else if (pattern?.type === "RestElement") yield* namesOf(nodeOf(pattern["argument"]));
   else if (pattern?.type === "TSParameterProperty") yield* namesOf(nodeOf(pattern["parameter"]));
-  else if (pattern?.type === "ArrayPattern") for (const element of nodesOf(pattern["elements"])) yield* namesOf(element);
-  else if (pattern?.type === "ObjectPattern") {
+  else if (pattern?.type === "ArrayPattern") {
+    // The list of the elements has a null for each hole, for example in `[, run]`
+    for (const [at, element] of (pattern["elements"] as readonly unknown[]).entries()) {
+      const target = patternTarget(nodeOf(element));
+      if (target?.type === "Identifier") yield { id: target, at };
+      else for (const { id } of namesOf(target)) yield { id };
+    }
+  } else if (pattern?.type === "ObjectPattern") {
     for (const property of nodesOf(pattern["properties"])) {
       if (property.type === "RestElement") yield* namesOf(property);
       else {
         const value = nodeOf(property["value"]);
-        const target = value?.type === "AssignmentPattern" ? nodeOf(value["left"]) : value;
+        const target = patternTarget(value);
         // A name in a pattern in this pattern reads a field of a field, and the check does not follow it
-        if (target?.type !== "Identifier") for (const { id } of namesOf(target)) yield { id, key: undefined };
+        if (target?.type !== "Identifier") for (const { id } of namesOf(target)) yield { id };
         else yield { id: target, key: property["computed"] === true ? undefined : nameOf(property["key"]) };
       }
     }
@@ -226,11 +244,31 @@ class Sources {
   /** The declarations that have a value: a variable, or an import. */
   readonly #values = new Map<AstNode, () => Value | undefined>();
   readonly #known = new Map<AstNode, Value | undefined>();
+  /** The calls of each function that a read file has. They give the lists of its parameters. */
+  #calls: ReadonlyMap<AstNode, readonly AstNode[]> = new Map();
 
   constructor(sources: Readonly<Record<string, string>>) {
     this.#packages = packagesOf(sources);
     this.files = Object.entries(sources).flatMap(([path, code]) => (isManifest(path) ? [] : [this.#read(posix.normalize(path), code)]));
     this.#byPath = new Map(this.files.map((file) => [file.path, file]));
+    this.#calls = this.#callsOf();
+    // The values of this first read do not have the lists of the parameters
+    this.#known.clear();
+  }
+
+  /** This function finds the calls of each function. It does not find a call through a parameter, because it does not know the calls yet. */
+  #callsOf(): ReadonlyMap<AstNode, readonly AstNode[]> {
+    const calls = new Map<AstNode, AstNode[]>();
+    for (const call of this.files.flatMap(({ nodes }) => nodes)) {
+      if (call.type !== "CallExpression") continue;
+      for (const called of new Set(choicesOf(this.valueOf(nodeOf(call["callee"]))).map((value) => this.functionOf(value)))) {
+        if (called === undefined) continue;
+        const known = calls.get(called);
+        if (known === undefined) calls.set(called, [call]);
+        else known.push(call);
+      }
+    }
+    return calls;
   }
 
   parent(node: AstNode): AstNode | undefined {
@@ -278,14 +316,28 @@ class Sources {
   }
 
   /** This function gives the value of one name of a pattern, from the value of the whole pattern. */
-  #part(value: Value | undefined, pattern: AstNode | undefined, id: AstNode, key: string | undefined): Value | undefined {
+  #part(value: Value | undefined, pattern: AstNode | undefined, { id, key, at }: PatternName): Value | undefined {
     if (id === pattern) return value;
+    if (at !== undefined) return this.#element(value, at);
     return key === undefined ? undefined : this.#member(value, key);
   }
 
   /** This function records each name of a pattern, with the value of the whole pattern. */
   #names(scope: AstNode, pattern: AstNode | undefined, value: () => Value | undefined): void {
-    for (const { id, key } of namesOf(pattern)) this.#name(scope, id, () => this.#part(value(), pattern, id, key));
+    for (const name of namesOf(pattern)) this.#name(scope, name.id, () => this.#part(value(), pattern, name));
+  }
+
+  /** This function gives the list of a parameter: the elements of its argument in each call of the function, and the elements of its default. */
+  #passed(holder: AstNode, index: number, parameter: AstNode, name: PatternName): Value | undefined {
+    if (parameter.type === "RestElement") return undefined;
+    const given = (this.#calls.get(holder) ?? []).map((call) => {
+      const head = nodesOf(call["arguments"]).slice(0, index + 1);
+      // A spread moves the arguments after it
+      return head.some(({ type }) => type === "SpreadElement") ? undefined : head[index];
+    });
+    const sources = parameter.type === "AssignmentPattern" ? [...given, nodeOf(parameter["right"])] : given;
+    const values = sources.flatMap((source) => this.#elements(this.#part(this.valueOf(source), patternTarget(parameter), name)));
+    return values.length === 0 ? undefined : { kind: "part", values: [...new Set(values)] };
   }
 
   /** This function gives the value of a variable of `for (const row of rows)`. */
@@ -349,8 +401,10 @@ class Sources {
     } else if (FUNCTIONS.has(node.type)) {
       this.#name(node.type === "FunctionDeclaration" ? scope : node, nodeOf(node["id"]));
       for (const [index, parameter] of nodesOf(node["params"]).entries()) {
-        for (const { id, key } of namesOf(parameter)) if (key === "expect") this.#name(node, id, () => ({ kind: "expect" }));
-        else this.#name(node, id, index > 0 ? undefined : () => this.#part(this.#given(node), parameter, id, key));
+        for (const name of namesOf(parameter)) {
+          if (name.key === "expect") this.#name(node, name.id, () => ({ kind: "expect" }));
+          else this.#name(node, name.id, () => (index > 0 ? undefined : this.#part(this.#given(node), parameter, name)) ?? this.#passed(node, index, parameter, name));
+        }
       }
     } else if (node.type === "ClassDeclaration") this.#name(scope, nodeOf(node["id"]));
     else if (node.type === "CatchClause") for (const { id } of namesOf(nodeOf(node["param"]))) this.#name(node, id);
@@ -427,7 +481,7 @@ class Sources {
     }
     const { file } = value;
     // A package can give the functions of the test runner under their own names
-    const named: Value | undefined = name === "expect" ? { kind: "expect" } : RUNNERS.has(name) ? { kind: "runner" } : undefined;
+    const named: Value | undefined = name === "expect" ? { kind: "expect" } : RUNNERS.has(name) || (GROUP_RUNNERS.has(value.from) && GROUPS.has(name)) ? { kind: "runner" } : undefined;
     if (named !== undefined && !value.from.startsWith(".")) return named;
     if (file !== undefined) {
       if (seen.includes(file)) return undefined;
@@ -489,6 +543,9 @@ class Sources {
         if (element !== undefined) return PART_METHODS.has(method) ? { kind: "part", values: this.#elements(list) } : element;
       }
       const value = this.valueOf(callee);
+      // Each element of `rows.map(f)` is a result of `f`
+      const made = method === "map" && this.functionOf(value) === undefined ? this.#resultOf(this.valueOf(nodesOf(node["arguments"])[0])) : undefined;
+      if (made !== undefined) return { kind: "part", values: [made] };
       return value?.kind === "runner" ? value : this.#resultOf(value);
     }
     const loaded = node.type === "AwaitExpression" ? nodeOf(node["argument"]) : undefined;
