@@ -151,7 +151,13 @@ function* namesOf(pattern: AstNode | undefined, key?: string): Generator<{ reado
   else if (pattern?.type === "ObjectPattern") {
     for (const property of nodesOf(pattern["properties"])) {
       if (property.type === "RestElement") yield* namesOf(property);
-      else yield* namesOf(nodeOf(property["value"]), property["computed"] === true ? undefined : nameOf(property["key"]));
+      else {
+        const value = nodeOf(property["value"]);
+        const target = value?.type === "AssignmentPattern" ? nodeOf(value["left"]) : value;
+        // A name in a pattern in this pattern reads a field of a field, and the check does not follow it
+        if (target?.type !== "Identifier") for (const { id } of namesOf(target)) yield { id, key: undefined };
+        else yield { id: target, key: property["computed"] === true ? undefined : nameOf(property["key"]) };
+      }
     }
   }
 }
@@ -463,7 +469,12 @@ class Sources {
     if (node.type === "ObjectExpression") return { kind: "object", object: node };
     if (node.type === "ArrayExpression") return { kind: "list", list: node };
     if (TRANSPARENT.has(node.type)) return this.valueOf(nodeOf(node["expression"]));
-    if (node.type === "ConditionalExpression") return this.valueOf(nodeOf(node["consequent"])) ?? this.valueOf(nodeOf(node["alternate"]));
+    if (node.type === "ConditionalExpression") {
+      const [value, other] = [this.valueOf(nodeOf(node["consequent"])), this.valueOf(nodeOf(node["alternate"]))];
+      // The elements of two lists are the elements of each one
+      const others = this.#elements(other);
+      return others.length > 0 ? { kind: "part", values: [...this.#elements(value), ...others] } : (value ?? other);
+    }
     if (node.type === "MemberExpression") {
       const value = this.valueOf(nodeOf(node["object"]));
       return (node["computed"] === true ? this.#indexed(value, nodeOf(node["property"])) : undefined) ?? this.#member(value, memberName(node) ?? "");
@@ -693,9 +704,11 @@ class Follower {
     return top;
   }
 
-  /** This function tells if the code only reads the name or the type of a function, or compares it. */
+  /** This function tells if the code only reads the name or the type of a function, or compares or tests it. */
   #looksAt(user: AstNode, use: AstNode): boolean {
     if (user.type === "MemberExpression") return user["object"] === use && ["length", "name"].includes(memberName(user) ?? "");
+    if (user.type === "IfStatement" || user.type === "ConditionalExpression") return user["test"] === use;
+    if (user.type === "LogicalExpression") return user["operator"] === "&&" && user["left"] === use;
     return user.type === "BinaryExpression" || (user.type === "UnaryExpression" && user["operator"] === "typeof");
   }
 

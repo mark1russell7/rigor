@@ -188,6 +188,9 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["the last found row", "const rows = [{ run: () => fc.assert(p) }];", "rows.findLast(f)!.run();", "await rows.findLast(f)!.run();"],
   ["a name of one element", "const rows = [() => fc.assert(p)];", "const run = rows[0]!; run();", "const run = rows[0]!; await run();"],
   ["a name with a type", "const holds = () => fc.assert(p); const laws = { holds: holds as Law };", "const run = laws.holds as Law; run();", "const run = laws.holds as Law; await run();"],
+  ["one of two lists", "const all = [{ run: () => fc.assert(p) }];", "for (const row of quick ? [] : all) row.run();", "for (const row of quick ? [] : all) await row.run();"],
+  ["an optional function", "const rows = [{ run: () => fc.assert(p) }, {}];", "for (const row of rows) { if (row.run) row.run(); }", "for (const row of rows) { if (row.run) await row.run(); }"],
+  ["an optional function with &&", "const rows = [{ run: () => fc.assert(p) }, {}];", "for (const row of rows) row.run && row.run();", "for (const row of rows) await (row.run && row.run());"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -267,6 +270,11 @@ describe("a function in a list", () => {
 
   it("reports the name of a function in a list that no code reads", () => {
     expect(read("const holds = () => fc.assert(p);\nconst rows = [holds];")).toEqual(["6: const rows = [holds];"]);
+  });
+
+  it("does not take the field of a row for a field of an object in the row", () => {
+    const rows = "const rows = [{ law: other, run: () => fc.assert(p) }];";
+    expect(read(`${rows}\nit("a", async () => { for (const { law: { run } } of rows) await run(); });`)).toEqual([`5: ${rows}`]);
   });
 
   it("reports a row whose reader it does not find", () => {
