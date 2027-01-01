@@ -1734,6 +1734,7 @@ expect(calls).toBeGreaterThan(0); // a check that finds no property is not a che
 - An `await` in a `try` with an empty `catch` is also a loss. A `catch` with code in it is not, because that code can read the failure.
 - The option `waiters` names your functions that wait for their callback, for example `withDatabase`. The check reports a property in the callback of each other function.
 - It follows a function that an object holds, when the code has the fields of the object: `await laws.holds()`. The object can also be the last result of a function: `await makeLaws().holds()`. It reports a member of a class, and a field that no code reads by its name.
+- It follows a function in a list, when the code has the elements of the list: `for (const row of rows) await row.run()`. It follows `for … of` and the methods that read each element, for example `rows.map(async (row) => row.run())`. It does not follow an index or a list that is an argument of a function.
 - It follows an import by the name of a package, when the `package.json` of this package is in the folder. The record of `unawaitedPropertiesOf` takes each `package.json` by its path.
 - It follows `then` with two functions when the second function can read the failure. An empty function drops the failure, so the check reports it. It also reports a function that is not in the read files.
 
