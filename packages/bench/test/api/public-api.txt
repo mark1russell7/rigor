@@ -796,6 +796,9 @@ readCpuProfile: ./cpu-profile#readCpuProfile
 ## ./file-budget (build/file-budget.d.ts): names
 
 FILE_BUDGET_RUNS: ./file-budget#FILE_BUDGET_RUNS
+FILE_LOAD_FILES: ./file-budget#FILE_LOAD_FILES
+FILE_LOAD_MAX: ./file-budget#FILE_LOAD_MAX
+FILE_LOAD_SECONDS: ./file-budget#FILE_LOAD_SECONDS
 FileBudget: ./file-budget#FileBudget
 FileBudgetOptions: ./file-budget#FileBudgetOptions
 FileBudgetReporter: ./file-budget#FileBudgetReporter
@@ -803,15 +806,22 @@ FileBudgets: ./file-budget#FileBudgets
 FileReading: ./file-budget#FileReading
 FileTime: ./file-budget#FileTime
 FileVerdict: ./file-budget#FileVerdict
+LoadVerdict: ./file-budget#LoadVerdict
 TestModuleLike: ./file-budget#TestModuleLike
+USUAL_FILE_RUNS: ./file-budget#USUAL_FILE_RUNS
+UsualFileSeconds: ./file-budget#UsualFileSeconds
 fileBudgetLine: ./file-budget#fileBudgetLine
 fileBudgetOf: ./file-budget#fileBudgetOf
 fileBudgetsOf: ./file-budget#fileBudgetsOf
 fileReadings: ./file-budget#fileReadings
+fileRunLoad: ./file-budget#fileRunLoad
 fileTimeOf: ./file-budget#fileTimeOf
 fileVerdicts: ./file-budget#fileVerdicts
+loadVerdicts: ./file-budget#loadVerdicts
+overBudgetFile: ./file-budget#overBudgetFile
 readFileBudgets: ./file-budget#readFileBudgets
 staleFileBudgets: ./file-budget#staleFileBudgets
+usualFileSeconds: ./file-budget#usualFileSeconds
 
 ## ./test-failures (build/test-failures.d.ts): names
 
@@ -4451,6 +4461,15 @@ export declare function readCpuProfile(text: string): CpuProfile;
 ### ./file-budget#FILE_BUDGET_RUNS
 export declare const FILE_BUDGET_RUNS = 5;
 
+### ./file-budget#FILE_LOAD_FILES
+export declare const FILE_LOAD_FILES = 8;
+
+### ./file-budget#FILE_LOAD_MAX
+export declare const FILE_LOAD_MAX = 1.6;
+
+### ./file-budget#FILE_LOAD_SECONDS
+export declare const FILE_LOAD_SECONDS = 2;
+
 ### ./file-budget#FileBudget
 export interface FileBudget {
   readonly seconds: number;
@@ -4464,6 +4483,8 @@ export interface FileBudgetOptions {
   readonly budgets: FileBudgets;
   readonly fail: boolean;
   readonly top?: number;
+  readonly usual?: () => UsualFileSeconds;
+  readonly nearShare?: number;
   readonly log?: (line: string) => void;
 }
 
@@ -4501,6 +4522,11 @@ export interface FileVerdict extends FileTime {
   readonly over: boolean;
 }
 
+### ./file-budget#LoadVerdict
+export interface LoadVerdict extends FileVerdict {
+  readonly load: number;
+}
+
 ### ./file-budget#TestModuleLike
 export interface TestModuleLike {
   readonly moduleId: string;
@@ -4517,6 +4543,12 @@ export interface TestModuleLike {
   };
 }
 
+### ./file-budget#USUAL_FILE_RUNS
+export declare const USUAL_FILE_RUNS = 3;
+
+### ./file-budget#UsualFileSeconds
+export type UsualFileSeconds = Readonly<Record<string, number>>;
+
 ### ./file-budget#fileBudgetLine
 export declare function fileBudgetLine(verdict: FileVerdict): string;
 
@@ -4529,17 +4561,29 @@ export declare function fileBudgetsOf(runs: readonly (readonly FileReading[])[],
 ### ./file-budget#fileReadings
 export declare function fileReadings(log: string, prefix?: string): FileReading[];
 
+### ./file-budget#fileRunLoad
+export declare function fileRunLoad(file: string, times: readonly FileTime[], usual: UsualFileSeconds): number;
+
 ### ./file-budget#fileTimeOf
 export declare function fileTimeOf(module: TestModuleLike, root: string): FileTime | undefined;
 
 ### ./file-budget#fileVerdicts
 export declare function fileVerdicts(times: readonly FileTime[], budgets: FileBudgets): FileVerdict[];
 
+### ./file-budget#loadVerdicts
+export declare function loadVerdicts(times: readonly FileTime[], budgets: FileBudgets, usual?: UsualFileSeconds): LoadVerdict[];
+
+### ./file-budget#overBudgetFile
+export declare function overBudgetFile(line: string): string | undefined;
+
 ### ./file-budget#readFileBudgets
 export declare function readFileBudgets(text: string): FileBudgets;
 
 ### ./file-budget#staleFileBudgets
 export declare function staleFileBudgets(budgets: FileBudgets, files: Iterable<string>): string[];
+
+### ./file-budget#usualFileSeconds
+export declare function usualFileSeconds(runs: readonly UsualFileSeconds[]): UsualFileSeconds;
 
 ### ./fresh#ArmProcess
 export interface ArmProcess {

@@ -202,6 +202,8 @@ v.comparison;                                     // the cases that gain and dro
 | `failureReporter(env, options)`, `nodeFailureReporter(variable, env)` | From `/test-failures`: the reporters of vitest and of `node --test` that write the time window of each failed test. |
 | `readFailureReport(path, processes)`, `ranEach(named, passed)` | From `/test-failures`: the joined report of a run, and the check that a second run ran each named test. |
 | `FileBudgetReporter` | From `/file-budget`: a reporter of vitest that holds each test file to a time budget. |
+| `loadVerdicts(times, budgets, usual)`, `fileRunLoad(file, times, usual)`, `usualFileSeconds(runs)` | From `/file-budget`: the verdicts with the load of the run taken off, the load beside a file, and the usual time of each file. |
+| `overBudgetFile(line)` | From `/file-budget`: the file that a line of the report names as the cause of a red run. |
 | `readFileBudgets(text)`, `staleFileBudgets(budgets, files)` | From `/file-budget`: the checked budgets of a package, and the entries with no test file. |
 | `fileReadings(log, prefix)`, `fileBudgetsOf(runs, defaultSeconds)` | From `/file-budget`: the time of each passed file in the log of a run, and the budgets of the logs of some runs. |
 | `readCpuProfile(text)`, `profileCosts(profile, options)`, `profileCostLines(costs, top)` | From `/cpu-profile`: the cost of each function in a CPU profile, with the time that a native frame hides. |
@@ -1872,6 +1874,24 @@ declare const logs: readonly string[]; // the log of each CI run
 // The second argument keeps one package of a log of `pnpm -r run test`.
 const budgets = fileBudgetsOf(logs.map((log) => fileReadings(log, "packages/web test:")), 60);
 ```
+
+A busy computer makes each file slower, so a file can go over its budget with no new work. Give the reporter the usual times of the files, and it takes the load of the run off the time:
+
+```ts
+import { FileBudgetReporter, type FileBudgets, type UsualFileSeconds, usualFileSeconds } from "@mark1russell7/rigor-bench/file-budget";
+
+declare const root: string;
+declare const budgets: FileBudgets;
+declare const lastRuns: readonly UsualFileSeconds[]; // the seconds of each file, one record for each run
+
+const reporter = new FileBudgetReporter({ root, budgets, fail: true, usual: () => usualFileSeconds(lastRuns), nearShare: 0.75 });
+```
+
+- The load is the median of the time of each other passed file against its usual time. The file itself does not count.
+- The load is from 1 to 1.6. Thus a fast run makes no budget smaller, and a change that makes each file much slower still fails.
+- The load needs 8 other files with a usual time of 2 s or more. With fewer files it is 1. A usual time needs 3 runs.
+- `nearShare` prints a line for each file above that share of its budget. The run passes.
+- `overBudgetFile` reads the file from a line of the report. It gives nothing for a run that only prints, because that line is not the cause of a red run.
 
 `staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
 
