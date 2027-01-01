@@ -1,5 +1,11 @@
 # @mark1russell7/rigor-testkit
 
+## 0.3.23
+
+### Patch Changes
+
+- c4a11ac: The release train: the ranges of @mark1russell7/files change to a version outside the old range.
+
 ## 0.3.22
 
 ### Patch Changes
