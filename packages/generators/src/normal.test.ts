@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { millsRatio, normalCdf, normalQuantile } from "./index.ts";
+import { millsRatio, normalCdf, normalQuantile } from "./entries/probability.ts";
 
 const relative = (got: number, want: number): number => (got === want ? 0 : Math.abs(got - want) / Math.abs(want));
 

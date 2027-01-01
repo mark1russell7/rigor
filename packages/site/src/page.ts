@@ -3,7 +3,8 @@
  * `start`, runs only in a browser: it reads the controls, draws, and shows the first values and a histogram.
  * The time-verdict explorer has its own files: `explorer.ts` and `explorer-view.ts`. The fault-plan demo has `fault-demo.ts` and `fault-view.ts`.
  */
-import { normalCdf, random, type Random } from "@mark1russell7/rigor-generators";
+import { random, type Random } from "@mark1russell7/rigor-generators";
+import { normalCdf } from "@mark1russell7/rigor-statistics";
 import { startExplorer } from "./explorer-view.ts";
 import { startFaultDemo } from "./fault-view.ts";
 import { seedFrom } from "./seed.ts";

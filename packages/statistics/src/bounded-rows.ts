@@ -6,7 +6,7 @@
  * The search is on the parameters of Olsen (1978): `theta = 1 / sigma` and `gamma = beta / sigma`. There, the
  * log-likelihood is concave, so each start leads to the one maximum.
  */
-import { millsRatio, normalCdf } from "@mark1russell7/rigor-generators";
+import { millsRatio, normalCdf } from "./probability.ts";
 import { fitRows } from "./regression.ts";
 
 /** The fit of rows with bounds. */

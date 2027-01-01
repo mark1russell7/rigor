@@ -1,4 +1,4 @@
-import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators";
+import { breaksRule, productRows, tupleCoverage } from "@mark1russell7/rigor-generators/covering";
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { RIG_BASELINE_FORMAT, RIG_MAP_FORMAT, RIG_RECORDS_FORMAT, checkRigBaseline, checkRigSource, compareCoverage, joinRigs, readRigSources, rigCoverage, rigMatrix, rigPlan, rigBaseline, rigProblems, sharedWordProblems, traitRules, type Rig, type RigMap } from "./rigs.ts";

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { seedOf, type InputFamily, type Point } from "@mark1russell7/rigor-generators";
+import { seedOf } from "@mark1russell7/rigor-generators";
+import { type InputFamily, type Point } from "@mark1russell7/rigor-generators/designs";
 import { BEHAVIOR_DIGEST_FORMAT, behaviorCheck, behaviorDigest, behaviorDraws, behaviorForm, compareDigests, type BehaviorDigest } from "./behavior.ts";
 
 const plane: InputFamily = {

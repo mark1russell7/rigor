@@ -1,8 +1,9 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
+import { betaCdf, betaShares, type BetaShares, logBeta, logGamma } from "./beta.ts";
 import { sampler, type DistributionSpec } from "./distributions.ts";
 import { normalCdf, normalQuantile } from "./normal.ts";
-import { betaCdf, betaShares, type BetaShares, type Distribution, distributionOf, logBeta, logGamma, remainderQuantile } from "./quantiles.ts";
+import { type Distribution, distributionOf, remainderQuantile } from "./quantiles.ts";
 import { random, seedOf } from "./random.ts";
 import { GIT_BLOB_BYTES, recordedSpec } from "./recorded.ts";
 

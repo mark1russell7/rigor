@@ -3,7 +3,7 @@
  * The hash of a text file reads each CRLF line end as LF. A file with a NUL byte hashes as its bytes, as in the test of git for a binary file.
  */
 import { createReadStream } from "node:fs";
-import { createSha256 } from "@mark1russell7/rigor-generators";
+import { createSha256 } from "@mark1russell7/rigor-generators/hash";
 
 /** The count of bytes of one read of a data file. */
 export const DATA_CHUNK_BYTES = 65_536;

@@ -2,7 +2,7 @@
  * The determinism gate: one input gives one output on each run, each process and each platform. Each job hashes the output of each
  * input into one record, `output-hashes/1`. The gate then compares the records of all the jobs.
  */
-import { canonicalHash, sha256Hex } from "@mark1russell7/rigor-generators";
+import { canonicalHash, sha256Hex } from "@mark1russell7/rigor-generators/hash";
 import { isRecord } from "@mark1russell7/optional/read";
 import { type Gate, type GateCaseOutcome, gateOf } from "./gate.ts";
 

@@ -3,7 +3,7 @@
  * normal formula is too low at a small count. These functions make no draws, so a caller reads the count with no bench.
  */
 
-import { betaShares, normalQuantile } from "@mark1russell7/rigor-generators";
+import { betaShares, normalQuantile } from "./probability.ts";
 import type { BinomialSide } from "./discrete.ts";
 
 /**

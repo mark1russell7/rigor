@@ -1,6 +1,6 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { normalCdf, normalQuantile } from "./normal.ts";
+import { normalCdf, normalQuantile } from "./probability.ts";
 import { Z95 } from "./tests.ts";
 
 // The quantiles of `NormalDist().inv_cdf` of the Python module `statistics`, a separate implementation in C.

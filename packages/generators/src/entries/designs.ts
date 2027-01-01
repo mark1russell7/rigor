@@ -1,0 +1,22 @@
+// The entry `designs`: input families with their dimensions, and the designs over them.
+export {
+  familyLevels,
+  familyMap,
+  familyPoints,
+  latinHypercube,
+  mixColumn,
+  oneAtATimePoints,
+  randomDesign,
+  saltelliDesign,
+  saltelliOutputs,
+  stratifiedDesign,
+  type Dimension,
+  type InputFamily,
+  type LevelsDimension,
+  type Point,
+  type PointOf,
+  type SaltelliDesign,
+  type SaltelliOutputs,
+  type SpaceDimension,
+  type ValueOf,
+} from "../designs.ts";

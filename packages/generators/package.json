@@ -37,7 +37,13 @@
   "main": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts",
+    "./covering": "./src/covering.ts",
+    "./designs": "./src/entries/designs.ts",
+    "./distributions": "./src/entries/distributions.ts",
+    "./hash": "./src/hash.ts",
+    "./probability": "./src/entries/probability.ts",
     "./recorded": "./src/recorded.ts",
+    "./shrink": "./src/shrink.ts",
     "./package.json": "./package.json"
   },
   "files": [
@@ -53,10 +59,40 @@
         "import": "./build/index.js",
         "default": "./build/index.js"
       },
+      "./covering": {
+        "types": "./build/covering.d.ts",
+        "import": "./build/covering.js",
+        "default": "./build/covering.js"
+      },
+      "./designs": {
+        "types": "./build/entries/designs.d.ts",
+        "import": "./build/entries/designs.js",
+        "default": "./build/entries/designs.js"
+      },
+      "./distributions": {
+        "types": "./build/entries/distributions.d.ts",
+        "import": "./build/entries/distributions.js",
+        "default": "./build/entries/distributions.js"
+      },
+      "./hash": {
+        "types": "./build/hash.d.ts",
+        "import": "./build/hash.js",
+        "default": "./build/hash.js"
+      },
+      "./probability": {
+        "types": "./build/entries/probability.d.ts",
+        "import": "./build/entries/probability.js",
+        "default": "./build/entries/probability.js"
+      },
       "./recorded": {
         "types": "./build/recorded.d.ts",
         "import": "./build/recorded.js",
         "default": "./build/recorded.js"
+      },
+      "./shrink": {
+        "types": "./build/shrink.d.ts",
+        "import": "./build/shrink.js",
+        "default": "./build/shrink.js"
       },
       "./package.json": "./package.json"
     }

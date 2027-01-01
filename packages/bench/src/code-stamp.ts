@@ -9,7 +9,7 @@
  */
 import { createReadStream } from "node:fs";
 import { isAbsolute, relative, resolve } from "node:path";
-import { sha256Hex } from "@mark1russell7/rigor-generators";
+import { sha256Hex } from "@mark1russell7/rigor-generators/hash";
 import { dataFileHash } from "./data-hash.ts";
 import { type EngineClosure, lockChunksClosure } from "./lock-closure.ts";
 import { hasWord } from "./read-words.ts";

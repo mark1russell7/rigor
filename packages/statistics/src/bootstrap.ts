@@ -10,7 +10,7 @@
  */
 import { type Random, random } from "@mark1russell7/rigor-generators";
 import { type QuantileMethod, median, quantileSorted, sorted } from "./describe.ts";
-import { normalCdf, normalQuantile } from "./normal.ts";
+import { normalCdf, normalQuantile } from "./probability.ts";
 import { type LeastSquaresOptions, checkedShape, fitRows } from "./regression.ts";
 
 export interface BootstrapOptions {

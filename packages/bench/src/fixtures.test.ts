@@ -2,7 +2,8 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { random, sha256Hex } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { sha256Hex } from "@mark1russell7/rigor-generators/hash";
 import { fileChunks } from "./file-chunks.ts";
 import { checkFixtures, fixtureDifferences } from "./fresh.ts";
 

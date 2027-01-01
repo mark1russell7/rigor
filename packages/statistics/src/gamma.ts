@@ -5,7 +5,7 @@
  * - The distribution function is the regularized lower incomplete gamma function `P(shape, rate * x)`.
  * - Below `shape + 1`, a power series gives `P`. Above it, a continued fraction gives `Q = 1 - P`, so the upper tail keeps its digits.
  */
-import { logGamma } from "@mark1russell7/rigor-generators";
+import { logGamma } from "./probability.ts";
 
 /** The relative size of the last term of the series or of the last change of the continued fraction. */
 const EPSILON = 1e-15;

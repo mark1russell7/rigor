@@ -38,6 +38,22 @@ The package also exports the parts: `mulberry32(seed)` (the raw source), `fnv1a3
 
 A seed is a string, or a whole number from 0 to 4294967295. `seedOf` reads only the low 32 bits of a number and no fraction. Thus 0, 0.5 and 2^32 give the same stream. For `randomOf`, give the result of `seedOf`, because the forks read the seed as it is.
 
+### The entries
+
+The root entry has the seeded random numbers: `random`, `wideRandom` and their parts. Each other subject has its own entry:
+
+| Entry | Subject |
+| --- | --- |
+| `/distributions` | Families of size distributions: `sampler`, `distributionOf`, `remainderQuantile`, `dependsOnLibm` |
+| `/recorded` | The tables of recorded sizes |
+| `/designs` | Input families and designs: `familyPoints`, `latinHypercube`, `saltelliDesign` and others |
+| `/covering` | Pairwise and covering arrays: `coveringRows`, `coveringArray`, `tupleCoverage`, `matrixRows` and others |
+| `/shrink` | The shrink of a point that fails: `shrinkPoint`, `shrinkPointAsync`, `shrinkTarget` |
+| `/hash` | Canonical JSON and content hashes: `canonicalJson`, `canonicalHash`, `sha256Hex`, `createSha256` |
+| `/probability` | The special functions of the normal, beta and gamma laws. Import them from `@mark1russell7/rigor-statistics`, which is their home |
+
+The root entry also exports the names of these entries. That form is deprecated, and version 0.4.0 removes it. To move, change only the path of the import.
+
 ### The limits of the default source, and `wideRandom`
 
 The default source is mulberry32. It has 32 bits of state, and its records are in many repositories, so it stays the default. It has these limits:
@@ -104,7 +120,8 @@ A closed list of size names cannot grow without a change to each corpus. A `Dist
 | `recorded` | `values` | one of the recorded values |
 
 ```ts
-import { random, sampler } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { sampler } from "@mark1russell7/rigor-generators/distributions";
 
 const next = sampler({ family: "lognormal", mu: [1, 2], sigma: 0.5 }, random("widths"));
 const widths = Array.from({ length: 100 }, () => next());
@@ -119,14 +136,13 @@ A parameter is a number or a range `[min, max]`. The count `n` of `zipf`, the we
 A corpus can draw real sizes. The entry `@mark1russell7/rigor-generators/recorded` has two tables. Each table has 100 midpoint quantiles of the recorded values, with its source, its license and its date. `recordedSpec` gives the spec of the family `recorded` for a table.
 
 ```ts
-import { random, sampler } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { sampler } from "@mark1russell7/rigor-generators/distributions";
 import { GIT_BLOB_BYTES, recordedSpec } from "@mark1russell7/rigor-generators/recorded";
 
 const size = sampler(recordedSpec(GIT_BLOB_BYTES), random("files"));
 size(); // the size of one file, in bytes
 ```
-
-The root entry also exports these names. That form is deprecated: use the entry `/recorded`.
 
 | Table | Values | Source | License |
 | --- | --- | --- | --- |
@@ -144,15 +160,9 @@ Each table is a sample, and it does not show a general law:
 
 The npm package holds the notice of each license, because the field `notice` is part of the build.
 
-### The beta and gamma functions
+### The special functions
 
-`logGamma(x)`, `logBeta(a, b)`, `betaCdf(x, a, b)` and `betaShares(x, y, a, b)` give the special functions of the families.
-
-- `logBeta` keeps the digits of its value when a parameter is near 1e13. There, the sum of `logGamma` loses all of them.
-- `betaShares` takes the point `x` and its distance `y = 1 - x` from 1. Thus a point near 1 keeps its digits. The function gives the shares of the law below and above the point.
-- `betaShares` uses the methods of TOMS 708 (as `pbeta` does in R). With two large parameters near the mean, it uses the asymptotic expansion. Elsewhere, it uses the continued fraction. The relative error of each share is below 1e-12 for parameters from 0.01 to 1e13. For a parameter `a` below 0.01, the relative error of the smaller share grows as `1e-15 / a`.
-
-The Student t law with `df` degrees of freedom has its shares between `-t` and `t` and above `|t|` in `betaShares(t^2 / (df + t^2), df / (df + t^2), 0.5, df / 2)`.
+The families use `logGamma`, `logBeta`, `betaCdf`, `betaShares`, `normalCdf`, `normalQuantile` and `millsRatio`. Their home is [`@mark1russell7/rigor-statistics`](https://github.com/mark1russell7/rigor/tree/main/packages/statistics#readme), which exports them and describes them. That package depends on this one, so the source is in the entry `/probability` of this package.
 
 ## Input families and designs
 
@@ -172,7 +182,8 @@ A design gives points of the unit cube. `familyMap` takes coordinate `i` of a po
 | `saltelliDesign(n, d, r)` | `n * (d + 2)` | the matrices `a`, `b` and `ab[i]` of the Sobol indices |
 
 ```ts
-import { familyPoints, latinHypercube, random } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { familyPoints, latinHypercube } from "@mark1russell7/rigor-generators/designs";
 
 const family = {
   name: "boxes",
@@ -204,7 +215,9 @@ A dimension of levels can hold values of each type, for example the names of som
 `familyLevels(family, strata, r)` gives the levels of each dimension for `coveringRows`. A dimension with a range gets one value from the middle of each of `strata` equal parts of its probability.
 
 ```ts
-import { coveringRows, familyLevels, familyPoints, latinHypercube, random } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { coveringRows } from "@mark1russell7/rigor-generators/covering";
+import { familyLevels, familyPoints, latinHypercube } from "@mark1russell7/rigor-generators/designs";
 
 const family = {
   name: "layouts",
@@ -222,7 +235,8 @@ const rows = coveringRows(familyLevels(family, 4, random("family")), random("row
 `saltelliOutputs(design, model)` gives the output of a model for each row of a Saltelli design. `saltelliIndices` of `@mark1russell7/rigor-statistics` takes them and gives the Sobol indices of each dimension:
 
 ```ts
-import { familyMap, random, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { familyMap, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators/designs";
 import { saltelliIndices } from "@mark1russell7/rigor-statistics";
 
 const point = familyMap(family, random("family"));
@@ -237,7 +251,7 @@ const [strategy, count] = saltelliIndices(rows);
 `shrinkPoint` finds a smaller point of a family that still fails. Give it the family, the point and a function that gives `true` for a failure:
 
 ```ts
-import { shrinkPoint } from "@mark1russell7/rigor-generators";
+import { shrinkPoint } from "@mark1russell7/rigor-generators/shrink";
 
 const shrunk = shrinkPoint(family, points[17]!, (point) => !check(point));
 // shrunk.point, shrunk.steps, shrunk.checks, shrunk.exhausted
@@ -263,7 +277,8 @@ A covering array of strength `t` has few rows, but each combination of `t` value
 The default strength is 2, so each pair of values is in a row. A test of each row then finds each fault that 2 values cause together.
 
 ```ts
-import { coveringRows, random, tupleCoverage } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { coveringRows, tupleCoverage } from "@mark1russell7/rigor-generators/covering";
 
 const dimensions = { shape: ["rect", "circle", "polygon"], count: [1, 10, 100], edges: ["none", "few", "many"], spacing: [0, 4] };
 const rows = coveringRows(dimensions, random(1).fork("pairwise"));
@@ -341,7 +356,7 @@ For a string without a lone surrogate, `"utf8"` and `"wtf8"` give the same hash.
 `canonicalHash(value)` gives the SHA-256 digest of the canonical form of a value. Equal values give equal hashes, also when the keys of their objects have another order.
 
 ```ts
-import { canonicalHash, canonicalJson, sha256Hex } from "@mark1russell7/rigor-generators";
+import { canonicalHash, canonicalJson, sha256Hex } from "@mark1russell7/rigor-generators/hash";
 
 canonicalJson({ b: [1, undefined], a: "x" }); // '{"a":"x","b":[1,null]}'
 canonicalHash({ b: 1, a: 2 }) === canonicalHash({ a: 2, b: 1 }); // true
@@ -399,7 +414,7 @@ The option `input` of `sha256Hex` has the values `"utf8"` and `"wtf8"` of `fnv1a
 `sha256Hex` also takes a `Uint8Array`. `createSha256()` gives a hash of bytes that come in parts, for example the chunks of an upload:
 
 ```ts
-import { createSha256, sha256Hex } from "@mark1russell7/rigor-generators";
+import { createSha256, sha256Hex } from "@mark1russell7/rigor-generators/hash";
 
 sha256Hex(new TextEncoder().encode("abc")); // the digest of sha256Hex("abc")
 const hash = createSha256();

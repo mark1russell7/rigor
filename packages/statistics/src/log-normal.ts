@@ -2,7 +2,7 @@
  * The log-normal law: its fit to positive values, its distribution function and its quantiles. The file also has the
  * Kolmogorov-Smirnov distance of a list from a law, and the critical values of that distance from Stephens (1974).
  */
-import { normalCdf, normalQuantile } from "@mark1russell7/rigor-generators";
+import { normalCdf, normalQuantile } from "./probability.ts";
 import { mean, sd } from "./describe.ts";
 
 /** A log-normal law: the logs of its values have the mean `meanLog` and the SD `sdLog`. `n` is the count of the fit. */

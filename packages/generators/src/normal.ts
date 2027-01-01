@@ -1,6 +1,5 @@
-// The standard normal law: its cumulative distribution `normalCdf` and its quantile `normalQuantile`. This file is the
-// one home of the two functions. `@mark1russell7/rigor-statistics` exports them from here. The final home is the
-// probability layer, and a move to that layer keeps these exports.
+// The standard normal law: its cumulative distribution `normalCdf` and its quantile `normalQuantile`. This file holds
+// their one body. `@mark1russell7/rigor-statistics` is their public home, and it exports them from the entry `/probability` of this package.
 
 const SQRT_2PI = Math.sqrt(2 * Math.PI);
 
