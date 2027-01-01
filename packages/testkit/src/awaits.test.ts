@@ -175,6 +175,9 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a name with a type in a list", "const holds = () => fc.assert(p); const rows = [holds as Law, (holds)!];", "for (const run of rows) run();", "for (const run of rows) await run();"],
   ["an index", "const rows = [{ run: () => fc.assert(p) }];", "rows[0].run();", "await rows[0]!.run();"],
   ["a part of a list", "const rows = [{ run: () => fc.assert(p) }];", "rows.filter(f).slice(1).map((row) => row.run());", "await Promise.all(rows.filter(f).slice(1).map((row) => row.run()));"],
+  ["a sorted list", "const rows = [{ run: () => fc.assert(p) }];", "for (const row of rows.toSorted(f)) row.run();", "for (const row of rows.toSorted(f)) await row.run();"],
+  ["a list in the other order", "const rows = [{ run: () => fc.assert(p) }];", "for (const row of rows.toReversed()) row.run();", "for (const row of rows.toReversed()) await row.run();"],
+  ["a list in a field of a row", "const groups = [{ rows: [{ run: () => fc.assert(p) }] }];", "for (const group of groups) for (const row of group.rows) row.run();", "for (const group of groups) for (const row of group.rows) await row.run();"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -194,6 +197,24 @@ describe("a function in a list", () => {
 
   it.each(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"])("reports the call in the function of %s", (method) => {
     expect(read(`const rows = [{ run: () => fc.assert(p) }];\nit("a", () => {\nrows.${method}((row) => {\nrow.run();\n});\n});`)).toEqual(["8: row.run();"]);
+  });
+
+  it.each(["it.each", "test.for", "it.skip.each", "describe.each"])("follows the rows of %s to the test", (each) => {
+    const test = (line: string): readonly string[] => read(`const rows = [{ run: () => fc.assert(p) }];\n${each}(rows)("a", async ({ run }) => {\n${line}\n});`);
+    expect(test("run();")).toEqual(["7: run();"]);
+    // No runner waits for the callback of a group
+    expect(test("await run();")).toHaveLength(each === "describe.each" ? 1 : 0);
+  });
+
+  it("follows an index to its own row, and reports the other row", () => {
+    const test = (rows: string, index: string): readonly string[] => read(`const rows = [\n${rows}\n];\nit("a", async () => { await rows[${index}].run(); });`);
+    const two = "{ run: () => fc.assert(p) },\n{ run: () => fc.assert(q) },";
+    expect(test(two, "0")).toEqual(["7: { run: () => fc.assert(q) },"]);
+    expect(test(two, "1")).toEqual(["6: { run: () => fc.assert(p) },"]);
+    expect(test(two, "2")).toHaveLength(2);
+    // The check does not know the row of these reads, so it can be each one
+    expect(test(two, "n")).toEqual([]);
+    expect(test(`...more,\n${two}`, "1")).toEqual([]);
   });
 
   it("reports a read by an index that does not wait, next to a loop that waits", () => {

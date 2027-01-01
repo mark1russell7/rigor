@@ -111,6 +111,8 @@ const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "a
 const GROUPS = new Set(["describe", "suite"]);
 /** The methods of a list that give each element to the first parameter of their first argument. */
 const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"]);
+/** The members of `it`, `test` and `describe` that take a list and give each row to the callback. */
+const TABLES = new Set(["each", "for"]);
 /** The methods of a list that give a list with the same elements, or with some of them. */
 const PART_METHODS = new Set(["filter", "slice", "toReversed", "toSorted"]);
 /** These nodes give the value of the node in them. */
@@ -283,25 +285,38 @@ class Sources {
     return loop?.type === "ForOfStatement" && loop["left"] === declaration ? this.#element(this.valueOf(nodeOf(loop["right"]))) : undefined;
   }
 
-  /** This function gives the value of the first parameter of a callback of a list, for example of `rows.map((row) => f(row))`. */
+  /** This function gives the value of the first parameter of a callback of a list, for example of `rows.map((row) => f(row))` or `it.each(rows)`. */
   #given(callback: AstNode): Value | undefined {
     const call = this.parent(callback);
-    const callee = call?.type === "CallExpression" && nodesOf(call["arguments"])[0] === callback ? nodeOf(call["callee"]) : undefined;
+    if (call?.type !== "CallExpression") return undefined;
+    const callee = nodeOf(call["callee"]);
+    const table = callee?.type === "CallExpression" ? nodeOf(callee["callee"]) : undefined;
+    if (table?.type === "MemberExpression" && TABLES.has(memberName(table) ?? "")) return this.#element(this.valueOf(nodesOf(callee!["arguments"])[0]));
+    if (nodesOf(call["arguments"])[0] !== callback) return undefined;
     return callee?.type === "MemberExpression" && LIST_METHODS.has(memberName(callee) ?? "") ? this.#element(this.valueOf(nodeOf(callee["object"]))) : undefined;
   }
 
   /** This function gives the value of an element of a list. */
-  #element(value: Value | undefined): Value | undefined {
-    const values = this.#elements(value);
+  #element(value: Value | undefined, at?: number): Value | undefined {
+    const values = this.#elements(value, at);
     return values.length === 0 ? undefined : { kind: "some", values };
   }
 
+  /** This function gives the value of a read by an index. A number names one element, when no spread can move it. */
+  #indexed(value: Value | undefined, index: AstNode | undefined): Value | undefined {
+    const at = index?.type === "Literal" && typeof index["value"] === "number" ? index["value"] : undefined;
+    return this.#element(value, at);
+  }
+
   /** This function gives the values of the elements of a list that the check knows. A list that holds itself ends here. */
-  #elements(value: Value | undefined, seen: readonly AstNode[] = []): readonly Value[] {
+  #elements(value: Value | undefined, at?: number, seen: readonly AstNode[] = []): readonly Value[] {
+    if (value?.kind === "some") return value.values.flatMap((each) => this.#elements(each, at, seen));
     const list = value?.kind === "list" || value?.kind === "declared" ? value.list : undefined;
     if (list === undefined || seen.includes(list)) return [];
-    return nodesOf(list["elements"]).flatMap((element) => {
-      if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), [...seen, list]);
+    const elements = nodesOf(list["elements"]);
+    const read = at === undefined || elements.some(({ type }) => type === "SpreadElement") ? elements : elements.slice(at, at + 1);
+    return read.flatMap((element) => {
+      if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), undefined, [...seen, list]);
       let inner = element;
       while (TRANSPARENT.has(inner.type)) inner = nodeOf(inner["expression"])!;
       this.elements.add(inner);
@@ -446,7 +461,7 @@ class Sources {
     if (node.type === "ConditionalExpression") return this.valueOf(nodeOf(node["consequent"])) ?? this.valueOf(nodeOf(node["alternate"]));
     if (node.type === "MemberExpression") {
       const value = this.valueOf(nodeOf(node["object"]));
-      return (node["computed"] === true ? this.#element(value) : undefined) ?? this.#member(value, memberName(node) ?? "");
+      return (node["computed"] === true ? this.#indexed(value, nodeOf(node["property"])) : undefined) ?? this.#member(value, memberName(node) ?? "");
     }
     // `it.each(rows)` and `test.extend(fixtures)` give a function of the test runner
     if (node.type === "CallExpression" || node.type === "TaggedTemplateExpression") {
