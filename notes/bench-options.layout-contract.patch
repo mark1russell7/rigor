@@ -1,32 +1,21 @@
 Three programs of metrograph-labs/layout-contract use benchOptions of @mark1russell7/rigor-bench.
 
-Apply it after the release of the function. If the release is not 0.5.11, correct the version in the two package.json files.
-Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.layout-contract.patch && pnpm install
-Base: commit 148d1c7 of the branch main. The type checks and one command test passed with a local build.
+The function is on npm since 0.5.11. The patch has only the source files, because the version lines of each package.json move each week.
+Start these commands at the root of layout-contract:
+  git apply bench-options.layout-contract.patch
+  pnpm -r update "@mark1russell7/rigor-bench@^0.5.12"
+Base: commit ae74eb8 of the branch main. The type checks of the two packages and the test of the command stability passed with a local build of rigor at commit 41a887f, which npm has as 0.5.13.
 
-diff --git a/packages/joint/package.json b/packages/joint/package.json
-index 3aa9a5d..8285696 100644
---- a/packages/joint/package.json
-+++ b/packages/joint/package.json
-@@ -35,7 +35,7 @@
-     "@mark1russell7/layout-contract": "workspace:*",
-     "@mark1russell7/optional": "^1.6.0",
-     "@mark1russell7/packing": "^0.22.1",
--    "@mark1russell7/rigor-bench": "^0.5.1",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-generators": "^0.2.10",
-     "@mark1russell7/rigor-statistics": "^0.2.47",
-     "@mark1russell7/strategy-search": "^0.1.4",
 diff --git a/packages/joint/scripts/stability.ts b/packages/joint/scripts/stability.ts
-index 78f0207..701410a 100644
+index 3e42eed..08be895 100644
 --- a/packages/joint/scripts/stability.ts
 +++ b/packages/joint/scripts/stability.ts
-@@ -7,20 +7,26 @@
+@@ -7,21 +7,27 @@
  // With `--configs`, the read has the configs that the map names in its report and in its front of all inputs. Without it, the read has each config of the state with values.
  // The values are exact, so the load of the machine does not change them. The engines of the read must be the engines of the epoch, so the script stops for another epoch name.
  import { readFileSync, writeFileSync } from "node:fs";
 +import { benchOptions } from "@mark1russell7/rigor-bench";
- import { jointCorpus, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
+ import { jointCorpus, spaceNameOf, spaceOfState, stabilityOfInput, STABILITY_SCHEMA, type EfficacyMap, type JointSet, type StabilityRead, type SweepState } from "../src/index.ts";
  import { epochName } from "./epoch-name.ts";
  
 -const args = process.argv.slice(2);
@@ -51,7 +40,8 @@ index 78f0207..701410a 100644
 +const out = read.value.words[1]!;
  
  const state = JSON.parse(readFileSync(stateFile, "utf8")) as SweepState;
- if (state.epoch !== epochName(state.corpus)) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${epochName(state.corpus)}.`);
+ const own = epochName(state.corpus, spaceNameOf(state));
+ if (state.epoch !== own) throw new Error(`The state is of the epoch ${state.epoch}, and the engines of this package make the epoch ${own}.`);
 -const mapFile = option("configs");
  const map = mapFile === undefined ? undefined : (JSON.parse(readFileSync(mapFile, "utf8")) as EfficacyMap);
  if (map !== undefined && map.epoch !== state.epoch) throw new Error(`The map ${mapFile} is of the epoch ${map.epoch}, and the state is of the epoch ${state.epoch}. The two are of one epoch.`);
@@ -101,19 +91,6 @@ index 90eaf25..2956f0f 100644
  const space: StrategySpace = spaceFrom === undefined ? JOINT_SPACE : ((await import(pathToFileURL(resolve(spaceFrom)).href)) as { JOINT_SPACE: StrategySpace }).JOINT_SPACE;
  const state = JSON.parse(readFileSync(file, "utf8")) as State;
  
-diff --git a/packages/layout-contract/package.json b/packages/layout-contract/package.json
-index bf8aa63..444d319 100644
---- a/packages/layout-contract/package.json
-+++ b/packages/layout-contract/package.json
-@@ -88,7 +88,7 @@
-   },
-   "devDependencies": {
-     "@mark1russell7/cue": "^8.0.0",
--    "@mark1russell7/rigor-bench": "^0.5.1",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-testkit": "^0.3.14",
-     "@types/node": "^26.6.4",
-     "@vitest/coverage-v8": "^5.0.3",
 diff --git a/packages/layout-contract/scripts/bench-text.ts b/packages/layout-contract/scripts/bench-text.ts
 index 7be66a2..e06a0e7 100644
 --- a/packages/layout-contract/scripts/bench-text.ts

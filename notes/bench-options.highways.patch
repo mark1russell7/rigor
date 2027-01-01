@@ -1,0 +1,121 @@
+The program screen-verdict of metrograph-labs/highways uses benchOptions of @mark1russell7/rigor-bench.
+
+The function is on npm since 0.5.11. The patch has only the source files, because the version lines of each package.json move each week.
+Start these commands at the root of highways:
+  git apply bench-options.highways.patch
+  pnpm -r update "@mark1russell7/rigor-bench@^0.5.12"
+Base: commit 3531ed6 of the branch main. The type checks of the package core and the tests of screen-verdict, gates and physical-verdicts passed with a local build of rigor at commit 41a887f, which npm has as 0.5.13.
+
+diff --git a/packages/core/scripts/screen-verdict.ts b/packages/core/scripts/screen-verdict.ts
+index 75ba3f5c..8ef1b535 100644
+--- a/packages/core/scripts/screen-verdict.ts
++++ b/packages/core/scripts/screen-verdict.ts
+@@ -22,7 +22,7 @@ import { dirname } from "node:path";
+ import { fileURLToPath } from "node:url";
+ import { gunzipSync } from "node:zlib";
+ import { compareMeasure, familyOf, verdict, type FamilyVerdict, type VerdictLabel, type VerdictResult } from "@mark1russell7/layout-contract";
+-import { writeGateLine } from "@mark1russell7/rigor-bench";
++import { benchOptions, writeGateLine } from "@mark1russell7/rigor-bench";
+ import { overlapLimitRows, type OverlapLimitRow } from "../src/bench/measures/overlap.ts";
+ import { parseLines, passThroughs, type LayoutRecord } from "../src/bench/screen/forms.ts";
+ import { guardMeasure, withoutMixedKinds } from "../src/bench/screen/measures.ts";
+@@ -340,32 +340,46 @@ const SIGN = { 1: "+", 0: "0", [-1]: "−" } as const;
+ const f3 = (v: number): string => (Math.abs(v) < 5e-4 ? "0" : v.toFixed(3));
+ 
+ function main(): void {
+-  const args = process.argv.slice(2);
+-  const opt = (name: string): string | undefined => {
+-    const i = args.indexOf(name);
+-    return i >= 0 ? args[i + 1] : undefined;
+-  };
+-  const file = args[0];
+-  if (file === undefined || file.startsWith("--")) {
+-    console.error(
+-      "Usage: node scripts/screen-verdict.ts <screen.jsonl> [--default <base>] [--json <out.json>] [--all-json <out.json>] [--snapshot] [--check <snapshot>] [--measures <names>] [--local --strategies <names> [--guards <step>] [--part <word>]] [--run <id>] [--commit <sha>] [--date <YYYY-MM-DD>] [--core <version>]",
+-    );
++  const read = benchOptions(process.argv.slice(2), {
++    command: "node scripts/screen-verdict.ts",
++    words: { name: "screen.jsonl", min: 1, max: 1, text: "The records of the screen, as .jsonl or .jsonl.gz." },
++    options: {
++      default: { type: "text", placeholder: "base", text: "The base strategy. The default is the base of the step." },
++      json: { type: "text", placeholder: "out.json", text: "The file of the verdicts of the snapshot strategies." },
++      "all-json": { type: "text", placeholder: "out.json", text: "The file of the verdicts of each strategy of the records." },
++      snapshot: { type: "flag", text: "Write the verdict snapshot that the site reads." },
++      check: { type: "text", placeholder: "snapshot", text: "The snapshot to compare with the verdicts." },
++      measures: { type: "texts", placeholder: "names", text: "The measures that replace the guard measures." },
++      local: { type: "flag", text: "The screen ran on a computer that is not CI. It needs --strategies." },
++      strategies: { type: "texts", placeholder: "names", text: "The strategies of the snapshot." },
++      guards: { type: "text", placeholder: "step", text: "The step that gives the guard measures." },
++      part: { type: "text", placeholder: "word", text: "A word for the name of the snapshot. It needs --local or --json." },
++      run: { type: "integer", min: 1, placeholder: "id", text: "The run of the artifact." },
++      commit: { type: "text", placeholder: "sha", text: "The commit of the records." },
++      date: { type: "text", placeholder: "YYYY-MM-DD", text: "The date of the snapshot." },
++      core: { type: "text", placeholder: "version", text: "The version of the core package." },
++    },
++  });
++  if (read.tag === "err") {
++    console.error(read.error.message);
+     process.exit(2);
+   }
++  const { values, words } = read.value;
++  const file = words[0] as string;
+   const records = parseLines<LayoutRecord>(recordsText(file));
+   // FAIL-CLOSED: a verdict needs records, and each strategy needs a record on each input. A file of a failed run holds fewer.
+   requireGrid(`screen-verdict ${file}`, records);
+   const step = stepOf(records);
+-  const checkFile = opt("--check");
++  const checkFile = values.check;
+   const stored = checkFile === undefined ? undefined : (JSON.parse(readFileSync(checkFile, "utf8")) as { readonly base: string; readonly guards?: string; readonly rows: readonly CheckRow[] });
+-  const base = opt("--default") ?? stored?.base ?? STEP_BASE[step] ?? "shared";
+-  const measures = opt("--measures")?.split(",").filter((m) => m.length > 0);
++  const base = values.default ?? stored?.base ?? STEP_BASE[step] ?? "shared";
++  const measures = values.measures;
+   const inRecords = records.filter((r) => r.step === step).map((r) => r.strategy);
+-  const guardsOf = opt("--guards") ?? stored?.guards;
+-  const local = args.includes("--local");
+-  const picked = opt("--strategies")?.split(",").filter((s) => s.length > 0);
+-  const part = opt("--part");
+-  if (part !== undefined && (!(local || opt("--json") !== undefined) || !/^[a-z]+$/.test(part))) throw new Error("The option --part needs --local or --json, and one word of small letters.");
++  const guardsOf = values.guards ?? stored?.guards;
++  const local = values.local;
++  const picked = values.strategies;
++  const part = values.part;
++  if (part !== undefined && (!(local || values.json !== undefined) || !/^[a-z]+$/.test(part))) throw new Error("The option --part needs --local or --json, and one word of small letters.");
+   // A local snapshot names its strategies, because no list tells which built-in strategies a local screen read.
+   if (local && picked === undefined) throw new Error("The option --local needs --strategies, a comma list of the strategies of the snapshot.");
+   const absent = (picked ?? []).filter((s) => !inRecords.includes(s));
+@@ -390,8 +404,8 @@ function main(): void {
+   const limits = overlapLimitRows(records, (input) => familyOfRecord({ input } as LayoutRecord));
+   const set = records[0]?.set;
+   const path = fromPath(file);
+-  const run = opt("--run");
+-  const date = opt("--date") ?? new Date().toISOString().slice(0, 10);
++  const run = values.run;
++  const date = values.date ?? new Date().toISOString().slice(0, 10);
+   const ways = baseWays(records, base);
+   const header: SnapshotHeader = {
+     set,
+@@ -400,17 +414,17 @@ function main(): void {
+     level: LEVEL,
+     ...(guardsOf === undefined ? {} : { guards: guardsOf }),
+     ...(part === undefined ? {} : { part }),
+-    run: local ? `local-${date}` : run === undefined ? path.run : Number(run),
+-    commit: opt("--commit") ?? path.commit ?? headCommit(),
++    run: local ? `local-${date}` : run ?? path.run,
++    commit: values.commit ?? path.commit ?? headCommit(),
+     date,
+-    core: opt("--core") ?? (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version,
++    core: values.core ?? (JSON.parse(readFileSync(new URL("../package.json", import.meta.url), "utf8")) as { version: string }).version,
+     script: headCommit(),
+     ...(ways === undefined ? {} : { baseWays: ways }),
+   };
+-  const snapshot = args.includes("--snapshot") ? fileURLToPath(new URL(`../../../docs/research/verdicts/${local ? "local/" : ""}${set}-${guardsOf ?? step}${part === undefined ? "" : `-${part}`}.json`, import.meta.url)) : undefined;
++  const snapshot = values.snapshot ? fileURLToPath(new URL(`../../../docs/research/verdicts/${local ? "local/" : ""}${set}-${guardsOf ?? step}${part === undefined ? "" : `-${part}`}.json`, import.meta.url)) : undefined;
+   if (snapshot !== undefined) mkdirSync(dirname(snapshot), { recursive: true });
+-  for (const out of [opt("--json"), snapshot]) if (out !== undefined) writeFileSync(out, snapshotText(header, rows, limits));
+-  const allOut = opt("--all-json");
++  for (const out of [values.json, snapshot]) if (out !== undefined) writeFileSync(out, snapshotText(header, rows, limits));
++  const allOut = values["all-json"];
+   if (allOut !== undefined) {
+     const all = [...new Set(inRecords)].filter((s) => s !== base);
+     writeFileSync(allOut, snapshotText(header, screenVerdicts(records, base, all, measures, guardsOf), limits));
