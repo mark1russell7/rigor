@@ -185,6 +185,9 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a found function", "const rows = [() => fc.assert(p)];", "rows.at(0)!();", "await rows.at(0)!();"],
   ["a function by an index", "const rows = [() => fc.assert(p)];", "rows[0]!();", "await rows[0]!();"],
   ["a row that a function gives", "const rows = [{ run: () => fc.assert(p) }]; const pick = () => rows.find(f)!;", "pick().run();", "await pick().run();"],
+  ["the last found row", "const rows = [{ run: () => fc.assert(p) }];", "rows.findLast(f)!.run();", "await rows.findLast(f)!.run();"],
+  ["a name of one element", "const rows = [() => fc.assert(p)];", "const run = rows[0]!; run();", "const run = rows[0]!; await run();"],
+  ["a name with a type", "const holds = () => fc.assert(p); const laws = { holds: holds as Law };", "const run = laws.holds as Law; run();", "const run = laws.holds as Law; await run();"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -219,6 +222,7 @@ describe("a function in a list", () => {
     expect(test(two, "0")).toEqual(["7: { run: () => fc.assert(q) },"]);
     expect(test(two, "1")).toEqual(["6: { run: () => fc.assert(p) },"]);
     expect(test(two, "2")).toHaveLength(2);
+    expect(read(`const rows = [\n${two}\n];\nit("a", async () => { await rows.at(0)!.run(); });`)).toEqual(["7: { run: () => fc.assert(q) },"]);
     // The check does not know the row of these reads, so it can be each one
     expect(test(two, "n")).toEqual([]);
     expect(test(`...more,\n${two}`, "1")).toEqual([]);

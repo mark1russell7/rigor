@@ -473,8 +473,9 @@ class Sources {
       const callee = nodeOf(node["callee"] ?? node["tag"]);
       const method = callee?.type === "MemberExpression" ? (memberName(callee) ?? "") : "";
       if (PART_METHODS.has(method) || ELEMENT_METHODS.has(method)) {
-        const values = this.#elements(this.valueOf(nodeOf(callee!["object"])));
-        if (values.length > 0) return { kind: PART_METHODS.has(method) ? "part" : "some", values };
+        const list = this.valueOf(nodeOf(callee!["object"]));
+        const element = method === "at" ? this.#indexed(list, nodesOf(node["arguments"])[0]) : this.#element(list);
+        if (element !== undefined) return PART_METHODS.has(method) ? { kind: "part", values: this.#elements(list) } : element;
       }
       const value = this.valueOf(callee);
       return value?.kind === "runner" ? value : this.#resultOf(value);
@@ -697,13 +698,14 @@ class Follower {
     const parent = this.#sources.parent(top);
     if (parent?.type === "CallExpression") return this.callback(parent, top);
     // A new name of the function, and an object or a list with it, are no calls. Their own readers are in the list.
-    const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => {
+    const readers = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => !this.#sources.elements.has(use));
+    const uses = readers.map((use) => this.#outer(use)).filter((use) => {
       const user = this.#sources.parent(use)!;
-      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user) && !this.#sources.elements.has(use);
+      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user);
     });
     // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
-    return uses.map((use) => this.#outer(use)).flatMap((use) => {
+    return uses.flatMap((use) => {
       const user = this.#sources.parent(use)!;
       if (user.type !== "CallExpression") return [use];
       return user["callee"] === use ? this.promise(user) : this.callback(user, use);
