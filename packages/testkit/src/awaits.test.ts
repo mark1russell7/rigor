@@ -169,8 +169,9 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a loop with a pattern", "const rows = [{ run: () => fc.assert(p) }] as const;", "for (const { run } of rows) run();", "for (const { run } of rows) await run();"],
   ["a loop over the list itself", "const q = p;", "for (const row of [{ run: () => fc.assert(q) }]) row.run();", "for (const row of [{ run: () => fc.assert(q) }]) await row.run();"],
   ["a map", "const rows = [{ run: () => fc.assert(p) }];", "rows.map(async (row) => ({ result: await row.run() }));", "await Promise.all(rows.map(async (row) => ({ result: await row.run() })));"],
-  ["a flatMap with a pattern", "const rows = [{ run: () => fc.assert(p) }];", "rows.flatMap(({ run }) => run());", "for (const { run } of rows) await run();"],
+  ["a flatMap with a pattern", "const rows = [{ run: () => fc.assert(p) }];", "rows.flatMap(async ({ run }) => run());", "await Promise.all(rows.flatMap(async ({ run }) => run()));"],
   ["a list of functions", "const rows = [() => fc.assert(p)];", "for (const run of rows) run();", "for (const run of rows) await run();"],
+  ["a list of names of functions", "const holds = () => fc.assert(p); const rows = [holds];", "for (const run of rows) run();", "for (const run of rows) await run();"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -190,6 +191,21 @@ describe("a function in a list", () => {
 
   it("reports a forEach, because it does not wait for its function", () => {
     expect(read(`const rows = [{ run: () => fc.assert(p) }];\nit("a", () => {\nrows.forEach(async (row) => { await row.run(); });\n});`)).toEqual(["7: rows.forEach(async (row) => { await row.run(); });"]);
+  });
+
+  it("follows a promise that the code adds to a list in a row", () => {
+    const test = (line: string): readonly string[] => read(`it("a", async () => {\nfor (const { runs } of [{ runs: [] }]) {\nruns.push(fc.assert(p));\n${line}\n}\n});`);
+    expect(test("await Promise.all(runs);")).toEqual([]);
+    expect(test("Promise.all(runs);")).toEqual(["7: runs.push(fc.assert(p));"]);
+  });
+
+  it("reports a call in a list, because its element is a promise and not a function", () => {
+    const made = "const made = () => fc.assert(p);";
+    expect(read(`${made}\nit("a", async () => {\nfor (const each of [made()]) seen.push(each);\n});`)).toEqual(["7: for (const each of [made()]) seen.push(each);"]);
+  });
+
+  it("reports the name of a function in a list that no code reads", () => {
+    expect(read("const holds = () => fc.assert(p);\nconst rows = [holds];")).toEqual(["6: const rows = [holds];"]);
   });
 
   it("reports a row whose reader it does not find", () => {

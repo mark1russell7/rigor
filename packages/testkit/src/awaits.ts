@@ -71,8 +71,8 @@ type Value =
   | { readonly kind: "object"; readonly object: AstNode }
   /** A list with its elements in the code. */
   | { readonly kind: "list"; readonly list: AstNode }
-  /** An element of a list. It is one of these values. */
-  | { readonly kind: "some"; readonly values: readonly Value[] }
+  /** An element of a list. It is one of these values. With `declaration`, it is the name of the element. */
+  | { readonly kind: "some"; readonly values: readonly Value[]; readonly declaration?: AstNode }
   /**
    * A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. With `object`
    * or `list`, it is the name of an object or of a list that is in the code.
@@ -201,6 +201,8 @@ class Sources {
   readonly files: readonly SourceFile[];
   /** The fields of objects that a read member or a pattern found. */
   readonly found = new Set<AstNode>();
+  /** The elements of lists that a loop or a method of a list read. */
+  readonly elements = new Set<AstNode>();
   readonly #packages: ReadonlyMap<string, Package>;
   readonly #byPath: ReadonlyMap<string, SourceFile>;
   readonly #parents = new Map<AstNode, AstNode>();
@@ -298,6 +300,7 @@ class Sources {
     if (list === undefined || seen.includes(list)) return [];
     return nodesOf(list["elements"]).flatMap((element) => {
       if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), [...seen, list]);
+      this.elements.add(element);
       return this.valueOf(element) ?? [];
     });
   }
@@ -425,6 +428,7 @@ class Sources {
       const declaration = this.#declarations.has(node) ? node : this.#declarationOf(node);
       if (declaration !== undefined) {
         const value = this.#values.get(declaration)?.() ?? { kind: "declared", declaration };
+        if (value.kind === "some") return { declaration, ...value };
         if (value.kind === "object") return { kind: "declared", declaration, object: value.object };
         return value.kind === "list" ? { kind: "declared", declaration, list: value.list } : value;
       }
@@ -492,6 +496,12 @@ class Sources {
 /** This function gives the values that one value can be. Only an element of a list can be more than one. */
 const choicesOf = (value: Value | undefined): readonly Value[] => (value === undefined ? [] : value.kind === "some" ? value.values.flatMap(choicesOf) : [value]);
 
+/** This function gives each declaration that a value names: its own name, and the names of the values that it can be. */
+function declarationsOf(value: Value | undefined): ReadonlySet<AstNode> {
+  const own = value?.kind === "some" && value.declaration !== undefined ? [value.declaration] : [];
+  return new Set([...own, ...choicesOf(value).flatMap((each) => (each.kind === "declared" ? each.declaration : []))]);
+}
+
 /** This function tells if an expression is no value: nothing, `undefined`, `null` or `void 0`. */
 function isNothing(node: AstNode | undefined): boolean {
   if (node === undefined || (node.type === "Identifier" && nameOf(node) === "undefined")) return true;
@@ -517,10 +527,9 @@ class Follower {
     this.#sources = sources;
     this.#waiters = new Set(waiters);
     for (const node of sources.files.flatMap(({ nodes }) => nodes)) {
-      for (const value of sources.reads(node) ? choicesOf(sources.valueOf(node)) : []) {
-        if (value.kind !== "declared") continue;
-        const readers = this.#readers.get(value.declaration);
-        if (readers === undefined) this.#readers.set(value.declaration, [node]);
+      for (const declaration of sources.reads(node) ? declarationsOf(sources.valueOf(node)) : []) {
+        const readers = this.#readers.get(declaration);
+        if (readers === undefined) this.#readers.set(declaration, [node]);
         else readers.push(node);
       }
     }
@@ -597,7 +606,7 @@ class Follower {
     if (list) return calledName(callee) === "Promise.all" ? this.promise(call) : [node];
     if (callee.type === "MemberExpression" && memberName(callee) === "push") {
       const target = this.#sources.valueOf(nodeOf(callee["object"]));
-      return this.#variable(target?.kind === "declared" ? target.declaration : undefined, node, true);
+      return this.#variable(target?.kind === "declared" || target?.kind === "some" ? target.declaration : undefined, node, true);
     }
     return this.#expect(call, node);
   }
@@ -625,7 +634,7 @@ class Follower {
     if (kind === "runner" || (kind === "property" && nodesOf(call["arguments"]).at(-1) === callback)) return [];
     const name = calledName(callee);
     if (kind === "step" || this.#waiters.has(name)) return this.promise(call);
-    if (name === "Array.from" || (callee.type === "MemberExpression" && memberName(callee) === "map")) return this.promise(call, true);
+    if (name === "Array.from" || (callee.type === "MemberExpression" && ["map", "flatMap"].includes(memberName(callee) ?? ""))) return this.promise(call, true);
     return this.#expect(call, callback);
   }
 
@@ -648,7 +657,7 @@ class Follower {
     // A new name of the function, and an object or a list with it, are no calls. Their own readers are in the list.
     const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => {
       const user = this.#sources.parent(use)!;
-      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user);
+      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user) && !this.#sources.elements.has(use);
     });
     // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
