@@ -6,7 +6,8 @@ The versions are those of 2027-01-01.
 
 | Repository | Programs | Step |
 | --- | --- | --- |
-| `mark1russell7/rigor` | the bench scripts in `scripts` | They use `benchOptions`. |
+| `mark1russell7/rigor` | the bench scripts, `calibration` and `selection-replay` in `scripts` | They use `benchOptions`. |
+| `mark1russell7/rigor` | `recorded-tables` and `stamp-os` in `scripts` | No change. They take words and no option. |
 | `mark1russell7/algebra` | the seven bench packages | The patch `bench-options.algebra.patch`. |
 | `mark1russell7/algebra` | `predicate-census` | No change. It counts the inputs of a dump and measures no time. |
 | `metrograph-labs/layout-contract` | `bench-text`, `stability`, `stratum-replay` | The patch `bench-options.layout-contract.patch`. |
@@ -18,8 +19,8 @@ The versions are those of 2027-01-01.
 | `metrograph-labs/systems` | `held`, `kind`, `limiter`, `recovery` | No change at this time. They write the data of a site, and the package has rigor-bench 0.2. |
 | `mark1russell7/wirelab` | `measures`, `sweep`, `transports` | No change. They read public services and measure no time. The repository does not have rigor-bench. |
 | `mark1russell7/template` | the tools for releases, audits and workflows | No change. They are command-line tools. The planned home of command-line arguments covers them. |
-| `mark1russell7/geo` | `bench` and `arm` of the package `bench` | To do: use `benchOptions`, with a raise of rigor-bench to 0.5.12. The usage line of `bench` becomes the table of the options. |
-| `metrograph-labs/highways` | `screen-verdict` | To do: use `benchOptions`, with a raise of rigor-bench to 0.5.12. |
+| `mark1russell7/geo` | `bench` and `arm` of the package `bench` | The patch `bench-options.geo.patch`. |
+| `metrograph-labs/highways` | `screen-verdict` | The patch `bench-options.highways.patch`. |
 | `metrograph-labs/highways` | `flip` | No change. It uses `parseArgs` of Node.js in the strict mode. |
 | `metrograph-labs/packing` | `main` and `halving` | No change at this time. The package has rigor-bench 0.3, so a raise with breaking changes comes first. |
 | `metrograph-labs/capacity` | the programs of the package `lab` | No change. They use `parseArgs` of Node.js in the strict mode. |

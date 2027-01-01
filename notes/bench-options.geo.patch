@@ -1,0 +1,128 @@
+The two programs of the package bench of mark1russell7/geo use benchOptions of @mark1russell7/rigor-bench.
+
+The function is on npm since 0.5.11. The patch has only the source files, because the version lines of each package.json move each week.
+Start these commands at the root of geo:
+  git apply bench-options.geo.patch
+  pnpm -r update "@mark1russell7/rigor-bench@^0.5.12"
+Base: commit 57e14c6 of the branch main. The type checks and the tests of the package bench passed, and one short run of the suite locate passed, with a local build of rigor at commit 41a887f, which npm has as 0.5.13.
+
+diff --git a/packages/bench/src/arm.ts b/packages/bench/src/arm.ts
+index c2d6370..8b79c95 100644
+--- a/packages/bench/src/arm.ts
++++ b/packages/bench/src/arm.ts
+@@ -22,6 +22,7 @@
+  */
+ 
+ import fs from "node:fs";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { canonicalHash } from "@mark1russell7/rigor-generators";
+ import type { MultiPolygon, Polygon } from "@mark1russell7/geo";
+ import { bufferCaseOf, bufferGeometryOf, classesOf, expectedClasses, samplesOf } from "./buffers.ts";
+@@ -34,19 +35,19 @@ type Geo = typeof import("@mark1russell7/geo");
+ /** The part of the API of geo that the arms use. geo 0.3.1 has only the first two functions. */
+ type Used = Pick<Geo, "simplifyRegions" | "locatePoint"> & Partial<Pick<Geo, "pointLocator" | "bufferKm" | "distanceBetweenGeometriesKm">>;
+ 
+-const USAGE = "Usage: node src/arm.ts --suite <simplify | locate | buffer | distance> --geo <base | head> --case <id>";
+-const args = process.argv.slice(2);
+-const option = (key: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? undefined : args[index + 1];
+-};
+-const which = option("--geo");
+-const id = option("--case");
+-const suiteId = option("--suite") ?? "simplify";
+-if ((which !== "base" && which !== "head") || id === undefined) {
+-  console.error(USAGE);
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/arm.ts",
++  options: {
++    suite: { type: "text", default: "simplify", text: "The suite: simplify, locate, buffer or distance." },
++    geo: { type: "text", required: true, choices: ["base", "head"], text: "The arm: the version from npm or the source of this commit." },
++    case: { type: "text", required: true, placeholder: "id", text: "The case of the suite." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
++const { suite: suiteId, geo: which, case: id } = read.value.values;
+ const suite = suiteOf(suiteId);
+ const geo: Used = which === "base" ? await import(suite.base.module) : await import("@mark1russell7/geo");
+ 
+@@ -59,11 +60,11 @@ interface Work {
+ /** This function makes the input of the case, and gives the timed work on it. */
+ function workOf(): Work {
+   if (suite.id === "simplify") {
+-    const regions = mapOf(caseOf(id as string));
++    const regions = mapOf(caseOf(id));
+     return { run: () => geo.simplifyRegions(regions, TOLERANCE_KM) };
+   }
+   if (suite.id === "buffer") {
+-    const spec = bufferCaseOf(id as string);
++    const spec = bufferCaseOf(id);
+     const geometry = bufferGeometryOf(spec);
+     const samples = samplesOf(spec, geometry);
+     const expected = expectedClasses(spec, geometry, samples);
+@@ -79,12 +80,12 @@ function workOf(): Work {
+     };
+   }
+   if (suite.id === "distance") {
+-    const [a, b] = pairOf(pairCaseOf(id as string));
++    const [a, b] = pairOf(pairCaseOf(id));
+     const { distanceBetweenGeometriesKm } = geo;
+     if (distanceBetweenGeometriesKm === undefined) throw new Error(`geo ${suite.base.version} has no distanceBetweenGeometriesKm`);
+     return { run: () => distanceBetweenGeometriesKm(a, b) };
+   }
+-  const spec = locateCaseOf(id as string);
++  const spec = locateCaseOf(id);
+   const polygon = polygonOf(spec);
+   const places = placesOf(spec, polygon);
+   const { pointLocator } = geo;
+diff --git a/packages/bench/src/bench.ts b/packages/bench/src/bench.ts
+index 9ab2951..fba0601 100644
+--- a/packages/bench/src/bench.ts
++++ b/packages/bench/src/bench.ts
+@@ -25,28 +25,28 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { gateLine, gateRecord, gateRunPlace, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
++import { benchOptions, gateLine, gateRecord, gateRunPlace, writeGateLine, writeGateRecord } from "@mark1russell7/rigor-bench";
+ import { freshRun } from "@mark1russell7/rigor-bench/fresh";
+ import { addBudgetRounds, type HashLine, markdown, report, speedFaults, speedReads } from "./report.ts";
+ import { suiteOf } from "./suites.ts";
+ 
+-const USAGE = "Usage: node src/bench.ts --suite <simplify | locate | buffer | distance> --out <folder> [--rounds 7] [--cases <id,id>] [--timeout-ms 180000]";
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? fallback : args[index + 1];
+-};
+-const out = option("--out");
+-const suiteId = option("--suite", "simplify") as string;
+-const rounds = Number(option("--rounds", "7"));
+-const timeoutMs = Number(option("--timeout-ms", "180000"));
+-const listed = option("--cases", "");
+-if (out === undefined || !Number.isSafeInteger(rounds) || rounds < 1 || !(timeoutMs > 0)) {
+-  console.error(USAGE);
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    suite: { type: "text", default: "simplify", text: "The suite: simplify, locate, buffer or distance." },
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 7, min: 1, text: "The rounds of each pair and case." },
++    cases: { type: "texts", placeholder: "id,id", emptyIsDefault: true, text: "The cases. The default is each case of the suite." },
++    "timeout-ms": { type: "integer", default: 180_000, min: 1, text: "The time limit of one process." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
++const { suite: suiteId, out, rounds, cases: listed, "timeout-ms": timeoutMs } = read.value.values;
+ const suite = suiteOf(suiteId);
+-const names = listed === undefined || listed === "" ? suite.cases : listed.split(",");
++const names = listed === undefined ? suite.cases : listed;
+ const unknown = names.filter((id) => !suite.cases.includes(id));
+ if (unknown.length > 0) {
+   console.error(`The suite ${suite.id} has no case ${unknown.join(", ")}. The cases: ${suite.cases.join(", ")}`);
