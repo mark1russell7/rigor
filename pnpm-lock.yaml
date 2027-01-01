@@ -211,8 +211,8 @@ importers:
         specifier: workspace:^
         version: link:packages/mutation
       '@mark1russell7/ste-lint':
-        specifier: ^0.12.0
-        version: 0.12.1
+        specifier: ^0.14.0
+        version: 0.14.0
       '@mark1russell7/template-cli':
         specifier: ^0.2.0
         version: 0.2.0
@@ -1345,9 +1345,9 @@ packages:
       react:
         optional: true
 
-  '@mark1russell7/ste-lint@0.12.1':
-    resolution: {integrity: sha512-wu4/cj7h8QAHn7LjdPxe5LbYubAfjlundRz5YCkqFmrMNWS8nShjaK0gPuqnlZoRUF9TRBXCduDUzljLfrPYrw==}
-    engines: {node: '>=22'}
+  '@mark1russell7/ste-lint@0.14.0':
+    resolution: {integrity: sha512-4NHybRMSYyP96WXs9WKPISe6ZjEGADMMnyTWnav/puPVIL8iPCAqNKelzuok8lLPbOQLaEqNKAqnIaI2uf4y7Q==}
+    engines: {node: ^22.18.0 || >=24.11.0}
     hasBin: true
 
   '@mark1russell7/template-cli@0.2.0':
@@ -3601,10 +3601,10 @@ snapshots:
       '@mark1russell7/rigor-statistics': 0.2.45
       '@mark1russell7/text': 0.0.40
 
-  '@mark1russell7/ste-lint@0.12.1':
+  '@mark1russell7/ste-lint@0.14.0':
     dependencies:
-      '@babel/parser': 7.29.21
-      '@mark1russell7/files': 0.0.13
+      '@babel/parser': 8.1.9
+      '@mark1russell7/files': 0.1.0
       js-tokens: 10.0.3
 
   '@mark1russell7/template-cli@0.2.0':
