@@ -172,6 +172,9 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a flatMap with a pattern", "const rows = [{ run: () => fc.assert(p) }];", "rows.flatMap(async ({ run }) => run());", "await Promise.all(rows.flatMap(async ({ run }) => run()));"],
   ["a list of functions", "const rows = [() => fc.assert(p)];", "for (const run of rows) run();", "for (const run of rows) await run();"],
   ["a list of names of functions", "const holds = () => fc.assert(p); const rows = [holds];", "for (const run of rows) run();", "for (const run of rows) await run();"],
+  ["a name with a type in a list", "const holds = () => fc.assert(p); const rows = [holds as Law, (holds)!];", "for (const run of rows) run();", "for (const run of rows) await run();"],
+  ["an index", "const rows = [{ run: () => fc.assert(p) }];", "rows[0].run();", "await rows[0]!.run();"],
+  ["a part of a list", "const rows = [{ run: () => fc.assert(p) }];", "rows.filter(f).slice(1).map((row) => row.run());", "await Promise.all(rows.filter(f).slice(1).map((row) => row.run()));"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -187,6 +190,15 @@ describe("a function in a list", () => {
   it("follows each row of the list, and reports each loop that does not wait", () => {
     const rows = "const rows = [{ run: () => fc.assert(p) }, { run: async () => { await fc.assert(q); } }, { run: () => 1 }];";
     expect(read(`${rows}\nit("a", async () => {\nfor (const row of rows) await row.run();\nfor (const row of rows) row.run();\n});`)).toEqual(["8: for (const row of rows) row.run();"]);
+  });
+
+  it.each(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"])("reports the call in the function of %s", (method) => {
+    expect(read(`const rows = [{ run: () => fc.assert(p) }];\nit("a", () => {\nrows.${method}((row) => {\nrow.run();\n});\n});`)).toEqual(["8: row.run();"]);
+  });
+
+  it("reports a read by an index that does not wait, next to a loop that waits", () => {
+    const rows = "const rows = [{ run: () => fc.assert(p) }];";
+    expect(read(`${rows}\nit("a", async () => {\nfor (const row of rows) await row.run();\nrows[0].run();\nrows.slice(1).forEach((row) => row.run());\n});`)).toEqual(["8: rows[0].run();", "9: rows.slice(1).forEach((row) => row.run());"]);
   });
 
   it("reports a forEach, because it does not wait for its function", () => {

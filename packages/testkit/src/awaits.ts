@@ -111,6 +111,8 @@ const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "a
 const GROUPS = new Set(["describe", "suite"]);
 /** The methods of a list that give each element to the first parameter of their first argument. */
 const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"]);
+/** The methods of a list that give a list with the same elements, or with some of them. */
+const PART_METHODS = new Set(["filter", "slice", "toReversed", "toSorted"]);
 /** These nodes give the value of the node in them. */
 const TRANSPARENT = new Set(["ParenthesizedExpression", "TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "TSInstantiationExpression", "ChainExpression"]);
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);
@@ -300,7 +302,9 @@ class Sources {
     if (list === undefined || seen.includes(list)) return [];
     return nodesOf(list["elements"]).flatMap((element) => {
       if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), [...seen, list]);
-      this.elements.add(element);
+      let inner = element;
+      while (TRANSPARENT.has(inner.type)) inner = nodeOf(inner["expression"])!;
+      this.elements.add(inner);
       return this.valueOf(element) ?? [];
     });
   }
@@ -440,10 +444,16 @@ class Sources {
     if (node.type === "ArrayExpression") return { kind: "list", list: node };
     if (TRANSPARENT.has(node.type)) return this.valueOf(nodeOf(node["expression"]));
     if (node.type === "ConditionalExpression") return this.valueOf(nodeOf(node["consequent"])) ?? this.valueOf(nodeOf(node["alternate"]));
-    if (node.type === "MemberExpression") return this.#member(this.valueOf(nodeOf(node["object"])), memberName(node) ?? "");
+    if (node.type === "MemberExpression") {
+      const value = this.valueOf(nodeOf(node["object"]));
+      return (node["computed"] === true ? this.#element(value) : undefined) ?? this.#member(value, memberName(node) ?? "");
+    }
     // `it.each(rows)` and `test.extend(fixtures)` give a function of the test runner
     if (node.type === "CallExpression" || node.type === "TaggedTemplateExpression") {
-      const value = this.valueOf(nodeOf(node["callee"] ?? node["tag"]));
+      const callee = nodeOf(node["callee"] ?? node["tag"]);
+      const part = callee?.type === "MemberExpression" && PART_METHODS.has(memberName(callee) ?? "") ? this.valueOf(nodeOf(callee["object"])) : undefined;
+      if ((part?.kind === "list" || part?.kind === "declared") && part.list !== undefined) return { kind: "list", list: part.list };
+      const value = this.valueOf(callee);
       return value?.kind === "runner" ? value : this.#resultOf(value);
     }
     const loaded = node.type === "AwaitExpression" ? nodeOf(node["argument"]) : undefined;
