@@ -205,7 +205,16 @@ describe("a function in a list", () => {
     expect(read(`${rows}\nit("a", async () => {\nfor (const row of rows) await row.run();\nfor (const row of rows) row.run();\n});`)).toEqual(["8: for (const row of rows) row.run();"]);
   });
 
-  it.each(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"])("reports the call in the function of %s", (method) => {
+  it("follows a function whose name or type the code also reads", () => {
+    const test = (line: string): readonly string[] => read(`const rows = [() => fc.assert(p)];\nit("a", async () => {\nfor (const run of rows) {\nif (run === undefined || typeof run !== "function") throw new Error(run.name);\n${line}\n}\n});`);
+    expect(test("await run();")).toEqual([]);
+    expect(test("run();")).toEqual(["9: run();"]);
+    // No code calls the function here
+    expect(test("")).toEqual(["5: const rows = [() => fc.assert(p)];"]);
+    expect(test("await run(); seen.push(run.bind(1));")).toHaveLength(1);
+  });
+
+  it.each(["every", "filter", "find", "findIndex", "findLast", "findLastIndex", "flatMap", "forEach", "map", "some"])("reports the call in the function of %s", (method) => {
     expect(read(`const rows = [{ run: () => fc.assert(p) }];\nit("a", () => {\nrows.${method}((row) => {\nrow.run();\n});\n});`)).toEqual(["8: row.run();"]);
   });
 

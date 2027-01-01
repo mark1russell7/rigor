@@ -112,7 +112,7 @@ const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "a
 /** The members of `it` and `test` that make a group of tests, for example `test.describe`. No runner waits for their callback. */
 const GROUPS = new Set(["describe", "suite"]);
 /** The methods of a list that give each element to the first parameter of their first argument. */
-const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "flatMap", "forEach", "map", "some"]);
+const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "findLast", "findLastIndex", "flatMap", "forEach", "map", "some"]);
 /** The members of `it`, `test` and `describe` that take a list and give each row to the callback. */
 const TABLES = new Set(["each", "for"]);
 /** The methods of a list that give a list with the same elements, or with some of them. */
@@ -693,6 +693,12 @@ class Follower {
     return top;
   }
 
+  /** This function tells if the code only reads the name or the type of a function, or compares it. */
+  #looksAt(user: AstNode, use: AstNode): boolean {
+    if (user.type === "MemberExpression") return user["object"] === use && ["length", "name"].includes(memberName(user) ?? "");
+    return user.type === "BinaryExpression" || (user.type === "UnaryExpression" && user["operator"] === "typeof");
+  }
+
   #callers(holder: AstNode): readonly AstNode[] {
     const top = this.#outer(holder);
     const parent = this.#sources.parent(top);
@@ -701,7 +707,7 @@ class Follower {
     const readers = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => !this.#sources.elements.has(use));
     const uses = readers.map((use) => this.#outer(use)).filter((use) => {
       const user = this.#sources.parent(use)!;
-      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user);
+      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user) && !this.#looksAt(user, use);
     });
     // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
