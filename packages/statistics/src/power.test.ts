@@ -1,6 +1,7 @@
 import * as fc from "fast-check";
 import { describe, expect, it } from "vitest";
-import { normalQuantile, random, seedOf } from "@mark1russell7/rigor-generators";
+import { random, seedOf } from "@mark1russell7/rigor-generators";
+import { normalQuantile } from "./probability.ts";
 import { binomialTest } from "./discrete.ts";
 import { binomialSampleSize, optionFloor, tQuantile } from "./power.ts";
 

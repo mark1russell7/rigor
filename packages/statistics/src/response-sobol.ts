@@ -9,7 +9,8 @@
  *
  * This file uses no Node import, no clock and no `Math.random`, the same as `response.ts`.
  */
-import { mixColumn, random, type Random } from "@mark1russell7/rigor-generators";
+import { random, type Random } from "@mark1russell7/rigor-generators";
+import { mixColumn } from "@mark1russell7/rigor-generators/designs";
 import { type BootstrapOptions, type Interval, percentiles } from "./bootstrap.ts";
 import { type ResponseDimension, type ResponseInputValue, type ResponseRecord, predictScaled, predictResponse, whenHolds } from "./response.ts";
 import { type Outputs, estimate } from "./saltelli.ts";

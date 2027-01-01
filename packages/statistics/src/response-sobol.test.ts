@@ -1,4 +1,4 @@
-import { canonicalHash } from "@mark1russell7/rigor-generators";
+import { canonicalHash } from "@mark1russell7/rigor-generators/hash";
 import { describe, expect, it } from "vitest";
 import { type ResponseDimension, type RidgeResponseModel, type RidgeTerm, type TableResponseModel, sobolIndices } from "./index.ts";
 

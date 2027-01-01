@@ -4,7 +4,7 @@
  * The fetch of the files is a step of the job before the run, with the tool of the owner of the files.
  */
 import { join } from "node:path";
-import { createSha256 } from "@mark1russell7/rigor-generators";
+import { createSha256 } from "@mark1russell7/rigor-generators/hash";
 import { fileChunks } from "./file-chunks.ts";
 
 /** One fixture file and its pinned hash. */

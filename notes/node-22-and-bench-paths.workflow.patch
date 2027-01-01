@@ -57,7 +57,7 @@ index 5f084d3..b114e9f 100644
 @@ -26,6 +26,8 @@ defaults:
  jobs:
    ci:
-     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@844115e42200b2806af31dcc433e0aa119b4d3bc # main
+     uses: mark1russell7/template/.github/workflows/reusable-ci.yml@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
 +    with:
 +      node-versions: '["22", "26"]'
      secrets:

@@ -30,7 +30,7 @@ import {
 import { tmpdir } from "node:os";
 import { join, resolve, sep } from "node:path";
 import type { Attributes, Span } from "@opentelemetry/api";
-import { createSha256 } from "@mark1russell7/rigor-generators";
+import { createSha256 } from "@mark1russell7/rigor-generators/hash";
 import { type OtelApi, otelApiOf } from "./otel-api.ts";
 
 /** The kind of an entry of a folder tree */

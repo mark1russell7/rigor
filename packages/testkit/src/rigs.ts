@@ -8,7 +8,7 @@
  * The gate probe `gateProblems` tells if a change of the code of a gated rig starts its gate.
  */
 
-import { breaksRule, combinations, coveringSubset, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators";
+import { breaksRule, combinations, coveringSubset, productRows, tupleCoverage, type Forbid } from "@mark1russell7/rigor-generators/covering";
 
 /** The format of a rig map. */
 export const RIG_MAP_FORMAT = "rigor-rigs/1";

@@ -11,6 +11,7 @@
     "src/metamorphic.ts",
     "src/model.ts",
     "src/property-limit-setup.ts",
+    "src/property-seeds-setup.ts",
     "test/fast-check-4/**/*"
   ]
 }

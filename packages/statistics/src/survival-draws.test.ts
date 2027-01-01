@@ -2,7 +2,7 @@ import { random } from "@mark1russell7/rigor-generators";
 import { describe, expect, it } from "vitest";
 import { type GreenwoodRead, greenwoodRead, kaplanMeier, survivalCombination } from "./survival.ts";
 import { survivalBootstrap, survivalBootstrapMany, survivalDraw } from "./survival-draws.ts";
-import { normalCdf, normalQuantile } from "./normal.ts";
+import { normalCdf, normalQuantile } from "./probability.ts";
 import { Z95, wilson } from "./tests.ts";
 import { study } from "../test/study.ts";
 

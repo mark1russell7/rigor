@@ -360,6 +360,9 @@ importers:
       '@mark1russell7/cue':
         specifier: ^9.0.0
         version: 9.0.0
+      '@mark1russell7/rigor-testkit':
+        specifier: workspace:^
+        version: link:../testkit
       '@stryker-mutator/core':
         specifier: ^10.1.1
         version: 10.2.0(@types/node@26.6.12)

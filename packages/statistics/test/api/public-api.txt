@@ -7,6 +7,7 @@
 ## . (build/index.d.ts): names
 
 BRADLEY_TERRY_DENSE_LIMIT: .#BRADLEY_TERRY_DENSE_LIMIT
+type BetaShares: @mark1russell7/rigor-generators/probability#BetaShares (external)
 type BinomialSampleSize: .#BinomialSampleSize
 type BinomialSampleSizeOptions: .#BinomialSampleSizeOptions
 type BinomialSide: .#BinomialSide
@@ -280,6 +281,8 @@ addToRunning: .#addToRunning
 answerValue: .#answerValue
 bayesRisk: .#bayesRisk
 bestSmoothLaw: .#bestSmoothLaw
+betaCdf: @mark1russell7/rigor-generators/probability#betaCdf (external)
+betaShares: @mark1russell7/rigor-generators/probability#betaShares (external)
 binomialInterval: .#binomialInterval
 binomialSampleSize: .#binomialSampleSize
 binomialTest: .#binomialTest
@@ -359,6 +362,8 @@ labelPrecision: .#labelPrecision
 leastSquares: .#leastSquares
 leaveOneOutResiduals: .#leaveOneOutResiduals
 linearHistogram: .#linearHistogram
+logBeta: @mark1russell7/rigor-generators/probability#logBeta (external)
+logGamma: @mark1russell7/rigor-generators/probability#logGamma (external)
 logLoss: .#logLoss
 logNormalCdf: .#logNormalCdf
 logNormalQuantile: .#logNormalQuantile
@@ -369,6 +374,7 @@ medianDifferenceShrink: .#medianDifferenceShrink
 medianInterval: .#medianInterval
 mergeHistograms: .#mergeHistograms
 mergeRunning: .#mergeRunning
+millsRatio: @mark1russell7/rigor-generators/probability#millsRatio (external)
 minimumInterval: .#minimumInterval
 modeCount: .#modeCount
 modifiedZ: .#modifiedZ
@@ -377,8 +383,8 @@ negativeBinomialInterval: .#negativeBinomialInterval
 negativeBinomialQuantile: .#negativeBinomialQuantile
 noiseFloor: .#noiseFloor
 noiseVerdict: .#noiseVerdict
-normalCdf: @mark1russell7/rigor-generators#normalCdf (external)
-normalQuantile: @mark1russell7/rigor-generators#normalQuantile (external)
+normalCdf: @mark1russell7/rigor-generators/probability#normalCdf (external)
+normalQuantile: @mark1russell7/rigor-generators/probability#normalQuantile (external)
 optionFloor: .#optionFloor
 pairInformation: .#pairInformation
 pairProbabilities: .#pairProbabilities

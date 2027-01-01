@@ -1,5 +1,5 @@
 /** The one-mode laws of `twoModesTest`: each fit gives the log density of the law at its highest likelihood. */
-import { logGamma } from "@mark1russell7/rigor-generators";
+import { logGamma } from "./probability.ts";
 import { median } from "./describe.ts";
 
 const HALF_LOG_2PI = 0.5 * Math.log(2 * Math.PI);

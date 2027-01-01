@@ -1,0 +1,46 @@
+diff --git a/.changeset/map-covering-arrays.md b/.changeset/map-covering-arrays.md
+new file mode 100644
+index 0000000..0da6b95
+--- /dev/null
++++ b/.changeset/map-covering-arrays.md
+@@ -0,0 +1,5 @@
++---
++"@mark1russell7/conventions": patch
++---
++
++The map of homes names `@mark1russell7/rigor-generators` (entry `/covering`) as the home of pairwise and covering arrays. They were in the row of the test helpers, as planned work. That row now names the metamorphic relations of `@mark1russell7/rigor-testkit` as present.
+diff --git a/packages/conventions/src/map.ts b/packages/conventions/src/map.ts
+index 3b7fa32..7480cf3 100644
+--- a/packages/conventions/src/map.ts
++++ b/packages/conventions/src/map.ts
+@@ -86,12 +86,12 @@ export const HOMES: readonly Home[] = [
+   {
+     area: "random",
+     title: "Seeded random and generated inputs",
+-    covers: "seeded random numbers, seeds from names, hashes for seeds, canonical JSON (RFC 8785) and content hashes (SHA-256, also of raw bytes and incremental over a stream of chunks), draws, input families with dimensions and ranges",
++    covers: "seeded random numbers, seeds from names, hashes for seeds, canonical JSON (RFC 8785) and content hashes (SHA-256, also of raw bytes and incremental over a stream of chunks), draws, input families with dimensions and ranges, pairwise and covering arrays (entry /covering)",
+     packages: ["@mark1russell7/rigor-generators"],
+     repo: "mark1russell7/rigor",
+     alsoIn: ["mark1russell7/algebra", "mark1russell7/math"],
+     state: "published",
+-    words: ["seed", "prng", "mulberry32", "fnv", "hash", "shuffle", "sample", "fixture", "generator", "random", "rng", "seeded", "xorshift", "splitmix", "latin", "hypercube", "saltelli", "sobol", "halton", "sampler", "canonical json", "canonical", "content hash", "sha256", "sha-256", "rfc 8785", "jcs", "stable stringify", "incremental hash", "streaming hash", "hash of bytes", "blob id"],
++    words: ["seed", "prng", "mulberry32", "fnv", "hash", "shuffle", "sample", "fixture", "generator", "random", "rng", "seeded", "xorshift", "splitmix", "latin", "hypercube", "saltelli", "sobol", "halton", "sampler", "canonical json", "canonical", "content hash", "sha256", "sha-256", "rfc 8785", "jcs", "stable stringify", "incremental hash", "streaming hash", "hash of bytes", "blob id", "pairwise", "covering", "covering array", "combinatorial"],
+     signatures: ["mulberry32", "splitmix[A-Za-z0-9]*", "xorshift[A-Za-z0-9]*", "sfc32", "xoshiro[A-Za-z0-9]*", "fnv1a[A-Za-z0-9]*", "deriveSeed", "seededRandom", "seededRng", "makeRng", "createRng", "canonicalJson", "canonicalHash", "sha256Hex", "stableStringify", "canonicalStringify", "sha256Bytes", "sha256Stream", "incrementalSha256"],
+   },
+   {
+@@ -117,12 +117,12 @@ export const HOMES: readonly Home[] = [
+   {
+     area: "test-generation",
+     title: "Test helpers and test generation",
+-    covers: "property tests on fast-check, pairwise and covering arrays, metamorphic relations, chaos and load schedules, shared test fixtures, the capture of the OpenTelemetry SDK and the propagation gate for tests, mutation testing and coverage (@mark1russell7/rigor-mutation and the reusable workflow reusable-mutation.yml of template)",
++    covers: "property tests on fast-check, metamorphic relations, chaos and load schedules, shared test fixtures, the capture of the OpenTelemetry SDK and the propagation gate for tests, mutation testing and coverage (@mark1russell7/rigor-mutation and the reusable workflow reusable-mutation.yml of template)",
+     packages: ["@mark1russell7/rigor-testkit", "@mark1russell7/rigor-chaos", "@mark1russell7/rigor-proxy", "@mark1russell7/rigor-mutation"],
+     repo: "mark1russell7/rigor",
+     state: "published",
+-    words: ["test", "testing", "property", "fast-check", "arbitrary", "pairwise", "metamorphic", "chaos", "load", "fake", "fastcheck", "covering", "combinatorial", "fault", "injection", "soak", "stress", "throughput", "shrink", "capture", "in-memory", "exporter", "testkit", "propagation", "propagation gate", "mutation", "mutant", "stryker", "coverage"],
+-    note: "rigor-testkit has model-based tests on fast-check, the capture of the OpenTelemetry SDK for tests (captureTelemetry, entry /otel), the propagation gate (entry /propagation) and a scripted HTTP server with a wire record of each reply (entry /http). rigor-chaos has seeded fault plans (delay, cut, reset, split frame, reorder, duplicate, stall) as data, next to its load schedules. rigor-proxy applies a plan to TCP, WebSocket and HTTP streams and records each fault. Pairwise and covering arrays and metamorphic relations are planned in mark1russell7/rigor. @mark1russell7/vex-testkit is only for Vex domains. A fake shell for tests is in @procedures/shell.",
++    words: ["test", "testing", "property", "fast-check", "arbitrary", "metamorphic", "chaos", "load", "fake", "fastcheck", "fault", "injection", "soak", "stress", "throughput", "shrink", "capture", "in-memory", "exporter", "testkit", "propagation", "propagation gate", "mutation", "mutant", "stryker", "coverage"],
++    note: "rigor-testkit has model-based tests on fast-check, the capture of the OpenTelemetry SDK for tests (captureTelemetry, entry /otel), the propagation gate (entry /propagation) and a scripted HTTP server with a wire record of each reply (entry /http). rigor-chaos has seeded fault plans (delay, cut, reset, split frame, reorder, duplicate, stall) as data, next to its load schedules. rigor-proxy applies a plan to TCP, WebSocket and HTTP streams and records each fault. rigor-testkit also has metamorphic relations. Pairwise and covering arrays are in @mark1russell7/rigor-generators (entry /covering). @mark1russell7/vex-testkit is only for Vex domains. A fake shell for tests is in @procedures/shell.",
+   },
+   {
+     area: "exact-math",

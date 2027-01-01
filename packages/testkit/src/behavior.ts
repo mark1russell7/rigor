@@ -9,17 +9,9 @@
  * The inputs come from an input family of `@mark1russell7/rigor-generators`, or from a list. The default equality
  * compares the stable form of each output, from `behaviorForm`.
  */
-import {
-  canonicalJson,
-  familyMap,
-  latinHypercube,
-  random,
-  randomDesign,
-  seedOf,
-  sha256Hex,
-  type InputFamily,
-  type Point,
-} from "@mark1russell7/rigor-generators";
+import { random, seedOf } from "@mark1russell7/rigor-generators";
+import { familyMap, latinHypercube, randomDesign, type InputFamily, type Point } from "@mark1russell7/rigor-generators/designs";
+import { canonicalJson, sha256Hex } from "@mark1russell7/rigor-generators/hash";
 
 /** The design of the draws of a family: a Latin hypercube, or independent uniform points. */
 export type BehaviorDesign = "latin" | "random";

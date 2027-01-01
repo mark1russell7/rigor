@@ -1,4 +1,5 @@
-import { familyMap, random, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { familyMap, saltelliDesign, saltelliOutputs } from "@mark1russell7/rigor-generators/designs";
 import { describe, expect, it } from "vitest";
 import { bootstrap } from "./bootstrap.ts";
 import { type SaltelliRow, saltelliIndices } from "./saltelli.ts";

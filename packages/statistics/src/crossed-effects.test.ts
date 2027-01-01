@@ -1,4 +1,5 @@
-import { normalQuantile, random } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { normalQuantile } from "./probability.ts";
 import { describe, expect, it } from "vitest";
 import { type CrossedValue, crossedEffects, meanInterval, tQuantile } from "./index.ts";
 import { study } from "../test/study.ts";

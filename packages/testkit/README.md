@@ -27,6 +27,7 @@ Test helpers:
 - `runFlip` shows that a gate can fail: a clean copy passes, and each fault turns the check red for its stated reason. It is in the entry `@mark1russell7/rigor-testkit/flip`, and the bin `rigor-flip` reads the flips from a JSON file.
 - `TestCpuReporter` compares the CPU time of each test, times a slow-computer factor, with the timeout of the test. With the option `wallShare`, it also compares the wall time of each test with a part of its timeout. It is in the entry `@mark1russell7/rigor-testkit/test-cpu`.
 - `applyPropertyTimeLimit` sets a time limit for each `fc.assert` of fast-check, and a stop at the limit is a failure. The setup file of the entry `@mark1russell7/rigor-testkit/property-limit/setup` does it for a vitest project.
+- `withRunSeed` gives each property test a new seed from one run seed, and a failure prints it. The setup file of the entry `@mark1russell7/rigor-testkit/property-seeds/setup` does it for a vitest project.
 - `traceInputs` records the files that each test reads, also in its child processes. The setup file of the entry `@mark1russell7/rigor-testkit/test-inputs/setup` does it for a vitest project.
 - `planTests` splits a suite over CI jobs from the time of each test, and `reachedTests` selects the tests of a change. They are in the entry `@mark1russell7/rigor-testkit/test-plan`, and `/test-plan/vitest` has the sequencer for vitest.
 - `warmPool` keeps browsers, servers and containers warm from test to test, from the entry `@mark1russell7/rigor-testkit/warm-pool`.
@@ -1702,6 +1703,50 @@ Then each `fc.assert` of each test file has a limit of 10 seconds, and a stop gi
 | `propertyTimeLimitMs({ limitMs, env })` | Gives the limit with no side effect. |
 
 A call of `fc.resetConfigureGlobal()` in a test file removes the limit. Call `applyPropertyTimeLimit()` after it.
+
+## New seeds for property tests
+
+A property with a fixed seed draws the same values in each run. It gives the same result on each commit, but it does not find a fault that other values show. A scheduled run with new seeds looks for such a fault, and each pull request keeps the fixed seeds.
+
+Add the setup file to the config of vitest:
+
+```ts no-run
+// vitest.config.ts
+import { defineConfig } from "vitest/config";
+
+export default defineConfig({
+  test: {
+    setupFiles: ["@mark1russell7/rigor-testkit/property-seeds/setup"],
+  },
+});
+```
+
+With no variable, the setup file changes nothing. With `RIGOR_PROPERTY_SEED`, each `fc.assert` of a test file gets a new seed, also when the test fixes its seed:
+
+```sh
+RIGOR_PROPERTY_SEED="$GITHUB_RUN_ID" pnpm test
+```
+
+A failure prints the run seed and the seed of the property:
+
+```text
+Property failed after 3 tests
+{ seed: -1204586221, path: "2:1", endOnFailure: true }
+...
+The seed -1204586221 comes from RIGOR_PROPERTY_SEED="27310482211". Set that variable to repeat this run, or give the property this seed.
+```
+
+- The new seed comes from the run seed and from the fixed seed of the property. So the same run seed gives the same values again.
+- A call with a `path` repeats one known failure, and it keeps its seed.
+- `fc.sample` and `fc.check` keep their seeds.
+- The setup file replaces the module `fast-check` for the files that vitest transforms. A package in `node_modules` that starts `fc.assert` keeps its seeds.
+
+| Name | What it does |
+| --- | --- |
+| `RIGOR_PROPERTY_SEED` | The environment variable that has the run seed, any text. An empty text is no run seed. |
+| `propertyRunSeed(env)` | Gives the run seed, or `undefined`. |
+| `propertySeed(runSeed, own)` | Gives the seed of one property under a run seed. |
+| `withRunSeed(fastCheck, runSeed)` | Gives the module `fast-check` with the new `assert`, for a test runner that is not vitest. |
 
 ## The await of each property
 

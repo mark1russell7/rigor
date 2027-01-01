@@ -1,0 +1,55 @@
+diff --git a/.github/workflows/property-seeds.yml b/.github/workflows/property-seeds.yml
+new file mode 100644
+index 0000000..adfd69f
+--- /dev/null
++++ b/.github/workflows/property-seeds.yml
+@@ -0,0 +1,49 @@
++# The property tests with new seeds. A pull request starts them with fixed seeds, so its result does not change with the day.
++# This run gives each fc.assert a new seed from the id of the run (the entry property-seeds of rigor-testkit).
++# A failure prints the run seed and the seed of the property. To repeat a failure on a computer:
++# RIGOR_PROPERTY_SEED=<run seed> pnpm -C packages/<package> test
++name: Property seeds
++
++on:
++  schedule:
++    - cron: "33 5 * * 3"
++  workflow_dispatch:
++    inputs:
++      seed:
++        description: The run seed of an earlier run. The default is the id of this run.
++        type: string
++        default: ""
++
++permissions:
++  contents: read
++
++concurrency:
++  group: property-seeds-${{ github.ref }}
++  cancel-in-progress: false
++
++defaults:
++  run:
++    shell: bash
++
++jobs:
++  seeds:
++    runs-on: ubuntu-26.04
++    timeout-minutes: 20
++    permissions:
++      contents: read
++    steps:
++      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
++        with:
++          persist-credentials: false
++      - uses: mark1russell7/template/.github/actions/setup-pnpm@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
++        with:
++          node-version: 26
++          cache: pnpm
++      - uses: mark1russell7/template/.github/actions/pnpm-install@ca945514a1cbabebc74d5382ae0dcc376ce54aee # main
++      - name: Run the property tests with new seeds
++        env:
++          RIGOR_PROPERTY_SEED: ${{ inputs.seed || github.run_id }}
++        run: |
++          echo "The run seed is $RIGOR_PROPERTY_SEED." | tee -a "$GITHUB_STEP_SUMMARY"
++          pnpm -r --no-bail --workspace-concurrency=1 run test

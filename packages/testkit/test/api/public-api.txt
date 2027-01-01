@@ -441,6 +441,17 @@ propertyTimeLimitMs: ./property-limit#propertyTimeLimitMs
 ## ./property-limit/setup (build/property-limit-setup.d.ts): names
 
 
+## ./property-seeds (build/property-seeds.d.ts): names
+
+PROPERTY_SEED_ENV: ./property-seeds#PROPERTY_SEED_ENV
+SeededFastCheck: ./property-seeds#SeededFastCheck
+propertyRunSeed: ./property-seeds#propertyRunSeed
+propertySeed: ./property-seeds#propertySeed
+withRunSeed: ./property-seeds#withRunSeed
+
+## ./property-seeds/setup (build/property-seeds-setup.d.ts): names
+
+
 ## ./test-inputs (build/test-inputs.d.ts): names
 
 InputTrace: ./test-inputs#InputTrace
@@ -2631,6 +2642,21 @@ export declare function applyPropertyTimeLimit(options?: PropertyTimeLimitOption
 
 ### ./property-limit#propertyTimeLimitMs
 export declare function propertyTimeLimitMs(options?: PropertyTimeLimitOptions): number;
+
+### ./property-seeds#PROPERTY_SEED_ENV
+export declare const PROPERTY_SEED_ENV = "RIGOR_PROPERTY_SEED";
+
+### ./property-seeds#SeededFastCheck
+export type SeededFastCheck = Pick<typeof fc, "assert" | "readConfigureGlobal">;
+
+### ./property-seeds#propertyRunSeed
+export declare function propertyRunSeed(env?: Readonly<Record<string, string | undefined>>): string | undefined;
+
+### ./property-seeds#propertySeed
+export declare function propertySeed(runSeed: string, own?: number): number;
+
+### ./property-seeds#withRunSeed
+export declare function withRunSeed<M extends SeededFastCheck>(fastCheck: M, runSeed: string): M;
 
 ### ./rigs#CELL_STATES
 export declare const CELL_STATES: readonly CellState[];

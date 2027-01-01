@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { normalCdf, random } from "@mark1russell7/rigor-generators";
+import { random } from "@mark1russell7/rigor-generators";
+import { normalCdf } from "./probability.ts";
 import { type SeparableModel, bootstrapSeparable, fitSeparable, heldOutSeparable, rankSeparable } from "./index.ts";
 
 const LINE: SeparableModel<number> = { terms: ["base", "slope"], shapes: [], design: (_, xs) => xs.map((x) => [1, x]) };
