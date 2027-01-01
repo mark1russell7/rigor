@@ -198,6 +198,7 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a list of a map with a block", "const rows = ps.map((p) => { const run = () => fc.assert(p); return { run }; });", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a map that a function gives", "const rowsOf = () => ps.map((p) => ({ run: () => fc.assert(p) }));", "const [first] = rowsOf(); first?.run();", "const [first] = rowsOf(); await first?.run();"],
   ["a pattern of a list", "const rows = [{ run: () => fc.assert(p) }];", "const [{ name }, last = f] = [...rows, ...rows]; last.run();", "const [{ name }, last = f] = [...rows, ...rows]; await last.run();"],
+  ["the rest of a list", "const rows = [f, { run: () => fc.assert(p) }, { run: 1 }];", "const [first, ...others] = rows; for (const row of others) row.run();", "const [first, ...others] = rows; for (const row of others) await row.run();"],
   ["a row that is a list", "const rows = [[\"a\", () => fc.assert(p)]] as const;", "for (const [, run] of rows) run();", "for (const [, run] of rows) await run();"],
 ];
 
@@ -212,6 +213,9 @@ const PASSED_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a function of an object", "const kit = { all: async (rows) => { for (const row of rows) row.run(); } };", "const kit = { all: async (rows) => { for (const row of rows) await row.run(); } };", "await kit.all(rows);"],
   ["a function that gives it to a function", "const all = (list) => one(list); async function one(rows) { for (const row of rows) row.run(); }", "const all = (list) => one(list); async function one(rows) { for (const row of rows) await row.run(); }", "await all(rows);"],
   ["a function that calls itself", "async function all(rows) { rows[0].run(); await all(rows.slice(1)); }", "async function all(rows) { await rows[0].run(); await all(rows.slice(1)); }", "await all(rows);"],
+  ["a field of a parameter with no pattern", "async function all(options) { for (const row of options.rows) row.run(); }", "async function all(options) { for (const row of options.rows) await row.run(); }", "await all({ rows });"],
+  ["one row", "async function one(row) { row.run(); }", "async function one(row) { await row.run(); }", "for (const row of rows) await one(row);"],
+  ["a pattern of one row", "const one = async ({ run }) => { run(); };", "const one = async ({ run }) => { await run(); };", "await one(rows[0]);"],
 ];
 
 describe("a function in a list", () => {
@@ -233,6 +237,25 @@ describe("a function in a list", () => {
     const test = (wait: string): readonly string[] => places({ "all.ts": all(wait), "a.test.ts": user("rows"), "b.test.ts": user("others") });
     expect(test("await ")).toEqual([]);
     expect(test("")).toEqual(["all.ts:2"]);
+  });
+
+  it("reports a row that a function with the list does not read", () => {
+    const test = (reads: string): readonly string[] => read(`const rows = [\n{ run: () => fc.assert(p) },\n{ run: () => fc.assert(q) },\n];\nasync function all(rows) { ${reads} }\nit("a", async () => { await all(rows); });`);
+    for (const reads of ["await rows[0].run();", "const [first] = rows; await first.run();"]) expect(test(reads)).toEqual(["7: { run: () => fc.assert(q) },"]);
+    expect(test("const [, ...others] = rows; for (const row of others) await row.run();")).toEqual(["6: { run: () => fc.assert(p) },"]);
+    expect(test("const [first, second] = rows; await first.run(); await second.run();")).toEqual([]);
+  });
+
+  it("gives each element of a row of each to its own parameter", () => {
+    const test = (each: string, parameters: string, line: string): readonly string[] => read(`const rows = [["a", () => fc.assert(p)]] as const;\n${each}(rows)("%s", async (${parameters}) => {\n${line}\n});`);
+    for (const each of ["it.each", "describe.each"]) {
+      expect(test(each, "_, run", "await run();")).toEqual([]);
+      expect(test(each, "_, run", "run();")).toEqual(["7: run();"]);
+      expect(test(each, "run, _", "await run();")).toEqual(["5: const rows = [[\"a\", () => fc.assert(p)]] as const;"]);
+    }
+    // `for` gives the whole row to the first parameter
+    expect(test("it.for", "[, run]", "await run();")).toEqual([]);
+    expect(test("it.for", "_, run", "await run();")).toHaveLength(1);
   });
 
   it("does not know the position of an argument after a spread, or the element of a rest parameter", () => {

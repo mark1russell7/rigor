@@ -69,6 +69,12 @@ describe("FileBudgetReporter", () => {
     expect([held, printed].map(({ lines }) => lines.map(overBudgetFile).filter((file) => file !== undefined))).toEqual([["src/slow.test.ts"], []]);
   });
 
+  it("reads the file from a line with the prefix and the colors of a log", () => {
+    const line = report([moduleOf("src/slow.test.ts", 120_000)], true).lines.find((each) => overBudgetFile(each) !== undefined)!;
+    for (const log of [`packages/web test: ${line}`, `2027-01-01T05:00:00Z \u001B[31m${line}\u001B[39m`, `${line}  `]) expect(overBudgetFile(log)).toBe("src/slow.test.ts");
+    expect(overBudgetFile(`a text about file-budget: OVER: ${line.slice(-20)}`)).toBeUndefined();
+  });
+
   it("passes a file at its budget", () => {
     expect(report([moduleOf("src/slow.test.ts", 100_000)], true).code).toBeUndefined();
   });
@@ -138,8 +144,24 @@ describe("the load of a run", () => {
   });
 
   it("does not read a usual time from the prototype of an object", () => {
-    const named = { file: "constructor", ms: 1, loadMs: 0, tests: 1, passed: true };
-    expect(fileRunLoad("src/slow.test.ts", Array.from({ length: FILE_LOAD_FILES }, () => named), {})).toBe(1);
+    expect(fileRunLoad("src/slow.test.ts", timesOf(modules), Object.create(usual) as UsualFileSeconds)).toBe(1);
+    expect(fileRunLoad("src/slow.test.ts", timesOf(modules), usual)).toBeCloseTo(1.4);
+  });
+
+  it("gives the verdicts also when the reader of the usual times throws", () => {
+    const usualError = (): never => {
+      throw new Error("no record");
+    };
+    const { lines, code } = report([moduleOf("src/slow.test.ts", 139_000), ...modules], true, { usual: usualError });
+    expect(code).toBe(1);
+    expect(lines[0]).toBe("file-budget: the usual times have an error, so each time counts in full: Error: no record");
+    expect(lines.map(overBudgetFile).filter((file) => file !== undefined)).toEqual(["src/slow.test.ts"]);
+  });
+
+  it("does not count a usual time that is not a positive number", () => {
+    const runs = [10, Number.NaN, 12, 0, 14].map((seconds) => ({ "src/a.test.ts": seconds }));
+    expect(usualFileSeconds(runs)).toEqual({ "src/a.test.ts": 12 });
+    expect(usualFileSeconds(runs.slice(0, 4))).toEqual({});
   });
 
   it("never fails a file that the budget with no load passes, and never judges by more than the largest load", () => {

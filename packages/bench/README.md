@@ -1890,8 +1890,9 @@ const reporter = new FileBudgetReporter({ root, budgets, fail: true, usual: () =
 - The load is the median of the time of each other passed file against its usual time. The file itself does not count.
 - The load is from 1 to 1.6. Thus a fast run makes no budget smaller, and a change that makes each file much slower still fails.
 - The load needs 8 other files with a usual time of 2 s or more. With fewer files it is 1. A usual time needs 3 runs.
+- When the reader of the usual times throws, the report says so, and each time counts in full.
 - `nearShare` prints a line for each file above that share of its budget. The run passes.
-- `overBudgetFile` reads the file from a line of the report. It gives nothing for a run that only prints, because that line is not the cause of a red run.
+- `overBudgetFile` reads the file from a line of the report, also with the prefix and the colors of a log. It gives nothing for a run that only prints, because that line is not the cause of a red run.
 
 `staleFileBudgets` gives each entry whose test file is not there. Give it the test files of the package in a unit test, so an old entry fails.
 

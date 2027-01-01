@@ -120,10 +120,14 @@ export function fileVerdicts(times: readonly FileTime[], budgets: FileBudgets): 
     .sort((a, b) => b.ms / b.budgetMs - a.ms / a.budgetMs || (a.file < b.file ? -1 : 1));
 }
 
-/** This function gives the usual seconds of each file: the median of its runs. Each item of `runs` has the seconds of one run. A file with fewer than `USUAL_FILE_RUNS` runs has none. */
+/**
+ * This function gives the usual seconds of each file: the median of its runs. Each item of `runs` has the seconds of one run.
+ * A reading that is not a positive number does not count. A file with fewer than `USUAL_FILE_RUNS` readings has no usual time.
+ */
 export function usualFileSeconds(runs: readonly UsualFileSeconds[]): UsualFileSeconds {
   const readings = new Map<string, number[]>();
   for (const [file, seconds] of runs.flatMap((run) => Object.entries(run))) {
+    if (!isPositive(seconds)) continue;
     const known = readings.get(file);
     if (known === undefined) readings.set(file, [seconds]);
     else known.push(seconds);
@@ -157,6 +161,8 @@ export function fileBudgetLine(verdict: FileVerdict): string {
   return `file-budget ${share}  ${Math.round(verdict.ms)} ms of ${Math.round(verdict.budgetMs)} ms${verdict.own ? "" : " (default)"}, load ${Math.round(verdict.loadMs)} ms, tests ${verdict.tests}  ${verdict.file}`;
 }
 
+/** The colors in the text of a log. */
+const ANSI = /\u001B\[[0-9;]*m/g;
 /** The start of the line of a file over its budget, in a run that fails for it. */
 const OVER = "file-budget: OVER: ";
 /** The start of the line in a run that only prints it. It is not the cause of a red run. */
@@ -168,9 +174,12 @@ function loadLine(verdict: LoadVerdict): string {
   return `${fileBudgetLine(verdict)}${load === 1 ? "" : ` (load ${load.toFixed(2)}, so it counts as ${Math.round(ms / load)} ms)`}`;
 }
 
-/** This function gives the file of a line of the report that tells why the run fails, or undefined for each other line. */
+/** The line that tells why a run fails. A log can have a prefix before it, for example the name of a package or a time. */
+const OVER_LINE = new RegExp(`(?:^|\\s)${OVER}file-budget +\\d+% .* tests \\d+ {2}(.+?)(?: \\(load [\\d.]+, so it counts as \\d+ ms\\))?$`);
+
+/** This function gives the file of a line of the report that tells why the run fails, or undefined for each other line. The line can have colors and the prefix of a `pnpm -r` run. */
 export function overBudgetFile(line: string): string | undefined {
-  return line.startsWith(OVER) ? / tests \d+ {2}(.+?)(?: \(load [\d.]+, so it counts as \d+ ms\))?$/.exec(line.trimEnd())?.[1] : undefined;
+  return OVER_LINE.exec(line.replace(ANSI, "").trimEnd())?.[1];
 }
 
 /** The part of a test module of vitest that the reporter reads. The type is structural, so this package does not need vitest. */
@@ -218,7 +227,7 @@ export interface FileBudgetOptions {
   readonly top?: number;
   /**
    * The reader of the usual times, for example `usualFileSeconds` of the last runs. The reporter calls it at the end of a run.
-   * The default gives none, so the time of a file counts in full.
+   * The default gives none, so the time of a file counts in full. When the reader throws, the report says so, and the time counts in full too.
    */
   readonly usual?: () => UsualFileSeconds;
   /** The share of its budget above which a passed file gets a line, for example 0.75. The default gives no such line. */
@@ -240,7 +249,13 @@ export class FileBudgetReporter {
     const { root, budgets, fail, top = 10, usual = () => ({}), nearShare = Infinity, log = (line: string): void => void process.stdout.write(`${line}\n`) } = this.#options;
     const times = modules.map((module) => fileTimeOf(module, root)).filter((time) => time !== undefined);
     if (times.length === 0) return;
-    const verdicts = loadVerdicts(times, budgets, usual());
+    let known: UsualFileSeconds = {};
+    try {
+      known = usual();
+    } catch (error) {
+      log(`file-budget: the usual times have an error, so each time counts in full: ${String(error)}`);
+    }
+    const verdicts = loadVerdicts(times, budgets, known);
     const over = verdicts.filter((verdict) => verdict.over);
     log(`file-budget: files ${verdicts.length}, over the budget ${over.length}. The largest shares of the budget:`);
     for (const verdict of verdicts.slice(0, top)) log(fileBudgetLine(verdict));
@@ -260,7 +275,6 @@ export interface FileReading {
   readonly ms: number;
 }
 
-const ANSI = /\u001B\[[0-9;]*m/g;
 /** The line of a passed file from the default reporter, with or without a project name: `✓ web src/a.test.ts (118 tests | 2 skipped) 4312ms`. */
 const FILE_LINE = /✓\s+(?:\|?[\w-]+\|?\s+)?(\S+\.(?:test|spec)\.[cm]?[jt]sx?) \(\d+ tests?(?: \| \d+ skipped)?\) (\d+)ms$/;
 

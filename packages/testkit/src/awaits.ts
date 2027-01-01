@@ -117,6 +117,8 @@ const GROUP_RUNNERS = new Set(["vitest", "node:test"]);
 const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "findLast", "findLastIndex", "flatMap", "forEach", "map", "some"]);
 /** The members of `it`, `test` and `describe` that take a list and give each row to the callback. */
 const TABLES = new Set(["each", "for"]);
+/** The member of `TABLES` that gives each element of a row to its own parameter, when the row is a list. */
+const SPREAD_TABLE = "each";
 /** The methods of a list that give a list with the same elements, or with some of them. */
 const PART_METHODS = new Set(["filter", "slice", "toReversed", "toSorted"]);
 /** The methods of a list that give one element. */
@@ -146,11 +148,15 @@ function memberName(node: AstNode): string | undefined {
 /** This function gives a pattern with no default value. */
 const patternTarget = (pattern: AstNode | undefined): AstNode | undefined => (pattern?.type === "AssignmentPattern" ? nodeOf(pattern["left"]) : pattern);
 
-/** A name of a pattern. It reads the field `key` of the value, or the element `at` of a list. With neither, the check does not know the part. */
+/** The elements of a list that a read takes, as the two arguments of `slice`. */
+type Range = readonly [start: number, end: number];
+
+/** A name of a pattern. It reads the field `key` of the value, or the element `at` of a list. With `rest`, it reads a part of a list. With none, the check does not know the part. */
 interface PatternName {
   readonly id: AstNode;
   readonly key?: string | undefined;
   readonly at?: number | undefined;
+  readonly rest?: Range | undefined;
 }
 
 /** This function gives the names that a pattern declares, each with the key that it reads from the value. */
@@ -163,7 +169,9 @@ function* namesOf(pattern: AstNode | undefined, key?: string): Generator<Pattern
     // The list of the elements has a null for each hole, for example in `[, run]`
     for (const [at, element] of (pattern["elements"] as readonly unknown[]).entries()) {
       const target = patternTarget(nodeOf(element));
+      const others = target?.type === "RestElement" ? nodeOf(target["argument"]) : undefined;
       if (target?.type === "Identifier") yield { id: target, at };
+      else if (others?.type === "Identifier") yield { id: others, rest: [at, Infinity] };
       else for (const { id } of namesOf(target)) yield { id };
     }
   } else if (pattern?.type === "ObjectPattern") {
@@ -227,6 +235,17 @@ function entryPaths({ main, exports }: Package, entry: string): readonly string[
   const { star, target } = best ?? { star: "", target: undefined };
   return targetsOf(target).map((path) => path.replaceAll("*", () => star));
 }
+
+/** This function gives an object, a list or its elements with no name. It gives undefined for each other value. */
+function plainOf(value: Value | undefined): Value | undefined {
+  if (value?.kind === "part" || value?.kind === "some") return { kind: value.kind, values: value.values };
+  if (value?.kind !== "declared") return value?.kind === "object" || value?.kind === "list" ? value : undefined;
+  const { object, list } = value;
+  return object !== undefined ? { kind: "object", object } : list && { kind: "list", list };
+}
+
+/** This function gives the values that one value can be. Only an element of a list or a parameter can be more than one. */
+const choicesOf = (value: Value | undefined): readonly Value[] => (value === undefined ? [] : value.kind === "some" ? value.values.flatMap(choicesOf) : [value]);
 
 /** The names, the scopes and the modules of the read files. */
 class Sources {
@@ -316,9 +335,10 @@ class Sources {
   }
 
   /** This function gives the value of one name of a pattern, from the value of the whole pattern. */
-  #part(value: Value | undefined, pattern: AstNode | undefined, { id, key, at }: PatternName): Value | undefined {
+  #part(value: Value | undefined, pattern: AstNode | undefined, { id, key, at, rest }: PatternName): Value | undefined {
     if (id === pattern) return value;
-    if (at !== undefined) return this.#element(value, at);
+    if (at !== undefined) return this.#element(value, [at, at + 1]);
+    if (rest !== undefined) return { kind: "part", values: this.#elements(value, rest) };
     return key === undefined ? undefined : this.#member(value, key);
   }
 
@@ -327,7 +347,7 @@ class Sources {
     for (const name of namesOf(pattern)) this.#name(scope, name.id, () => this.#part(value(), pattern, name));
   }
 
-  /** This function gives the list of a parameter: the elements of its argument in each call of the function, and the elements of its default. */
+  /** This function gives the value of a parameter: its argument in each call of the function, and its default. */
   #passed(holder: AstNode, index: number, parameter: AstNode, name: PatternName): Value | undefined {
     if (parameter.type === "RestElement") return undefined;
     const given = (this.#calls.get(holder) ?? []).map((call) => {
@@ -336,8 +356,16 @@ class Sources {
       return head.some(({ type }) => type === "SpreadElement") ? undefined : head[index];
     });
     const sources = parameter.type === "AssignmentPattern" ? [...given, nodeOf(parameter["right"])] : given;
-    const values = sources.flatMap((source) => this.#elements(this.#part(this.valueOf(source), patternTarget(parameter), name)));
-    return values.length === 0 ? undefined : { kind: "part", values: [...new Set(values)] };
+    // Two calls can give one list, so the key of a value is its code
+    const values = new Map<unknown, Value>();
+    for (const value of sources.flatMap((source) => choicesOf(this.#part(this.valueOf(source), patternTarget(parameter), name)))) {
+      const plain = plainOf(value);
+      if (plain?.kind === "list") values.set(plain.list, plain);
+      else if (plain?.kind === "object") values.set(plain.object, plain);
+      else if (plain?.kind === "part") values.set(plain.values, plain);
+      else if (this.functionOf(value) !== undefined) values.set(this.functionOf(value), value);
+    }
+    return values.size === 0 ? undefined : { kind: "some", values: [...values.values()] };
   }
 
   /** This function gives the value of a variable of `for (const row of rows)`. */
@@ -347,37 +375,51 @@ class Sources {
     return loop?.type === "ForOfStatement" && loop["left"] === declaration ? this.#element(this.valueOf(nodeOf(loop["right"]))) : undefined;
   }
 
-  /** This function gives the value of the first parameter of a callback of a list, for example of `rows.map((row) => f(row))` or `it.each(rows)`. */
-  #given(callback: AstNode): Value | undefined {
+  /** This function gives the value of a parameter of a callback of a list, for example of `rows.map((row) => f(row))` or `it.each(rows)`. */
+  #given(callback: AstNode, index: number): Value | undefined {
     const call = this.parent(callback);
     if (call?.type !== "CallExpression") return undefined;
     const callee = nodeOf(call["callee"]);
     const table = callee?.type === "CallExpression" ? nodeOf(callee["callee"]) : undefined;
-    if (table?.type === "MemberExpression" && TABLES.has(memberName(table) ?? "")) return this.#element(this.valueOf(nodesOf(callee!["arguments"])[0]));
-    if (nodesOf(call["arguments"])[0] !== callback) return undefined;
+    const member = table?.type === "MemberExpression" ? (memberName(table) ?? "") : "";
+    if (TABLES.has(member)) {
+      const rows = this.valueOf(nodesOf(callee!["arguments"])[0]);
+      if (member === SPREAD_TABLE) return this.#spread(rows, index);
+      return index === 0 ? this.#element(rows) : undefined;
+    }
+    if (index > 0 || nodesOf(call["arguments"])[0] !== callback) return undefined;
     return callee?.type === "MemberExpression" && LIST_METHODS.has(memberName(callee) ?? "") ? this.#element(this.valueOf(nodeOf(callee["object"]))) : undefined;
   }
 
+  /** This function gives the value of a parameter of `it.each(rows)`. A row that is a list gives one element to each parameter. */
+  #spread(rows: Value | undefined, index: number): Value | undefined {
+    const values = this.#elements(rows).flatMap(choicesOf).flatMap((row) => {
+      if (plainOf(row)?.kind === "list" || row.kind === "part") return this.#elements(row, [index, index + 1]);
+      return index === 0 ? [row] : [];
+    });
+    return values.length === 0 ? undefined : { kind: "some", values };
+  }
+
   /** This function gives the value of an element of a list. */
-  #element(value: Value | undefined, at?: number): Value | undefined {
-    const values = this.#elements(value, at);
+  #element(value: Value | undefined, range?: Range): Value | undefined {
+    const values = this.#elements(value, range);
     return values.length === 0 ? undefined : { kind: "some", values };
   }
 
   /** This function gives the value of a read by an index. A number names one element, when no spread can move it. */
   #indexed(value: Value | undefined, index: AstNode | undefined): Value | undefined {
     const at = index?.type === "Literal" && typeof index["value"] === "number" ? index["value"] : undefined;
-    return this.#element(value, at);
+    return this.#element(value, at === undefined ? undefined : [at, at + 1]);
   }
 
   /** This function gives the values of the elements of a list that the check knows. A list that holds itself ends here. */
-  #elements(value: Value | undefined, at?: number, seen: readonly AstNode[] = []): readonly Value[] {
+  #elements(value: Value | undefined, range?: Range, seen: readonly AstNode[] = []): readonly Value[] {
     if (value?.kind === "part") return value.values;
-    if (value?.kind === "some") return value.values.flatMap((each) => this.#elements(each, at, seen));
+    if (value?.kind === "some") return value.values.flatMap((each) => this.#elements(each, range, seen));
     const list = value?.kind === "list" || value?.kind === "declared" ? value.list : undefined;
     if (list === undefined || seen.includes(list)) return [];
     const elements = nodesOf(list["elements"]);
-    const read = at === undefined || elements.some(({ type }) => type === "SpreadElement") ? elements : elements.slice(at, at + 1);
+    const read = range === undefined || elements.some(({ type }) => type === "SpreadElement") ? elements : elements.slice(...range);
     return read.flatMap((element) => {
       if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), undefined, [...seen, list]);
       let inner = element;
@@ -403,7 +445,7 @@ class Sources {
       for (const [index, parameter] of nodesOf(node["params"]).entries()) {
         for (const name of namesOf(parameter)) {
           if (name.key === "expect") this.#name(node, name.id, () => ({ kind: "expect" }));
-          else this.#name(node, name.id, () => (index > 0 ? undefined : this.#part(this.#given(node), parameter, name)) ?? this.#passed(node, index, parameter, name));
+          else this.#name(node, name.id, () => this.#part(this.#given(node, index), patternTarget(parameter), name) ?? this.#passed(node, index, parameter, name));
         }
       }
     } else if (node.type === "ClassDeclaration") this.#name(scope, nodeOf(node["id"]));
@@ -570,10 +612,7 @@ class Sources {
     const body = nodeOf(called["body"]);
     const last = body?.type === "BlockStatement" ? nodesOf(body["body"]).at(-1) : undefined;
     const result = this.valueOf(body?.type === "BlockStatement" ? (last?.type === "ReturnStatement" ? nodeOf(last["argument"]) : undefined) : body);
-    if (result?.kind === "part" || result?.kind === "some") return { kind: result.kind, values: result.values };
-    if (result?.kind !== "declared") return result?.kind === "object" || result?.kind === "list" ? result : undefined;
-    const { object, list } = result;
-    return object !== undefined ? { kind: "object", object } : list && { kind: "list", list };
+    return plainOf(result);
   }
 
   #declarationOf(id: AstNode): AstNode | undefined {
@@ -597,9 +636,6 @@ class Sources {
     return parent["property"] !== node && parent["key"] !== node && parent["label"] !== node;
   }
 }
-
-/** This function gives the values that one value can be. Only an element of a list can be more than one. */
-const choicesOf = (value: Value | undefined): readonly Value[] => (value === undefined ? [] : value.kind === "some" ? value.values.flatMap(choicesOf) : [value]);
 
 /** This function gives each declaration that a value names: its own name, and the names of the values that it can be. */
 function declarationsOf(value: Value | undefined): ReadonlySet<AstNode> {
