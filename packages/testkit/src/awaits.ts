@@ -501,7 +501,7 @@ class Sources {
     const body = nodeOf(called["body"]);
     const last = body?.type === "BlockStatement" ? nodesOf(body["body"]).at(-1) : undefined;
     const result = this.valueOf(body?.type === "BlockStatement" ? (last?.type === "ReturnStatement" ? nodeOf(last["argument"]) : undefined) : body);
-    if (result?.kind === "part") return { kind: "part", values: result.values };
+    if (result?.kind === "part" || result?.kind === "some") return { kind: result.kind, values: result.values };
     if (result?.kind !== "declared") return result?.kind === "object" || result?.kind === "list" ? result : undefined;
     const { object, list } = result;
     return object !== undefined ? { kind: "object", object } : list && { kind: "list", list };
@@ -520,6 +520,8 @@ class Sources {
   reads(node: AstNode): boolean {
     const parent = this.parent(node);
     if (parent === undefined || node.type === "MemberExpression") return parent !== undefined;
+    // The element of `rows.at(0)` has no name of its own
+    if (node.type === "CallExpression") return this.valueOf(node)?.kind === "some";
     if (node.type !== "Identifier" || this.#declarations.has(node)) return false;
     if (/^(?:Import|Export)/.test(parent.type) || (parent.type.startsWith("TS") && !TRANSPARENT.has(parent.type))) return false;
     if (parent["computed"] === true) return true;
@@ -683,10 +685,16 @@ class Follower {
     return lost;
   }
 
+  /** This function gives the node with the types and the parentheses around it. */
+  #outer(node: AstNode): AstNode {
+    let top = node;
+    for (let parent = this.#sources.parent(top); parent !== undefined && TRANSPARENT.has(parent.type); parent = this.#sources.parent(top)) top = parent;
+    return top;
+  }
+
   #callers(holder: AstNode): readonly AstNode[] {
-    let top = holder;
-    let parent = this.#sources.parent(top);
-    for (; parent !== undefined && TRANSPARENT.has(parent.type); parent = this.#sources.parent(top)) top = parent;
+    const top = this.#outer(holder);
+    const parent = this.#sources.parent(top);
     if (parent?.type === "CallExpression") return this.callback(parent, top);
     // A new name of the function, and an object or a list with it, are no calls. Their own readers are in the list.
     const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => {
@@ -695,7 +703,7 @@ class Follower {
     });
     // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
-    return uses.flatMap((use) => {
+    return uses.map((use) => this.#outer(use)).flatMap((use) => {
       const user = this.#sources.parent(use)!;
       if (user.type !== "CallExpression") return [use];
       return user["callee"] === use ? this.promise(user) : this.callback(user, use);
