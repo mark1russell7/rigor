@@ -1,5 +1,12 @@
+The package ontology of metrograph-labs/canon uses binomialSampleSize of @mark1russell7/rigor-statistics, and its own search goes.
+
+The function is on npm since 0.2.52. Start these commands at the root of canon:
+  git apply trial-samples.canon.patch
+  pnpm install --no-frozen-lockfile
+Base: commit 4162fe2 of the branch main. With rigor-statistics 0.2.53 from npm, the type checks of ontology passed. The tests of trial-limits, close-sample, trials and engine passed, and so did the test close-procedures of the package gates.
+
 diff --git a/packages/ontology/package.json b/packages/ontology/package.json
-index 0c4c47a..41c16ae 100644
+index 8a4feff..495c7e8 100644
 --- a/packages/ontology/package.json
 +++ b/packages/ontology/package.json
 @@ -90,7 +90,7 @@
@@ -12,7 +19,7 @@ index 0c4c47a..41c16ae 100644
      "@mark1russell7/vex": "^0.20.3",
      "@mark1russell7/vex-domains": "^0.20.3",
 diff --git a/packages/ontology/src/trial-limits.test.ts b/packages/ontology/src/trial-limits.test.ts
-index 4dfc1bf..a25f4ad 100644
+index fa2e08e..321f61b 100644
 --- a/packages/ontology/src/trial-limits.test.ts
 +++ b/packages/ontology/src/trial-limits.test.ts
 @@ -30,19 +30,18 @@ describe("trialPlanOf", () => {
@@ -59,7 +66,7 @@ index 4dfc1bf..a25f4ad 100644
  });
  
 diff --git a/packages/ontology/src/trial-limits.ts b/packages/ontology/src/trial-limits.ts
-index ca046e2..e59d968 100644
+index ce233a4..eba72ff 100644
 --- a/packages/ontology/src/trial-limits.ts
 +++ b/packages/ontology/src/trial-limits.ts
 @@ -1,6 +1,6 @@
@@ -70,7 +77,7 @@ index ca046e2..e59d968 100644
  import type { CloseSample, CloseShare } from "./close-sample.ts";
  import { shareOfSample } from "./close-sample.ts";
  import sample from "./close-sample.json" with { type: "json" };
-@@ -58,44 +58,12 @@ export interface TrialPlan {
+@@ -63,44 +63,12 @@ export interface TrialPlan {
    readonly wrong: number;
  }
  
@@ -117,7 +124,7 @@ index ca046e2..e59d968 100644
   * - The floor is the low end of the Wilson interval at the count of closes that takes a kind live.
   * - The days are the days of the measure, and the wave draws the samples in `RATE_WAVES` steps.
   *
-@@ -103,9 +71,8 @@ function samplesOf(closes: number, share: number, power: number): number {
+@@ -108,9 +76,8 @@ function samplesOf(closes: number, share: number, power: number): number {
   */
  export function trialPlanOf({ days, low }: CloseShare, design: TrialDesign = TRIAL_DESIGN): TrialPlan | undefined {
    if (!(design.power > 0.5 && design.power < 1 && design.wrong > 0 && design.wrong < 0.5)) throw new RangeError("The power of a trial is above 0.5 and below 1, and its error is above 0 and below 0.5.");
@@ -127,5 +134,5 @@ index ca046e2..e59d968 100644
 +  if (!(low > 0 && low <= 1)) return undefined;
 +  const { count: needed, reject: closes } = binomialSampleSize({ claim: low * RATE_POOR, actual: low, alpha: design.wrong, power: design.power });
    const most = Math.max(closes, Math.min(needed, RATE_MOST));
-   const limits = { wave: Math.ceil(most / RATE_WAVES), most, days, floor: Math.floor(wilson(closes, most).low * 10_000) / 10_000 };
+   const limits = { wave: Math.ceil(most / RATE_WAVES), most, days, floor: Math.floor(wilson(closes, most).low * 10_000) / 10_000, poor: { share: low * RATE_POOR, wrong: design.wrong } };
    return { limits, closes, needed, decides: needed <= RATE_MOST, power: binomialTest(closes, most, low, "greater"), wrong: binomialTest(closes, most, low * RATE_POOR, "greater") };

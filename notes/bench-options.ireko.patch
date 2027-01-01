@@ -1,0 +1,190 @@
+The four bench programs of the package bench of metrograph-labs/ireko use benchOptions of @mark1russell7/rigor-bench.
+
+The function is on npm since 0.5.11. The patch has only the source files, because the version lines of each package.json move each week.
+Start these commands at the root of ireko:
+  git apply bench-options.ireko.patch
+  pnpm -r update "@mark1russell7/rigor-bench@^0.5.12"
+Base: commit 09b4fd7 of the branch main. With rigor-bench 0.5.13 from npm, the type checks and the 57 tests of the package bench passed. One run of each program passed, with one round and one case. The arm head gave the same result hash as before the change.
+
+diff --git a/packages/bench/src/arm.ts b/packages/bench/src/arm.ts
+index c941bce..eb748bd 100644
+--- a/packages/bench/src/arm.ts
++++ b/packages/bench/src/arm.ts
+@@ -14,9 +14,10 @@
+  */
+ 
+ import fs from "node:fs";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { peakRss } from "@mark1russell7/rigor-bench/fresh";
+ import { canonicalHash } from "@mark1russell7/rigor-generators";
+-import { ARMS, type ArmId, caseOf, type Scene, sceneOf, type SceneOptions, THETA } from "./scene.ts";
++import { ARMS, caseOf, type Scene, sceneOf, type SceneOptions, THETA } from "./scene.ts";
+ 
+ interface Place {
+   readonly x: number;
+@@ -24,18 +25,18 @@ interface Place {
+ }
+ type Relax = (nodes: Scene["nodes"], edges: Scene["edges"], options: SceneOptions & { readonly theta?: number }) => ReadonlyMap<string, Place>;
+ 
+-const args = process.argv.slice(2);
+-const option = (key: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? undefined : args[index + 1];
+-};
+-const isArm = (value: string | undefined): value is ArmId => ARMS.some((arm) => arm === value);
+-const which = option("--arm");
+-const id = option("--case");
+-if (!isArm(which) || id === undefined) {
+-  console.error("Usage: node src/arm.ts --arm <base | head | theta> --case <id>");
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/arm.ts",
++  options: {
++    arm: { type: "text", required: true, choices: ARMS, text: "The arm: the version from npm, or the source of this commit without or with theta." },
++    case: { type: "text", required: true, placeholder: "id", text: "The case of the bench." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
++const { arm: which, case: id } = read.value.values;
+ const relax: Relax = which === "base" ? (await import("ireko-base/strategies/force")).relaxForces : (await import("ireko/strategies/force")).relaxForces;
+ const scene = sceneOf(caseOf(id));
+ const options = which === "theta" ? { ...scene.options, theta: THETA } : scene.options;
+diff --git a/packages/bench/src/bench.ts b/packages/bench/src/bench.ts
+index ec910cf..0df1fb4 100644
+--- a/packages/bench/src/bench.ts
++++ b/packages/bench/src/bench.ts
+@@ -23,29 +23,30 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
++import { benchOptions } from "@mark1russell7/rigor-bench";
+ import { freshRun } from "@mark1russell7/rigor-bench/fresh";
+ import { badResults, hashLines, markdown, type Pairs, report } from "./report.ts";
+ import { type ArmId, caseOf, CASES, THETA } from "./scene.ts";
+ 
+-const USAGE = "Usage: node src/bench.ts --out <folder> [--rounds 7] [--cases <id,id>] [--timeout-ms 180000]";
+ /** The rounds of a watched case. One round of 5000 boxes takes minutes. */
+ const WATCH_ROUNDS = 2;
+ /** The fewest rounds of a verdict: the interval of a median at the level 0.95 needs them. */
+ const GATE_ROUNDS = 6;
+-const args = process.argv.slice(2);
+-const option = (key: string, fallback?: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? fallback : args[index + 1];
+-};
+-const out = option("--out");
+-const rounds = Number(option("--rounds", "7"));
+-const timeoutMs = Number(option("--timeout-ms", "180000"));
+-const listed = option("--cases", "");
+-const names = listed === undefined || listed === "" ? CASES.map((spec) => spec.id) : listed.split(",");
+-if (out === undefined || !Number.isSafeInteger(rounds) || rounds < 1 || !(timeoutMs > 0)) {
+-  console.error(USAGE);
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 7, min: 1, text: "The rounds of each pair and case." },
++    cases: { type: "texts", placeholder: "id,id", emptyIsDefault: true, text: "The cases. The default is each case." },
++    "timeout-ms": { type: "integer", default: 180_000, min: 1, text: "The time limit of one process." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
++const { out, rounds, cases: listed, "timeout-ms": timeoutMs } = read.value.values;
++const names = listed ?? CASES.map((spec) => spec.id);
+ fs.mkdirSync(out, { recursive: true });
+ const hashFile = path.resolve(out, "hashes.jsonl");
+ fs.writeFileSync(hashFile, "");
+diff --git a/packages/bench/src/modules-arm.ts b/packages/bench/src/modules-arm.ts
+index 6dbf8fa..489f1b3 100644
+--- a/packages/bench/src/modules-arm.ts
++++ b/packages/bench/src/modules-arm.ts
+@@ -9,27 +9,27 @@
+  */
+ 
+ import fs from "node:fs";
+-import { timeArm } from "@mark1russell7/rigor-bench";
++import { benchOptions, timeArm } from "@mark1russell7/rigor-bench";
+ import { peakRss } from "@mark1russell7/rigor-bench/fresh";
+ import { canonicalHash } from "@mark1russell7/rigor-generators";
+ import { codeOf } from "./modules-code.ts";
+-import { MODULE_ARMS, type ModuleArm, moduleCaseOf, SHORT_TIMING } from "./modules.ts";
++import { MODULE_ARMS, moduleCaseOf, SHORT_TIMING } from "./modules.ts";
+ 
+ /** The least time of one sample, in milliseconds. */
+ const SAMPLE_MS = 10;
+ 
+-const args = process.argv.slice(2);
+-const option = (key: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? undefined : args[index + 1];
+-};
+-const isArm = (value: string | undefined): value is ModuleArm => MODULE_ARMS.some((arm) => arm === value);
+-const arm = option("--arm");
+-const id = option("--case");
+-if (!isArm(arm) || id === undefined) {
+-  console.error("Usage: node src/modules-arm.ts --arm <hand | vex> --case <id>");
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/modules-arm.ts",
++  options: {
++    arm: { type: "text", required: true, choices: MODULE_ARMS, text: "The arm: the hand code or the Vex module." },
++    case: { type: "text", required: true, placeholder: "id", text: "The case of the bench." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
++const { arm, case: id } = read.value.values;
+ const entry = moduleCaseOf(id);
+ const { samples: count, warmMs } = entry.timing ?? SHORT_TIMING;
+ const run = entry.run(await codeOf(arm));
+diff --git a/packages/bench/src/modules-bench.ts b/packages/bench/src/modules-bench.ts
+index 511441f..1d8e9cd 100644
+--- a/packages/bench/src/modules-bench.ts
++++ b/packages/bench/src/modules-bench.ts
+@@ -25,7 +25,7 @@
+ import fs from "node:fs";
+ import path from "node:path";
+ import { fileURLToPath } from "node:url";
+-import { writeGateLine } from "@mark1russell7/rigor-bench";
++import { benchOptions, writeGateLine } from "@mark1russell7/rigor-bench";
+ import { freshRun } from "@mark1russell7/rigor-bench/fresh";
+ import { NOISE_RUNS } from "./modules-noise.ts";
+ import { moduleLine, moduleMarkdown, moduleOutcome, moduleReport } from "./modules-report.ts";
+@@ -38,19 +38,20 @@ const GATE_ROUNDS = 6;
+ /** The longest time of one process, in milliseconds. */
+ const TIMEOUT_MS = 60_000;
+ 
+-const args = process.argv.slice(2);
+-const option = (key: string): string | undefined => {
+-  const index = args.indexOf(key);
+-  return index === -1 ? undefined : args[index + 1];
+-};
+-const out = option("--out");
+-const rounds = Number(option("--rounds") ?? "10");
+-const listed = option("--cases") ?? "";
+-if (out === undefined || !Number.isSafeInteger(rounds) || rounds < 1) {
+-  console.error("Usage: node src/modules-bench.ts --out <folder> [--rounds 10] [--cases <id,id>]");
++const read = benchOptions(process.argv.slice(2), {
++  command: "node src/modules-bench.ts",
++  options: {
++    out: { type: "text", required: true, placeholder: "folder", text: "The folder of the records and the report." },
++    rounds: { type: "integer", default: 10, min: 1, text: "The first rounds of each case." },
++    cases: { type: "texts", placeholder: "id,id", emptyIsDefault: true, text: "The cases. The default is each case." },
++  },
++});
++if (read.tag === "err") {
++  console.error(read.error.message);
+   process.exit(2);
+ }
+-const cases = listed === "" ? MODULE_CASES.map((entry) => entry.id) : listed.split(",").map((id) => moduleCaseOf(id).id);
++const { out, rounds, cases: listed } = read.value.values;
++const cases = listed === undefined ? MODULE_CASES.map((entry) => entry.id) : listed.map((id) => moduleCaseOf(id).id);
+ fs.mkdirSync(out, { recursive: true });
+ const hashFile = path.resolve(out, "hashes.jsonl");
+ fs.writeFileSync(hashFile, "");
