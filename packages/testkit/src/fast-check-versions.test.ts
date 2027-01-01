@@ -25,7 +25,7 @@ describe("the version of fast-check in this run", () => {
     const sources = readdirSync(import.meta.dirname).filter((name) => name.endsWith(".ts") && !name.endsWith(".test.ts"));
     const users = sources.filter((name) => /from "fast-check"/.test(readFileSync(`${import.meta.dirname}/${name}`, "utf8")));
     // A new file here also needs its tests in the project "fast-check 4" of vitest.config.ts and an entry in tsconfig.fast-check-4.json.
-    expect(users).toEqual(["arbitrary.ts", "fast-check-versions.ts", "metamorphic.ts", "model.ts"]);
+    expect(users).toEqual(["arbitrary.ts", "fast-check-versions.ts", "metamorphic.ts", "model.ts", "property-seeds.ts"]);
   });
 });
 
