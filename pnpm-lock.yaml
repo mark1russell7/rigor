@@ -259,8 +259,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^9.0.0
@@ -354,8 +354,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^9.0.0
@@ -431,8 +431,8 @@ importers:
         specifier: workspace:*
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
       tsdown:
         specifier: ^0.23.1
         version: 0.23.11(publint@0.3.25)(tsx@4.23.16)(typescript@7.1.2)
@@ -502,8 +502,8 @@ importers:
         specifier: workspace:^
         version: link:../statistics
       '@mark1russell7/text':
-        specifier: ^0.2.0
-        version: 0.2.0
+        specifier: ^0.3.0
+        version: 0.3.0
     devDependencies:
       '@mark1russell7/cue':
         specifier: ^9.0.0
@@ -1369,6 +1369,10 @@ packages:
 
   '@mark1russell7/text@0.2.0':
     resolution: {integrity: sha512-RwATyhH9VchY4BdPh46isz+Zi7ebZwF89JcvKnZ+Cr4ie/FAPZSpfZu50ziHxtnLCzAxgNddit0CuYDPZs5TEQ==}
+    engines: {node: '>=22.12'}
+
+  '@mark1russell7/text@0.3.0':
+    resolution: {integrity: sha512-2OHF4nxqeMi5g7t0b32HiIdpwrJcmxlXaLybXMbwLFf+8Ll56UA4Zq/jWl8qWZsL56Oade/VaPPdGuDyQQ7e8A==}
     engines: {node: '>=22.12'}
 
   '@opentelemetry/api-logs@0.223.0':
@@ -3622,6 +3626,8 @@ snapshots:
   '@mark1russell7/text@0.0.40': {}
 
   '@mark1russell7/text@0.2.0': {}
+
+  '@mark1russell7/text@0.3.0': {}
 
   '@opentelemetry/api-logs@0.223.0':
     dependencies:
