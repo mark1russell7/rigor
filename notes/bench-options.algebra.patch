@@ -1,22 +1,11 @@
 The bench packages of mark1russell7/algebra use benchOptions and reportReads of @mark1russell7/rigor-bench.
 
-Apply it after the release of the two functions. If the release is not 0.5.11, correct the version in the seven package.json files.
-Then start pnpm install, because the lockfile is not in this patch: git apply bench-options.algebra.patch && pnpm install
-Base: commit a4936d1 of the branch main. The type checks and the tests of the seven packages passed with a local build.
+The two functions are on npm since 0.5.11. The patch has only the source files, because the version lines of each package.json move each week.
+Start these commands at the root of algebra:
+  git apply bench-options.algebra.patch
+  pnpm -r update "@mark1russell7/rigor-bench@^0.5.12"
+Base: commit be6db38 of the branch main. The type checks and the tests of the seven packages passed with a local build of rigor at commit 41a887f, which npm has as 0.5.13.
 
-diff --git a/packages/bigfloat-bench/package.json b/packages/bigfloat-bench/package.json
-index 44a9f9f..781d39e 100644
---- a/packages/bigfloat-bench/package.json
-+++ b/packages/bigfloat-bench/package.json
-@@ -26,7 +26,7 @@
-     "@algebra/expression-corpus": "workspace:*",
-     "@mark1russell7/expression": "workspace:*",
-     "@mark1russell7/rational": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-statistics": "^0.2.1",
-     "@mark1russell7/text": "^0.0.52"
-   }
 diff --git a/packages/bigfloat-bench/src/bench.ts b/packages/bigfloat-bench/src/bench.ts
 index c0661bb..2207eb3 100644
 --- a/packages/bigfloat-bench/src/bench.ts
@@ -102,19 +91,6 @@ index f53a7ad..203b6d3 100644
  }
  
  /** This function gives the report as Markdown, for the summary of a run. */
-diff --git a/packages/evaluator-bench/package.json b/packages/evaluator-bench/package.json
-index 9aec948..e9c2666 100644
---- a/packages/evaluator-bench/package.json
-+++ b/packages/evaluator-bench/package.json
-@@ -24,7 +24,7 @@
-     "@algebra/expression-corpus": "workspace:*",
-     "@mark1russell7/expression": "workspace:*",
-     "@mark1russell7/rational": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-statistics": "^0.2.1",
-     "@mark1russell7/text": "^0.0.52"
-   }
 diff --git a/packages/evaluator-bench/src/bench.ts b/packages/evaluator-bench/src/bench.ts
 index 777c235..848d17d 100644
 --- a/packages/evaluator-bench/src/bench.ts
@@ -196,19 +172,6 @@ index 98f128e..d2f5c48 100644
  }
  
  /** This function gives the report as Markdown, for the summary of a run. */
-diff --git a/packages/expression-bench/package.json b/packages/expression-bench/package.json
-index eb6f761..e3e1be6 100644
---- a/packages/expression-bench/package.json
-+++ b/packages/expression-bench/package.json
-@@ -22,7 +22,7 @@
-   "dependencies": {
-     "@algebra/expression-corpus": "workspace:*",
-     "@mark1russell7/expression": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-generators": "^0.2.0",
-     "@mark1russell7/rigor-statistics": "^0.2.1",
-     "@mark1russell7/text": "^0.0.52",
 diff --git a/packages/expression-bench/src/bench.ts b/packages/expression-bench/src/bench.ts
 index b6f6db4..5d97473 100644
 --- a/packages/expression-bench/src/bench.ts
@@ -314,19 +277,6 @@ index efc2e42..15e4db2 100644
  }
  
  /** This function gives the report as Markdown, for the summary of a run. */
-diff --git a/packages/integer-bench/package.json b/packages/integer-bench/package.json
-index 1184a29..9587abf 100644
---- a/packages/integer-bench/package.json
-+++ b/packages/integer-bench/package.json
-@@ -16,7 +16,7 @@
-   },
-   "dependencies": {
-     "@mark1russell7/integer": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-generators": "^0.2.0",
-     "@mark1russell7/text": "^0.0.52"
-   },
 diff --git a/packages/integer-bench/src/bench.ts b/packages/integer-bench/src/bench.ts
 index af34505..f8e362b 100644
 --- a/packages/integer-bench/src/bench.ts
@@ -453,19 +403,6 @@ index 0bfd9f8..fff0e45 100644
  fs.mkdirSync(out, { recursive: true });
  
  const names = fs.readdirSync(folder).filter((name) => /^records-\d+\.json$/.test(name)).sort();
-diff --git a/packages/polynomial-bench/package.json b/packages/polynomial-bench/package.json
-index 3e76245..7836ff8 100644
---- a/packages/polynomial-bench/package.json
-+++ b/packages/polynomial-bench/package.json
-@@ -24,7 +24,7 @@
-     "@algebra/polynomial": "workspace:*",
-     "@mark1russell7/expression": "workspace:*",
-     "@mark1russell7/rational": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/rigor-generators": "^0.2.0",
-     "@mark1russell7/rigor-statistics": "^0.2.1",
-     "@mark1russell7/text": "^0.0.52"
 diff --git a/packages/polynomial-bench/src/bench.ts b/packages/polynomial-bench/src/bench.ts
 index 3f55843..8d5d688 100644
 --- a/packages/polynomial-bench/src/bench.ts
@@ -547,19 +484,6 @@ index 6686335..06334c3 100644
  }
  
  /** This function gives the report as Markdown, for the summary of a run. */
-diff --git a/packages/predicates-bench/package.json b/packages/predicates-bench/package.json
-index 02a7bc5..e401bb2 100644
---- a/packages/predicates-bench/package.json
-+++ b/packages/predicates-bench/package.json
-@@ -21,7 +21,7 @@
-   },
-   "dependencies": {
-     "@mark1russell7/predicates": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/text": "^0.0.52",
-     "robust-predicates": "^3.0.3"
-   }
 diff --git a/packages/predicates-bench/src/bench.ts b/packages/predicates-bench/src/bench.ts
 index 2d8468e..fe0785b 100644
 --- a/packages/predicates-bench/src/bench.ts
@@ -648,19 +572,6 @@ index cb1c08b..1fd5088 100644
  }
  
  /** This function gives the report as Markdown, for the summary of a run. */
-diff --git a/packages/rational-bench/package.json b/packages/rational-bench/package.json
-index fab513d..03e5959 100644
---- a/packages/rational-bench/package.json
-+++ b/packages/rational-bench/package.json
-@@ -21,7 +21,7 @@
-   },
-   "dependencies": {
-     "@mark1russell7/rational": "workspace:*",
--    "@mark1russell7/rigor-bench": "^0.5.7",
-+    "@mark1russell7/rigor-bench": "^0.5.11",
-     "@mark1russell7/text": "^0.0.52"
-   }
- }
 diff --git a/packages/rational-bench/src/bench.ts b/packages/rational-bench/src/bench.ts
 index 6bb2a97..f29f49c 100644
 --- a/packages/rational-bench/src/bench.ts
