@@ -71,6 +71,8 @@ type Value =
   | { readonly kind: "object"; readonly object: AstNode }
   /** A list with its elements in the code. */
   | { readonly kind: "list"; readonly list: AstNode }
+  /** A part of a list, or a list in a different order, by the values of its elements. With `declaration`, it is the name of the part. */
+  | { readonly kind: "part"; readonly values: readonly Value[]; readonly declaration?: AstNode }
   /** An element of a list. It is one of these values. With `declaration`, it is the name of the element. */
   | { readonly kind: "some"; readonly values: readonly Value[]; readonly declaration?: AstNode }
   /**
@@ -115,6 +117,8 @@ const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "flatMap",
 const TABLES = new Set(["each", "for"]);
 /** The methods of a list that give a list with the same elements, or with some of them. */
 const PART_METHODS = new Set(["filter", "slice", "toReversed", "toSorted"]);
+/** The methods of a list that give one element. */
+const ELEMENT_METHODS = new Set(["at", "find", "findLast"]);
 /** These nodes give the value of the node in them. */
 const TRANSPARENT = new Set(["ParenthesizedExpression", "TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "TSInstantiationExpression", "ChainExpression"]);
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);
@@ -310,6 +314,7 @@ class Sources {
 
   /** This function gives the values of the elements of a list that the check knows. A list that holds itself ends here. */
   #elements(value: Value | undefined, at?: number, seen: readonly AstNode[] = []): readonly Value[] {
+    if (value?.kind === "part") return value.values;
     if (value?.kind === "some") return value.values.flatMap((each) => this.#elements(each, at, seen));
     const list = value?.kind === "list" || value?.kind === "declared" ? value.list : undefined;
     if (list === undefined || seen.includes(list)) return [];
@@ -447,7 +452,7 @@ class Sources {
       const declaration = this.#declarations.has(node) ? node : this.#declarationOf(node);
       if (declaration !== undefined) {
         const value = this.#values.get(declaration)?.() ?? { kind: "declared", declaration };
-        if (value.kind === "some") return { declaration, ...value };
+        if (value.kind === "some" || value.kind === "part") return { declaration, ...value };
         if (value.kind === "object") return { kind: "declared", declaration, object: value.object };
         return value.kind === "list" ? { kind: "declared", declaration, list: value.list } : value;
       }
@@ -466,8 +471,11 @@ class Sources {
     // `it.each(rows)` and `test.extend(fixtures)` give a function of the test runner
     if (node.type === "CallExpression" || node.type === "TaggedTemplateExpression") {
       const callee = nodeOf(node["callee"] ?? node["tag"]);
-      const part = callee?.type === "MemberExpression" && PART_METHODS.has(memberName(callee) ?? "") ? this.valueOf(nodeOf(callee["object"])) : undefined;
-      if ((part?.kind === "list" || part?.kind === "declared") && part.list !== undefined) return { kind: "list", list: part.list };
+      const method = callee?.type === "MemberExpression" ? (memberName(callee) ?? "") : "";
+      if (PART_METHODS.has(method) || ELEMENT_METHODS.has(method)) {
+        const values = this.#elements(this.valueOf(nodeOf(callee!["object"])));
+        if (values.length > 0) return { kind: PART_METHODS.has(method) ? "part" : "some", values };
+      }
       const value = this.valueOf(callee);
       return value?.kind === "runner" ? value : this.#resultOf(value);
     }
@@ -493,6 +501,7 @@ class Sources {
     const body = nodeOf(called["body"]);
     const last = body?.type === "BlockStatement" ? nodesOf(body["body"]).at(-1) : undefined;
     const result = this.valueOf(body?.type === "BlockStatement" ? (last?.type === "ReturnStatement" ? nodeOf(last["argument"]) : undefined) : body);
+    if (result?.kind === "part") return { kind: "part", values: result.values };
     if (result?.kind !== "declared") return result?.kind === "object" || result?.kind === "list" ? result : undefined;
     const { object, list } = result;
     return object !== undefined ? { kind: "object", object } : list && { kind: "list", list };
@@ -523,7 +532,7 @@ const choicesOf = (value: Value | undefined): readonly Value[] => (value === und
 
 /** This function gives each declaration that a value names: its own name, and the names of the values that it can be. */
 function declarationsOf(value: Value | undefined): ReadonlySet<AstNode> {
-  const own = value?.kind === "some" && value.declaration !== undefined ? [value.declaration] : [];
+  const own = (value?.kind === "some" || value?.kind === "part") && value.declaration !== undefined ? [value.declaration] : [];
   return new Set([...own, ...choicesOf(value).flatMap((each) => (each.kind === "declared" ? each.declaration : []))]);
 }
 
@@ -631,7 +640,7 @@ class Follower {
     if (list) return calledName(callee) === "Promise.all" ? this.promise(call) : [node];
     if (callee.type === "MemberExpression" && memberName(callee) === "push") {
       const target = this.#sources.valueOf(nodeOf(callee["object"]));
-      return this.#variable(target?.kind === "declared" || target?.kind === "some" ? target.declaration : undefined, node, true);
+      return this.#variable(target?.kind === "declared" || target?.kind === "some" || target?.kind === "part" ? target.declaration : undefined, node, true);
     }
     return this.#expect(call, node);
   }

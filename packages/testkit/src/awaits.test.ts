@@ -178,6 +178,10 @@ const LIST_FORMS: readonly (readonly [string, string, string, string])[] = [
   ["a sorted list", "const rows = [{ run: () => fc.assert(p) }];", "for (const row of rows.toSorted(f)) row.run();", "for (const row of rows.toSorted(f)) await row.run();"],
   ["a list in the other order", "const rows = [{ run: () => fc.assert(p) }];", "for (const row of rows.toReversed()) row.run();", "for (const row of rows.toReversed()) await row.run();"],
   ["a list in a field of a row", "const groups = [{ rows: [{ run: () => fc.assert(p) }] }];", "for (const group of groups) for (const row of group.rows) row.run();", "for (const group of groups) for (const row of group.rows) await row.run();"],
+  ["a part of a list in a row", "const groups = [{ rows: [{ run: () => fc.assert(p) }] }];", "for (const group of groups) for (const row of group.rows.filter(f)) row.run();", "for (const group of groups) for (const row of group.rows.filter(f)) await row.run();"],
+  ["a part that a function gives", "const rows = [{ run: () => fc.assert(p) }]; const some = () => rows.filter(f);", "for (const row of some()) row.run();", "for (const row of some()) await row.run();"],
+  ["a found row", "const rows = [{ run: () => fc.assert(p) }];", "rows.find(f)!.run();", "await rows.find(f)!.run();"],
+  ["the last row", "const rows = [{ run: () => fc.assert(p) }];", "rows.at(-1)?.run();", "await rows.at(-1)?.run();"],
   ["the run itself in a row", "const rows = [{ run: fc.assert }];", "for (const row of rows) row.run(p);", "for (const row of rows) await row.run(p);"],
   ["a list with a spread", "const own = [{ run: () => fc.assert(p) }]; const rows = [...own, other];", "for (const row of rows) row.run();", "for (const row of rows) await row.run();"],
   ["a list that a function gives", "const rowsOf = (q) => [{ run: () => fc.assert(q) }];", "for (const row of rowsOf(p)) row.run();", "for (const row of rowsOf(p)) await row.run();"],
@@ -215,6 +219,8 @@ describe("a function in a list", () => {
     // The check does not know the row of these reads, so it can be each one
     expect(test(two, "n")).toEqual([]);
     expect(test(`...more,\n${two}`, "1")).toEqual([]);
+    const part = `const rows = [\n${two}\n].slice(1);\nit("a", async () => { await rows[0].run(); });`;
+    expect(read(part)).toEqual([]);
   });
 
   it("reports a read by an index that does not wait, next to a loop that waits", () => {
@@ -235,6 +241,12 @@ describe("a function in a list", () => {
   it("reports a call in a list, because its element is a promise and not a function", () => {
     const made = "const made = () => fc.assert(p);";
     expect(read(`${made}\nit("a", async () => {\nfor (const each of [made()]) seen.push(each);\n});`)).toEqual(["7: for (const each of [made()]) seen.push(each);"]);
+  });
+
+  it("follows a promise that the code adds to a part of a list", () => {
+    const test = (line: string): readonly string[] => read(`const rows = [{ run: f }];\nit("a", async () => {\nconst runs = rows.slice(1);\nruns.push(fc.assert(p));\n${line}\n});`);
+    expect(test("await Promise.all(runs);")).toEqual([]);
+    expect(test("Promise.all(runs);")).toEqual(["8: runs.push(fc.assert(p));"]);
   });
 
   it("reports the name of a function in a list that no code reads", () => {
