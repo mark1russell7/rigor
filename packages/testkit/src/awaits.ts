@@ -69,11 +69,17 @@ type Value =
   | { readonly kind: "module"; readonly from: string; readonly file: SourceFile | undefined }
   /** An object with its fields in the code. */
   | { readonly kind: "object"; readonly object: AstNode }
+  /** A list with its elements in the code. */
+  | { readonly kind: "list"; readonly list: AstNode }
+  /** A part of a list, or a list in a different order, by the values of its elements. With `declaration`, it is the name of the part. */
+  | { readonly kind: "part"; readonly values: readonly Value[]; readonly declaration?: AstNode }
+  /** An element of a list. It is one of these values. With `declaration`, it is the name of the element. */
+  | { readonly kind: "some"; readonly values: readonly Value[]; readonly declaration?: AstNode }
   /**
-   * A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. With `object`,
-   * it is the name of an object with its fields in the code.
+   * A name of the read files, by its declaration. With `runs`, it is a copy of a function that runs a property. With `object`
+   * or `list`, it is the name of an object or of a list that is in the code.
    */
-  | { readonly kind: "declared"; readonly declaration: AstNode; readonly runs?: boolean; readonly object?: AstNode };
+  | { readonly kind: "declared"; readonly declaration: AstNode; readonly runs?: boolean; readonly object?: AstNode; readonly list?: AstNode };
 
 interface SourceFile {
   readonly path: string;
@@ -105,6 +111,14 @@ const TESTKIT_RUNS = new Set(["runModel", "runModelAsync", "checkRelations", "ch
 const RUNNERS = new Set(["it", "test", "beforeAll", "beforeEach", "afterAll", "afterEach", "before", "after"]);
 /** The members of `it` and `test` that make a group of tests, for example `test.describe`. No runner waits for their callback. */
 const GROUPS = new Set(["describe", "suite"]);
+/** The methods of a list that give each element to the first parameter of their first argument. */
+const LIST_METHODS = new Set(["every", "filter", "find", "findIndex", "findLast", "findLastIndex", "flatMap", "forEach", "map", "some"]);
+/** The members of `it`, `test` and `describe` that take a list and give each row to the callback. */
+const TABLES = new Set(["each", "for"]);
+/** The methods of a list that give a list with the same elements, or with some of them. */
+const PART_METHODS = new Set(["filter", "slice", "toReversed", "toSorted"]);
+/** The methods of a list that give one element. */
+const ELEMENT_METHODS = new Set(["at", "find", "findLast"]);
 /** These nodes give the value of the node in them. */
 const TRANSPARENT = new Set(["ParenthesizedExpression", "TSAsExpression", "TSNonNullExpression", "TSSatisfiesExpression", "TSTypeAssertion", "TSInstantiationExpression", "ChainExpression"]);
 const FUNCTIONS = new Set(["ArrowFunctionExpression", "FunctionExpression", "FunctionDeclaration"]);
@@ -137,7 +151,13 @@ function* namesOf(pattern: AstNode | undefined, key?: string): Generator<{ reado
   else if (pattern?.type === "ObjectPattern") {
     for (const property of nodesOf(pattern["properties"])) {
       if (property.type === "RestElement") yield* namesOf(property);
-      else yield* namesOf(nodeOf(property["value"]), property["computed"] === true ? undefined : nameOf(property["key"]));
+      else {
+        const value = nodeOf(property["value"]);
+        const target = value?.type === "AssignmentPattern" ? nodeOf(value["left"]) : value;
+        // A name in a pattern in this pattern reads a field of a field, and the check does not follow it
+        if (target?.type !== "Identifier") for (const { id } of namesOf(target)) yield { id, key: undefined };
+        else yield { id: target, key: property["computed"] === true ? undefined : nameOf(property["key"]) };
+      }
     }
   }
 }
@@ -195,6 +215,8 @@ class Sources {
   readonly files: readonly SourceFile[];
   /** The fields of objects that a read member or a pattern found. */
   readonly found = new Set<AstNode>();
+  /** The elements of lists that a loop or a method of a list read. */
+  readonly elements = new Set<AstNode>();
   readonly #packages: ReadonlyMap<string, Package>;
   readonly #byPath: ReadonlyMap<string, SourceFile>;
   readonly #parents = new Map<AstNode, AstNode>();
@@ -255,6 +277,64 @@ class Sources {
     if (value !== undefined) this.#values.set(id, value);
   }
 
+  /** This function gives the value of one name of a pattern, from the value of the whole pattern. */
+  #part(value: Value | undefined, pattern: AstNode | undefined, id: AstNode, key: string | undefined): Value | undefined {
+    if (id === pattern) return value;
+    return key === undefined ? undefined : this.#member(value, key);
+  }
+
+  /** This function records each name of a pattern, with the value of the whole pattern. */
+  #names(scope: AstNode, pattern: AstNode | undefined, value: () => Value | undefined): void {
+    for (const { id, key } of namesOf(pattern)) this.#name(scope, id, () => this.#part(value(), pattern, id, key));
+  }
+
+  /** This function gives the value of a variable of `for (const row of rows)`. */
+  #looped(declarator: AstNode): Value | undefined {
+    const declaration = this.parent(declarator)!;
+    const loop = this.parent(declaration);
+    return loop?.type === "ForOfStatement" && loop["left"] === declaration ? this.#element(this.valueOf(nodeOf(loop["right"]))) : undefined;
+  }
+
+  /** This function gives the value of the first parameter of a callback of a list, for example of `rows.map((row) => f(row))` or `it.each(rows)`. */
+  #given(callback: AstNode): Value | undefined {
+    const call = this.parent(callback);
+    if (call?.type !== "CallExpression") return undefined;
+    const callee = nodeOf(call["callee"]);
+    const table = callee?.type === "CallExpression" ? nodeOf(callee["callee"]) : undefined;
+    if (table?.type === "MemberExpression" && TABLES.has(memberName(table) ?? "")) return this.#element(this.valueOf(nodesOf(callee!["arguments"])[0]));
+    if (nodesOf(call["arguments"])[0] !== callback) return undefined;
+    return callee?.type === "MemberExpression" && LIST_METHODS.has(memberName(callee) ?? "") ? this.#element(this.valueOf(nodeOf(callee["object"]))) : undefined;
+  }
+
+  /** This function gives the value of an element of a list. */
+  #element(value: Value | undefined, at?: number): Value | undefined {
+    const values = this.#elements(value, at);
+    return values.length === 0 ? undefined : { kind: "some", values };
+  }
+
+  /** This function gives the value of a read by an index. A number names one element, when no spread can move it. */
+  #indexed(value: Value | undefined, index: AstNode | undefined): Value | undefined {
+    const at = index?.type === "Literal" && typeof index["value"] === "number" ? index["value"] : undefined;
+    return this.#element(value, at);
+  }
+
+  /** This function gives the values of the elements of a list that the check knows. A list that holds itself ends here. */
+  #elements(value: Value | undefined, at?: number, seen: readonly AstNode[] = []): readonly Value[] {
+    if (value?.kind === "part") return value.values;
+    if (value?.kind === "some") return value.values.flatMap((each) => this.#elements(each, at, seen));
+    const list = value?.kind === "list" || value?.kind === "declared" ? value.list : undefined;
+    if (list === undefined || seen.includes(list)) return [];
+    const elements = nodesOf(list["elements"]);
+    const read = at === undefined || elements.some(({ type }) => type === "SpreadElement") ? elements : elements.slice(at, at + 1);
+    return read.flatMap((element) => {
+      if (element.type === "SpreadElement") return this.#elements(this.valueOf(nodeOf(element["argument"])), undefined, [...seen, list]);
+      let inner = element;
+      while (TRANSPARENT.has(inner.type)) inner = nodeOf(inner["expression"])!;
+      this.elements.add(inner);
+      return this.valueOf(element) ?? [];
+    });
+  }
+
   /** This function records the names that a node declares, and the names that it exports. */
   #declare(node: AstNode, scope: AstNode, file: SourceFile): void {
     const from = nameOf(node["source"]);
@@ -265,13 +345,13 @@ class Sources {
       }
     } else if (node.type === "VariableDeclarator") {
       const init = nodeOf(node["init"]);
-      const whole = nodeOf(node["id"]);
-      for (const { id, key } of namesOf(whole)) {
-        this.#name(scope, id, () => (id === whole ? this.valueOf(init) : key === undefined ? undefined : this.#member(this.valueOf(init), key)));
-      }
+      this.#names(scope, nodeOf(node["id"]), () => (init === undefined ? this.#looped(node) : this.valueOf(init)));
     } else if (FUNCTIONS.has(node.type)) {
       this.#name(node.type === "FunctionDeclaration" ? scope : node, nodeOf(node["id"]));
-      for (const parameter of nodesOf(node["params"])) for (const { id, key } of namesOf(parameter)) this.#name(node, id, () => (key === "expect" ? { kind: "expect" } : undefined));
+      for (const [index, parameter] of nodesOf(node["params"]).entries()) {
+        for (const { id, key } of namesOf(parameter)) if (key === "expect") this.#name(node, id, () => ({ kind: "expect" }));
+        else this.#name(node, id, index > 0 ? undefined : () => this.#part(this.#given(node), parameter, id, key));
+      }
     } else if (node.type === "ClassDeclaration") this.#name(scope, nodeOf(node["id"]));
     else if (node.type === "CatchClause") for (const { id } of namesOf(nodeOf(node["param"]))) this.#name(node, id);
     else if (node.type === "ExportAllDeclaration" && from !== undefined) {
@@ -329,6 +409,10 @@ class Sources {
 
   /** This function gives the value of a member of a module, of an object, or of a function of the test runner. */
   #member(value: Value | undefined, name: string, seen: readonly SourceFile[] = []): Value | undefined {
+    if (value?.kind === "some") {
+      const values = value.values.flatMap((each) => this.#member(each, name, seen) ?? []);
+      return values.length === 0 ? undefined : { kind: "some", values };
+    }
     const object = value?.kind === "object" || value?.kind === "declared" ? value.object : undefined;
     const field = object === undefined ? undefined : this.#field(object, name);
     if (field !== undefined) return field;
@@ -374,19 +458,37 @@ class Sources {
       const declaration = this.#declarations.has(node) ? node : this.#declarationOf(node);
       if (declaration !== undefined) {
         const value = this.#values.get(declaration)?.() ?? { kind: "declared", declaration };
-        return value.kind === "object" ? { kind: "declared", declaration, object: value.object } : value;
+        if (value.kind === "some" || value.kind === "part") return { declaration, ...value };
+        if (value.kind === "object") return { kind: "declared", declaration, object: value.object };
+        return value.kind === "list" ? { kind: "declared", declaration, list: value.list } : value;
       }
       const name = nameOf(node)!;
       return name === "expect" ? { kind: "expect" } : RUNNERS.has(name) ? { kind: "runner" } : undefined;
     }
     if (FUNCTIONS.has(node.type)) return { kind: "declared", declaration: nodeOf(node["id"]) ?? node };
     if (node.type === "ObjectExpression") return { kind: "object", object: node };
+    if (node.type === "ArrayExpression") return { kind: "list", list: node };
     if (TRANSPARENT.has(node.type)) return this.valueOf(nodeOf(node["expression"]));
-    if (node.type === "ConditionalExpression") return this.valueOf(nodeOf(node["consequent"])) ?? this.valueOf(nodeOf(node["alternate"]));
-    if (node.type === "MemberExpression") return this.#member(this.valueOf(nodeOf(node["object"])), memberName(node) ?? "");
+    if (node.type === "ConditionalExpression") {
+      const [value, other] = [this.valueOf(nodeOf(node["consequent"])), this.valueOf(nodeOf(node["alternate"]))];
+      // The elements of two lists are the elements of each one
+      const others = this.#elements(other);
+      return others.length > 0 ? { kind: "part", values: [...this.#elements(value), ...others] } : (value ?? other);
+    }
+    if (node.type === "MemberExpression") {
+      const value = this.valueOf(nodeOf(node["object"]));
+      return (node["computed"] === true ? this.#indexed(value, nodeOf(node["property"])) : undefined) ?? this.#member(value, memberName(node) ?? "");
+    }
     // `it.each(rows)` and `test.extend(fixtures)` give a function of the test runner
     if (node.type === "CallExpression" || node.type === "TaggedTemplateExpression") {
-      const value = this.valueOf(nodeOf(node["callee"] ?? node["tag"]));
+      const callee = nodeOf(node["callee"] ?? node["tag"]);
+      const method = callee?.type === "MemberExpression" ? (memberName(callee) ?? "") : "";
+      if (PART_METHODS.has(method) || ELEMENT_METHODS.has(method)) {
+        const list = this.valueOf(nodeOf(callee!["object"]));
+        const element = method === "at" ? this.#indexed(list, nodesOf(node["arguments"])[0]) : this.#element(list);
+        if (element !== undefined) return PART_METHODS.has(method) ? { kind: "part", values: this.#elements(list) } : element;
+      }
+      const value = this.valueOf(callee);
       return value?.kind === "runner" ? value : this.#resultOf(value);
     }
     const loaded = node.type === "AwaitExpression" ? nodeOf(node["argument"]) : undefined;
@@ -404,15 +506,17 @@ class Sources {
     return parent !== undefined && FUNCTIONS.has(parent.type) && parent["id"] === declaration ? parent : undefined;
   }
 
-  /** This function gives the object that a call gives: the result of a short function, or of the last statement of its block. */
+  /** This function gives the object or the list that a call gives. It reads a short function, or the last statement of a block. */
   #resultOf(value: Value | undefined): Value | undefined {
     const called = this.functionOf(value);
     if (called === undefined || called["async"] === true || called["generator"] === true) return undefined;
     const body = nodeOf(called["body"]);
     const last = body?.type === "BlockStatement" ? nodesOf(body["body"]).at(-1) : undefined;
     const result = this.valueOf(body?.type === "BlockStatement" ? (last?.type === "ReturnStatement" ? nodeOf(last["argument"]) : undefined) : body);
-    const object = result?.kind === "object" || result?.kind === "declared" ? result.object : undefined;
-    return object === undefined ? undefined : { kind: "object", object };
+    if (result?.kind === "part" || result?.kind === "some") return { kind: result.kind, values: result.values };
+    if (result?.kind !== "declared") return result?.kind === "object" || result?.kind === "list" ? result : undefined;
+    const { object, list } = result;
+    return object !== undefined ? { kind: "object", object } : list && { kind: "list", list };
   }
 
   #declarationOf(id: AstNode): AstNode | undefined {
@@ -428,11 +532,22 @@ class Sources {
   reads(node: AstNode): boolean {
     const parent = this.parent(node);
     if (parent === undefined || node.type === "MemberExpression") return parent !== undefined;
+    // The element of `rows.at(0)` has no name of its own
+    if (node.type === "CallExpression") return this.valueOf(node)?.kind === "some";
     if (node.type !== "Identifier" || this.#declarations.has(node)) return false;
     if (/^(?:Import|Export)/.test(parent.type) || (parent.type.startsWith("TS") && !TRANSPARENT.has(parent.type))) return false;
     if (parent["computed"] === true) return true;
     return parent["property"] !== node && parent["key"] !== node && parent["label"] !== node;
   }
+}
+
+/** This function gives the values that one value can be. Only an element of a list can be more than one. */
+const choicesOf = (value: Value | undefined): readonly Value[] => (value === undefined ? [] : value.kind === "some" ? value.values.flatMap(choicesOf) : [value]);
+
+/** This function gives each declaration that a value names: its own name, and the names of the values that it can be. */
+function declarationsOf(value: Value | undefined): ReadonlySet<AstNode> {
+  const own = (value?.kind === "some" || value?.kind === "part") && value.declaration !== undefined ? [value.declaration] : [];
+  return new Set([...own, ...choicesOf(value).flatMap((each) => (each.kind === "declared" ? each.declaration : []))]);
 }
 
 /** This function tells if an expression is no value: nothing, `undefined`, `null` or `void 0`. */
@@ -460,11 +575,11 @@ class Follower {
     this.#sources = sources;
     this.#waiters = new Set(waiters);
     for (const node of sources.files.flatMap(({ nodes }) => nodes)) {
-      const value = sources.reads(node) ? sources.valueOf(node) : undefined;
-      if (value?.kind !== "declared") continue;
-      const readers = this.#readers.get(value.declaration);
-      if (readers === undefined) this.#readers.set(value.declaration, [node]);
-      else readers.push(node);
+      for (const declaration of sources.reads(node) ? declarationsOf(sources.valueOf(node)) : []) {
+        const readers = this.#readers.get(declaration);
+        if (readers === undefined) this.#readers.set(declaration, [node]);
+        else readers.push(node);
+      }
     }
   }
 
@@ -539,7 +654,7 @@ class Follower {
     if (list) return calledName(callee) === "Promise.all" ? this.promise(call) : [node];
     if (callee.type === "MemberExpression" && memberName(callee) === "push") {
       const target = this.#sources.valueOf(nodeOf(callee["object"]));
-      return this.#variable(target?.kind === "declared" ? target.declaration : undefined, node, true);
+      return this.#variable(target?.kind === "declared" || target?.kind === "some" || target?.kind === "part" ? target.declaration : undefined, node, true);
     }
     return this.#expect(call, node);
   }
@@ -567,7 +682,7 @@ class Follower {
     if (kind === "runner" || (kind === "property" && nodesOf(call["arguments"]).at(-1) === callback)) return [];
     const name = calledName(callee);
     if (kind === "step" || this.#waiters.has(name)) return this.promise(call);
-    if (name === "Array.from" || (callee.type === "MemberExpression" && memberName(callee) === "map")) return this.promise(call, true);
+    if (name === "Array.from" || (callee.type === "MemberExpression" && ["map", "flatMap"].includes(memberName(callee) ?? ""))) return this.promise(call, true);
     return this.#expect(call, callback);
   }
 
@@ -582,15 +697,30 @@ class Follower {
     return lost;
   }
 
+  /** This function gives the node with the types and the parentheses around it. */
+  #outer(node: AstNode): AstNode {
+    let top = node;
+    for (let parent = this.#sources.parent(top); parent !== undefined && TRANSPARENT.has(parent.type); parent = this.#sources.parent(top)) top = parent;
+    return top;
+  }
+
+  /** This function tells if the code only reads the name or the type of a function, or compares or tests it. */
+  #looksAt(user: AstNode, use: AstNode): boolean {
+    if (user.type === "MemberExpression") return user["object"] === use && ["length", "name"].includes(memberName(user) ?? "");
+    if (user.type === "IfStatement" || user.type === "ConditionalExpression") return user["test"] === use;
+    if (user.type === "LogicalExpression") return user["operator"] === "&&" && user["left"] === use;
+    return user.type === "BinaryExpression" || (user.type === "UnaryExpression" && user["operator"] === "typeof");
+  }
+
   #callers(holder: AstNode): readonly AstNode[] {
-    let top = holder;
-    let parent = this.#sources.parent(top);
-    for (; parent !== undefined && TRANSPARENT.has(parent.type); parent = this.#sources.parent(top)) top = parent;
+    const top = this.#outer(holder);
+    const parent = this.#sources.parent(top);
     if (parent?.type === "CallExpression") return this.callback(parent, top);
-    // A new name of the function, and an object with it, are no calls. Their own readers are in the list.
-    const uses = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => {
+    // A new name of the function, and an object or a list with it, are no calls. Their own readers are in the list.
+    const readers = (this.#readers.get(nodeOf(holder["id"]) ?? holder) ?? []).filter((use) => !this.#sources.elements.has(use));
+    const uses = readers.map((use) => this.#outer(use)).filter((use) => {
       const user = this.#sources.parent(use)!;
-      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user);
+      return user.type !== "VariableDeclarator" && !this.#sources.found.has(user) && !this.#looksAt(user, use);
     });
     // No read code calls this function, or the check does not find its callers, for example the callers of a member of a class
     if (uses.length === 0) return [holder];
@@ -610,10 +740,7 @@ class Follower {
 export function unawaitedPropertiesOf(sources: Readonly<Record<string, string>>, options: PropertyAwaitsOptions = {}): PropertyAwaits {
   const read = new Sources(sources);
   const follower = new Follower(read, options.waiters ?? []);
-  const runs = (node: AstNode | undefined): boolean => {
-    const value = read.valueOf(node);
-    return value?.kind === "run" || (value?.kind === "declared" && value.runs === true);
-  };
+  const runs = (node: AstNode | undefined): boolean => choicesOf(read.valueOf(node)).some((value) => value.kind === "run" || (value.kind === "declared" && value.runs === true));
   const lost = new Map<string, UnawaitedProperty>();
   let calls = 0;
   for (const node of read.files.flatMap(({ nodes }) => nodes)) {
