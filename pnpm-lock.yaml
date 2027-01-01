@@ -490,8 +490,8 @@ importers:
   packages/testkit:
     dependencies:
       '@mark1russell7/files':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.3.0
+        version: 0.3.0
       '@mark1russell7/optional':
         specifier: ^1.6.0
         version: 1.12.0
@@ -1226,6 +1226,10 @@ packages:
 
   '@mark1russell7/files@0.1.0':
     resolution: {integrity: sha512-fLusqxHmmj9l5xy/ZTrTUoBp/hoZwP9kRDvElFcD58FQviSw60UFg8/jyPZIXMD7Yvsw0DgvIATVl+kYPtZy0w==}
+    engines: {node: '>=22'}
+
+  '@mark1russell7/files@0.3.0':
+    resolution: {integrity: sha512-FqCRAH/VfIRsDzkVpujnBfQrKpOA0BtwZBFKmWFw5XkjxTqQS3fWSvyc0YPJ0izJ14XSaGKKXjmE/FmuH4/ywQ==}
     engines: {node: '>=22'}
 
   '@mark1russell7/integer@0.1.2':
@@ -3560,6 +3564,8 @@ snapshots:
   '@mark1russell7/files@0.0.13': {}
 
   '@mark1russell7/files@0.1.0': {}
+
+  '@mark1russell7/files@0.3.0': {}
 
   '@mark1russell7/integer@0.1.2': {}
 
