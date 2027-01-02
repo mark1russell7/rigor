@@ -322,7 +322,7 @@
     "@mark1russell7/text": "^0.3.0"
   },
   "devDependencies": {
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/rigor-chaos": "workspace:^",
     "@mark1russell7/rigor-proxy": "workspace:^",
     "@opentelemetry/api": "^1.10.0",
