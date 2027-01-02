@@ -28,7 +28,7 @@
     "@mark1russell7/boundaries": "^0.4.0",
     "@mark1russell7/collections": "^0.12.0",
     "@mark1russell7/conventions": "^0.74.15",
-    "@mark1russell7/cue": "^9.0.0",
+    "@mark1russell7/cue": "^10.0.0",
     "@mark1russell7/rigor-mutation": "workspace:^",
     "@mark1russell7/ste-lint": "^0.14.0",
     "@mark1russell7/template-cli": "^0.2.0",
